@@ -198,6 +198,7 @@ export async function finalizeWalletDmTransferAfterBroadcast(
     label: get(t)('wallet.sendTitle'),
     actionKey: `dm-tx:${params.txHash}`,
     txHash: params.txHash,
+    chainId: params.network,
   });
   const wait = await waitForReceiptWithRetries(params.network, params.txHash);
   if (!wait.ok) {
@@ -261,6 +262,7 @@ export function resumePendingWalletTxConfirmations(
           label: get(t)('wallet.sendTitle'),
           actionKey: `dm-tx:${ann.tx_hash}`,
           txHash: ann.tx_hash,
+          chainId: ann.network,
         });
         const wait = await waitForReceiptWithRetries(ann.network, ann.tx_hash);
         if (!wait.ok) {

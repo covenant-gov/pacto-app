@@ -1,4 +1,5 @@
 import { get, writable } from 'svelte/store';
+import type { SupportedChainId } from '../lib/wallet/chains';
 
 export type OnChainJobStatus = 'pending' | 'confirmed' | 'failed';
 
@@ -10,6 +11,7 @@ export interface OnChainJob {
   status: OnChainJobStatus;
   startedAt: number;
   txHash?: string;
+  chainId?: SupportedChainId;
 }
 
 export const ON_CHAIN_JOB_SETTLE_MS = 3_000;
@@ -41,6 +43,7 @@ export function beginOnChainJob(opts: {
   parentId?: string;
   actionKey?: string;
   txHash?: string;
+  chainId?: SupportedChainId;
 }): string {
   const id = newJobId();
   pendingOnChainJobs.update((jobs) => [
@@ -53,6 +56,7 @@ export function beginOnChainJob(opts: {
       status: 'pending',
       startedAt: Date.now(),
       txHash: opts.txHash,
+      chainId: opts.chainId,
     },
   ]);
   return id;

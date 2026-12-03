@@ -53,6 +53,17 @@ describe('toast', () => {
     expect(get(toastMessage)).toBeNull();
   });
 
+  it('stores an externalLink and extends duration', () => {
+    showToast('Submitted', undefined, undefined, {
+      externalLink: { href: 'https://sepolia.etherscan.io/tx/0xabc', label: 'Verify on sepolia.etherscan.io' },
+    });
+    expect(get(toastMessage)?.externalLink?.label).toBe('Verify on sepolia.etherscan.io');
+    vi.advanceTimersByTime(8001);
+    expect(get(toastMessage)).not.toBeNull();
+    vi.advanceTimersByTime(4000);
+    expect(get(toastMessage)).toBeNull();
+  });
+
   it('clears toast and cancels the timer', () => {
     showToast('Hello');
     clearToast();
