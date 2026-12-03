@@ -33,32 +33,35 @@ let counter = 0;
 const seqId = () => `id-${++counter}`;
 
 describe('validateSquadEventForm', () => {
+  /** Wall clock for these cases; fixture start is 2026-12-01 (must stay in the future relative to this). */
+  const now = Date.parse('2026-11-15T12:00:00Z');
+
   it('accepts a complete timed online event', () => {
-    expect(validateSquadEventForm(form())).toBeNull();
+    expect(validateSquadEventForm(form(), { now })).toBeNull();
   });
 
   it('rejects an empty title', () => {
-    expect(validateSquadEventForm(form({ title: '   ' }))).toBe('titleRequired');
+    expect(validateSquadEventForm(form({ title: '   ' }), { now })).toBe('titleRequired');
   });
 
   it('rejects a link and an address together', () => {
-    expect(validateSquadEventForm(form({ address: '1 Main St' }))).toBe('placeBoth');
-    expect(validateSquadEventForm(form({ place: 'offline', address: '1 Main St' }))).toBe('placeBoth');
+    expect(validateSquadEventForm(form({ address: '1 Main St' }), { now })).toBe('placeBoth');
+    expect(validateSquadEventForm(form({ place: 'offline', address: '1 Main St' }), { now })).toBe('placeBoth');
   });
 
   it('requires the field that matches the place kind', () => {
-    expect(validateSquadEventForm(form({ link: '' }))).toBe('placeRequired');
-    expect(validateSquadEventForm(form({ place: 'offline', link: '' }))).toBe('placeRequired');
-    expect(validateSquadEventForm(form({ link: 'meet.example' }))).toBe('linkInvalid');
-    expect(validateSquadEventForm(form({ place: 'offline', link: '', address: '1 Main St' }))).toBeNull();
+    expect(validateSquadEventForm(form({ link: '' }), { now })).toBe('placeRequired');
+    expect(validateSquadEventForm(form({ place: 'offline', link: '' }), { now })).toBe('placeRequired');
+    expect(validateSquadEventForm(form({ link: 'meet.example' }), { now })).toBe('linkInvalid');
+    expect(validateSquadEventForm(form({ place: 'offline', link: '', address: '1 Main St' }), { now })).toBeNull();
   });
 
   it('checks start, end order, and zone', () => {
-    expect(validateSquadEventForm(form({ start: '' }))).toBe('startInvalid');
-    expect(validateSquadEventForm(form({ end: '2026-12-01T09:00' }))).toBe('endBeforeStart');
-    expect(validateSquadEventForm(form({ startTzid: 'Mars/Base' }))).toBe('zoneInvalid');
-    expect(validateSquadEventForm(form({ allDay: true, start: '2026-02-30' }))).toBe('startInvalid');
-    expect(validateSquadEventForm(form({ allDay: true, start: '2026-12-01', end: '2026-12-01' }))).toBeNull();
+    expect(validateSquadEventForm(form({ start: '' }), { now })).toBe('startInvalid');
+    expect(validateSquadEventForm(form({ end: '2026-12-01T09:00' }), { now })).toBe('endBeforeStart');
+    expect(validateSquadEventForm(form({ startTzid: 'Mars/Base' }), { now })).toBe('zoneInvalid');
+    expect(validateSquadEventForm(form({ allDay: true, start: '2026-02-30' }), { now })).toBe('startInvalid');
+    expect(validateSquadEventForm(form({ allDay: true, start: '2026-12-01', end: '2026-12-01' }), { now })).toBeNull();
   });
 });
 
