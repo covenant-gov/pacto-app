@@ -34,5 +34,7 @@
 	"lib.chainGroup.testnet": "Testnet",
 	"lib.chainGroup.local": "Local",
 	"lib.explorer.viewOn": "View on {host}",
-	"lib.explorer.viewOnBlockExplorer": "View on block explorer"
+	"lib.explorer.viewOnBlockExplorer": "View on block explorer",
+	"lib.explorer.verifyOn": "Verify on {host}",
+	"lib.explorer.verifyOnBlockExplorer": "Verify on block explorer"
 }

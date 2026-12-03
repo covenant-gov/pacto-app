@@ -34,5 +34,7 @@
 	"lib.chainGroup.testnet": "Red de pruebas",
 	"lib.chainGroup.local": "Local",
 	"lib.explorer.viewOn": "Ver en {host}",
-	"lib.explorer.viewOnBlockExplorer": "Ver en el explorador de bloques"
+	"lib.explorer.viewOnBlockExplorer": "Ver en el explorador de bloques",
+	"lib.explorer.verifyOn": "Verificar en {host}",
+	"lib.explorer.verifyOnBlockExplorer": "Verificar en el explorador de bloques"
 }
