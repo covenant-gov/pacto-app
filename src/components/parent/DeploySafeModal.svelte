@@ -249,6 +249,7 @@
       startedToast: tFn('governance.deploySafe.toastSubmitted'),
       subject: tFn('governance.deploySafe.subject'),
       parentId: parentId.trim(),
+      chainId: network,
       job: async () => {
         const out = await safeDeployProxy(network, owners, th, null, parentId);
         if (!out.ok) {

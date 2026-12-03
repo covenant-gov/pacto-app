@@ -10,11 +10,10 @@
     feeUsageActionLabel,
     truncateNpub,
   } from '../../../lib/governance/sponsored-fee-usage-display';
-  import { getExplorerTxUrl } from '../../../lib/wallet/assets';
   import { parseSupportedChainId } from '../../../lib/wallet/chains';
-  import { openExternalUrl } from '../../../lib/utils/open-external';
   import { getInvokeErrorMessage } from '../../../lib/utils/tauri-errors';
   import { shortAddress } from '../../../lib/wallet/signer-balance';
+  import VerifyTxButton from '../../ui/VerifyTxButton.svelte';
 
   let {
     parentId,
@@ -61,11 +60,6 @@
     void refreshToken;
     void loadRows();
   });
-
-  function openTx(txHash: string) {
-    const url = getExplorerTxUrl(chainId, txHash);
-    if (url) openExternalUrl(url);
-  }
 
   function actorTitle(row: SquadSponsoredFeeUsageDto): string {
     const parts = [row.actorEvm?.trim(), row.actorNpub?.trim()].filter(Boolean);
@@ -121,16 +115,8 @@
                 <code class="fee-mono">{shortAddress(row.target)}</code>
               </td>
               <td>
-                {#if row.txHash?.trim() && getExplorerTxUrl(chainId, row.txHash)}
-                  <button
-                    type="button"
-                    class="btn-link"
-                    onclick={() => openTx(row.txHash)}
-                  >
-                    {$t('governance.treasury.feeUsage.viewTx')}
-                  </button>
-                {:else if row.txHash?.trim()}
-                  <code class="fee-mono" title={row.txHash}>{shortAddress(row.txHash)}</code>
+                {#if row.txHash?.trim()}
+                  <VerifyTxButton chainId={chainId} txHash={row.txHash} />
                 {:else}
                   <span class="muted">—</span>
                 {/if}
@@ -193,14 +179,5 @@
   }
   .fee-usage-retry {
     margin-top: 8px;
-  }
-  .btn-link {
-    background: none;
-    border: none;
-    padding: 0;
-    color: var(--accent);
-    cursor: pointer;
-    font-size: inherit;
-    text-decoration: underline;
   }
 </style>

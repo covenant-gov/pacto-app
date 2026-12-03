@@ -3,6 +3,7 @@
 <script lang="ts">
   import { toastMessage, clearToast, runToastRetryAction, type ToastGoTo } from '../../stores/toast';
   import { navigateToTarget } from '../../lib/navigation/open-squad-governance';
+  import { openExternalUrl } from '../../lib/utils/open-external';
   import { t } from 'svelte-i18n';
 
   function goToSpace(goTo: ToastGoTo) {
@@ -13,6 +14,10 @@
       hubChannelName: goTo.hubChannelName,
     });
     clearToast();
+  }
+
+  function openExternalLink(href: string) {
+    void openExternalUrl(href);
   }
 </script>
 
@@ -44,6 +49,17 @@
           aria-label={$toastMessage.retryLabel}
         >
           {$toastMessage.retryLabel}
+        </button>
+      {/if}
+      {#if $toastMessage.externalLink}
+        <button
+          type="button"
+          class="toast-go-btn"
+          onclick={() => openExternalLink($toastMessage!.externalLink!.href)}
+          aria-label={$toastMessage.externalLink.label}
+          title={$toastMessage.externalLink.href}
+        >
+          {$toastMessage.externalLink.label}
         </button>
       {/if}
     </div>

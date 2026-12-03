@@ -297,6 +297,16 @@ async fn factory_probe_block_reason<P: Provider>(
         Err(e) => return e,
         Ok(true) => {}
     }
+    if let Err(e) = super::userop::paymaster_entry_point_deposit_preflight(
+        provider,
+        addrs.entry_point,
+        addrs.pacto_global_paymaster,
+        placeholder_max_cost,
+    )
+    .await
+    {
+        return e;
+    }
     let spendable = read_global_pool_spendable(provider, addrs.global_sponsor_pool)
         .await
         .unwrap_or(U256::ZERO);

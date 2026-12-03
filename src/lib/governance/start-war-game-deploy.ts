@@ -114,6 +114,7 @@ export function startWarGameDeploy(params: {
     startedToast: get(t)('governance.deployWarGame.toastSubmitted'),
     subject: get(t)('governance.deployWarGame.subject'),
     parentId,
+    chainId: network,
     job: () =>
       deployWarGameForParent({
         parentId,

@@ -162,6 +162,7 @@
       label,
       parentId,
       actionKey,
+      network,
       job,
       onSettled: () => onRefreshProposals(),
     });

@@ -29,7 +29,10 @@
   import { DEFAULT_SQUAD_PRACTICE_NETWORK } from '../../../lib/squad/squad-network';
   import { shortEvmAddress as shortAddress } from '../../../lib/governance/hats-tree-annotations';
   import {
+    fetchGlobalSponsorFactorySolvency,
     fetchUsernameNftDeployEligibility,
+    usernameNftSolvencyMember,
+    type GlobalSponsorFactorySolvency,
     type UsernameNftEligibility,
   } from '../../../lib/governance/username-nft-eligibility';
 
@@ -72,6 +75,7 @@
     squadSignerEligible: false,
     captainEligible: false,
   });
+  let globalSponsorSolvency: GlobalSponsorFactorySolvency | null = $state(null);
 
   const customizeInvalid = $derived(
     customizeParams &&
@@ -120,6 +124,7 @@
   async function refreshNftEligibility() {
     if (!myRosterEvm) {
       nftEligibility = { squadSignerEligible: false, captainEligible: false };
+      globalSponsorSolvency = null;
       return;
     }
     nftEligibility = await fetchUsernameNftDeployEligibility({
@@ -127,6 +132,24 @@
       parentId: parentId.trim(),
       squadSignerAddress: myRosterEvm,
       captainAddress: myRosterEvm,
+    });
+  }
+
+  async function refreshGlobalSponsorSolvency() {
+    const member = usernameNftSolvencyMember({
+      payFrom: payFromEffective,
+      eligibility: nftEligibility,
+      squadSignerAddress: myRosterEvm || null,
+      captainAddress: myRosterEvm || null,
+    });
+    if (!member) {
+      globalSponsorSolvency = null;
+      return;
+    }
+    globalSponsorSolvency = await fetchGlobalSponsorFactorySolvency({
+      network: deployNetwork,
+      parentId: parentId.trim(),
+      member,
     });
   }
 
@@ -139,6 +162,14 @@
     void myRosterEvm;
     void deployNetwork;
     void refreshNftEligibility();
+  });
+
+  $effect(() => {
+    void deployNetwork;
+    void payFromEffective;
+    void nftEligibility;
+    void myRosterEvm;
+    void refreshGlobalSponsorSolvency();
   });
 
   function executeDeploy() {
@@ -249,7 +280,11 @@
         </label>
       </fieldset>
     {/if}
-    <UsernameNftSponsorNote payFrom={payFromEffective} eligibility={nftEligibility} />
+    <UsernameNftSponsorNote
+      payFrom={payFromEffective}
+      eligibility={nftEligibility}
+      solvency={globalSponsorSolvency}
+    />
   {/if}
 
   <div class="war-game-deploy-field">

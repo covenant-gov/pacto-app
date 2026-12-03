@@ -125,6 +125,24 @@ export async function usernameEligibleMember(
   });
 }
 
+export type GlobalSponsorFactorySolvencyDto = {
+  ok: boolean;
+  code?: string | null;
+};
+
+/** Factory-lane placeholder maxCost vs shared paymaster EP deposit + global pool. */
+export async function probeGlobalSponsorFactorySolvency(
+  network: string,
+  member: string,
+  rpcUrls?: string[],
+): Promise<GlobalSponsorFactorySolvencyDto> {
+  return invoke<GlobalSponsorFactorySolvencyDto>('probe_global_sponsor_factory_solvency', {
+    network,
+    member,
+    rpcUrls,
+  });
+}
+
 export async function usernameIsPendingTransfer(
   network: string,
   npubHash: string,

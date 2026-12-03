@@ -21,6 +21,8 @@ const CODE_TO_I18N: Record<string, string> = {
   USEROP_FAILED: 'profile.username.errors.userOpFailed',
   BOOTSTRAP_AFTER_MINT: 'profile.username.errors.bootstrapAfterMint',
   USERNAME_POOL_LOW: 'profile.username.errors.poolLow',
+  PAYMASTER_DEPOSIT_LOW: 'profile.username.errors.globalSponsorFunds',
+  PAYMASTER_DEPOSIT_READ: 'profile.username.errors.globalSponsorFunds',
 };
 
 /** Map username claim / sponsor wallet errors to profile i18n. */

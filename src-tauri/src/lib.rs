@@ -1626,6 +1626,7 @@ pub fn run() {
             evm::username::username_npub_of,
             evm::username::username_record_of,
             evm::username::username_record_for_npub,
+            evm::username::probe_global_sponsor_factory_solvency,
             evm::username::username_eligible_member,
             evm::username::username_is_pending_transfer,
             evm::username::username_bootstrap_spendable_pool_wei,

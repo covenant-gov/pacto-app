@@ -7,6 +7,7 @@
   import { TREASURY_SAFE_UI_CAP } from '../../../lib/treasury/treasury-safes';
   import { requireBackupVerified } from '../../../stores/backup-verification';
   import { DEFAULT_CHAIN_ID, type SupportedChainId } from '../../../lib/wallet/chains';
+  import { explorerExternalLink } from '../../../lib/evm/on-chain-background';
   import { govAndSponsorCompletionToast } from '../../../lib/governance/deploy-completion';
   import type {
     PactoGovCaptainOption,
@@ -265,7 +266,9 @@
       entryId: params.entryId,
       txHash: params.txHash,
     });
-    showToast(tFn('governance.deploySafe.toastDeployed'));
+    showToast(tFn('governance.deploySafe.toastDeployed'), undefined, undefined, {
+      externalLink: explorerExternalLink(params.chain, params.txHash),
+    });
     onNavigate('treasury');
   }
 
@@ -282,7 +285,9 @@
     });
     showPactoGovDeploy = false;
     onNavigate('governance');
-    showToast(tFn('governance.pactoGov.toastDeployed'));
+    showToast(tFn('governance.pactoGov.toastDeployed'), undefined, undefined, {
+      externalLink: explorerExternalLink(out.chain, out.txHash),
+    });
   }
 
   async function handleGovAndSponsorComplete(
@@ -322,10 +327,16 @@
           },
         }
       : undefined;
-    showToast(toast.message, undefined, retry, toast.error ? { error: true } : undefined);
+    const verifyHash = out.gov?.txHash || out.sponsor?.txHash;
+    const verifyChain = out.gov?.chain || out.sponsor?.chain;
+    showToast(toast.message, undefined, retry, {
+      error: toast.error || undefined,
+      externalLink: verifyChain ? explorerExternalLink(verifyChain, verifyHash) : undefined,
+    });
   }
 
   async function handleExtSponsorComplete(out: {
+    txHash: string;
     chain: string;
     sponsorAddress: string;
     providerPayload: string;
@@ -341,10 +352,13 @@
     });
     showExtSponsorDeploy = false;
     onNavigate('treasury');
-    showToast(tFn('governance.squadSponsor.toastDeployed'));
+    showToast(tFn('governance.squadSponsor.toastDeployed'), undefined, undefined, {
+      externalLink: explorerExternalLink(out.chain, out.txHash),
+    });
   }
 
   async function handleSquadAdminComplete(out: {
+    txHash: string;
     chain: string;
     squadAdminProxy: string;
     providerPayload: string;
@@ -358,7 +372,9 @@
       providerPayload: out.providerPayload,
       infraRowId: out.infraRowId,
     });
-    showToast(tFn('governance.squadAdmin.toastDeployed'));
+    showToast(tFn('governance.squadAdmin.toastDeployed'), undefined, undefined, {
+      externalLink: explorerExternalLink(out.chain, out.txHash),
+    });
     openSquadCrewPrivileges(parentId);
   }
 </script>

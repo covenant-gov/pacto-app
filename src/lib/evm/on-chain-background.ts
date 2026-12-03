@@ -1,9 +1,10 @@
 import type { SupportedChainId } from '../wallet/chains';
-import { getExplorerTxUrl, explorerTxLinkLabel } from '../wallet/assets';
+import { parseSupportedChainId } from '../wallet/chains';
+import { getExplorerTxUrl, explorerTxVerifyLabel } from '../wallet/assets';
 import { walletWaitForTransaction, parseWalletOpError } from '../wallet/backend-wallet';
-import { govWriteErrorMessage, parseWalletErrorCode } from '../governance/gov-write-errors';
+import { mappedGovWriteError } from '../governance/gov-write-errors';
 import { getInvokeErrorMessage } from '../utils/tauri-errors';
-import { showToast } from '../../stores/toast';
+import { showToast, type ToastExternalLink } from '../../stores/toast';
 import {
   beginOnChainJob,
   completeOnChainJob,
@@ -18,18 +19,30 @@ function txHashFromUnknown(result: unknown): string | undefined {
   return typeof raw === 'string' && raw.trim() ? raw.trim() : undefined;
 }
 
+/** Toast action that opens the chain explorer for a receipt hash. */
+export function explorerExternalLink(
+  network: SupportedChainId | string,
+  txHash: string | undefined | null,
+): ToastExternalLink | undefined {
+  const hash = txHash?.trim();
+  if (!hash) return undefined;
+  const chainId = typeof network === 'string' ? parseSupportedChainId(network) : network;
+  const href = getExplorerTxUrl(chainId, hash);
+  if (!href) return undefined;
+  return { href, label: explorerTxVerifyLabel(chainId) };
+}
+
 export function toastOnChainSubmitted(
   network: SupportedChainId,
   txHash: string,
   subject = get(t)('wallet.onChain.defaultLabel'),
 ): void {
   const short = txHash.length > 14 ? `${txHash.slice(0, 10)}…${txHash.slice(-4)}` : txHash;
-  const explorer = getExplorerTxUrl(network, txHash);
-  const label = explorerTxLinkLabel(network);
   showToast(
-    explorer
-      ? get(t)('wallet.onChain.toastSubmittedExplorer', { values: { subject, txHash: short, explorer: label } })
-      : get(t)('wallet.onChain.toastSubmitted', { values: { subject, txHash: short } }),
+    get(t)('wallet.onChain.toastSubmitted', { values: { subject, txHash: short } }),
+    undefined,
+    undefined,
+    { externalLink: explorerExternalLink(network, txHash) },
   );
 }
 
@@ -39,7 +52,12 @@ export function toastOnChainConfirmed(
   subject = get(t)('wallet.onChain.defaultLabel'),
 ): void {
   const short = txHash.length > 14 ? `${txHash.slice(0, 10)}…${txHash.slice(-4)}` : txHash;
-  showToast(get(t)('wallet.onChain.toastConfirmed', { values: { subject, network, txHash: short } }));
+  showToast(
+    get(t)('wallet.onChain.toastConfirmed', { values: { subject, network, txHash: short } }),
+    undefined,
+    undefined,
+    { externalLink: explorerExternalLink(network, txHash) },
+  );
 }
 
 export function toastOnChainFailed(message: string): void {
@@ -68,6 +86,7 @@ export function waitForOnChainConfirmationInBackground(
       parentId: opts?.parentId,
       actionKey: opts?.actionKey,
       txHash,
+      chainId: network,
     });
   void walletWaitForTransaction(network, txHash).then(async (wait) => {
     if (wait.ok) {
@@ -90,6 +109,8 @@ export interface RunOnChainInBackgroundOpts<T> {
   jobLabel?: string;
   parentId?: string;
   actionKey?: string;
+  /** When known, enables verify-on-explorer on the activity chip. */
+  chainId?: SupportedChainId;
   errorToast?: boolean;
   job: () => Promise<T>;
   onSuccess?: (result: T) => void | Promise<void>;
@@ -104,6 +125,7 @@ export function runOnChainInBackground<T>(opts: RunOnChainInBackgroundOpts<T>): 
         label,
         parentId: opts.parentId,
         actionKey: opts.actionKey,
+        chainId: opts.chainId,
       })
     : null;
   if (opts.startedToast) {
@@ -117,9 +139,9 @@ export function runOnChainInBackground<T>(opts: RunOnChainInBackgroundOpts<T>): 
     } catch (e) {
       let raw = getInvokeErrorMessage(e, get(t)('wallet.onChain.failedFallback'));
       const parsed = parseWalletOpError(raw);
-      const code = parseWalletErrorCode(e) ?? parsed?.code;
-      if (code === 'FACTORY_USEROP_TOO_LARGE' || code === 'BUNDLER_GAS_LIMIT') {
-        raw = govWriteErrorMessage(e, raw);
+      const mapped = mappedGovWriteError(e) ?? mappedGovWriteError(raw);
+      if (mapped) {
+        raw = mapped;
       } else if (parsed?.message) {
         raw = parsed.code ? `${parsed.code}: ${parsed.message}` : parsed.message;
       }

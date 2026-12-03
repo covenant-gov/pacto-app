@@ -1,4 +1,5 @@
 import type { CombinedGovSponsorDeployComplete } from './start-pacto-gov-and-sponsor-deploy';
+import { isGlobalSponsorFundsErrorCode } from './gov-write-errors';
 import { get } from 'svelte/store';
 import { t } from 'svelte-i18n';
 
@@ -16,10 +17,18 @@ export function govAndSponsorCompletionToast(
 ): DeployCompletionToast {
   const tr = get(t);
   if (out.finishSponsorNeeded) {
+    let message: string;
+    if (isGlobalSponsorFundsErrorCode(out.sponsorErrorCode)) {
+      message = tr('governance.deployCompletion.sponsorFailedGlobalFunds');
+    } else if (out.sponsorError) {
+      message = tr('governance.deployCompletion.sponsorFailedWithError', {
+        values: { error: out.sponsorError },
+      });
+    } else {
+      message = tr('governance.deployCompletion.sponsorFailed');
+    }
     return {
-      message: out.sponsorError
-        ? tr('governance.deployCompletion.sponsorFailedWithError', { values: { error: out.sponsorError } })
-        : tr('governance.deployCompletion.sponsorFailed'),
+      message,
       error: true,
       actionLabel: tr('governance.deployCompletion.finishSponsor'),
       action: 'open-launchpad',

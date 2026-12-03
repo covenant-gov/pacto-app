@@ -131,6 +131,7 @@
       label,
       parentId,
       actionKey: 'vote-config-propose',
+      network,
       job: async () => {
         let last: unknown;
         for (const change of changes) {

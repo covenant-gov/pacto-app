@@ -102,6 +102,7 @@
       label: tFn('governance.action.randomizeCaptain'),
       parentId,
       actionKey: 'randomize-captain',
+      network,
       job: () =>
         mutinyCaptainResign({
           network,

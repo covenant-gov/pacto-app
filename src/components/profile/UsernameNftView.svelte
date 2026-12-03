@@ -2,12 +2,16 @@
   import { get } from 'svelte/store';
   import { t } from 'svelte-i18n';
   import { usernameNameAvailable } from '../../lib/api/username';
-  import { getWalletNetworkDisplayName } from '../../lib/wallet/assets';
+  import {
+    explorerTxVerifyLabel,
+    getExplorerTxUrl,
+    getWalletNetworkDisplayName,
+  } from '../../lib/wallet/assets';
   import { pactoNftCatalog } from '../../lib/wallet/pacto-nft-catalog';
   import { usernameClaimErrorMessage } from '../../lib/username/username-claim-errors';
   import { getInvokeErrorMessage } from '../../lib/utils/tauri-errors';
   import { requireBackupVerified } from '../../stores/backup-verification';
-  import { showToast } from '../../stores/toast';
+  import { showToast, type ToastExternalLink } from '../../stores/toast';
   import {
     USERNAME_NETWORK,
     claimUsername,
@@ -24,6 +28,7 @@
   import CopyableKeyPill from '../ui/CopyableKeyPill.svelte';
   import InfoTip from '../ui/InfoTip.svelte';
   import RefreshIconButton from '../ui/RefreshIconButton.svelte';
+  import VerifyTxButton from '../ui/VerifyTxButton.svelte';
   import UsernameAddressRotateModal from './UsernameAddressRotateModal.svelte';
 
   const catalog = pactoNftCatalog(USERNAME_NETWORK);
@@ -33,6 +38,16 @@
   let availability: 'idle' | 'checking' | 'available' | 'taken' | 'invalid' = $state('idle');
   let rotateOpen = $state(false);
   let publishingKind0 = $state(false);
+  /** Receipt hash from the latest successful claim in this view. */
+  let lastTxHash = $state('');
+
+  function verifyExternalLink(txHash: string | undefined): ToastExternalLink | undefined {
+    const hash = txHash?.trim();
+    if (!hash) return undefined;
+    const href = getExplorerTxUrl(USERNAME_NETWORK, hash);
+    if (!href) return undefined;
+    return { href, label: explorerTxVerifyLabel(USERNAME_NETWORK) };
+  }
 
   const username = $derived($claimedUsername);
   const tokenId = $derived(
@@ -99,12 +114,17 @@
     if (!isValidUsernameFormat(name) || availability === 'taken') return;
     try {
       const result = await claimUsername(name);
+      const hash = result.txHash?.trim() || '';
+      if (hash) lastTxHash = hash;
+      const externalLink = verifyExternalLink(hash);
       const tFn = get(t);
       const bindError = get(usernameKind0BindError);
       if (bindError) {
-        showToast(bindError, undefined, undefined, { error: true });
+        showToast(bindError, undefined, undefined, { error: true, externalLink });
       } else {
-        showToast(tFn('profile.username.claimSuccess', { values: { path: result.path } }));
+        showToast(tFn('profile.username.claimSuccess', { values: { path: result.path } }), undefined, undefined, {
+          externalLink,
+        });
       }
       draftName = '';
     } catch (e) {
@@ -159,6 +179,9 @@
       <button type="button" class="btn-secondary" disabled={publishingKind0} onclick={() => void retryKind0()}>
         {$t('profile.username.retryKind0')}
       </button>
+    {/if}
+    {#if lastTxHash}
+      <VerifyTxButton chainId={USERNAME_NETWORK} txHash={lastTxHash} variant="button" />
     {/if}
     <button type="button" class="btn-primary" onclick={() => (rotateOpen = true)}>
       {pending ? $t('profile.nfts.managePendingTransfer') : $t('profile.nfts.rotateBoundAddress')}

@@ -82,16 +82,28 @@ export function getExplorerTxUrl(chainId: SupportedChainId, txHash: string): str
   return `${base}${h}`;
 }
 
+function explorerHostFromChain(chainId: SupportedChainId): string | null {
+  const path = WALLET_ASSETS.networks[chainId]?.explorerTxPath;
+  if (!path) return null;
+  try {
+    return new URL(path).hostname.replace(/^www\./, '') || null;
+  } catch {
+    return null;
+  }
+}
+
 /** User-facing explorer link label derived from configured `explorerTxPath` hostname (e.g. sepolia.etherscan.io). */
 export function explorerTxLinkLabel(chainId: SupportedChainId): string {
-  const path = WALLET_ASSETS.networks[chainId]?.explorerTxPath;
-  if (!path) return get(t)('lib.explorer.viewOnBlockExplorer');
-  try {
-    const host = new URL(path).hostname.replace(/^www\./, '');
-    return get(t)('lib.explorer.viewOn', { values: { host } });
-  } catch {
-    return get(t)('lib.explorer.viewOnBlockExplorer');
-  }
+  const host = explorerHostFromChain(chainId);
+  if (!host) return get(t)('lib.explorer.viewOnBlockExplorer');
+  return get(t)('lib.explorer.viewOn', { values: { host } });
+}
+
+/** Verify-action label from `explorerTxPath` hostname (e.g. Verify on sepolia.etherscan.io). */
+export function explorerTxVerifyLabel(chainId: SupportedChainId): string {
+  const host = explorerHostFromChain(chainId);
+  if (!host) return get(t)('lib.explorer.verifyOnBlockExplorer');
+  return get(t)('lib.explorer.verifyOn', { values: { host } });
 }
 
 export function listWalletAssetOptionsForChain(chainId: SupportedChainId): {

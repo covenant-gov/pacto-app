@@ -58,6 +58,7 @@
       startedToast: tFn('governance.deploySquadAdmin.toast.submitted'),
       subject: tFn('governance.deploySquadAdmin.subject'),
       parentId: parentId.trim(),
+      chainId: deployNetwork,
       job: () => deploySquadAdminForParent(jobParams),
       onSuccess: async (result) => {
         await onComplete({

@@ -101,7 +101,6 @@
   }
 
   function goToConfirm(): void {
-    if (!revealed) return;
     writtenDown = false;
     phase = 'confirm';
   }
@@ -243,7 +242,7 @@
             type="button"
             class="btn-copy"
             onclick={() => void copySeed()}
-            disabled={!revealed}
+            disabled={!seed}
           >
             {copied ? $t('settings.copied') : $t('settings.copy')}
           </button>
@@ -257,7 +256,7 @@
         <Button
           type="button"
           onclick={goToConfirm}
-          disabled={!revealed || seedWords.length === 0}
+          disabled={seedWords.length === 0}
         >
           {$t('backup.modal.wroteItDown')}
         </Button>

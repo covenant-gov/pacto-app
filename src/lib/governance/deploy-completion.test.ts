@@ -32,6 +32,25 @@ describe('govAndSponsorCompletionToast', () => {
     });
   });
 
+  it('uses dedicated copy when sponsor failed for global sponsor funds', () => {
+    expect(
+      govAndSponsorCompletionToast(
+        completion({
+          gov,
+          finishSponsorNeeded: true,
+          sponsorErrorCode: 'PAYMASTER_DEPOSIT_LOW',
+          sponsorError: 'shared paymaster EntryPoint deposit…',
+        }),
+      ),
+    ).toEqual({
+      message:
+        'Pacto Gov deployed. Global sponsor lacks funds, so squad sponsor could not finish.',
+      error: true,
+      actionLabel: 'Finish sponsor',
+      action: 'open-launchpad',
+    });
+  });
+
   it('omits the error suffix when finishSponsorNeeded has no sponsor error', () => {
     const toast = govAndSponsorCompletionToast(completion({ gov, finishSponsorNeeded: true }));
     expect(toast.message).toBe(

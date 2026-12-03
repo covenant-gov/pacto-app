@@ -11,6 +11,6 @@ pub use commands_read::*;
 pub use commands_transfer::*;
 #[allow(unused_imports)] // public API surface for DTOs
 pub use dto::{
-    UsernameAccountStateDto, UsernameClaimResult, UsernameEligibleMemberDto, UsernameRecordDto,
-    UsernameTransferResult,
+    GlobalSponsorFactorySolvencyDto, UsernameAccountStateDto, UsernameClaimResult,
+    UsernameEligibleMemberDto, UsernameRecordDto, UsernameTransferResult,
 };
