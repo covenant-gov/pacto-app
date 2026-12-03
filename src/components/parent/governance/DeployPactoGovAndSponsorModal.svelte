@@ -37,7 +37,10 @@
   import UsernameNftSponsorNote from './UsernameNftSponsorNote.svelte';
   import { normalizeLeadingDotDecimalInput } from '../../../lib/wallet/amount-input';
   import { walletBuildAndSendTransaction } from '../../../lib/wallet/backend-wallet';
-  import { waitForOnChainConfirmationInBackground } from '../../../lib/evm/on-chain-background';
+  import {
+    toastOnChainSubmitted,
+    waitForOnChainConfirmationInBackground,
+  } from '../../../lib/evm/on-chain-background';
   import { getInvokeErrorMessage } from '../../../lib/utils/tauri-errors';
   import { listSquadMemberEvmInvokeArgs } from '../../../lib/squad/squad-member-evm-share';
   import { parseEther } from 'viem';
@@ -503,8 +506,10 @@
         return;
       }
       onClose();
+      const fundSubject = tFn('governance.deployGovAndSponsor.progress.fund');
+      toastOnChainSubmitted(squadNetwork, send.result.txHash, fundSubject);
       waitForOnChainConfirmationInBackground(squadNetwork, send.result.txHash, {
-        subject: tFn('governance.deployGovAndSponsor.progress.fund'),
+        subject: fundSubject,
         parentId: parentId.trim(),
         actionKey: `gov-fund:${send.result.txHash}`,
         onConfirmed: () => {

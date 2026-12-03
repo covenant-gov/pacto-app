@@ -5,6 +5,7 @@
   import {
     getSquadSponsorWithdrawable,
     withdrawSquadSponsor,
+    type SquadSponsorWithdrawResultDto,
   } from '../../../lib/governance/api';
   import {
     evmAccountPurposeLabel,
@@ -13,7 +14,11 @@
     type EvmAccountRow,
   } from '../../../lib/wallet/evm-accounts';
   import { getInvokeErrorMessage } from '../../../lib/utils/tauri-errors';
-  import { runOnChainInBackground } from '../../../lib/evm/on-chain-background';
+  import {
+    explorerExternalLink,
+    runOnChainInBackground,
+  } from '../../../lib/evm/on-chain-background';
+  import { parseSupportedChainId } from '../../../lib/wallet/chains';
   import { hasPendingJob } from '../../../stores/pending-on-chain';
   import { showToast } from '../../../stores/toast';
   import { formatAssetAmount } from '../../../lib/evm/format-token-amount';
@@ -133,10 +138,12 @@
     error = '';
     const accountId = selectedAccountId;
     onClose();
+    const chainId = parseSupportedChainId(network);
     runOnChainInBackground({
       jobLabel: tFn('governance.withdraw.title'),
       parentId: parentId.trim(),
       actionKey: 'sponsor-withdraw',
+      chainId,
       startedToast: tFn('governance.toast.squadTransactionSubmitted'),
       job: () =>
         withdrawSquadSponsor({
@@ -145,8 +152,11 @@
           accountId,
           sponsorAddress: sponsorAddress.trim() || null,
         }),
-      onSuccess: () => {
-        showToast(tFn('governance.withdraw.toast.confirmed'));
+      onSuccess: (result) => {
+        const withdraw = result as SquadSponsorWithdrawResultDto;
+        showToast(tFn('governance.withdraw.toast.confirmed'), undefined, undefined, {
+          externalLink: explorerExternalLink(withdraw.chain ?? chainId, withdraw.txHash),
+        });
         onSubmitted();
       },
     });

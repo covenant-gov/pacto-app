@@ -19,12 +19,15 @@ function txHashFromUnknown(result: unknown): string | undefined {
   return typeof raw === 'string' && raw.trim() ? raw.trim() : undefined;
 }
 
-function explorerExternalLink(
+/** Toast action that opens the chain explorer for a receipt hash. */
+export function explorerExternalLink(
   network: SupportedChainId | string,
-  txHash: string,
+  txHash: string | undefined | null,
 ): ToastExternalLink | undefined {
+  const hash = txHash?.trim();
+  if (!hash) return undefined;
   const chainId = typeof network === 'string' ? parseSupportedChainId(network) : network;
-  const href = getExplorerTxUrl(chainId, txHash);
+  const href = getExplorerTxUrl(chainId, hash);
   if (!href) return undefined;
   return { href, label: explorerTxVerifyLabel(chainId) };
 }

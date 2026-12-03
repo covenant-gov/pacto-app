@@ -299,6 +299,7 @@
       startedToast: tFn('governance.deploySquadSponsorExt.toast.submitted'),
       subject: tFn('governance.deploySquadSponsorExt.subject'),
       parentId: parentId.trim(),
+      chainId: deployNetwork,
       job: () => deploySquadSponsorForParent(jobParams),
       onSuccess: async (result) => {
         await onComplete({

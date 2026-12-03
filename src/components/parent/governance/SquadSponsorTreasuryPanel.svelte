@@ -10,6 +10,7 @@
     SPONSOR_LOW_BALANCE_WEI,
     depositSquadSponsor,
     getSquadSponsorSummary,
+    type SquadSponsorDepositResultDto,
     type SquadSponsorDeploySignerWallet,
     type SquadSponsorSummaryDto,
   } from '../../../lib/governance/api';
@@ -34,7 +35,10 @@
     type SignerBalance,
   } from '../../../lib/wallet/signer-balance';
   import { resolveSquadRosterEvmAddress } from '../../../lib/squad/squad-roster-binding';
-  import { runOnChainInBackground } from '../../../lib/evm/on-chain-background';
+  import {
+    explorerExternalLink,
+    runOnChainInBackground,
+  } from '../../../lib/evm/on-chain-background';
   import { parseEther } from 'viem';
   import { formatAssetAmount } from '../../../lib/evm/format-token-amount';
   import { showToast } from '../../../stores/toast';
@@ -297,6 +301,7 @@
       jobLabel: tFn('governance.action.confirmDeposit'),
       parentId: parentId.trim(),
       actionKey: 'sponsor-deposit',
+      chainId: network,
       startedToast: tFn('governance.toast.squadTransactionSubmitted'),
       job: () =>
         depositSquadSponsor({
@@ -306,8 +311,11 @@
           sponsorAddress: sponsorRow.canonicalRef,
           signerWallet: payFrom,
         }),
-      onSuccess: async () => {
-        showToast(tFn('governance.toast.sponsorDepositConfirmed'));
+      onSuccess: async (result) => {
+        const deposit = result as SquadSponsorDepositResultDto;
+        showToast(tFn('governance.toast.sponsorDepositConfirmed'), undefined, undefined, {
+          externalLink: explorerExternalLink(deposit.chain ?? network, deposit.txHash),
+        });
         await refreshSummary(true);
       },
       onError: (message) => {

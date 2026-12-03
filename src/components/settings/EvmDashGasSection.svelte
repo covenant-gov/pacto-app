@@ -18,12 +18,12 @@
     loadGlobalSponsoredFeeUsage,
     type GlobalSponsoredFeeUsageDto,
   } from '../../lib/wallet/global-sponsored-fee-usage';
-  import { getExplorerTxUrl, getWalletNetworkDisplayName } from '../../lib/wallet/assets';
+  import { getWalletNetworkDisplayName } from '../../lib/wallet/assets';
   import { parseSupportedChainId } from '../../lib/wallet/chains';
   import { shortAddress } from '../../lib/wallet/signer-balance';
-  import { openExternalUrl } from '../../lib/utils/open-external';
   import { getInvokeErrorMessage } from '../../lib/utils/tauri-errors';
   import { USERNAME_NETWORK } from '../../stores/username';
+  import VerifyTxButton from '../ui/VerifyTxButton.svelte';
 
   let rows = $state<GlobalSponsoredFeeUsageDto[]>([]);
   let loading = $state(false);
@@ -102,15 +102,6 @@
     return key ? get(t)(key) : lane.trim() || '—';
   }
 
-  function openTx(chain: string, txHash: string) {
-    const url = getExplorerTxUrl(parseSupportedChainId(chain), txHash);
-    if (url) openExternalUrl(url);
-  }
-
-  function rowExplorerUrl(row: GlobalSponsoredFeeUsageDto): string | null {
-    if (!row.txHash?.trim()) return null;
-    return getExplorerTxUrl(parseSupportedChainId(row.chain), row.txHash);
-  }
 </script>
 
 <details
@@ -166,7 +157,6 @@
         <tbody>
           {#each rows as row (row.id)}
             {@const amountEth = formatAssetAmount(row.amountWei, { symbol: 'ETH' })}
-            {@const explorer = rowExplorerUrl(row)}
             <tr>
               <td>
                 <span class="dash-lane">{laneLabel(row.lane)}</span>
@@ -190,16 +180,11 @@
                 <code class="dash-mono">{shortAddress(row.target)}</code>
               </td>
               <td>
-                {#if explorer}
-                  <button
-                    type="button"
-                    class="btn-link"
-                    onclick={() => openTx(row.chain, row.txHash)}
-                  >
-                    {$t('settings.evmDashGas.viewTx')}
-                  </button>
-                {:else if row.txHash?.trim()}
-                  <code class="dash-mono" title={row.txHash}>{shortAddress(row.txHash)}</code>
+                {#if row.txHash?.trim()}
+                  <VerifyTxButton
+                    chainId={parseSupportedChainId(row.chain)}
+                    txHash={row.txHash}
+                  />
                 {:else}
                   <span class="muted">—</span>
                 {/if}
@@ -294,14 +279,5 @@
     margin: 8px 0 0;
     font-size: 0.8125rem;
     color: var(--danger, #b91c1c);
-  }
-  .btn-link {
-    background: none;
-    border: none;
-    padding: 0;
-    color: var(--accent);
-    cursor: pointer;
-    font-size: inherit;
-    text-decoration: underline;
   }
 </style>

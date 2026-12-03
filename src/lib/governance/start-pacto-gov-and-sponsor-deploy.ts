@@ -254,6 +254,7 @@ export function startPactoGovAndSponsorDeploy(params: {
     startedToast: get(t)('governance.deployGovAndSponsor.toastStarted'),
     subject: get(t)('governance.deployGovAndSponsor.subject'),
     parentId,
+    chainId: network,
     job: async () => {
       const rosterRaw = await resolveSquadRosterEvmAddress(
         altParentId || parentId,
@@ -454,6 +455,7 @@ export function startHatsSponsorOnlyDeploy(params: {
     startedToast: get(t)('governance.deployGovAndSponsor.toastSponsorStarted'),
     subject: get(t)('governance.deployGovAndSponsor.sponsorSubject'),
     parentId,
+    chainId: network,
     job: async () => {
       params.onProgress?.('sponsor');
       const sponsorResult = await deploySquadSponsorHatsForParent({
