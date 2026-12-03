@@ -80,6 +80,7 @@
       label,
       parentId,
       actionKey: `mutiny-start:${kind}`,
+      network,
       job: () =>
         kind === 'pause'
           ? mutinyStartToPauseCaptain({ network, parentId, mutinyModule, seatFormerCaptain: seat })

@@ -45,6 +45,7 @@ describe('runGovWriteInBackground', () => {
         label: 'Request add',
         parentId: 'p1',
         actionKey: 'add',
+        network: 'sepolia',
         job,
         onSettled,
       }),
@@ -55,12 +56,23 @@ describe('runGovWriteInBackground', () => {
         jobLabel: 'Request add',
         parentId: 'p1',
         actionKey: 'add',
+        chainId: 'sepolia',
         startedToast: 'governance.toast.squadTransactionSubmitted',
         errorToast: false,
       }),
     );
     await vi.waitFor(() => expect(onSettled).toHaveBeenCalled());
-    expect(showToast).toHaveBeenCalled();
+    expect(showToast).toHaveBeenCalledWith(
+      expect.any(String),
+      undefined,
+      undefined,
+      expect.objectContaining({
+        externalLink: expect.objectContaining({
+          href: 'https://sepolia.etherscan.io/tx/0x1',
+          label: expect.any(String),
+        }),
+      }),
+    );
   });
 
   it('skips a duplicate in-flight action key', () => {

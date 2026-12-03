@@ -512,6 +512,7 @@
       label: tFn('governance.action.executeMutiny'),
       parentId,
       actionKey: `mutiny-exec:${id}`,
+      network,
       job: () =>
         mutinyExecute({
           network,
@@ -534,6 +535,7 @@
       label: tFn('governance.action.expireMutiny'),
       parentId,
       actionKey: `mutiny-expire:${id}`,
+      network,
       job: () =>
         mutinyExpire({
           network,

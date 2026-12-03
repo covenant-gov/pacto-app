@@ -46,6 +46,7 @@
       label,
       parentId,
       actionKey: 'treasury-propose',
+      network,
       job: () =>
         treasuryAuthorityPropose({
           network,

@@ -7,11 +7,12 @@
   import { treasuryProposalOutcomeLabel } from '../../../lib/governance/treasury-proposal-ui';
   import { executableTreasuryProposals, isMutinyActive, isMutinyExecutable, isMutinyExpirable, treasuryCaptainSatisfied } from '../../../lib/governance/gov-proposal-lists';
   import { isCrewOffboardExecutable, isCrewOffboardExpirable } from '../../../lib/governance/crew-offboard';
-  import { mutinyTxExplorerUrl, shortTxHash } from '../../../lib/governance/mutiny-process-tx';
-  import { openExternalUrl } from '../../../lib/utils/open-external';
+  import { shortTxHash } from '../../../lib/governance/mutiny-process-tx';
+  import { parseSupportedChainId } from '../../../lib/wallet/chains';
   import { scheduleDeadlineTimeout } from '../../../lib/utils/deadline-timeout';
   import ProposalActionSummary from './ProposalActionSummary.svelte';
   import GovCtaButton from './GovCtaButton.svelte';
+  import VerifyTxButton from '../../ui/VerifyTxButton.svelte';
   import {
     hideCtaInlineReason,
     isHatRequiredReason,
@@ -195,10 +196,10 @@
       ? $t(execUi.expireReasonKey)
       : execUi.expireReasonKey;
   });
-  let mutinyExplorerUrl = $derived(
-    card.kind === 'mutiny' && txHash.trim() ? mutinyTxExplorerUrl(network, txHash) : null,
+  let mutinyChainId = $derived(parseSupportedChainId(network));
+  let mutinyTxShort = $derived(
+    card.kind === 'mutiny' && txHash.trim() ? shortTxHash(txHash.trim()) : '',
   );
-  let mutinyTxShort = $derived(txHash.trim() ? shortTxHash(txHash.trim()) : '');
 
   $effect(() => {
     const unlockAt = cardUnlockAtSec;
@@ -321,17 +322,11 @@
     {#if mutinyTxShort}
       <p class="proposal-card-meta muted">
         {$t('governance.proposal.txHash', { values: { hash: mutinyTxShort } })}
-        {#if mutinyExplorerUrl}
-          <button
-            type="button"
-            class="proposal-card-tx-link"
-            onclick={() => {
-              if (mutinyExplorerUrl) openExternalUrl(mutinyExplorerUrl);
-            }}
-          >
-            {$t('governance.action.viewOnExplorer')}
-          </button>
-        {/if}
+        <VerifyTxButton
+          chainId={mutinyChainId}
+          txHash={txHash}
+          className="proposal-card-verify"
+        />
       </p>
     {/if}
     {#if showMutinyVote && onMutinyVote}
@@ -493,15 +488,8 @@
     font-size: 0.8125rem;
     word-break: break-all;
   }
-  .proposal-card-tx-link {
+  .proposal-card-meta :global(.proposal-card-verify) {
     margin-left: 8px;
-    padding: 0;
-    border: none;
-    background: none;
-    color: var(--brand);
-    cursor: pointer;
-    font-size: inherit;
-    text-decoration: underline;
   }
   .muted {
     color: var(--text-muted);

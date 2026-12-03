@@ -53,6 +53,7 @@
       label,
       parentId,
       actionKey: 'captain-resign',
+      network,
       job: () =>
         mutinyCaptainResign({
           network,
