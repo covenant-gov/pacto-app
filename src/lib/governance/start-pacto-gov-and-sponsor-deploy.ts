@@ -11,6 +11,10 @@ import { runOnChainInBackground } from '../evm/on-chain-background';
 import { resolveSquadRosterEvmAddress } from '../squad/squad-roster-binding';
 import type { SupportedChainId } from '../wallet/chains';
 import { getInvokeErrorMessage } from '../utils/tauri-errors';
+import {
+  govWriteErrorMessage,
+  parseWalletErrorCode,
+} from './gov-write-errors';
 import { getAddress, isAddress } from 'viem';
 import { showToast } from '../../stores/toast';
 import type { PactoGovDeployComplete } from './start-pacto-gov-deploy';
@@ -31,7 +35,10 @@ export type CombinedGovSponsorDeployComplete = {
   bootstrapError?: string;
   /** Gov mined but hats sponsor failed — open Finish sponsor from Launchpad. */
   finishSponsorNeeded?: boolean;
+  /** Member-safe sponsor failure copy (already mapped when possible). */
   sponsorError?: string;
+  /** wallet_err_json code when present (e.g. PAYMASTER_DEPOSIT_LOW). */
+  sponsorErrorCode?: string;
 };
 
 function normalizeAddress(raw: string): string | null {
@@ -271,6 +278,7 @@ export function startPactoGovAndSponsorDeploy(params: {
       let sponsorResult: SquadSponsorDeployResultDto | null = null;
       let finishSponsorNeeded = false;
       let sponsorError: string | undefined;
+      let sponsorErrorCode: string | undefined;
       try {
         sponsorResult = await deploySquadSponsorHatsForParent({
           network,
@@ -281,7 +289,11 @@ export function startPactoGovAndSponsorDeploy(params: {
         });
       } catch (e) {
         finishSponsorNeeded = true;
-        sponsorError = getInvokeErrorMessage(e, get(t)('governance.deployGovAndSponsor.error.sponsorAfterGovFailed'));
+        sponsorErrorCode = parseWalletErrorCode(e) ?? undefined;
+        sponsorError = govWriteErrorMessage(
+          e,
+          get(t)('governance.deployGovAndSponsor.error.sponsorAfterGovFailed'),
+        );
       }
 
       let bootstrapped = false;
@@ -314,6 +326,7 @@ export function startPactoGovAndSponsorDeploy(params: {
         bootstrapError,
         finishSponsorNeeded,
         sponsorError,
+        sponsorErrorCode,
       };
     },
     onSuccess: async ({
@@ -323,6 +336,7 @@ export function startPactoGovAndSponsorDeploy(params: {
       bootstrapError,
       finishSponsorNeeded,
       sponsorError,
+      sponsorErrorCode,
     }) => {
       await params.onComplete({
         gov: {
@@ -346,6 +360,7 @@ export function startPactoGovAndSponsorDeploy(params: {
         bootstrapError,
         finishSponsorNeeded,
         sponsorError,
+        sponsorErrorCode,
       });
     },
     onError: params.onError,

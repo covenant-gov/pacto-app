@@ -99,8 +99,8 @@ export function parseWalletErrorCode(e: unknown): string | null {
   return null;
 }
 
-/** Member-safe gov-write error; maps SPONSOR_/PAYMASTER_/ACL_ codes to i18n. */
-export function govWriteErrorMessage(e: unknown, fallbackLabel: string): string {
+/** i18n for a known wallet/revert code, or null when unmapped. */
+export function mappedGovWriteError(e: unknown): string | null {
   const fromRevert = revertCodeFromError(e);
   if (fromRevert) {
     const key = CODE_TO_I18N[fromRevert];
@@ -111,7 +111,24 @@ export function govWriteErrorMessage(e: unknown, fallbackLabel: string): string 
     const key = CODE_TO_I18N[code];
     if (key) return get(t)(key);
   }
-  return getInvokeErrorMessage(e, get(t)('governance.toast.failed', { values: { label: fallbackLabel } }));
+  return null;
+}
+
+/** Member-safe gov-write error; maps SPONSOR_/PAYMASTER_/ACL_ codes to i18n. */
+export function govWriteErrorMessage(e: unknown, fallbackLabel: string): string {
+  return (
+    mappedGovWriteError(e) ??
+    getInvokeErrorMessage(e, get(t)('governance.toast.failed', { values: { label: fallbackLabel } }))
+  );
+}
+
+/** Global sponsor fund shortfalls that need a dedicated soft-fail toast. */
+export function isGlobalSponsorFundsErrorCode(code: string | null | undefined): boolean {
+  return (
+    code === 'PAYMASTER_DEPOSIT_LOW' ||
+    code === 'PAYMASTER_DEPOSIT_READ' ||
+    code === 'USERNAME_POOL_LOW'
+  );
 }
 
 /** Gov-write failure toast; always uses error styling. */

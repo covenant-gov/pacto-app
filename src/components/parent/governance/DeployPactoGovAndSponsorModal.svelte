@@ -44,7 +44,12 @@
   import { formatAssetAmount } from '../../../lib/evm/format-token-amount';
   import { weiToEthExactString } from '../../../lib/evm/calldata-builder';
   import {
+    fetchGlobalSponsorFactorySolvency,
     fetchUsernameNftDeployEligibility,
+    globalSponsorUnderfundedBlocksDeploy,
+    usernameNftSolvencyMember,
+    usernameNftSponsorNoteKind,
+    type GlobalSponsorFactorySolvency,
     type UsernameNftEligibility,
   } from '../../../lib/governance/username-nft-eligibility';
 
@@ -102,6 +107,7 @@
     squadSignerEligible: false,
     captainEligible: false,
   });
+  let globalSponsorSolvency: GlobalSponsorFactorySolvency | null = $state(null);
 
   const sponsorOnly = $derived(!!existingTopHatId.trim());
 
@@ -289,6 +295,7 @@
     const network = squadNetwork?.trim();
     if (!network || !squadSignerAddress) {
       nftEligibility = { squadSignerEligible: false, captainEligible: false };
+      globalSponsorSolvency = null;
       return;
     }
     nftEligibility = await fetchUsernameNftDeployEligibility({
@@ -299,11 +306,39 @@
     });
   }
 
+  async function refreshGlobalSponsorSolvency() {
+    const network = squadNetwork?.trim();
+    const member = usernameNftSolvencyMember({
+      payFrom: payFromEffective,
+      eligibility: nftEligibility,
+      squadSignerAddress,
+      captainAddress: captainAddress || squadSignerAddress,
+    });
+    if (!network || !member) {
+      globalSponsorSolvency = null;
+      return;
+    }
+    globalSponsorSolvency = await fetchGlobalSponsorFactorySolvency({
+      network,
+      parentId: parentId.trim(),
+      member,
+    });
+  }
+
   $effect(() => {
     void squadNetwork;
     void squadSignerAddress;
     void captainAddress;
     void refreshNftEligibility();
+  });
+
+  $effect(() => {
+    void squadNetwork;
+    void payFromEffective;
+    void nftEligibility;
+    void squadSignerAddress;
+    void captainAddress;
+    void refreshGlobalSponsorSolvency();
   });
 
   async function executeDeploy() {
@@ -498,6 +533,26 @@
       }),
   );
 
+  const nftSponsorNoteKind = $derived(
+    usernameNftSponsorNoteKind({
+      payFrom: payFromEffective,
+      eligibility: nftEligibility,
+      solvency: globalSponsorSolvency,
+    }),
+  );
+  const squadBalanceWei = $derived(
+    squadBalance.loading || squadBalance.error
+      ? null
+      : BigInt(squadBalance.balanceRaw || '0'),
+  );
+  const blockForGlobalSponsorFunds = $derived(
+    globalSponsorUnderfundedBlocksDeploy({
+      noteKind: nftSponsorNoteKind,
+      payingBalanceWei: squadBalanceWei,
+      balanceLoading: squadBalance.loading,
+    }),
+  );
+
   const deployDisabled = $derived(
     deploying ||
       !squadNetwork ||
@@ -508,6 +563,7 @@
       !squadCanonical ||
       !captainAddress ||
       customizeInvalid ||
+      blockForGlobalSponsorFunds ||
       (needsFundTransfer && (!transferTrimmed || !defaultCanonical)) ||
       (signersAreSame ? !squadCanonical : signerWallet === 'default' ? !defaultCanonical : !squadCanonical),
   );
@@ -614,7 +670,11 @@
         </label>
       </div>
 
-      <UsernameNftSponsorNote payFrom={signerWallet} eligibility={nftEligibility} />
+      <UsernameNftSponsorNote
+        payFrom={payFromEffective}
+        eligibility={nftEligibility}
+        solvency={globalSponsorSolvency}
+      />
 
       {#if needsFundTransfer}
         <div class="fund-transfer" aria-live="polite">

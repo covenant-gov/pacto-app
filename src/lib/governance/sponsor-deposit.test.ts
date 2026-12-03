@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { parseOptionalDepositWei } from './sponsor-deposit';
-import { showUsernameNftSponsorNote } from './username-nft-eligibility';
+import {
+  globalSponsorUnderfundedBlocksDeploy,
+  showUsernameNftSponsorNote,
+  usernameNftSponsorNoteKind,
+} from './username-nft-eligibility';
 
 describe('parseOptionalDepositWei', () => {
   it('treats empty input as zero', () => {
@@ -40,6 +44,76 @@ describe('showUsernameNftSponsorNote', () => {
       showUsernameNftSponsorNote({
         payFrom: 'default',
         eligibility: { squadSignerEligible: false, captainEligible: false },
+      }),
+    ).toBe(false);
+  });
+});
+
+describe('usernameNftSponsorNoteKind', () => {
+  const eligible = { squadSignerEligible: true, captainEligible: false };
+
+  it('hides while solvency is unknown', () => {
+    expect(
+      usernameNftSponsorNoteKind({
+        payFrom: 'squad',
+        eligibility: eligible,
+        solvency: null,
+      }),
+    ).toBe('hidden');
+  });
+
+  it('shows ok when solvency passes', () => {
+    expect(
+      usernameNftSponsorNoteKind({
+        payFrom: 'squad',
+        eligibility: eligible,
+        solvency: { ok: true },
+      }),
+    ).toBe('ok');
+  });
+
+  it('shows underfunded for deposit / pool shortfalls', () => {
+    expect(
+      usernameNftSponsorNoteKind({
+        payFrom: 'squad',
+        eligibility: eligible,
+        solvency: { ok: false, code: 'PAYMASTER_DEPOSIT_LOW' },
+      }),
+    ).toBe('underfunded');
+  });
+
+  it('hides for non-funds solvency failures', () => {
+    expect(
+      usernameNftSponsorNoteKind({
+        payFrom: 'squad',
+        eligibility: eligible,
+        solvency: { ok: false, code: 'BUNDLER_CONFIG' },
+      }),
+    ).toBe('hidden');
+  });
+});
+
+describe('globalSponsorUnderfundedBlocksDeploy', () => {
+  it('blocks only when underfunded and paying key has zero ETH', () => {
+    expect(
+      globalSponsorUnderfundedBlocksDeploy({
+        noteKind: 'underfunded',
+        payingBalanceWei: 0n,
+        balanceLoading: false,
+      }),
+    ).toBe(true);
+    expect(
+      globalSponsorUnderfundedBlocksDeploy({
+        noteKind: 'underfunded',
+        payingBalanceWei: 1n,
+        balanceLoading: false,
+      }),
+    ).toBe(false);
+    expect(
+      globalSponsorUnderfundedBlocksDeploy({
+        noteKind: 'ok',
+        payingBalanceWei: 0n,
+        balanceLoading: false,
       }),
     ).toBe(false);
   });

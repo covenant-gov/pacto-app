@@ -1,22 +1,34 @@
 <script lang="ts">
   import { t } from 'svelte-i18n';
-  import type { UsernameNftEligibility } from '../../../lib/governance/username-nft-eligibility';
-  import { showUsernameNftSponsorNote } from '../../../lib/governance/username-nft-eligibility';
+  import type {
+    GlobalSponsorFactorySolvency,
+    UsernameNftEligibility,
+    UsernameNftSponsorNoteKind,
+  } from '../../../lib/governance/username-nft-eligibility';
+  import { usernameNftSponsorNoteKind } from '../../../lib/governance/username-nft-eligibility';
 
   let {
     payFrom,
     eligibility,
+    solvency = null,
   }: {
     payFrom: 'default' | 'squad';
     eligibility: UsernameNftEligibility;
+    solvency?: GlobalSponsorFactorySolvency | null;
   } = $props();
 
-  const visible = $derived(showUsernameNftSponsorNote({ payFrom, eligibility }));
+  const kind: UsernameNftSponsorNoteKind = $derived(
+    usernameNftSponsorNoteKind({ payFrom, eligibility, solvency }),
+  );
 </script>
 
-{#if visible}
+{#if kind === 'ok'}
   <p class="username-nft-sponsor-note" role="note">
     {$t('governance.usernameNftSponsor.note')}
+  </p>
+{:else if kind === 'underfunded'}
+  <p class="username-nft-sponsor-note underfunded" role="alert">
+    {$t('governance.usernameNftSponsor.underfunded')}
   </p>
 {/if}
 
@@ -30,5 +42,10 @@
     font-size: 0.8125rem;
     line-height: 1.45;
     color: var(--text-secondary);
+  }
+
+  .username-nft-sponsor-note.underfunded {
+    border-color: color-mix(in srgb, var(--warning) 40%, transparent);
+    background: color-mix(in srgb, var(--warning) 12%, transparent);
   }
 </style>

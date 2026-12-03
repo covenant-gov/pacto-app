@@ -4,7 +4,10 @@ use alloy::primitives::{B256, U256};
 use nostr_sdk::FromBech32;
 use tauri::{AppHandle, Runtime};
 
-use super::dto::{UsernameAccountStateDto, UsernameEligibleMemberDto, UsernameRecordDto};
+use super::dto::{
+    GlobalSponsorFactorySolvencyDto, UsernameAccountStateDto, UsernameEligibleMemberDto,
+    UsernameRecordDto,
+};
 use super::helpers::{
     clear_link_restore_failure, link_restore_last_failure, load_nostr_keys, nostr_xonly_pubkey,
     parse_b256, read_registry_policy_version, record_link_restore_failure, record_to_dto,
@@ -152,6 +155,85 @@ pub async fn username_record_for_npub(
     .await
     .map_err(|e| wallet_err_json("USERNAME_READ", e, None))?;
     Ok(record_to_dto(record))
+}
+
+/// Placeholder factory maxCost vs shared paymaster EP deposit + global pool (Deploy UI gate).
+#[tauri::command]
+pub async fn probe_global_sponsor_factory_solvency<R: Runtime>(
+    app: AppHandle<R>,
+    network: String,
+    member: String,
+    rpc_urls: Option<Vec<String>>,
+) -> Result<GlobalSponsorFactorySolvencyDto, String> {
+    let _ = member; // reserved: UI already gates NFT eligibility separately
+    let net = require_network(&network)?;
+    let urls = require_rpc_urls(net, rpc_urls)?;
+    let addrs = match username_addrs(&net.key) {
+        Ok(a) => a,
+        Err(_) => {
+            return Ok(GlobalSponsorFactorySolvencyDto {
+                ok: false,
+                code: Some("SPONSOR_CONFIG".into()),
+            });
+        }
+    };
+    let max_fee =
+        match crate::evm::sponsor_userop::sponsored_userop_probe_max_fee(&app, &net.key).await {
+            Ok(fee) => fee,
+            Err(e) => {
+                let code = crate::evm::userop::wallet_error_code(&e)
+                    .unwrap_or_else(|| "BUNDLER_CONFIG".into());
+                return Ok(GlobalSponsorFactorySolvencyDto {
+                    ok: false,
+                    code: Some(code),
+                });
+            }
+        };
+    let placeholder = crate::evm::userop::userop_placeholder_max_cost_wei(
+        &[0u8; 4],
+        crate::evm::userop::UseropPlaceholderLane::FactoryTarget,
+        max_fee,
+    );
+    let provider = connect_read_provider(&urls).await?;
+    if let Err(e) = crate::evm::userop::paymaster_entry_point_deposit_preflight(
+        &provider,
+        addrs.entry_point,
+        addrs.pacto_global_paymaster,
+        placeholder,
+    )
+    .await
+    {
+        let code = crate::evm::userop::wallet_error_code(&e)
+            .unwrap_or_else(|| "PAYMASTER_DEPOSIT_LOW".into());
+        return Ok(GlobalSponsorFactorySolvencyDto {
+            ok: false,
+            code: Some(code),
+        });
+    }
+    match crate::evm::sponsor_preflight::global_pool_headroom_ok(
+        &provider,
+        addrs.global_sponsor_pool,
+        placeholder,
+    )
+    .await
+    {
+        Ok(true) => Ok(GlobalSponsorFactorySolvencyDto {
+            ok: true,
+            code: None,
+        }),
+        Ok(false) => Ok(GlobalSponsorFactorySolvencyDto {
+            ok: false,
+            code: Some("USERNAME_POOL_LOW".into()),
+        }),
+        Err(e) => {
+            let code = crate::evm::userop::wallet_error_code(&e)
+                .unwrap_or_else(|| "USERNAME_POOL_READ".into());
+            Ok(GlobalSponsorFactorySolvencyDto {
+                ok: false,
+                code: Some(code),
+            })
+        }
+    }
 }
 
 #[tauri::command]

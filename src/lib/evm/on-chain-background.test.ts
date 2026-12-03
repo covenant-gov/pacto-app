@@ -80,6 +80,22 @@ describe('runOnChainInBackground', () => {
     expect(showToast).toHaveBeenCalledWith('boom', undefined, undefined, { error: true });
   });
 
+  it('maps PAYMASTER_DEPOSIT_LOW to member-facing copy', async () => {
+    const onError = vi.fn();
+    runOnChainInBackground({
+      job: async () => {
+        throw new Error(
+          '{"code":"PAYMASTER_DEPOSIT_LOW","message":"shared paymaster EntryPoint deposit (1 wei) is below maxCost"}',
+        );
+      },
+      onError,
+    });
+    await vi.waitFor(() => expect(onError).toHaveBeenCalled());
+    const msg = String(onError.mock.calls[0]?.[0] ?? '');
+    expect(msg).not.toMatch(/EntryPoint deposit|maxCost|wei/i);
+    expect(msg.toLowerCase()).toMatch(/global sponsor|paymasterdepositlow|transaction failed/);
+  });
+
   it('skips default error toast when onError handles it', async () => {
     runOnChainInBackground({
       jobLabel: 'Execute',
