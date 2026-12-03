@@ -7,10 +7,9 @@
   import {
     WALLET_ASSETS_CHAIN_IDS,
     getWalletNetworkDisplayName,
-    getExplorerTxUrl,
-    explorerTxLinkLabel,
   } from '../../lib/wallet/assets';
   import { copyTextToClipboard } from '../../lib/wallet/clipboard-copy';
+  import VerifyTxButton from '../ui/VerifyTxButton.svelte';
   import {
     listWalletAssetOptionsForChainWithWatched,
     type WatchedErc20Row,
@@ -243,13 +242,6 @@
       selectedOpt != null &&
       (mode === 'request' || !insufficientFunds)
   );
-  const explorerLinkForError = $derived(
-    sendError?.txHash != null && sendError.txHash.length > 0
-      ? getExplorerTxUrl(chainId, sendError.txHash)
-      : null
-  );
-  const explorerLinkLabel = $derived(explorerTxLinkLabel(chainId));
-
   async function copyErrorTxHash() {
     const h = sendError?.txHash;
     if (!h) return;
@@ -483,17 +475,9 @@
               {$t('wallet.copyHash')}
             </button>
           </div>
-        {/if}
-        {#if explorerLinkForError}
-          <a
-            class="wallet-stub-error-link"
-            href={explorerLinkForError}
-            target="_blank"
-            rel="external noopener noreferrer"
-            title={explorerLinkForError}
-          >
-            {explorerLinkLabel}
-          </a>
+          <div class="wallet-stub-verify">
+            <VerifyTxButton chainId={chainId} txHash={sendError.txHash} variant="button" />
+          </div>
         {/if}
         {#if sendError?.code === 'RECEIPT_TIMEOUT'}
           <p class="wallet-stub-error-retry-hint" role="note">
@@ -627,32 +611,8 @@
     margin-bottom: 0;
   }
 
-  .wallet-stub-error-link {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+  .wallet-stub-verify {
     margin-top: 12px;
-    padding: 8px 14px;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    font-family: inherit;
-    color: var(--on-brand);
-    background: var(--brand);
-    border: none;
-    border-radius: 8px;
-    text-decoration: none;
-    cursor: pointer;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-  }
-
-  .wallet-stub-error-link:hover {
-    background: var(--brand-hover);
-    filter: brightness(1.02);
-  }
-
-  .wallet-stub-error-link:focus-visible {
-    outline: 2px solid var(--brand);
-    outline-offset: 2px;
   }
 
   .wallet-stub-error-retry-hint {
