@@ -78,6 +78,18 @@ describe('govWriteErrorMessage', () => {
     );
   });
 
+  it('leaves generic send failures unmapped when generic reverts are off', () => {
+    expect(
+      mappedGovWriteError('{"code":"SEND_FAILED","message":"nonce too low"}', { genericReverts: false }),
+    ).toBeNull();
+    expect(
+      mappedGovWriteError('{"code":"TX_REVERTED","message":"mined but reverted"}', { genericReverts: false }),
+    ).toBeNull();
+    expect(
+      mappedGovWriteError('{"code":"PAYMASTER_DEPOSIT_LOW","message":"x"}', { genericReverts: false }),
+    ).toBe('governance.error.paymasterDepositLow');
+  });
+
   it('mappedGovWriteError returns null for unknown codes', () => {
     expect(mappedGovWriteError('{"code":"OTHER","message":"x"}')).toBeNull();
     expect(mappedGovWriteError('{"code":"PAYMASTER_DEPOSIT_LOW","message":"x"}')).toBe(

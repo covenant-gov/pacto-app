@@ -8,7 +8,7 @@
   import { executableTreasuryProposals, isMutinyActive, isMutinyExecutable, isMutinyExpirable, treasuryCaptainSatisfied } from '../../../lib/governance/gov-proposal-lists';
   import { isCrewOffboardExecutable, isCrewOffboardExpirable } from '../../../lib/governance/crew-offboard';
   import { shortTxHash } from '../../../lib/governance/mutiny-process-tx';
-  import { parseSupportedChainId } from '../../../lib/wallet/chains';
+  import { tryParseSupportedChainId } from '../../../lib/wallet/chains';
   import { scheduleDeadlineTimeout } from '../../../lib/utils/deadline-timeout';
   import ProposalActionSummary from './ProposalActionSummary.svelte';
   import GovCtaButton from './GovCtaButton.svelte';
@@ -196,7 +196,7 @@
       ? $t(execUi.expireReasonKey)
       : execUi.expireReasonKey;
   });
-  let mutinyChainId = $derived(parseSupportedChainId(network));
+  let mutinyChainId = $derived(tryParseSupportedChainId(network));
   let mutinyTxShort = $derived(
     card.kind === 'mutiny' && txHash.trim() ? shortTxHash(txHash.trim()) : '',
   );
@@ -322,11 +322,13 @@
     {#if mutinyTxShort}
       <p class="proposal-card-meta muted">
         {$t('governance.proposal.txHash', { values: { hash: mutinyTxShort } })}
-        <VerifyTxButton
-          chainId={mutinyChainId}
-          txHash={txHash}
-          className="proposal-card-verify"
-        />
+        {#if mutinyChainId}
+          <VerifyTxButton
+            chainId={mutinyChainId}
+            txHash={txHash}
+            className="proposal-card-verify"
+          />
+        {/if}
       </p>
     {/if}
     {#if showMutinyVote && onMutinyVote}

@@ -214,6 +214,11 @@ export async function clearClipboard(): Promise<void> {
   await invoke<void>('clear_clipboard');
 }
 
+/** Arm the 90s clipboard wipe after the webview already copied a secret. */
+export async function armSensitiveClipboardClear(): Promise<number> {
+  return invoke<number>('arm_sensitive_clipboard_clear');
+}
+
 function frontendToBackendExportType(exportType: 'evm' | 'nostr' | 'seed'): string {
   switch (exportType) {
     case 'evm':

@@ -75,10 +75,21 @@ export function getWalletNetworkDisplayName(chainId: SupportedChainId): string {
   return WALLET_ASSETS.networks[chainId]?.displayName ?? chainId;
 }
 
+const TX_HASH = /^0x[a-fA-F0-9]{64}$/;
+
+/** `0x` + 64 hex, or null. */
+export function normalizeTxHash(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const withPrefix = `0x${trimmed.replace(/^0x/i, '')}`;
+  return TX_HASH.test(withPrefix) ? withPrefix : null;
+}
+
 export function getExplorerTxUrl(chainId: SupportedChainId, txHash: string): string | null {
   const base = WALLET_ASSETS.networks[chainId]?.explorerTxPath;
   if (!base) return null;
-  const h = txHash.startsWith('0x') ? txHash : `0x${txHash}`;
+  const h = normalizeTxHash(txHash);
+  if (!h) return null;
   return `${base}${h}`;
 }
 

@@ -10,7 +10,8 @@
     type SafeProposalPayload,
   } from '../../../lib/announcements';
   import { getExplorerTxUrl } from '../../../lib/wallet/assets';
-  import { parseSupportedChainId, explorerAddressUrl, safeAppHomeUrl } from '../../../lib/wallet/chains';
+  import { parseSupportedChainId, tryParseSupportedChainId, explorerAddressUrl, safeAppHomeUrl } from '../../../lib/wallet/chains';
+  import VerifyTxButton from '../../ui/VerifyTxButton.svelte';
   import { copyTextToClipboard } from '../../../lib/wallet/clipboard-copy';
   import { showToast } from '../../../stores/toast';
   import { formatMessageTimestamp } from '../../../lib/utils/message-formatting';
@@ -35,11 +36,12 @@
   const chainId = $derived(
     safePayload ? parseSupportedChainId(safePayload.chain) : parseSupportedChainId('sepolia')
   );
+  const verifyChainId = $derived(safePayload ? tryParseSupportedChainId(safePayload.chain) : null);
   const txHash = $derived(
     safePayload?.tx_hash?.trim() && safePayload.tx_hash.trim().length > 0 ? safePayload.tx_hash.trim() : ''
   );
   const explorerTx = $derived(
-    safePayload?.explorer_tx_url?.trim() || (txHash ? getExplorerTxUrl(chainId, txHash) : null)
+    verifyChainId && txHash ? getExplorerTxUrl(verifyChainId, txHash) : null
   );
   const safeExplorerUrl = $derived(safePayload ? explorerAddressUrl(chainId, safePayload.safe_address) : '');
   const safeAppUrl = $derived(safePayload ? safeAppHomeUrl(chainId, safePayload.safe_address) : '');
@@ -101,10 +103,8 @@
         >
           {$t('announcements.safe.copyTxHash')}
         </button>
-        {#if explorerTx}
-          <a class="safe-explorer-link" href={explorerTx} target="_blank" rel="external noopener noreferrer">
-            {$t('announcements.safe.viewTransaction')}
-          </a>
+        {#if verifyChainId && explorerTx}
+          <VerifyTxButton chainId={verifyChainId} txHash={txHash} />
         {/if}
       </div>
       {#if !explorerTx}

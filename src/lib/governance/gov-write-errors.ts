@@ -99,19 +99,33 @@ export function parseWalletErrorCode(e: unknown): string | null {
   return null;
 }
 
+const GENERIC_REVERT_CODES = new Set([
+  'SEND_FAILED',
+  'TX_REVERTED',
+  'USEROP_FAILED',
+  'GOV_CALL_REVERTED',
+]);
+
+function i18nForWalletCode(code: string, allowGenericReverts: boolean): string | null {
+  if (!allowGenericReverts && GENERIC_REVERT_CODES.has(code)) return null;
+  const key = CODE_TO_I18N[code];
+  return key ? get(t)(key) : null;
+}
+
 /** i18n for a known wallet/revert code, or null when unmapped. */
-export function mappedGovWriteError(e: unknown): string | null {
+export function mappedGovWriteError(
+  e: unknown,
+  opts?: { genericReverts?: boolean },
+): string | null {
+  const allowGeneric = opts?.genericReverts !== false;
   const fromRevert = revertCodeFromError(e);
   if (fromRevert) {
-    const key = CODE_TO_I18N[fromRevert];
-    if (key) return get(t)(key);
+    const mapped = i18nForWalletCode(fromRevert, allowGeneric);
+    if (mapped) return mapped;
   }
   const code = parseWalletErrorCode(e);
-  if (code) {
-    const key = CODE_TO_I18N[code];
-    if (key) return get(t)(key);
-  }
-  return null;
+  if (!code) return null;
+  return i18nForWalletCode(code, allowGeneric);
 }
 
 /** Member-safe gov-write error; maps SPONSOR_/PAYMASTER_/ACL_ codes to i18n. */

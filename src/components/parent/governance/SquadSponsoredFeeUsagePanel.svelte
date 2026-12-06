@@ -10,7 +10,7 @@
     feeUsageActionLabel,
     truncateNpub,
   } from '../../../lib/governance/sponsored-fee-usage-display';
-  import { parseSupportedChainId } from '../../../lib/wallet/chains';
+  import { tryParseSupportedChainId } from '../../../lib/wallet/chains';
   import { getInvokeErrorMessage } from '../../../lib/utils/tauri-errors';
   import { shortAddress } from '../../../lib/wallet/signer-balance';
   import VerifyTxButton from '../../ui/VerifyTxButton.svelte';
@@ -30,7 +30,7 @@
   let loadError = $state('');
   let loadSeq = 0;
 
-  const chainId = $derived(parseSupportedChainId(chain));
+  const verifyChainId = $derived(tryParseSupportedChainId(chain));
 
   async function loadRows() {
     const id = parentId.trim();
@@ -115,8 +115,8 @@
                 <code class="fee-mono">{shortAddress(row.target)}</code>
               </td>
               <td>
-                {#if row.txHash?.trim()}
-                  <VerifyTxButton chainId={chainId} txHash={row.txHash} />
+                {#if verifyChainId && row.txHash?.trim()}
+                  <VerifyTxButton chainId={verifyChainId} txHash={row.txHash} />
                 {:else}
                   <span class="muted">—</span>
                 {/if}

@@ -144,6 +144,19 @@ pub async fn clear_clipboard<R: Runtime>(handle: AppHandle<R>) -> Result<(), Str
     clear_clipboard_now(handle).await
 }
 
+/// Schedule the 90s clipboard wipe after the webview already copied a secret.
+#[tauri::command]
+pub async fn arm_sensitive_clipboard_clear<R: Runtime>(
+    handle: AppHandle<R>,
+) -> Result<u64, String> {
+    if !crate::session::SESSION_MANAGER.is_unlocked() {
+        return Err("Session is locked. Unlock to continue.".to_string());
+    }
+    set_pending_export_flag(&handle, true)?;
+    start_clear_timer(handle);
+    Ok(epoch_seconds().saturating_add(EXPORT_CLEAR_DELAY_SECONDS))
+}
+
 /// Internal clear implementation; also used by the shutdown/startup cleanup.
 pub async fn clear_clipboard_now<R: Runtime>(handle: AppHandle<R>) -> Result<(), String> {
     let writer = TauriClipboardWriter {
@@ -720,6 +733,17 @@ mod tests {
             !writer.was_written(),
             "clipboard should not be written when session is locked"
         );
+    }
+
+    #[tokio::test]
+    async fn arm_clipboard_clear_rejects_locked_session() {
+        let _guard = EXPORT_TEST_MUTEX.lock();
+        crate::session::clear_encryption_key();
+        let app = tauri::test::mock_app();
+        let result = arm_sensitive_clipboard_clear(app.handle().clone()).await;
+        let err = result.expect_err("locked session should reject arming a clear");
+        assert!(err.contains("Session is locked"), "unexpected error: {err}");
+        assert!(!has_pending_export_flag(app.handle()));
     }
 
     #[tokio::test]

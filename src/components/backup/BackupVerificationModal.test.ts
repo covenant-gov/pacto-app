@@ -2,11 +2,13 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/svelte';
 import BackupVerificationModal from './BackupVerificationModal.svelte';
-import { exportRecoveryPhrase } from '../../lib/api/auth';
+import { armSensitiveClipboardClear, exportRecoveryPhrase } from '../../lib/api/auth';
 import { copyTextToClipboard } from '../../lib/wallet/clipboard-copy';
 
 vi.mock('../../lib/api/auth', () => ({
   exportRecoveryPhrase: vi.fn(),
+  armSensitiveClipboardClear: vi.fn(),
+  clearClipboard: vi.fn(),
 }));
 
 vi.mock('../../lib/wallet/clipboard-copy', () => ({
@@ -15,6 +17,7 @@ vi.mock('../../lib/wallet/clipboard-copy', () => ({
 
 const mockedExportRecoveryPhrase = vi.mocked(exportRecoveryPhrase);
 const mockedCopyTextToClipboard = vi.mocked(copyTextToClipboard);
+const mockedArmSensitiveClipboardClear = vi.mocked(armSensitiveClipboardClear);
 
 const SEED_PHRASE =
   'abandon ability able about above absent absorb abstract absurd abuse access accident';
@@ -29,6 +32,8 @@ describe('BackupVerificationModal', () => {
     mockedExportRecoveryPhrase.mockResolvedValue(SEED_PHRASE);
     mockedCopyTextToClipboard.mockReset();
     mockedCopyTextToClipboard.mockResolvedValue(true);
+    mockedArmSensitiveClipboardClear.mockReset();
+    mockedArmSensitiveClipboardClear.mockResolvedValue(1);
   });
 
   it('reveals the recovery phrase only while open, and only after the user opts in', async () => {
@@ -81,8 +86,10 @@ describe('BackupVerificationModal', () => {
     await fireEvent.click(copyBtn);
 
     expect(mockedCopyTextToClipboard).toHaveBeenCalledWith(SEED_PHRASE);
+    await waitFor(() => expect(mockedArmSensitiveClipboardClear).toHaveBeenCalledTimes(1));
     expect(container.querySelectorAll('.seed-mask').length).toBe(12);
     expect(screen.queryByText('abandon')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Clear clipboard now' })).toBeTruthy();
   });
 
   it('advances to confirm without revealing the seed', async () => {
@@ -97,8 +104,30 @@ describe('BackupVerificationModal', () => {
     await fireEvent.click(wroteItDown);
 
     expect(
-      screen.getByText('I have written down all 12 words in the correct order on paper.')
+      screen.getByText('I have saved all 12 words in the correct order offline.')
     ).toBeTruthy();
     expect(screen.queryByText('abandon')).toBeNull();
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(container.querySelectorAll('.seed-mask').length).toBe(12);
+  });
+
+  it('reveals the phrase after three failed quiz attempts', async () => {
+    render(BackupVerificationModal, { open: true, onClose: vi.fn() });
+
+    await waitFor(() => expect(mockedExportRecoveryPhrase).toHaveBeenCalledTimes(1));
+    await fireEvent.click(screen.getByRole('button', { name: 'I wrote it down' }));
+    await fireEvent.click(screen.getByRole('checkbox'));
+    await fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const inputs = screen.getAllByRole('textbox');
+      for (const input of inputs) {
+        await fireEvent.input(input, { target: { value: 'zzzzzz' } });
+      }
+      await fireEvent.click(screen.getByRole('button', { name: 'Verify' }));
+    }
+
+    await waitFor(() => expect(screen.getByText('abandon')).toBeTruthy(), { timeout: 3000 });
   });
 });

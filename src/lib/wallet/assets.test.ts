@@ -121,6 +121,11 @@ describe('getExplorerTxUrl', () => {
     expect(getExplorerTxUrl('sepolia', tx)).toBe(`https://sepolia.etherscan.io/tx/${tx}`);
   });
 
+  it('returns null unless the hash is 0x plus 64 hex', () => {
+    expect(getExplorerTxUrl('sepolia', '0xdeadbeef')).toBeNull();
+    expect(getExplorerTxUrl('sepolia', '0xabcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789?x=1')).toBeNull();
+  });
+
   it('trims a trailing slash from the explorer path', () => {
     const tx = '0xabcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789';
     const assets = getWalletAssetsForChain('mainnet');

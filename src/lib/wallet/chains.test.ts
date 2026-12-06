@@ -6,6 +6,7 @@ import {
   getChainConfig,
   parseSupportedChainId,
   safeAppHomeUrl,
+  tryParseSupportedChainId,
 } from './chains';
 
 describe('SUPPORTED_CHAINS.local', () => {
@@ -33,6 +34,19 @@ describe('parseSupportedChainId', () => {
     expect(parseSupportedChainId('hardhat')).toBe('sepolia');
     expect(parseSupportedChainId('')).toBe('sepolia');
     expect(parseSupportedChainId(undefined)).toBe('sepolia');
+  });
+});
+
+describe('tryParseSupportedChainId', () => {
+  it('returns null for empty or unknown chains', () => {
+    expect(tryParseSupportedChainId('')).toBeNull();
+    expect(tryParseSupportedChainId(undefined)).toBeNull();
+    expect(tryParseSupportedChainId('anvil')).toBeNull();
+  });
+
+  it('recognizes aliases without defaulting', () => {
+    expect(tryParseSupportedChainId('eth')).toBe('mainnet');
+    expect(tryParseSupportedChainId('Sepolia')).toBe('sepolia');
   });
 });
 

@@ -27,6 +27,8 @@ import { showToast } from '../../stores/toast';
 import { beginOnChainJob, clearOnChainJobs } from '../../stores/pending-on-chain';
 import { runGovWriteInBackground } from './gov-write-background';
 
+const TX = `0x${'ab'.repeat(32)}`;
+
 describe('runGovWriteInBackground', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -35,7 +37,7 @@ describe('runGovWriteInBackground', () => {
 
   it('queues a labeled job and toasts submitted then confirmed', async () => {
     const onSettled = vi.fn();
-    const job = vi.fn().mockResolvedValue({ txHash: '0x1', fundedBy: 'sponsored' });
+    const job = vi.fn().mockResolvedValue({ txHash: TX, fundedBy: 'sponsored' });
     vi.mocked(runOnChainInBackground).mockImplementation((opts) => {
       void opts.job().then((result) => opts.onSuccess?.(result));
     });
@@ -68,7 +70,7 @@ describe('runGovWriteInBackground', () => {
       undefined,
       expect.objectContaining({
         externalLink: expect.objectContaining({
-          href: 'https://sepolia.etherscan.io/tx/0x1',
+          href: `https://sepolia.etherscan.io/tx/${TX}`,
           label: expect.any(String),
         }),
       }),

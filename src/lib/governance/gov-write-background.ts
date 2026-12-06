@@ -2,7 +2,7 @@ import { get } from 'svelte/store';
 import { t } from 'svelte-i18n';
 import { runOnChainInBackground } from '../evm/on-chain-background';
 import { explorerTxVerifyLabel, getExplorerTxUrl } from '../wallet/assets';
-import { parseSupportedChainId, type SupportedChainId } from '../wallet/chains';
+import { tryParseSupportedChainId, type SupportedChainId } from '../wallet/chains';
 import { showGovWriteErrorToast } from './gov-write-errors';
 import { fundedByFromWriteResult, govWriteConfirmedToast } from './gov-write-funding';
 import { hasPendingJob } from '../../stores/pending-on-chain';
@@ -18,7 +18,7 @@ function chainIdFromWriteResult(result: unknown): SupportedChainId | undefined {
   if (!result || typeof result !== 'object') return undefined;
   const raw = (result as { chain?: unknown }).chain;
   if (typeof raw !== 'string' || !raw.trim()) return undefined;
-  return parseSupportedChainId(raw);
+  return tryParseSupportedChainId(raw) ?? undefined;
 }
 
 function verifyExternalLink(
@@ -43,7 +43,7 @@ export function runGovWriteInBackground(opts: {
   const actionKey = opts.actionKey?.trim();
   if (actionKey && hasPendingJob(opts.parentId, actionKey)) return false;
   const tFn = get(t);
-  const chainId = opts.network?.trim() ? parseSupportedChainId(opts.network) : undefined;
+  const chainId = opts.network?.trim() ? (tryParseSupportedChainId(opts.network) ?? undefined) : undefined;
   runOnChainInBackground({
     jobLabel: opts.label,
     parentId: opts.parentId,

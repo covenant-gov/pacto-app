@@ -34,6 +34,7 @@ import { walletWaitForTransaction } from '../wallet/backend-wallet';
 import { getExplorerTxUrl, explorerTxVerifyLabel } from '../wallet/assets';
 import { clearOnChainJobs, pendingOnChainJobs } from '../../stores/pending-on-chain';
 import {
+  explorerExternalLink,
   runOnChainInBackground,
   toastOnChainSubmitted,
   toastOnChainConfirmed,
@@ -60,6 +61,11 @@ describe('toastOnChainSubmitted / toastOnChainConfirmed', () => {
         },
       },
     );
+  });
+
+  it('omits externalLink when the chain is unknown', () => {
+    expect(explorerExternalLink('not-a-chain', `0x${'ab'.repeat(32)}`)).toBeUndefined();
+    expect(getExplorerTxUrl).not.toHaveBeenCalled();
   });
 
   it('omits externalLink when explorer URL is missing', () => {
@@ -112,6 +118,20 @@ describe('runOnChainInBackground', () => {
     });
     await vi.waitFor(() => expect(onError).toHaveBeenCalledWith('boom', expect.any(Error)));
     expect(showToast).toHaveBeenCalledWith('boom', undefined, undefined, { error: true });
+  });
+
+  it('keeps SEND_FAILED detail instead of a generic governance revert', async () => {
+    const onError = vi.fn();
+    runOnChainInBackground({
+      job: async () => {
+        throw new Error('{"code":"SEND_FAILED","message":"nonce too low"}');
+      },
+      onError,
+    });
+    await vi.waitFor(() => expect(onError).toHaveBeenCalled());
+    const msg = String(onError.mock.calls[0]?.[0] ?? '');
+    expect(msg).toMatch(/nonce too low/i);
+    expect(msg).not.toMatch(/could not complete on-chain/i);
   });
 
   it('maps PAYMASTER_DEPOSIT_LOW to member-facing copy', async () => {

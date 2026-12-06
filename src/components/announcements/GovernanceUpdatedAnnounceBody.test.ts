@@ -58,7 +58,7 @@ describe('GovernanceUpdatedAnnounceBody', () => {
       parent_id: 'squad-1',
       provider: 'sponsor',
       canonical_ref: '0x4444444444444444444444444444444444444444',
-      provider_payload: JSON.stringify({ txHash: '0xdeadbeef' }),
+      provider_payload: JSON.stringify({ txHash: `0x${'cd'.repeat(32)}` }),
     };
     render(GovernanceUpdatedAnnounceBody, { props: { payload, authorName: 'Bob', timestamp: '' } });
     expect(screen.getByText('View deployment transaction')).toBeTruthy();

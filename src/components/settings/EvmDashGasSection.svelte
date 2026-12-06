@@ -19,7 +19,7 @@
     type GlobalSponsoredFeeUsageDto,
   } from '../../lib/wallet/global-sponsored-fee-usage';
   import { getWalletNetworkDisplayName } from '../../lib/wallet/assets';
-  import { parseSupportedChainId } from '../../lib/wallet/chains';
+  import { parseSupportedChainId, tryParseSupportedChainId } from '../../lib/wallet/chains';
   import { shortAddress } from '../../lib/wallet/signer-balance';
   import { getInvokeErrorMessage } from '../../lib/utils/tauri-errors';
   import { USERNAME_NETWORK } from '../../stores/username';
@@ -157,6 +157,7 @@
         <tbody>
           {#each rows as row (row.id)}
             {@const amountEth = formatAssetAmount(row.amountWei, { symbol: 'ETH' })}
+            {@const rowChain = tryParseSupportedChainId(row.chain)}
             <tr>
               <td>
                 <span class="dash-lane">{laneLabel(row.lane)}</span>
@@ -180,11 +181,8 @@
                 <code class="dash-mono">{shortAddress(row.target)}</code>
               </td>
               <td>
-                {#if row.txHash?.trim()}
-                  <VerifyTxButton
-                    chainId={parseSupportedChainId(row.chain)}
-                    txHash={row.txHash}
-                  />
+                {#if rowChain && row.txHash?.trim()}
+                  <VerifyTxButton chainId={rowChain} txHash={row.txHash} />
                 {:else}
                   <span class="muted">—</span>
                 {/if}

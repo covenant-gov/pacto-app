@@ -1,5 +1,5 @@
 import type { SupportedChainId } from '../wallet/chains';
-import { parseSupportedChainId } from '../wallet/chains';
+import { tryParseSupportedChainId } from '../wallet/chains';
 import { getExplorerTxUrl, explorerTxVerifyLabel } from '../wallet/assets';
 import { walletWaitForTransaction, parseWalletOpError } from '../wallet/backend-wallet';
 import { mappedGovWriteError } from '../governance/gov-write-errors';
@@ -26,7 +26,8 @@ export function explorerExternalLink(
 ): ToastExternalLink | undefined {
   const hash = txHash?.trim();
   if (!hash) return undefined;
-  const chainId = typeof network === 'string' ? parseSupportedChainId(network) : network;
+  const chainId = typeof network === 'string' ? tryParseSupportedChainId(network) : network;
+  if (!chainId) return undefined;
   const href = getExplorerTxUrl(chainId, hash);
   if (!href) return undefined;
   return { href, label: explorerTxVerifyLabel(chainId) };
@@ -139,7 +140,9 @@ export function runOnChainInBackground<T>(opts: RunOnChainInBackgroundOpts<T>): 
     } catch (e) {
       let raw = getInvokeErrorMessage(e, get(t)('wallet.onChain.failedFallback'));
       const parsed = parseWalletOpError(raw);
-      const mapped = mappedGovWriteError(e) ?? mappedGovWriteError(raw);
+      const mapped =
+        mappedGovWriteError(e, { genericReverts: false }) ??
+        mappedGovWriteError(raw, { genericReverts: false });
       if (mapped) {
         raw = mapped;
       } else if (parsed?.message) {
