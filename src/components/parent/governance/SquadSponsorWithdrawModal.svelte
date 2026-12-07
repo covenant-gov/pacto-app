@@ -153,9 +153,9 @@
           sponsorAddress: sponsorAddress.trim() || null,
         }),
       onSuccess: (result) => {
-        const withdraw = result as SquadSponsorWithdrawResultDto;
+        const withdraw = result as SquadSponsorWithdrawResultDto | undefined;
         showToast(tFn('governance.withdraw.toast.confirmed'), undefined, undefined, {
-          externalLink: explorerExternalLink(withdraw.chain ?? chainId, withdraw.txHash),
+          externalLink: explorerExternalLink(withdraw?.chain ?? chainId, withdraw?.txHash),
         });
         onSubmitted();
       },

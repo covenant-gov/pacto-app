@@ -168,7 +168,7 @@
         sponsorAddress: sponsorExtStatus?.sponsorAddress ?? null,
       });
       showToast(tFn('governance.crew.toastMemberSponsored'), undefined, undefined, {
-        externalLink: explorerExternalLink(result.chain, result.txHash),
+        externalLink: explorerExternalLink(result?.chain ?? sponsorNetwork, result?.txHash),
       });
       onRefreshSponsorExt();
     } catch (e) {

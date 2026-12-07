@@ -312,9 +312,9 @@
           signerWallet: payFrom,
         }),
       onSuccess: async (result) => {
-        const deposit = result as SquadSponsorDepositResultDto;
+        const deposit = result as SquadSponsorDepositResultDto | undefined;
         showToast(tFn('governance.toast.sponsorDepositConfirmed'), undefined, undefined, {
-          externalLink: explorerExternalLink(deposit.chain ?? network, deposit.txHash),
+          externalLink: explorerExternalLink(deposit?.chain ?? network, deposit?.txHash),
         });
         await refreshSummary(true);
       },
