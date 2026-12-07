@@ -30,6 +30,8 @@ describe('wallet index re-exports', () => {
   it('re-exports asset and watched-token helpers', () => {
     expect(wallet.WALLET_ASSETS).toBeDefined();
     expect(wallet.WALLET_ASSETS_CHAIN_IDS).toBeDefined();
+    expect(wallet.walletProductChainIds).toBeInstanceOf(Function);
+    expect(wallet.walletProductChainGroups).toBeInstanceOf(Function);
     expect(wallet.getWalletAssetsForChain).toBeInstanceOf(Function);
     expect(wallet.loadWatchedErc20Rows).toBeInstanceOf(Function);
     expect(wallet.saveWatchedErc20Rows).toBeInstanceOf(Function);

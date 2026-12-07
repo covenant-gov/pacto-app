@@ -13,11 +13,27 @@ import {
   resolvePrimarySquadNetwork,
   saveSquadNetworkPair,
   saveSquadNetworkSlot,
+  squadProductDeployableChainIds,
 } from './squad-network';
+import {
+  restoreLocalDevChainAvailableForTest,
+  setLocalDevChainAvailableForTest,
+} from '../wallet/local-chain';
+
+afterEach(() => {
+  restoreLocalDevChainAvailableForTest();
+});
 
 describe('SQUAD_DEPLOYABLE_CHAIN_IDS', () => {
-  it('restricts squad deploys to Sepolia + Local Anvil', () => {
+  it('keeps Sepolia + Local Anvil in the protocol catalog', () => {
     expect(SQUAD_DEPLOYABLE_CHAIN_IDS).toEqual(['sepolia', 'local']);
+  });
+
+  it('exposes local in debug builds only', () => {
+    setLocalDevChainAvailableForTest(true);
+    expect(squadProductDeployableChainIds()).toEqual(['sepolia', 'local']);
+    setLocalDevChainAvailableForTest(false);
+    expect(squadProductDeployableChainIds()).toEqual(['sepolia']);
   });
 });
 
@@ -30,7 +46,8 @@ describe('default pointers', () => {
 });
 
 describe('isSquadDeployableChain', () => {
-  it('accepts only deployable chains', () => {
+  it('accepts Sepolia and local in debug builds', () => {
+    setLocalDevChainAvailableForTest(true);
     expect(isSquadDeployableChain('sepolia')).toBe(true);
     expect(isSquadDeployableChain('local')).toBe(true);
     expect(isSquadDeployableChain('mainnet')).toBe(false);
@@ -40,21 +57,40 @@ describe('isSquadDeployableChain', () => {
     expect(isSquadDeployableChain(undefined)).toBe(false);
     expect(isSquadDeployableChain(42)).toBe(false);
   });
+
+  it('rejects local in release builds', () => {
+    setLocalDevChainAvailableForTest(false);
+    expect(isSquadDeployableChain('sepolia')).toBe(true);
+    expect(isSquadDeployableChain('local')).toBe(false);
+  });
 });
 
 describe('listSquadDeployNetworkOptions', () => {
-  it('lists the deployable chains with display labels', () => {
+  it('lists Sepolia and Local Anvil in debug builds', () => {
+    setLocalDevChainAvailableForTest(true);
     const options = listSquadDeployNetworkOptions();
     expect(options.map((o) => o.id)).toEqual(['sepolia', 'local']);
     expect(options.find((o) => o.id === 'local')?.label).toBe('Local Anvil');
     for (const o of options) expect(o.label.length).toBeGreaterThan(0);
   });
+
+  it('lists only Sepolia in release builds', () => {
+    setLocalDevChainAvailableForTest(false);
+    expect(listSquadDeployNetworkOptions().map((o) => o.id)).toEqual(['sepolia']);
+  });
 });
 
 describe('resolvePrimarySquadNetwork / resolvePracticeSquadNetwork', () => {
   it('prefers a valid override over the infra chain', () => {
+    setLocalDevChainAvailableForTest(true);
     expect(resolvePrimarySquadNetwork({ override: 'local', infraChain: 'sepolia' })).toBe('local');
     expect(resolvePracticeSquadNetwork({ override: 'local', infraChain: 'sepolia' })).toBe('local');
+  });
+
+  it('treats stored local as unknown in release builds', () => {
+    setLocalDevChainAvailableForTest(false);
+    expect(resolvePrimarySquadNetwork({ override: 'local', infraChain: 'local' })).toBe('sepolia');
+    expect(resolvePracticeSquadNetwork({ override: 'local', infraChain: 'local' })).toBe('sepolia');
   });
 
   it('falls back to the infra chain when there is no override', () => {
@@ -78,6 +114,7 @@ describe('squad network pair persistence', () => {
   const store = new Map<string, string>();
 
   beforeEach(() => {
+    setLocalDevChainAvailableForTest(true);
     store.clear();
     (globalThis as unknown as { localStorage: Storage }).localStorage = {
       getItem: (k: string) => store.get(k) ?? null,
@@ -145,5 +182,11 @@ describe('squad network pair persistence', () => {
     saveSquadNetworkPair(npub, parentId, { primary: 'local', practice: 'sepolia' });
     expect(loadSquadNetworkPair(null, parentId)).toBeNull();
     expect(loadSquadNetworkPair(npub, '')).toBeNull();
+  });
+
+  it('maps stored local slots to Sepolia in a release build', () => {
+    saveSquadNetworkPair(npub, parentId, { primary: 'local', practice: 'local' });
+    setLocalDevChainAvailableForTest(false);
+    expect(loadSquadNetworkPair(npub, parentId)).toEqual({ primary: 'sepolia', practice: 'sepolia' });
   });
 });

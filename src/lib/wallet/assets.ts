@@ -8,6 +8,7 @@ import type { Address } from 'viem';
 import { get } from 'svelte/store';
 import { t } from 'svelte-i18n';
 import type { SupportedChainId } from './chains';
+import { productWalletChainIds } from './local-chain';
 
 import walletAssetsJson from './wallet-assets.json';
 
@@ -54,17 +55,34 @@ export const WALLET_ASSETS_CHAIN_IDS: readonly SupportedChainId[] = CHAIN_KEYS;
 
 export type WalletChainGroupId = 'l1' | 'l2' | 'testnet' | 'local';
 
-/** Enabled-chains UI grouping (L1 / L2 / testnet / local). */
-export const WALLET_CHAIN_GROUPS: ReadonlyArray<{
+export type WalletChainGroup = {
   id: WalletChainGroupId;
   label: string;
   chains: readonly SupportedChainId[];
-}> = [
+};
+
+/** Enabled-chains UI grouping (L1 / L2 / testnet / local). */
+export const WALLET_CHAIN_GROUPS: ReadonlyArray<WalletChainGroup> = [
   { id: 'l1', label: 'lib.chainGroup.l1', chains: ['mainnet'] },
   { id: 'l2', label: 'lib.chainGroup.l2', chains: ['arbitrum'] },
   { id: 'testnet', label: 'lib.chainGroup.testnet', chains: ['sepolia'] },
   { id: 'local', label: 'lib.chainGroup.local', chains: ['local'] },
 ];
+
+/** Catalog keys visible in pickers and Settings. Drops `local` in release. */
+export function walletProductChainIds(): SupportedChainId[] {
+  return productWalletChainIds(WALLET_ASSETS_CHAIN_IDS);
+}
+
+/** Enabled-chains groups with hidden chains (and empty groups) removed. */
+export function walletProductChainGroups(): WalletChainGroup[] {
+  const allowed = new Set(walletProductChainIds());
+  return WALLET_CHAIN_GROUPS.filter((g) => g.chains.some((id) => allowed.has(id))).map((g) => ({
+    id: g.id,
+    label: g.label,
+    chains: g.chains.filter((id) => allowed.has(id)),
+  }));
+}
 
 export function getWalletAssetsForChain(chainId: SupportedChainId): WalletNetworkAssets | undefined {
   return WALLET_ASSETS.networks[chainId];

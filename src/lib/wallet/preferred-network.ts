@@ -4,7 +4,7 @@
 
 import { writable } from 'svelte/store';
 import type { SupportedChainId } from './chains';
-import { WALLET_ASSETS_CHAIN_IDS, getWalletNetworkDisplayName } from './assets';
+import { walletProductChainIds, getWalletNetworkDisplayName } from './assets';
 
 const STORAGE_VERSION = 1 as const;
 export const WALLET_PREFERRED_NETWORK_PREFIX = 'pacto_wallet_preferred_network_v1';
@@ -15,14 +15,12 @@ export const DEFAULT_PREFERRED_NETWORK: PreferredNetworkId = 'arbitrum';
 
 export const walletPreferredNetworkTick = writable(0);
 
-const KNOWN_IDS = new Set<string>(WALLET_ASSETS_CHAIN_IDS);
-
 function storageKey(accountNpub: string): string {
   return `${WALLET_PREFERRED_NETWORK_PREFIX}_${accountNpub}`;
 }
 
 export function isPreferredNetworkId(raw: string): raw is PreferredNetworkId {
-  return KNOWN_IDS.has(raw);
+  return walletProductChainIds().includes(raw as PreferredNetworkId);
 }
 
 export function getPreferredNetworkDisplayName(id: PreferredNetworkId): string {
@@ -31,7 +29,7 @@ export function getPreferredNetworkDisplayName(id: PreferredNetworkId): string {
 
 /** Options for Settings edit dropdown (Arbitrum first as product default). */
 export function listPreferredNetworkOptions(): { id: PreferredNetworkId; label: string }[] {
-  const ids = [...WALLET_ASSETS_CHAIN_IDS].sort((a, b) => {
+  const ids = walletProductChainIds().sort((a, b) => {
     if (a === DEFAULT_PREFERRED_NETWORK) return -1;
     if (b === DEFAULT_PREFERRED_NETWORK) return 1;
     return 0;

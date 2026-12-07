@@ -5,7 +5,7 @@
   import type { SupportedChainId } from '../../lib/wallet/chains';
   import { DEFAULT_CHAIN_ID } from '../../lib/wallet/chains';
   import {
-    WALLET_ASSETS_CHAIN_IDS,
+    walletProductChainIds,
     getWalletNetworkDisplayName,
     getExplorerTxUrl,
     explorerTxVerifyLabel,
@@ -53,7 +53,7 @@
     open,
     onClose,
     watchedAssetRows = [],
-    enabledChainIds = [...WALLET_ASSETS_CHAIN_IDS],
+    enabledChainIds = walletProductChainIds(),
     fromAccount = null,
   }: Props = $props();
 
@@ -66,7 +66,7 @@
   let amountStr = $state('');
 
   const chainsForUi = $derived(
-    enabledChainIds.length > 0 ? enabledChainIds : [...WALLET_ASSETS_CHAIN_IDS]
+    enabledChainIds.length > 0 ? enabledChainIds : walletProductChainIds()
   );
 
   $effect(() => {

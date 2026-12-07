@@ -6,22 +6,20 @@ import {
   migrateEnabledChainsV1,
   WALLET_UI_ENABLED_CHAINS_PREFIX,
 } from './wallet-ui-prefs';
+import {
+  restoreLocalDevChainAvailableForTest,
+  setLocalDevChainAvailableForTest,
+} from './local-chain';
 import type { SupportedChainId } from './chains';
-
-function setDev(value: boolean) {
-  (import.meta.env as { DEV?: boolean }).DEV = value;
-}
 
 describe('wallet-ui-prefs', () => {
   const npub = 'npub1testwalletprefsxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx';
 
   const store = new Map<string, string>();
-  let originalDev: boolean | undefined;
 
   beforeEach(() => {
-    originalDev = (import.meta.env as { DEV?: boolean }).DEV;
     store.clear();
-    setDev(false);
+    restoreLocalDevChainAvailableForTest();
     (globalThis as unknown as { localStorage: Storage }).localStorage = {
       getItem: (k: string) => store.get(k) ?? null,
       setItem: (k: string, v: string) => {
@@ -39,16 +37,14 @@ describe('wallet-ui-prefs', () => {
   });
 
   afterEach(() => {
-    if (originalDev === undefined) {
-      delete (import.meta.env as { DEV?: boolean }).DEV;
-    } else {
-      setDev(originalDev);
-    }
+    restoreLocalDevChainAvailableForTest();
     delete (globalThis as unknown as { localStorage?: Storage }).localStorage;
   });
+
   it('defaults to Sepolia and Arbitrum in every build', () => {
+    setLocalDevChainAvailableForTest(false);
     expect(defaultWalletEnabledChains()).toEqual(['sepolia', 'arbitrum']);
-    setDev(true);
+    setLocalDevChainAvailableForTest(true);
     expect(defaultWalletEnabledChains()).toEqual(['sepolia', 'arbitrum']);
   });
 
@@ -82,9 +78,29 @@ describe('wallet-ui-prefs', () => {
     expect(JSON.parse(localStorage.getItem(`${WALLET_UI_ENABLED_CHAINS_PREFIX}_${npub}`) ?? '').v).toBe(2);
   });
 
-  it('keeps Anvil when it was saved on the current version', () => {
+  it('keeps Anvil when it was saved on the current version in a debug build', () => {
+    setLocalDevChainAvailableForTest(true);
     saveWalletEnabledChains(npub, ['sepolia', 'local']);
     expect(loadWalletEnabledChains(npub)).toEqual(['sepolia', 'local']);
+  });
+
+  it('strips a persisted local entry in a release build and rewrites storage', () => {
+    setLocalDevChainAvailableForTest(false);
+    localStorage.setItem(
+      `${WALLET_UI_ENABLED_CHAINS_PREFIX}_${npub}`,
+      JSON.stringify({ v: 2, chains: ['sepolia', 'local'] })
+    );
+    expect(loadWalletEnabledChains(npub)).toEqual(['sepolia']);
+    expect(JSON.parse(localStorage.getItem(`${WALLET_UI_ENABLED_CHAINS_PREFIX}_${npub}`) ?? '')).toEqual({
+      v: 2,
+      chains: ['sepolia'],
+    });
+  });
+
+  it('does not persist local when saving in a release build', () => {
+    setLocalDevChainAvailableForTest(false);
+    saveWalletEnabledChains(npub, ['sepolia', 'local']);
+    expect(loadWalletEnabledChains(npub)).toEqual(['sepolia']);
   });
 
   it('falls back to defaults when empty array stored', () => {

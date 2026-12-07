@@ -8,6 +8,10 @@ import {
   parseNetworkFilter,
   saveNetworkFilter,
 } from './network-filter';
+import {
+  restoreLocalDevChainAvailableForTest,
+  setLocalDevChainAvailableForTest,
+} from './local-chain';
 
 describe('network-filter', () => {
   const store = new Map<string, string>();
@@ -22,6 +26,7 @@ describe('network-filter', () => {
   });
 
   afterEach(() => {
+    restoreLocalDevChainAvailableForTest();
     vi.unstubAllGlobals();
     setCurrentNpubForPersistence(null);
   });
@@ -30,6 +35,13 @@ describe('network-filter', () => {
     expect(parseNetworkFilter(null)).toBe('all');
     expect(parseNetworkFilter('not-a-chain')).toBe('all');
     expect(parseNetworkFilter('all')).toBe('all');
+  });
+
+  it('parses local only when the local chain is available', () => {
+    setLocalDevChainAvailableForTest(true);
+    expect(parseNetworkFilter('local')).toBe('local');
+    setLocalDevChainAvailableForTest(false);
+    expect(parseNetworkFilter('local')).toBe('all');
   });
 
   it('round-trips a chain under an npub-scoped key', () => {

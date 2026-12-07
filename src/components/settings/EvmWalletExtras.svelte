@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t } from 'svelte-i18n';
   import { get } from 'svelte/store';
-  import { WALLET_ASSETS_CHAIN_IDS, getWalletNetworkDisplayName } from '../../lib/wallet/assets';
+  import { walletProductChainIds, getWalletNetworkDisplayName } from '../../lib/wallet/assets';
   import type { SupportedChainId } from '../../lib/wallet/chains';
   import {
     DEFAULT_PREFERRED_NETWORK,
@@ -51,7 +51,7 @@
   let addRpcError: string | null = $state(null);
   let addRpcModalOpen = $state(false);
 
-  let enabledChainIdsOrdered = $derived(WALLET_ASSETS_CHAIN_IDS.filter((id) => enabledSet.has(id)));
+  let enabledChainIdsOrdered = $derived(walletProductChainIds().filter((id) => enabledSet.has(id)));
 
   $effect(() => {
     void $walletPreferredNetworkTick;

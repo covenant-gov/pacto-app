@@ -5,7 +5,7 @@
   import type { SupportedChainId } from '../../lib/wallet/chains';
   import { DEFAULT_CHAIN_ID } from '../../lib/wallet/chains';
   import {
-    WALLET_ASSETS_CHAIN_IDS,
+    walletProductChainIds,
     getWalletNetworkDisplayName,
   } from '../../lib/wallet/assets';
   import { copyTextToClipboard } from '../../lib/wallet/clipboard-copy';
@@ -414,7 +414,7 @@
         aria-label={$t('wallet.networkLabel')}
         disabled={sending || requestPosting}
       >
-        {#each WALLET_ASSETS_CHAIN_IDS as cid (cid)}
+        {#each walletProductChainIds() as cid (cid)}
           <option value={cid as SupportedChainId}>{getWalletNetworkDisplayName(cid as SupportedChainId)}</option>
         {/each}
       </select>

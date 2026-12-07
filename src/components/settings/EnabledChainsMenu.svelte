@@ -1,7 +1,7 @@
 <script lang="ts">
   import { t } from 'svelte-i18n';
   import DropdownMenu from '../ui/DropdownMenu.svelte';
-  import { WALLET_ASSETS_CHAIN_IDS, WALLET_CHAIN_GROUPS, getWalletNetworkDisplayName } from '../../lib/wallet/assets';
+  import { walletProductChainIds, walletProductChainGroups, getWalletNetworkDisplayName } from '../../lib/wallet/assets';
   import type { SupportedChainId } from '../../lib/wallet/chains';
 
   let {
@@ -15,7 +15,7 @@
   } = $props();
 
   const summary = $derived(
-    WALLET_ASSETS_CHAIN_IDS.filter((id) => enabledSet.has(id))
+    walletProductChainIds().filter((id) => enabledSet.has(id))
       .map((id) => getWalletNetworkDisplayName(id))
       .join(', '),
   );
@@ -50,7 +50,7 @@
       </svg>
     </button>
   {/snippet}
-  {#each WALLET_CHAIN_GROUPS as group (group.id)}
+  {#each walletProductChainGroups() as group (group.id)}
     <div>
       <h3 class="chain-group-label">{$t(group.label)}</h3>
       <ul class="chain-toggle-list">

@@ -13,7 +13,7 @@
   import { showToast } from '../../stores/toast';
   import {
     getWalletSummary,
-    WALLET_ASSETS_CHAIN_IDS,
+    walletProductChainIds,
     watchedRowsToWire,
     type WalletSummary,
   } from '../../lib/wallet';
@@ -73,7 +73,7 @@
   });
   const enabledSet = $derived(prefs.enabledSet);
   const watchedRows = $derived(prefs.watchedRows);
-  const enabledChainsOrdered = $derived(WALLET_ASSETS_CHAIN_IDS.filter((id) => enabledSet.has(id)));
+  const enabledChainsOrdered = $derived(walletProductChainIds().filter((id) => enabledSet.has(id)));
 
   let networkFilter: NetworkFilter = $state('all');
 

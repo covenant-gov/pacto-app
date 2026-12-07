@@ -6,7 +6,7 @@ import { get } from 'svelte/store';
 import { writable } from 'svelte/store';
 import { currentNpubForPersistence } from '../../stores/app';
 import { getCuratedRpcUrlsForChain } from './rpc-catalog';
-import { WALLET_ASSETS_CHAIN_IDS } from './assets';
+import { walletProductChainIds } from './assets';
 import type { SupportedChainId } from './chains';
 import { t } from 'svelte-i18n';
 
@@ -35,7 +35,7 @@ function storageKey(accountNpub: string): string {
 }
 
 function isSupportedChainId(raw: string): raw is SupportedChainId {
-  return (WALLET_ASSETS_CHAIN_IDS as readonly string[]).includes(raw);
+  return (walletProductChainIds() as readonly string[]).includes(raw);
 }
 
 function isLoopbackHostname(hostname: string): boolean {

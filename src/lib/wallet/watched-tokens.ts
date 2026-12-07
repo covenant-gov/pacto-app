@@ -5,7 +5,7 @@
 import type { Address } from 'viem';
 import { writable } from 'svelte/store';
 import type { SupportedChainId } from './chains';
-import { WALLET_ASSETS, WALLET_ASSETS_CHAIN_IDS, ZERO_ADDRESS } from './assets';
+import { WALLET_ASSETS, walletProductChainIds, ZERO_ADDRESS } from './assets';
 
 /** Native + watched ERC-20 options for Send / Request asset dropdown. */
 export interface WalletAssetOptionRow {
@@ -58,7 +58,7 @@ export function defaultWatchedErc20Rows(): WatchedErc20Row[] {
 /** Prior automatic watch list: USDC and USDT on every chain, including zero-address placeholders. */
 export function legacyAutomaticWatchedRows(): WatchedErc20Row[] {
   const out: WatchedErc20Row[] = [];
-  for (const chainId of WALLET_ASSETS_CHAIN_IDS) {
+  for (const chainId of walletProductChainIds()) {
     const net = WALLET_ASSETS.networks[chainId];
     if (!net) continue;
     for (const sym of ['USDC', 'USDT'] as const) {
@@ -107,7 +107,7 @@ function normalizeRows(rows: unknown): WatchedErc20Row[] {
     const source = o.source;
     if (
       typeof network !== 'string' ||
-      !WALLET_ASSETS_CHAIN_IDS.includes(network as SupportedChainId) ||
+      !walletProductChainIds().includes(network as SupportedChainId) ||
       typeof symbol !== 'string' ||
       typeof address !== 'string' ||
       typeof decimals !== 'number' ||
@@ -190,7 +190,7 @@ function legacyModeToRows(): WatchedErc20Row[] | null {
   if (mode === 'native_only') return [];
   const only: 'USDC' | 'USDT' = mode === 'native_usdc' ? 'USDC' : 'USDT';
   const out: WatchedErc20Row[] = [];
-  for (const chainId of WALLET_ASSETS_CHAIN_IDS) {
+  for (const chainId of walletProductChainIds()) {
     const net = WALLET_ASSETS.networks[chainId];
     if (!net) continue;
     const token = net.tokens[only];
@@ -271,7 +271,7 @@ export interface CatalogSearchEntry {
 /** Flat catalog from `wallet-assets.json` for the Search tab (predictive filter). */
 export function buildCatalogSearchEntries(): CatalogSearchEntry[] {
   const out: CatalogSearchEntry[] = [];
-  for (const chainId of WALLET_ASSETS_CHAIN_IDS) {
+  for (const chainId of walletProductChainIds()) {
     const net = WALLET_ASSETS.networks[chainId];
     if (!net) continue;
     for (const [sym, token] of Object.entries(net.tokens)) {

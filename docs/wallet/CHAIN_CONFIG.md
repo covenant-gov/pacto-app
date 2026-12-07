@@ -25,11 +25,11 @@ Browser-side reads use `getEffectiveRpcUrlsForChain` in `chains.ts` — operator
 
 **Arbitrum** is the product-default preferred network in Settings → EVM. For production-like use, set **`ALCHEMY_RPC_KEY`** in `.env` (one key covers all supported chains). Until then, the app uses public RPC fallbacks or personal RPC URLs from Settings.
 
-**Local Anvil (`local`, chain `31337`)** is a normal opt-in network in every build — it appears in every picker and RPC-settings surface, and starts unchecked. Every build defaults enabled chains to Sepolia and Arbitrum (`defaultWalletEnabledChains()`). See [PACTO-APP-LOCAL-CHAIN-SETUP.md](./PACTO-APP-LOCAL-CHAIN-SETUP.md).
+**Local Anvil (`local`, chain `31337`)** is a **debug-only** opt-in network (`import.meta.env.DEV` / `cfg!(debug_assertions)`). Release pickers and Settings show Arbitrum, Ethereum mainnet, and Sepolia. A persisted `local` enabled-chain or preferred-network value is dropped on read. Debug builds still start with Anvil unchecked. See [PACTO-APP-LOCAL-CHAIN-SETUP.md](./PACTO-APP-LOCAL-CHAIN-SETUP.md).
 
 ## Squad deployment network
 
-The DM/embedded wallet works on any enabled chain. **On-chain squad infrastructure** (Pacto Gov, Squad Admin, sponsor, treasury Safe) is restricted to `SQUAD_DEPLOYABLE_CHAIN_IDS = ['sepolia', 'local']` (`src/lib/squad/squad-network.ts`).
+The DM/embedded wallet works on any enabled chain. **On-chain squad infrastructure** (Pacto Gov, Squad Admin, sponsor, treasury Safe) is restricted to `SQUAD_DEPLOYABLE_CHAIN_IDS = ['sepolia', 'local']` (`src/lib/squad/squad-network.ts`). Release builds hide `local` from that set (Sepolia only); a stored Primary/Practice of `local` falls back to Sepolia.
 
 Each squad has two deploy slots, both defaulting to Sepolia:
 

@@ -27,7 +27,7 @@
   import { usernameState } from '../../stores/username';
   import {
     getWalletSummary,
-    WALLET_ASSETS_CHAIN_IDS,
+    walletProductChainIds,
     watchedRowsToWire,
     loadWatchedErc20Rows,
     type WalletSummary,
@@ -245,7 +245,7 @@
    * in the latest summary (zero-balance or missing RPC rows would otherwise disappear from the list).
    */
   const networkDropdownChainIds = $derived(
-    WALLET_ASSETS_CHAIN_IDS.filter((id) => enabledChainSet.has(id))
+    walletProductChainIds().filter((id) => enabledChainSet.has(id))
   );
 
   /** Total USD for listed networks only (matches toggles in Wallet view). */

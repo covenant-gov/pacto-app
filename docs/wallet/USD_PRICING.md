@@ -13,7 +13,7 @@ There are **no static or guessed USD prices**. If every RPC candidate fails, the
 | `mainnet` | Ethereum mainnet |
 | `arbitrum` | Arbitrum One |
 | `sepolia` | Sepolia |
-| `local` (Anvil) | **Sepolia** (same feeds + Sepolia RPC) |
+| `local` (Anvil, debug builds only) | **Sepolia** (same feeds + Sepolia RPC) |
 
 `feedNetwork` on successful responses is `ethereum-mainnet` | `arbitrum` | `sepolia`.
 

@@ -50,10 +50,21 @@ struct TokenJson {
     decimals: u8,
 }
 
-/// Stable iteration order (must match product expectations and frontend `WALLET_ASSETS_CHAIN_IDS`).
-/// `local` (Anvil) is a normal opt-in network in every build; the user must enable and
-/// configure it in Settings → EVM, so nothing is auto-queried when Anvil is not running.
+/// Stable catalog order (must match frontend `WALLET_ASSETS_CHAIN_IDS`).
+/// `local` is debug-only in product lists; see `product_network_keys`.
 const NETWORK_KEYS: &[&str] = &["mainnet", "arbitrum", "sepolia", "local"];
+
+fn local_chain_available() -> bool {
+    cfg!(debug_assertions)
+}
+
+fn product_network_keys(local_available: bool) -> Vec<&'static str> {
+    NETWORK_KEYS
+        .iter()
+        .copied()
+        .filter(|k| *k != "local" || local_available)
+        .collect()
+}
 
 fn chain_id_for_key(key: &str) -> Option<u64> {
     match key {
@@ -142,9 +153,18 @@ fn build_ordered_networks() -> Vec<WalletNetworkConfig> {
 
 static ORDERED_NETWORKS: Lazy<Vec<WalletNetworkConfig>> = Lazy::new(build_ordered_networks);
 
-/// All configured networks in product order (includes `local` Anvil in every build).
+static PRODUCT_NETWORKS: Lazy<Vec<WalletNetworkConfig>> = Lazy::new(|| {
+    let keys = product_network_keys(local_chain_available());
+    ORDERED_NETWORKS
+        .iter()
+        .filter(|n| keys.iter().any(|k| n.key == *k))
+        .cloned()
+        .collect()
+});
+
+/// Product-visible networks. Release builds omit `local` so nothing probes Anvil.
 pub fn wallet_networks() -> &'static [WalletNetworkConfig] {
-    ORDERED_NETWORKS.as_slice()
+    PRODUCT_NETWORKS.as_slice()
 }
 
 /// Lookup by wallet network key (case-insensitive).
@@ -183,6 +203,22 @@ pub fn explorer_url_for_tx(net: &WalletNetworkConfig, tx_hash_hex: &str) -> Stri
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn product_network_keys_includes_local_when_available() {
+        assert_eq!(
+            product_network_keys(true),
+            vec!["mainnet", "arbitrum", "sepolia", "local"]
+        );
+    }
+
+    #[test]
+    fn product_network_keys_excludes_local_when_unavailable() {
+        assert_eq!(
+            product_network_keys(false),
+            vec!["mainnet", "arbitrum", "sepolia"]
+        );
+    }
 
     #[test]
     fn local_network_is_in_wallet_networks() {
