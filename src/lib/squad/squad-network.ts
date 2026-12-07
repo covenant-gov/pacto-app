@@ -41,6 +41,18 @@ export function isSquadDeployableChain(id: unknown): id is SupportedChainId {
   return typeof id === 'string' && squadProductDeployableChainIds().includes(id as SupportedChainId);
 }
 
+/** Sepolia and local, including local after a release build hides it from pickers. */
+export function isSquadCatalogChain(id: unknown): id is SupportedChainId {
+  return typeof id === 'string' && (SQUAD_DEPLOYABLE_CHAIN_IDS as readonly string[]).includes(id);
+}
+
+/** Release builds must not RPC or deploy on `local`. Other chain ids stay usable. */
+export function isSquadChainUsable(id: unknown): id is SupportedChainId {
+  if (typeof id !== 'string' || id.length === 0) return false;
+  if (id === 'local') return isLocalDevChainAvailable();
+  return true;
+}
+
 /** Options for squad-deploy network pickers (single source of truth). */
 export function listSquadDeployNetworkOptions(): { id: SupportedChainId; label: string }[] {
   return squadProductDeployableChainIds().map((id) => ({ id, label: getWalletNetworkDisplayName(id) }));
@@ -58,7 +70,7 @@ function storageKey(accountNpub: string): string {
 }
 
 function parseSlot(value: unknown, fallback: SupportedChainId): SupportedChainId {
-  return isSquadDeployableChain(value) ? value : fallback;
+  return isSquadCatalogChain(value) ? value : fallback;
 }
 
 function parsePair(value: unknown): SquadNetworkPair | null {
@@ -141,15 +153,15 @@ export function saveSquadNetworkSlot(
 
 /**
  * Effective slot chain: override → matching infra → default pointer.
- * Unknown / non-deployable values reset to the slot default.
+ * Catalog chains stay as stored. Unknown values reset to the slot default.
  */
 export function resolveSquadNetworkSlot(params: {
   override: SupportedChainId | null | undefined;
   infraChain?: string | null | undefined;
   fallback: SupportedChainId;
 }): SupportedChainId {
-  if (isSquadDeployableChain(params.override)) return params.override;
-  if (isSquadDeployableChain(params.infraChain)) return params.infraChain;
+  if (isSquadCatalogChain(params.override)) return params.override;
+  if (isSquadCatalogChain(params.infraChain)) return params.infraChain;
   return isSquadDeployableChain(params.fallback) ? params.fallback : DEFAULT_SQUAD_PRIMARY_NETWORK;
 }
 

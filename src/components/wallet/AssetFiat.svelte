@@ -37,6 +37,9 @@
     {#if asOfLabel}
       <span class="asset-fiat-muted">{asOfLabel}</span>
     {/if}
+  {:else if kind === 'unpriced'}
+    <span class="asset-fiat-muted">—</span>
+    <InfoTip text={$t('wallet.fiatUnpriced')} ariaLabel={$t('wallet.fiatUnpriced')} />
   {:else}
     <span class="asset-fiat-muted">—</span>
     <InfoTip text={$t('wallet.fiatUnavailable')} ariaLabel={$t('wallet.fiatUnavailable')} />

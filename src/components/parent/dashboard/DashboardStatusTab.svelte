@@ -8,6 +8,7 @@
   import { currentUser } from '../../../stores/auth-session';
   import { getWalletNetworkDisplayName } from '../../../lib/wallet/assets';
   import type { SupportedChainId } from '../../../lib/wallet/chains';
+  import { isSquadChainUsable } from '../../../lib/squad/squad-network';
   import {
     needsSquadRosterKeyChoice,
     squadMemberEvmForDisplay,
@@ -156,11 +157,19 @@
 <section class="status-checklist" aria-label={$t('governance.status.checklistAria')}>
   <span class="meta-label">{$t('governance.status.checklistTitle')}</span>
   <ul class="checklist" role="list">
-    <li class="checklist-item" class:done={!!squadNetwork}>
-      <span class={glyphClass(squadNetwork ? 'done' : 'not_started')} aria-hidden="true"
-        >{checklistGlyph(squadNetwork ? 'done' : 'not_started')}</span
+    <li class="checklist-item" class:done={!!squadNetwork && isSquadChainUsable(squadNetwork)}>
+      <span
+        class={glyphClass(squadNetwork && isSquadChainUsable(squadNetwork) ? 'done' : 'not_started')}
+        aria-hidden="true"
+        >{checklistGlyph(squadNetwork && isSquadChainUsable(squadNetwork) ? 'done' : 'not_started')}</span
       >
-      {#if squadNetwork}
+      {#if squadNetwork && !isSquadChainUsable(squadNetwork)}
+        <span
+          >{$t('governance.status.networkUnavailableInBuild', {
+            values: { network: getWalletNetworkDisplayName(squadNetwork) },
+          })}</span
+        >
+      {:else if squadNetwork}
         <span>{$t('governance.status.networkSelected', { values: { network: getWalletNetworkDisplayName(squadNetwork) } })}</span>
       {:else}
         <button type="button" class="checklist-action" onclick={onSelectNetwork}>

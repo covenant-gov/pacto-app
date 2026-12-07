@@ -17,10 +17,33 @@
   } = $props();
 
   let copied = $state(false);
+  let showFull = $state(false);
+  let hostEl: HTMLElement | null = $state(null);
+  let measureEl: HTMLElement | null = $state(null);
   let resetTimer: ReturnType<typeof setTimeout> | undefined;
 
   const shown = $derived(shortPublicKey(value));
   const copyLabel = $derived(ariaLabel ?? $t('ui.copy'));
+
+  /** Gap, horizontal padding, and border around the text plus the 28px copy button. */
+  const PILL_CHROME_PX = 8 + 20 + 2 + 28;
+
+  $effect(() => {
+    const host = hostEl;
+    const measure = measureEl;
+    void value;
+    if (!host || !measure) return;
+
+    function update(): void {
+      if (!host || !measure) return;
+      showFull = host.clientWidth >= measure.scrollWidth + PILL_CHROME_PX;
+    }
+
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(host);
+    return () => ro.disconnect();
+  });
 
   async function copy() {
     const text = value.trim();
@@ -39,10 +62,9 @@
   }
 </script>
 
-<span class="copyable-key-host">
+<span class="copyable-key-host" bind:this={hostEl}>
   <span class="copyable-key" title={value}>
-    <code class="copyable-key-value copyable-key-value--short">{shown}</code>
-    <code class="copyable-key-value copyable-key-value--full">{value}</code>
+    <code class="copyable-key-value">{showFull ? value : shown}</code>
     <CopyIconButton
       size={28}
       {disabled}
@@ -51,18 +73,18 @@
       onclick={() => void copy()}
     />
   </span>
+  <code class="copyable-key-value copyable-key-measure" bind:this={measureEl} aria-hidden="true">{value}</code>
 </span>
 
 <style>
   .copyable-key-host {
+    position: relative;
     display: block;
     box-sizing: border-box;
     min-width: 0;
     max-width: 100%;
     flex: 1 1 auto;
     align-self: stretch;
-    container-type: inline-size;
-    container-name: copyable-key;
   }
 
   .copyable-key {
@@ -86,17 +108,12 @@
     color: var(--text-secondary);
   }
 
-  .copyable-key-value--full {
-    display: none;
-  }
-
-  @container copyable-key (min-width: 28rem) {
-    .copyable-key-value--short {
-      display: none;
-    }
-
-    .copyable-key-value--full {
-      display: inline;
-    }
+  .copyable-key-measure {
+    position: absolute;
+    visibility: hidden;
+    pointer-events: none;
+    overflow: visible;
+    text-overflow: clip;
+    max-width: none;
   }
 </style>

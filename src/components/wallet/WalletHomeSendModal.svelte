@@ -289,7 +289,7 @@
                 : tFn('wallet.txConfirmed', { values: { network: sentNetwork, txHash: short } });
             showToast(confirmed, undefined, undefined, {
               externalLink: href
-                ? { href, label: explorerTxVerifyLabel(chainId) }
+                ? { href, label: explorerTxVerifyLabel(sentNetwork) }
                 : undefined,
             });
           },

@@ -871,6 +871,7 @@
 	"governance.status.checklistAria": "Setup checklist",
 	"governance.status.selectNetwork": "Select network",
 	"governance.status.networkSelected": "{network} selected",
+	"governance.status.networkUnavailableInBuild": "{network} is not available in this build.",
 	"governance.status.allMembersShareEvm": "All members share EVM address",
 	"governance.status.deployWargame": "Deploy wargame",
 	"governance.status.redeployWargame": "Redeploy wargame",

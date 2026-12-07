@@ -101,6 +101,7 @@
 	"wallet.totalUsdPartial": "Partial total (approx.)",
 	"wallet.totalUsdUnavailable": "USD estimate unavailable",
 	"wallet.fiatUnavailable": "Fiat value unavailable right now.",
+	"wallet.fiatUnpriced": "This token has no USD price.",
 	"wallet.fiatTestnetNoValue": "Testnet · no value",
 	"wallet.fiatAsOf": "as of {time}",
 	"wallet.viaSource": "via {source}",

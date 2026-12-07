@@ -25,7 +25,7 @@ In **Vite dev builds** (`import.meta.env.DEV`), the app adds `wss://localhost:70
 
 ## How `local` behaves across builds
 
-`Local Anvil` is a product network in **debug** Tauri builds only. Release binaries omit it from `wallet_networks()` / pickers / Settings, so they never call `http://localhost:8545`. A fresh account enables Sepolia and Arbitrum (`defaultWalletEnabledChains()` in `src/lib/wallet/wallet-ui-prefs.ts`). In debug, turn Local Anvil on in Settings when you want it. A release build that opens a profile which previously enabled `local` drops that entry on read. The backend `get_wallet_summary` only queries the chains the user has enabled (and never includes `local` in release) and returns a per-network error instead of failing the whole summary when one RPC is down.
+`Local Anvil` is a product network in **debug** Tauri builds only. Release binaries omit it from `wallet_networks()` / pickers / Settings, so they never call `http://localhost:8545`. A fresh account enables Sepolia and Arbitrum (`defaultWalletEnabledChains()` in `src/lib/wallet/wallet-ui-prefs.ts`). In debug, turn Local Anvil on in Settings when you want it. A release build that opens a profile which previously enabled `local` drops that entry on read. A squad pinned to Local Anvil is still shown by that name and is not queried. The backend `get_wallet_summary` only queries the chains the user has enabled (and never includes `local` in release) and returns a per-network error instead of failing the whole summary when one RPC is down.
 
 
 ## 1. Start the local services

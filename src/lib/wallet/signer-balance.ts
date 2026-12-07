@@ -1,6 +1,8 @@
 import { getAddress, isAddress, parseEther } from 'viem';
 import type { SupportedChainId } from './chains';
+import { getWalletNetworkDisplayName } from './assets';
 import { getEvmNativeBalance } from './backend-wallet';
+import { isSquadChainUsable } from '../squad/squad-network';
 import { get } from 'svelte/store';
 import { t } from 'svelte-i18n';
 
@@ -68,6 +70,14 @@ export async function fetchEvmBalance(
   if (!address) return emptyBalance();
   if (!network) {
     return { ...emptyBalance(), error: get(t)('wallet.signer.squadNetworkNotSet') };
+  }
+  if (!isSquadChainUsable(network)) {
+    return {
+      ...emptyBalance(),
+      error: get(t)('governance.status.networkUnavailableInBuild', {
+        values: { network: getWalletNetworkDisplayName(network) },
+      }),
+    };
   }
   try {
     const pending = getEvmNativeBalance(network, address);

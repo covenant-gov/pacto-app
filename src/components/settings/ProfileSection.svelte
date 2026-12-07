@@ -255,26 +255,26 @@
             {#if profile && (profile.lud16 || profile.lud06)}
               <p class="lightning">⚡ {profile.lud16 || profile.lud06}</p>
             {/if}
-
-            <div class="profile-account-id">
-              <span class="profile-account-id-label">{$t('profile.accountIdLabel')}</span>
-              <div class="profile-account-id-row">
-                <CopyableKeyPill value={userNpub} ariaLabel={$t('profile.copyAccountId')} />
-                <MoreActionsMenu
-                  ariaLabel={$t('profile.accountIdActions')}
-                  items={[
-                    {
-                      id: 'export-key',
-                      label: $t('profile.exportKey'),
-                      onSelect: () => {
-                        exportModalOpen = true;
-                      },
-                    },
-                  ]}
-                />
-              </div>
-            </div>
           {/if}
+
+          <div class="profile-account-id">
+            <span class="profile-account-id-label">{$t('profile.accountIdLabel')}</span>
+            <div class="profile-account-id-row">
+              <CopyableKeyPill value={userNpub} ariaLabel={$t('profile.copyAccountId')} />
+              <MoreActionsMenu
+                ariaLabel={$t('profile.accountIdActions')}
+                items={[
+                  {
+                    id: 'export-key',
+                    label: $t('profile.exportKey'),
+                    onSelect: () => {
+                      exportModalOpen = true;
+                    },
+                  },
+                ]}
+              />
+            </div>
+          </div>
         </div>
       </div>
       {/if}

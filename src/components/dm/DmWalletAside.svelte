@@ -33,6 +33,7 @@
   let windowWidth = $state(typeof window === 'undefined' ? 1440 : window.innerWidth);
   let dmListWidth = $state(240);
   let panelEl: HTMLElement | null = $state(null);
+  let dimEl: HTMLButtonElement | null = $state(null);
 
   let inlineMaxWidth = $derived(clampInlineWalletMaxWidth(windowWidth, dmListWidth));
   let overlay = $derived(!wide);
@@ -89,9 +90,11 @@
 
     function focusables(): HTMLElement[] {
       if (!panel) return [];
-      return Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+      const inside = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
         (el) => !el.hasAttribute('disabled'),
       );
+      if (dimEl && !dimEl.hasAttribute('disabled')) return [dimEl, ...inside];
+      return inside;
     }
 
     void tick().then(() => {
@@ -99,8 +102,8 @@
     });
 
     function onKeydown(e: KeyboardEvent): void {
+      if ((e.key === 'Escape' || e.key === 'Tab') && document.querySelector('.modal-overlay')) return;
       if (e.key === 'Escape') {
-        if (document.querySelector('.modal-overlay')) return;
         e.preventDefault();
         closeDrawer();
         return;
@@ -136,6 +139,7 @@
     <button
       type="button"
       class="dm-wallet-aside-dim"
+      bind:this={dimEl}
       aria-label={$t('messaging.dm.wallet.dismissOverlay')}
       onclick={closeDrawer}
     ></button>

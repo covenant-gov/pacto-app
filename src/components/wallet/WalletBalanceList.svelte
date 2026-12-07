@@ -4,6 +4,7 @@
   import { getWalletNetworkDisplayName } from '../../lib/wallet/assets';
   import type { SupportedChainId } from '../../lib/wallet/chains';
   import { fiatKindForAsset } from '../../lib/wallet/fiat-display';
+  import { WALLET_USD_PRICE_TTL_MS } from '../../lib/wallet/pricing';
   import type { NetworkFilter } from '../../lib/wallet/network-filter';
   import { networkErrorMessage } from '../../lib/wallet/wallet-summary-view';
   import type { WalletSummaryAsset, WalletSummaryNetwork } from '../../lib/wallet/backend-wallet';
@@ -30,6 +31,21 @@
   }: Props = $props();
 
   const showChainHeadings = $derived(enabledChainIds.length > 1 && networkFilter === 'all');
+  let nowMs = $state(Date.now());
+
+  $effect(() => {
+    const fetchedAt = summaryFetchedAtMs;
+    if (fetchedAt == null) return;
+    const delay = fetchedAt + WALLET_USD_PRICE_TTL_MS - Date.now();
+    if (delay <= 0) {
+      nowMs = Date.now();
+      return;
+    }
+    const timer = setTimeout(() => {
+      nowMs = Date.now();
+    }, delay);
+    return () => clearTimeout(timer);
+  });
 </script>
 
 <div class="wallet-balance-tools">
@@ -71,7 +87,7 @@
                 symbol: row.symbol,
                 usdValue: row.usdValue,
                 fetchedAtMs: summaryFetchedAtMs,
-                nowMs: Date.now(),
+                nowMs,
                 summaryLoading,
               })}
               <li>

@@ -87,10 +87,10 @@ describe('resolvePrimarySquadNetwork / resolvePracticeSquadNetwork', () => {
     expect(resolvePracticeSquadNetwork({ override: 'local', infraChain: 'sepolia' })).toBe('local');
   });
 
-  it('treats stored local as unknown in release builds', () => {
+  it('keeps stored local in a release build', () => {
     setLocalDevChainAvailableForTest(false);
-    expect(resolvePrimarySquadNetwork({ override: 'local', infraChain: 'local' })).toBe('sepolia');
-    expect(resolvePracticeSquadNetwork({ override: 'local', infraChain: 'local' })).toBe('sepolia');
+    expect(resolvePrimarySquadNetwork({ override: 'local', infraChain: 'local' })).toBe('local');
+    expect(resolvePracticeSquadNetwork({ override: 'local', infraChain: 'local' })).toBe('local');
   });
 
   it('falls back to the infra chain when there is no override', () => {
@@ -184,9 +184,15 @@ describe('squad network pair persistence', () => {
     expect(loadSquadNetworkPair(npub, '')).toBeNull();
   });
 
-  it('maps stored local slots to Sepolia in a release build', () => {
-    saveSquadNetworkPair(npub, parentId, { primary: 'local', practice: 'local' });
+  it('keeps a stored local pair in a release build without writing', () => {
+    const key = `${SQUAD_NETWORK_PREFIX}_${npub}`;
+    const raw = JSON.stringify({
+      v: 2,
+      byParentId: { [parentId]: { primary: 'local', practice: 'local' } },
+    });
+    store.set(key, raw);
     setLocalDevChainAvailableForTest(false);
-    expect(loadSquadNetworkPair(npub, parentId)).toEqual({ primary: 'sepolia', practice: 'sepolia' });
+    expect(loadSquadNetworkPair(npub, parentId)).toEqual({ primary: 'local', practice: 'local' });
+    expect(store.get(key)).toBe(raw);
   });
 });
