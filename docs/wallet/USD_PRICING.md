@@ -39,6 +39,8 @@ Verify on [Chainlink feed addresses](https://docs.chain.link/data-feeds/price-fe
 
 ### Sepolia (also used for `local`)
 
+Wallet **display** does not fetch or show these feeds (testnet has no spendable USD). The spot-price command can still read them.
+
 | Pair | Proxy |
 |------|-------|
 | ETH / USD | `0x694AA1769357215DE4FAC081bf1f309aDC325306` |
@@ -56,26 +58,47 @@ A Sepolia-only Alchemy app no longer needs Ethereum Mainnet enabled just for USD
 
 ## Wallet summary
 
-`get_wallet_summary` loads prices **per enabled network** (deduped by feed key; distinct feeds fetch concurrently). Oracle failure on a network leaves balances intact with `usdValue: null` for priced assets and does **not** fail the whole summary.
+`get_wallet_summary` loads prices for **settlement networks only** (`mainnet`, `arbitrum`). Sepolia and local are skipped: no Chainlink fetch, `usdValue` stays `null`, and they never enter `totalUsdApprox`. Distinct settlement feeds fetch concurrently. Oracle failure on a settlement network leaves balances intact with `usdValue: null` for priced assets and does **not** fail the whole summary.
+
+Priced symbols: ETH, WETH (ETH/USD 1:1), USDC, USDT. Other ERC-20s stay unpriced.
 
 Top-level fields:
 
 | Field | Meaning |
 |-------|---------|
-| `usdPricingStatus` | `complete` \| `partial` \| `unavailable` across distinct enabled feed keys |
-| `totalUsdApprox` | Sum of non-null asset USD lines; `null` when status is `unavailable` |
+| `usdPricingStatus` | `complete` \| `partial` \| `unavailable` across enabled **settlement** feed keys |
+| `totalUsdApprox` | Sum of non-null settlement USD lines; `null` when status is `unavailable` |
 | `prices` | Optional sample metadata from the first successful feed (not a completeness signal) |
 
-Per-asset `usdValue` on each network row remains authoritative for that chain.
+Per-asset `usdValue` on each settlement network row remains authoritative for that chain.
+
+## Display (Profile + DM wallet)
+
+Fiat is a UX estimate. The token amount never waits on a second price fetch.
+
+| State | Render |
+|-------|--------|
+| Settlement, priced, value | `≈ $14.20` (locale, always two cents) |
+| Zero priced balance | `≈ $0.00` |
+| Stale (last good older than 90s) | `≈ $14.20` plus muted as-of time |
+| Unpriced token (no feed) | `—` plus InfoTip |
+| Oracle unavailable | `—` plus InfoTip |
+| Sepolia / local | **Testnet · no value** — never `$` |
+
+Totals use the same `≈` formatter. A Sepolia-only filter shows the testnet label, not a dollar total. Mixed wallets sum mainnet + Arbitrum only.
+
+Send (profile and DM) shows the same amount line. Spot prices are not fetched on sepolia/local. Receive has no fiat.
+
+UI: `WalletBalanceList` + `AssetFiat`; helpers in `src/lib/wallet/fiat-display.ts` and `formatApproxUsd` in `pricing.ts`. TTL `WALLET_USD_PRICE_TTL_MS` matches `CACHE_TTL` below.
 
 ## Caching
 
-Successful reads are cached **per feed network** in the Rust process for **90 seconds**. Failed reads are **not** cached.
+Successful reads are cached **per feed network** in the Rust process for **90 seconds**. Failed reads are **not** cached. The frontend may keep the last good summary and show an as-of hint after that TTL.
 
 ## API
 
 - **Tauri:** `wallet_get_usd_spot_prices(networkKey)` → `{ ethUsd, usdcUsd, usdtUsd, source, feedNetwork, fetchedAtMsEpoch }` on success, or an error string.
-- **TypeScript:** `getWalletUsdSpotPrices(networkKey)` in `src/lib/wallet/pricing.ts` returns `{ ok: true, prices }` or `{ ok: false, message }`.
+- **TypeScript:** `getWalletUsdSpotPrices(networkKey)` in `src/lib/wallet/pricing.ts` returns `{ ok: true, prices }` or `{ ok: false, message }`. The wallet UI does not call this for sepolia or local.
 
 ## Operations and compliance
 

@@ -4,6 +4,7 @@ import {
   getWalletUsdSpotPrices,
   amountToApproxUsd,
   formatApproxUsd,
+  formatApproxFiatUsd,
   type WalletUsdSpotPricesResult,
 } from './pricing';
 
@@ -95,6 +96,7 @@ describe('pricing', () => {
       expect(amountToApproxUsd('2', 'ETH', prices)).toBe(7000);
       expect(amountToApproxUsd('100', 'USDC', prices)).toBe(100);
       expect(amountToApproxUsd('100', 'USDT', prices)).toBe(99);
+      expect(amountToApproxUsd('2', 'WETH', prices)).toBe(7000);
     });
   });
 
@@ -104,14 +106,17 @@ describe('pricing', () => {
       expect(formatApproxUsd(Number.POSITIVE_INFINITY)).toBe('—');
     });
 
-    it('formats small amounts with up to two decimals', () => {
-      expect(formatApproxUsd(99.99)).toBe('$99.99');
-      expect(formatApproxUsd(0.5)).toBe('$0.5');
+    it('always shows two cents', () => {
+      expect(formatApproxUsd(0, 'en')).toBe('$0.00');
+      expect(formatApproxUsd(0.5, 'en')).toBe('$0.50');
+      expect(formatApproxUsd(99.99, 'en')).toBe('$99.99');
+      expect(formatApproxUsd(100, 'en')).toBe('$100.00');
+      expect(formatApproxUsd(12345.67, 'en')).toBe('$12,345.67');
     });
 
-    it('formats large amounts without decimals', () => {
-      expect(formatApproxUsd(100)).toBe('$100');
-      expect(formatApproxUsd(12345.67)).toBe('$12,346');
+    it('prefixes an estimate marker', () => {
+      expect(formatApproxFiatUsd(14.2, 'en')).toBe('≈ $14.20');
+      expect(formatApproxFiatUsd(Number.NaN, 'en')).toBe('—');
     });
   });
 });

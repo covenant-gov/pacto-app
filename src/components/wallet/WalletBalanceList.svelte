@@ -3,9 +3,11 @@
   import { formatAssetAmount } from '../../lib/evm/format-token-amount';
   import { getWalletNetworkDisplayName } from '../../lib/wallet/assets';
   import type { SupportedChainId } from '../../lib/wallet/chains';
+  import { fiatKindForAsset } from '../../lib/wallet/fiat-display';
   import type { NetworkFilter } from '../../lib/wallet/network-filter';
   import { networkErrorMessage } from '../../lib/wallet/wallet-summary-view';
   import type { WalletSummaryAsset, WalletSummaryNetwork } from '../../lib/wallet/backend-wallet';
+  import AssetFiat from './AssetFiat.svelte';
 
   interface Props {
     enabledChainIds: SupportedChainId[];
@@ -13,6 +15,8 @@
     networks: WalletSummaryNetwork[];
     onNetworkFilter: (next: NetworkFilter) => void;
     onAddTokens: () => void;
+    summaryFetchedAtMs?: number | null;
+    summaryLoading?: boolean;
   }
 
   let {
@@ -21,6 +25,8 @@
     networks,
     onNetworkFilter,
     onAddTokens,
+    summaryFetchedAtMs = null,
+    summaryLoading = false,
   }: Props = $props();
 
   const showChainHeadings = $derived(enabledChainIds.length > 1 && networkFilter === 'all');
@@ -60,9 +66,22 @@
           <ul class="wallet-balance-assets">
             {#each net.assets as asset, i (`${net.network}-${asset.symbol}-${i}`)}
               {@const row = asset as WalletSummaryAsset}
+              {@const kind = fiatKindForAsset({
+                network: net.network,
+                symbol: row.symbol,
+                usdValue: row.usdValue,
+                fetchedAtMs: summaryFetchedAtMs,
+                nowMs: Date.now(),
+                summaryLoading,
+              })}
               <li>
                 <span>{row.symbol}</span>
-                <span>{formatAssetAmount(row.balanceRaw, { symbol: row.symbol, decimals: row.decimals }) ?? '—'}</span>
+                <span class="wallet-balance-amounts">
+                  <span class="wallet-balance-token">
+                    {formatAssetAmount(row.balanceRaw, { symbol: row.symbol, decimals: row.decimals }) ?? '—'}
+                  </span>
+                  <AssetFiat {kind} usdValue={row.usdValue} asOfMs={summaryFetchedAtMs} />
+                </span>
               </li>
             {/each}
           </ul>
@@ -145,8 +164,22 @@
   .wallet-balance-assets li {
     display: flex;
     justify-content: space-between;
+    align-items: flex-start;
     gap: 12px;
     font-size: 0.875rem;
     color: var(--text-secondary);
+  }
+
+  .wallet-balance-amounts {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 2px;
+    min-width: 0;
+    text-align: right;
+  }
+
+  .wallet-balance-token {
+    font-variant-numeric: tabular-nums;
   }
 </style>

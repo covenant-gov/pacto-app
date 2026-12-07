@@ -4,11 +4,12 @@ import { pricingStatusForNetworks, sumPricedUsd } from './wallet-summary-usd';
 
 function net(
   assets: { symbol: string; usdValue: number | null }[],
-  error?: string
+  error?: string,
+  network = 'mainnet',
 ): WalletSummaryNetwork {
   return {
-    network: 'sepolia',
-    chainId: 11155111,
+    network,
+    chainId: network === 'arbitrum' ? 42161 : 1,
     error,
     assets: assets.map((a) => ({
       symbol: a.symbol,
@@ -45,6 +46,16 @@ describe('wallet-summary-usd', () => {
           net([{ symbol: 'ETH', usdValue: 1 }]),
         ])
       ).toBe(1);
+    });
+
+    it('ignores sepolia and local usdValue lines', () => {
+      expect(
+        sumPricedUsd([
+          net([{ symbol: 'ETH', usdValue: 10 }], undefined, 'sepolia'),
+          net([{ symbol: 'ETH', usdValue: 2 }], undefined, 'local'),
+          net([{ symbol: 'ETH', usdValue: 3 }], undefined, 'mainnet'),
+        ]),
+      ).toBe(3);
     });
   });
 
@@ -86,6 +97,12 @@ describe('wallet-summary-usd', () => {
           ]),
         ])
       ).toBe('complete');
+    });
+
+    it('is unavailable when only testnet rows are listed', () => {
+      expect(
+        pricingStatusForNetworks([net([{ symbol: 'ETH', usdValue: 9 }], undefined, 'sepolia')]),
+      ).toBe('unavailable');
     });
   });
 });

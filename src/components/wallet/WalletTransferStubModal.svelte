@@ -17,10 +17,10 @@
   } from '../../lib/wallet/watched-tokens';
   import {
     getWalletUsdSpotPrices,
-    amountToApproxUsd,
-    formatApproxUsd,
     type WalletUsdSpotPrices,
   } from '../../lib/wallet/pricing';
+  import { amountFiatLine, isFiatSettlementNetwork } from '../../lib/wallet/fiat-display';
+  import SendAmountFiat from './SendAmountFiat.svelte';
   import {
     getWalletSummary,
     walletBuildAndSendTransaction,
@@ -120,17 +120,13 @@
   let pricesFetchGen = $state(0);
 
   $effect(() => {
-    const key = `${mode}|${chainId}`;
-    if (mode !== 'send') {
-      pricesFetchKey = '';
-      pricesResult = null;
-      return;
-    }
+    const key = chainId;
     if (key === pricesFetchKey) return;
     pricesFetchKey = key;
     pricesFetchGen += 1;
     const gen = pricesFetchGen;
     pricesResult = null;
+    if (!isFiatSettlementNetwork(chainId)) return;
     getWalletUsdSpotPrices(chainId).then((r) => {
       if (gen !== pricesFetchGen) return;
       pricesResult = r;
@@ -263,24 +259,14 @@
     await handleConfirm();
   }
 
-  const approxUsd = $derived(
-    pricesResult?.ok === true && amountValid
-      ? amountToApproxUsd(amountStr, assetCode, pricesResult.prices)
-      : null
-  );
-
-  const usdLine = $derived(
-    pricesResult === null
-      ? tFn('wallet.loadingUsdRates')
-      : !pricesResult.ok
-        ? pricesResult.message
-        : approxUsd != null
-          ? `≈ ${formatApproxUsd(approxUsd)}`
-          : amountValid && (assetCode === 'ETH' || assetCode === 'USDC' || assetCode === 'USDT')
-            ? tFn('wallet.enterAmountForUsd')
-            : amountValid
-              ? tFn('wallet.usdUnavailable')
-              : tFn('wallet.enterAmountForUsd')
+  const sendFiatLine = $derived(
+    amountFiatLine({
+      network: chainId,
+      assetCode,
+      amountDecimal: amountStr,
+      amountValid,
+      pricesResult,
+    }),
   );
 
   function onAmountInput(e: Event) {
@@ -458,7 +444,7 @@
       </p>
     {/if}
 
-    <p class="wallet-stub-usd" role="status">{usdLine}</p>
+    <SendAmountFiat line={sendFiatLine} />
 
     {#if sendError}
       <div class="wallet-stub-error" role="alert">
@@ -583,14 +569,6 @@
     border-radius: 8px;
     border: 1px solid var(--border);
     background: rgba(220, 53, 69, 0.08);
-  }
-
-  .wallet-stub-usd {
-    margin: 0;
-    font-size: 0.8125rem;
-    color: var(--text-muted);
-    line-height: 1.4;
-    min-height: 1.2em;
   }
 
   .wallet-stub-error {

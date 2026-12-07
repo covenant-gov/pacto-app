@@ -18,10 +18,11 @@
   } from '../../lib/wallet/watched-tokens';
   import {
     getWalletUsdSpotPrices,
-    amountToApproxUsd,
-    formatApproxUsd,
+    formatApproxFiatUsd,
     type WalletUsdSpotPrices,
   } from '../../lib/wallet/pricing';
+  import { amountFiatLine, isFiatSettlementNetwork } from '../../lib/wallet/fiat-display';
+  import SendAmountFiat from './SendAmountFiat.svelte';
   import {
     getWalletSummary,
     walletBuildAndSendTransaction,
@@ -104,6 +105,7 @@
     pricesFetchGen += 1;
     const gen = pricesFetchGen;
     pricesResult = null;
+    if (!isFiatSettlementNetwork(chainId)) return;
     getWalletUsdSpotPrices(chainId).then((r) => {
       if (gen !== pricesFetchGen) return;
       pricesResult = r;
@@ -218,24 +220,14 @@
     sendError != null && !sending && sendError.code !== 'RECEIPT_TIMEOUT'
   );
 
-  const approxUsd = $derived(
-    pricesResult?.ok === true && amountValid
-      ? amountToApproxUsd(amountStr, assetCode, pricesResult.prices)
-      : null
-  );
-
-  const usdLine = $derived(
-    pricesResult === null
-      ? tFn('wallet.loadingUsdRates')
-      : !pricesResult.ok
-        ? pricesResult.message
-        : approxUsd != null
-          ? `≈ ${formatApproxUsd(approxUsd)}`
-          : amountValid && (assetCode === 'ETH' || assetCode === 'USDC' || assetCode === 'USDT')
-            ? tFn('wallet.enterAmountForUsd')
-            : amountValid
-              ? tFn('wallet.usdUnavailable')
-              : tFn('wallet.enterAmountForUsd')
+  const sendFiatLine = $derived(
+    amountFiatLine({
+      network: chainId,
+      assetCode,
+      amountDecimal: amountStr,
+      amountValid,
+      pricesResult,
+    }),
   );
 
   function onAmountInput(e: Event) {
@@ -278,16 +270,24 @@
         fromAccount?.id,
       );
       if (out.ok) {
+        const fiatUsd = sendFiatLine.kind === 'value' ? sendFiatLine.usd : null;
+        const sentNetwork = chainId;
         onClose();
-        waitForOnChainConfirmationInBackground(chainId, out.result.txHash, {
+        waitForOnChainConfirmationInBackground(sentNetwork, out.result.txHash, {
           subject: tFn('wallet.sendTitle'),
           actionKey: `wallet-send:${out.result.txHash}`,
           confirmedToast: false,
           onConfirmed: () => {
             const h = out.result.txHash;
             const short = h.length > 14 ? `${h.slice(0, 10)}…${h.slice(-4)}` : h;
-            const href = getExplorerTxUrl(chainId, h);
-            showToast(tFn('wallet.txConfirmed', { values: { network: chainId, txHash: short } }), undefined, undefined, {
+            const href = getExplorerTxUrl(sentNetwork, h);
+            const confirmed =
+              fiatUsd != null
+                ? tFn('wallet.txConfirmedWithFiat', {
+                    values: { network: sentNetwork, txHash: short, fiat: formatApproxFiatUsd(fiatUsd) },
+                  })
+                : tFn('wallet.txConfirmed', { values: { network: sentNetwork, txHash: short } });
+            showToast(confirmed, undefined, undefined, {
               externalLink: href
                 ? { href, label: explorerTxVerifyLabel(chainId) }
                 : undefined,
@@ -390,7 +390,7 @@
         </p>
       {/if}
 
-      <p class="home-send-usd" role="status">{usdLine}</p>
+      <SendAmountFiat line={sendFiatLine} />
 
       {#if sendError}
         <div class="home-send-error" role="alert">
@@ -492,12 +492,6 @@
     margin: 0;
     font-size: 0.8125rem;
     color: var(--danger, #c44);
-  }
-
-  .home-send-usd {
-    margin: 0;
-    font-size: 0.8125rem;
-    color: var(--text-secondary);
   }
 
   .home-send-error {

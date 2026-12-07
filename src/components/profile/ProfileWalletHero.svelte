@@ -33,6 +33,7 @@
     summaryPricing,
     walletSummaryFetchKey,
   } from '../../lib/wallet/wallet-summary-view';
+  import WalletFiatTotal from '../wallet/WalletFiatTotal.svelte';
 
   interface Props {
     accountNpub: string;
@@ -93,6 +94,7 @@
   let summaryAddress = $state<string | null>(null);
   let summaryError = $state<string | null>(null);
   let summaryLoading = $state(false);
+  let summaryFetchedAtMs = $state<number | null>(null);
   let loadSeq = 0;
   let homeSendOpen = $state(false);
   let receiveOpen = $state(false);
@@ -105,12 +107,14 @@
       summary = null;
       summaryAddress = null;
       summaryError = null;
+      summaryFetchedAtMs = null;
       summaryLoading = false;
       return;
     }
     if (summaryAddress !== address) {
       summary = null;
       summaryError = null;
+      summaryFetchedAtMs = null;
     }
     summaryLoading = true;
     const r = await getWalletSummary(watchedRowsToWire(watchedRows), enabledChainsOrdered, address);
@@ -119,11 +123,13 @@
       summary = r.summary;
       summaryAddress = address;
       summaryError = null;
+      summaryFetchedAtMs = Date.now();
     } else {
       summaryError = r.message;
       if (summaryAddress !== address) {
         summary = null;
         summaryAddress = null;
+        summaryFetchedAtMs = null;
       }
     }
     summaryLoading = false;
@@ -171,22 +177,13 @@
     {#if summaryError}
       <p class="wallet-hero-stale" role="status">{$t('wallet.couldNotRefreshBalances')} {summaryError}</p>
     {/if}
-    <p class="wallet-hero-total">
-      {#if pricing.status === 'unavailable' || pricing.total == null}
-        {$t('wallet.totalUsdUnavailable')}
-      {:else}
-        {#if pricing.status === 'partial'}
-          {$t('wallet.totalUsdPartial')}
-        {:else}
-          {$t('wallet.totalApprox')}
-        {/if}
-        <strong>${pricing.total.toFixed(2)}</strong>
-      {/if}
-    </p>
+    <WalletFiatTotal status={pricing.status} total={pricing.total} networks={networksForBalance} />
     <WalletBalanceList
       enabledChainIds={enabledChainsOrdered}
       {networkFilter}
       networks={networksForBalance}
+      {summaryFetchedAtMs}
+      {summaryLoading}
       onNetworkFilter={(next) => {
         networkFilter = next;
         saveNetworkFilter(PROFILE_NETWORK_FILTER_PREFIX, next);
@@ -306,12 +303,6 @@
     margin: 10px 0 0;
     font-size: 0.8125rem;
     color: var(--danger);
-  }
-
-  .wallet-hero-total {
-    margin: 14px 0 0;
-    font-size: 0.9375rem;
-    color: var(--text-secondary);
   }
 
 </style>
