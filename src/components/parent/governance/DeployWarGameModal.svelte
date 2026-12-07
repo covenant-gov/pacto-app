@@ -4,7 +4,13 @@
   import Modal from '../../ui/Modal.svelte';
   import { resolveSquadRosterEvmAddress } from '../../../lib/squad/squad-roster-binding';
   import { getActiveSquadEvmSignerAddress } from '../../../lib/wallet/evm-accounts';
-  import { signersAreSameAddress } from '../../../lib/wallet/signer-balance';
+  import {
+    emptyBalance,
+    fetchEvmBalance,
+    loadingBalance,
+    signersAreSameAddress,
+    type SignerBalance,
+  } from '../../../lib/wallet/signer-balance';
   import {
     startWarGameDeploy,
     type WarGameDeployComplete,
@@ -31,7 +37,9 @@
   import {
     fetchGlobalSponsorFactorySolvency,
     fetchUsernameNftDeployEligibility,
+    globalSponsorUnderfundedBlocksDeploy,
     usernameNftSolvencyMember,
+    usernameNftSponsorNoteKind,
     type GlobalSponsorFactorySolvency,
     type UsernameNftEligibility,
   } from '../../../lib/governance/username-nft-eligibility';
@@ -76,6 +84,8 @@
     captainEligible: false,
   });
   let globalSponsorSolvency: GlobalSponsorFactorySolvency | null = $state(null);
+  let payingBalance: SignerBalance = $state(emptyBalance());
+  let payingBalanceSeq = 0;
 
   const customizeInvalid = $derived(
     customizeParams &&
@@ -171,6 +181,44 @@
     void myRosterEvm;
     void refreshGlobalSponsorSolvency();
   });
+
+  async function refreshPayingBalance() {
+    const seq = ++payingBalanceSeq;
+    payingBalance = loadingBalance();
+    const addr =
+      payFromEffective === 'default' ? defaultSignerAddress : myRosterEvm || null;
+    const next = await fetchEvmBalance(deployNetwork, addr);
+    if (seq !== payingBalanceSeq) return;
+    payingBalance = next;
+  }
+
+  $effect(() => {
+    void deployNetwork;
+    void payFromEffective;
+    void defaultSignerAddress;
+    void myRosterEvm;
+    void refreshPayingBalance();
+  });
+
+  const nftSponsorNoteKind = $derived(
+    usernameNftSponsorNoteKind({
+      payFrom: payFromEffective,
+      eligibility: nftEligibility,
+      solvency: globalSponsorSolvency,
+    }),
+  );
+  const payingBalanceWei = $derived(
+    payingBalance.loading || payingBalance.error
+      ? null
+      : BigInt(payingBalance.balanceRaw || '0'),
+  );
+  const blockForGlobalSponsorFunds = $derived(
+    globalSponsorUnderfundedBlocksDeploy({
+      noteKind: nftSponsorNoteKind,
+      payingBalanceWei,
+      balanceLoading: payingBalance.loading,
+    }),
+  );
 
   function executeDeploy() {
     if (deploying) return;
@@ -328,7 +376,8 @@
         resolvingDeployer ||
         !myRosterEvm ||
         depositInvalid ||
-        customizeInvalid
+        customizeInvalid ||
+        blockForGlobalSponsorFunds
       }
       onclick={executeDeploy}
     >

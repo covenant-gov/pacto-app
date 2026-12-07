@@ -168,7 +168,7 @@ async function finalizeConfirmed(
   );
   await relayConfirmedWalletTx(params, confirmedContent);
   await params.onBalanceRefresh?.();
-  toastOnChainConfirmed(wait.result.network, params.txHash, 'Transfer');
+  toastOnChainConfirmed(wait.result.network, params.txHash, get(t)('wallet.dmTransfer.subject'));
 }
 
 /** Optimistic chat card + background confirmation + relay of `wallet_tx_announcement`. */
@@ -282,5 +282,9 @@ export function resumePendingWalletTxConfirmations(
 }
 
 export function toastWalletBroadcastSubmitted(result: WalletSendResult): void {
-  toastOnChainSubmitted(result.network as SupportedChainId, result.txHash, 'Transaction');
+  toastOnChainSubmitted(
+    result.network as SupportedChainId,
+    result.txHash,
+    get(t)('wallet.onChain.defaultLabel'),
+  );
 }

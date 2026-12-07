@@ -13,10 +13,31 @@ import {
 import { get } from 'svelte/store';
 import { t } from 'svelte-i18n';
 
-function txHashFromUnknown(result: unknown): string | undefined {
-  if (!result || typeof result !== 'object') return undefined;
-  const raw = (result as { txHash?: unknown }).txHash;
+function readTxHash(raw: unknown): string | undefined {
   return typeof raw === 'string' && raw.trim() ? raw.trim() : undefined;
+}
+
+function txHashFromRecord(value: unknown): string | undefined {
+  if (!value || typeof value !== 'object') return undefined;
+  const o = value as Record<string, unknown>;
+  const direct = readTxHash(o.txHash);
+  if (direct) return direct;
+  if (o.result && typeof o.result === 'object') {
+    return readTxHash((o.result as Record<string, unknown>).txHash);
+  }
+  return undefined;
+}
+
+function txHashFromUnknown(result: unknown): string | undefined {
+  const direct = txHashFromRecord(result);
+  if (direct) return direct;
+  if (!result || typeof result !== 'object') return undefined;
+  const o = result as Record<string, unknown>;
+  for (const key of ['govResult', 'gov', 'sponsorResult', 'sponsor', 'out'] as const) {
+    const nested = txHashFromRecord(o[key]);
+    if (nested) return nested;
+  }
+  return undefined;
 }
 
 /** Toast action that opens the chain explorer for a receipt hash. */

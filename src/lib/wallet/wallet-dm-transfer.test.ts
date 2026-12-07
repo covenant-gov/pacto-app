@@ -83,7 +83,11 @@ describe('wallet-dm-transfer', () => {
     it('delegates to toastOnChainSubmitted', () => {
       const result = { txHash: '0xabc', network: 'sepolia', chainId: 11155111 } as const;
       mod.toastWalletBroadcastSubmitted(result);
-      expect(toastOnChainSubmitted).toHaveBeenCalledWith('sepolia', '0xabc', 'Transaction');
+      expect(toastOnChainSubmitted).toHaveBeenCalledWith(
+        'sepolia',
+        '0xabc',
+        get(t)('wallet.onChain.defaultLabel'),
+      );
     });
   });
 
@@ -128,7 +132,11 @@ describe('wallet-dm-transfer', () => {
       );
       expect(params.sendDm).toHaveBeenCalledWith('ann-content');
       expect(params.onBalanceRefresh).toHaveBeenCalled();
-      expect(toastOnChainConfirmed).toHaveBeenCalledWith('sepolia', '0xabc', 'Transfer');
+      expect(toastOnChainConfirmed).toHaveBeenCalledWith(
+        'sepolia',
+        '0xabc',
+        get(t)('wallet.dmTransfer.subject'),
+      );
     });
 
     it('shows a timeout toast when the receipt times out', async () => {

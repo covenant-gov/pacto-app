@@ -29,6 +29,7 @@
   } from '../../../lib/governance/api';
   import { getInvokeErrorMessage } from '../../../lib/utils/tauri-errors';
   import { copyTextToClipboard } from '../../../lib/wallet/clipboard-copy';
+  import { explorerExternalLink } from '../../../lib/evm/on-chain-background';
   import { showToast } from '../../../stores/toast';
   import { onMount } from 'svelte';
   import RpcReadErrorCard from './RpcReadErrorCard.svelte';
@@ -159,14 +160,16 @@
     if (!canManagePermits || sponsoringAddress || !parentId || !sponsorNetwork) return;
     sponsoringAddress = memberAddress.toLowerCase();
     try {
-      await squadSponsorSetPermittedAddress({
+      const result = await squadSponsorSetPermittedAddress({
         network: sponsorNetwork,
         parentId,
         memberAddress,
         permitted: true,
         sponsorAddress: sponsorExtStatus?.sponsorAddress ?? null,
       });
-      showToast(tFn('governance.crew.toastMemberSponsored'));
+      showToast(tFn('governance.crew.toastMemberSponsored'), undefined, undefined, {
+        externalLink: explorerExternalLink(result.chain, result.txHash),
+      });
       onRefreshSponsorExt();
     } catch (e) {
       showToast(getInvokeErrorMessage(e, tFn('governance.crew.toastSponsorFailed')));

@@ -30,6 +30,10 @@
   <p class="username-nft-sponsor-note underfunded" role="alert">
     {$t('governance.usernameNftSponsor.underfunded')}
   </p>
+{:else if kind === 'unavailable'}
+  <p class="username-nft-sponsor-note underfunded" role="alert">
+    {$t('governance.error.sponsorPathUnavailable')}
+  </p>
 {/if}
 
 <style>

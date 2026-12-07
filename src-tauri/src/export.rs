@@ -12,7 +12,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Manager, Runtime};
+use tauri::{AppHandle, Runtime};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 use tokio::task::JoinHandle;
 use tokio::time::sleep;
@@ -144,16 +144,37 @@ pub async fn clear_clipboard<R: Runtime>(handle: AppHandle<R>) -> Result<(), Str
     clear_clipboard_now(handle).await
 }
 
-/// Schedule the 90s clipboard wipe after the webview already copied a secret.
+/// Copy the session seed to the clipboard and arm the 90s wipe in one step.
 #[tauri::command]
-pub async fn arm_sensitive_clipboard_clear<R: Runtime>(
+pub async fn copy_session_seed_to_clipboard<R: Runtime>(
     handle: AppHandle<R>,
 ) -> Result<u64, String> {
     if !crate::session::SESSION_MANAGER.is_unlocked() {
         return Err("Session is locked. Unlock to continue.".to_string());
     }
-    set_pending_export_flag(&handle, true)?;
-    start_clear_timer(handle);
+    let seed = crate::db::get_seed(handle.clone())
+        .await?
+        .ok_or_else(|| "No seed phrase stored".to_string())?;
+    let writer = TauriClipboardWriter {
+        handle: handle.clone(),
+    };
+    copy_session_seed_to_clipboard_core(&handle, &writer, &seed)
+}
+
+fn copy_session_seed_to_clipboard_core<R: Runtime>(
+    handle: &AppHandle<R>,
+    writer: &dyn ClipboardWriter,
+    seed: &str,
+) -> Result<u64, String> {
+    if !crate::session::SESSION_MANAGER.is_unlocked() {
+        return Err("Session is locked. Unlock to continue.".to_string());
+    }
+    set_pending_export_flag(handle, true)?;
+    if let Err(e) = writer.write_text(seed) {
+        let _ = set_pending_export_flag(handle, false);
+        return Err(e);
+    }
+    start_clear_timer(handle.clone());
     Ok(epoch_seconds().saturating_add(EXPORT_CLEAR_DELAY_SECONDS))
 }
 
@@ -736,14 +757,47 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn arm_clipboard_clear_rejects_locked_session() {
+    async fn copy_session_seed_rejects_locked_session() {
         let _guard = EXPORT_TEST_MUTEX.lock();
         crate::session::clear_encryption_key();
         let app = tauri::test::mock_app();
-        let result = arm_sensitive_clipboard_clear(app.handle().clone()).await;
-        let err = result.expect_err("locked session should reject arming a clear");
+        let result = copy_session_seed_to_clipboard(app.handle().clone()).await;
+        let err = result.expect_err("locked session should reject seed copy");
         assert!(err.contains("Session is locked"), "unexpected error: {err}");
         assert!(!has_pending_export_flag(app.handle()));
+    }
+
+    #[tokio::test]
+    async fn copy_session_seed_sets_pending_flag() {
+        let _guard = EXPORT_TEST_MUTEX.lock();
+        crate::session::clear_encryption_key();
+        crate::session::set_encryption_key([0u8; 32]);
+        let app = tauri::test::mock_app();
+        let writer = MockClipboardWriter::new();
+        let result =
+            copy_session_seed_to_clipboard_core(app.handle(), &writer, "abandon ability able");
+        assert!(result.is_ok(), "unlocked session should copy the seed");
+        assert_eq!(
+            writer.last_written().as_deref(),
+            Some("abandon ability able")
+        );
+        assert!(has_pending_export_flag(app.handle()));
+        cancel_active_timer();
+        let _ = set_pending_export_flag(app.handle(), false);
+    }
+
+    #[tokio::test]
+    async fn copy_session_seed_write_failure_clears_pending_flag() {
+        let _guard = EXPORT_TEST_MUTEX.lock();
+        crate::session::clear_encryption_key();
+        crate::session::set_encryption_key([0u8; 32]);
+        let app = tauri::test::mock_app();
+        let writer = MockClipboardWriter::with_write_failure();
+        let result =
+            copy_session_seed_to_clipboard_core(app.handle(), &writer, "abandon ability able");
+        assert!(result.is_err(), "write failure should reject seed copy");
+        assert!(!has_pending_export_flag(app.handle()));
+        cancel_active_timer();
     }
 
     #[tokio::test]

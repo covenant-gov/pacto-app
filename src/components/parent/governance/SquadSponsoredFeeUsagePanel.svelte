@@ -30,7 +30,7 @@
   let loadError = $state('');
   let loadSeq = 0;
 
-  const verifyChainId = $derived(tryParseSupportedChainId(chain));
+  const fallbackChainId = $derived(tryParseSupportedChainId(chain));
 
   async function loadRows() {
     const id = parentId.trim();
@@ -96,6 +96,7 @@
         <tbody>
           {#each rows as row (row.id)}
             {@const amountEth = formatAssetAmount(row.amountWei, { symbol: 'ETH' })}
+            {@const rowChain = tryParseSupportedChainId(row.chain) ?? fallbackChainId}
             <tr>
               <td title={actorTitle(row)}>
                 <code class="fee-mono">{shortAddress(row.actorEvm)}</code>
@@ -115,8 +116,8 @@
                 <code class="fee-mono">{shortAddress(row.target)}</code>
               </td>
               <td>
-                {#if verifyChainId && row.txHash?.trim()}
-                  <VerifyTxButton chainId={verifyChainId} txHash={row.txHash} />
+                {#if rowChain && row.txHash?.trim()}
+                  <VerifyTxButton chainId={rowChain} txHash={row.txHash} />
                 {:else}
                   <span class="muted">—</span>
                 {/if}

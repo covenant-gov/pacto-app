@@ -68,7 +68,7 @@ export const authFixtures: Record<string, MockCommandHandler> = {
     clearedAt: Math.floor(Date.now() / 1000) + 90,
   }),
   clear_clipboard: () => undefined,
-  arm_sensitive_clipboard_clear: () => Math.floor(Date.now() / 1000) + 90,
+  copy_session_seed_to_clipboard: () => Math.floor(Date.now() / 1000) + 90,
 };
 
 export const profileFixtures: Record<string, MockCommandHandler> = {

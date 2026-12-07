@@ -2,22 +2,17 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/svelte';
 import BackupVerificationModal from './BackupVerificationModal.svelte';
-import { armSensitiveClipboardClear, exportRecoveryPhrase } from '../../lib/api/auth';
-import { copyTextToClipboard } from '../../lib/wallet/clipboard-copy';
+import { clearClipboard, copySessionSeedToClipboard, exportRecoveryPhrase } from '../../lib/api/auth';
 
 vi.mock('../../lib/api/auth', () => ({
   exportRecoveryPhrase: vi.fn(),
-  armSensitiveClipboardClear: vi.fn(),
+  copySessionSeedToClipboard: vi.fn(),
   clearClipboard: vi.fn(),
 }));
 
-vi.mock('../../lib/wallet/clipboard-copy', () => ({
-  copyTextToClipboard: vi.fn(),
-}));
-
 const mockedExportRecoveryPhrase = vi.mocked(exportRecoveryPhrase);
-const mockedCopyTextToClipboard = vi.mocked(copyTextToClipboard);
-const mockedArmSensitiveClipboardClear = vi.mocked(armSensitiveClipboardClear);
+const mockedCopySessionSeedToClipboard = vi.mocked(copySessionSeedToClipboard);
+const mockedClearClipboard = vi.mocked(clearClipboard);
 
 const SEED_PHRASE =
   'abandon ability able about above absent absorb abstract absurd abuse access accident';
@@ -30,10 +25,10 @@ describe('BackupVerificationModal', () => {
   beforeEach(() => {
     mockedExportRecoveryPhrase.mockReset();
     mockedExportRecoveryPhrase.mockResolvedValue(SEED_PHRASE);
-    mockedCopyTextToClipboard.mockReset();
-    mockedCopyTextToClipboard.mockResolvedValue(true);
-    mockedArmSensitiveClipboardClear.mockReset();
-    mockedArmSensitiveClipboardClear.mockResolvedValue(1);
+    mockedCopySessionSeedToClipboard.mockReset();
+    mockedCopySessionSeedToClipboard.mockResolvedValue(1);
+    mockedClearClipboard.mockReset();
+    mockedClearClipboard.mockResolvedValue(undefined);
   });
 
   it('reveals the recovery phrase only while open, and only after the user opts in', async () => {
@@ -85,10 +80,23 @@ describe('BackupVerificationModal', () => {
 
     await fireEvent.click(copyBtn);
 
-    expect(mockedCopyTextToClipboard).toHaveBeenCalledWith(SEED_PHRASE);
-    await waitFor(() => expect(mockedArmSensitiveClipboardClear).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mockedCopySessionSeedToClipboard).toHaveBeenCalledTimes(1));
     expect(container.querySelectorAll('.seed-mask').length).toBe(12);
     expect(screen.queryByText('abandon')).toBeNull();
+    expect(screen.getByRole('button', { name: 'Clear clipboard now' })).toBeTruthy();
+  });
+
+  it('keeps clear-now after advancing to confirm', async () => {
+    render(BackupVerificationModal, { open: true, onClose: vi.fn() });
+
+    await waitFor(() => expect(mockedExportRecoveryPhrase).toHaveBeenCalledTimes(1));
+    await fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    await waitFor(() => expect(mockedCopySessionSeedToClipboard).toHaveBeenCalledTimes(1));
+    await fireEvent.click(screen.getByRole('button', { name: 'I wrote it down' }));
+
+    expect(
+      screen.getByText('I have saved all 12 words in the correct order offline.')
+    ).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Clear clipboard now' })).toBeTruthy();
   });
 

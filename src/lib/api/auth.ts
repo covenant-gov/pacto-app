@@ -214,9 +214,9 @@ export async function clearClipboard(): Promise<void> {
   await invoke<void>('clear_clipboard');
 }
 
-/** Arm the 90s clipboard wipe after the webview already copied a secret. */
-export async function armSensitiveClipboardClear(): Promise<number> {
-  return invoke<number>('arm_sensitive_clipboard_clear');
+/** Copy the session seed and arm the 90s clipboard wipe in one backend step. */
+export async function copySessionSeedToClipboard(): Promise<number> {
+  return invoke<number>('copy_session_seed_to_clipboard');
 }
 
 function frontendToBackendExportType(exportType: 'evm' | 'nostr' | 'seed'): string {

@@ -14,7 +14,7 @@ export type UsernameNftEligibility = {
 
 export type GlobalSponsorFactorySolvency = GlobalSponsorFactorySolvencyDto;
 
-export type UsernameNftSponsorNoteKind = 'ok' | 'underfunded' | 'hidden';
+export type UsernameNftSponsorNoteKind = 'ok' | 'underfunded' | 'unavailable' | 'hidden';
 
 /** Best-effort username NFT sponsorship hint for deploy pay-gas UI. */
 export async function fetchUsernameNftDeployEligibility(params: {
@@ -103,6 +103,7 @@ export function usernameNftSponsorNoteKind(input: {
   if (!input.solvency) return 'hidden';
   if (input.solvency.ok) return 'ok';
   if (isGlobalSponsorFundsErrorCode(input.solvency.code)) return 'underfunded';
+  if (input.solvency.code === 'SPONSOR_PATH_UNAVAILABLE') return 'unavailable';
   return 'hidden';
 }
 
@@ -112,7 +113,7 @@ export function globalSponsorUnderfundedBlocksDeploy(input: {
   payingBalanceWei: bigint | null;
   balanceLoading: boolean;
 }): boolean {
-  if (input.noteKind !== 'underfunded') return false;
+  if (input.noteKind !== 'underfunded' && input.noteKind !== 'unavailable') return false;
   if (input.balanceLoading || input.payingBalanceWei === null) return false;
   return input.payingBalanceWei === 0n;
 }

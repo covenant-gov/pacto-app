@@ -1737,7 +1737,7 @@ pub fn run() {
             // Sensitive export commands.
             export::export_sensitive_to_clipboard,
             export::clear_clipboard,
-            export::arm_sensitive_clipboard_clear,
+            export::copy_session_seed_to_clipboard,
             // Image cache commands
             image_cache::get_or_cache_image,
             image_cache::clear_image_cache,

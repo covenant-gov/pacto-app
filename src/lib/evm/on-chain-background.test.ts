@@ -108,6 +108,52 @@ describe('runOnChainInBackground', () => {
     );
   });
 
+  it('stamps a nested gov factory hash on the chip', async () => {
+    runOnChainInBackground({
+      jobLabel: 'Deploy gov',
+      parentId: 'p1',
+      chainId: 'sepolia',
+      job: async () => ({
+        govResult: { txHash: '0xgov' },
+        sponsorResult: { txHash: '0xsponsor' },
+      }),
+    });
+    await vi.waitFor(() =>
+      expect(get(pendingOnChainJobs)[0]).toMatchObject({
+        status: 'confirmed',
+        txHash: '0xgov',
+      }),
+    );
+  });
+
+  it('stamps a nested sponsor hash when gov is absent', async () => {
+    runOnChainInBackground({
+      jobLabel: 'Deploy sponsor',
+      parentId: 'p1',
+      job: async () => ({ sponsorResult: { txHash: '0xsponsor' } }),
+    });
+    await vi.waitFor(() =>
+      expect(get(pendingOnChainJobs)[0]).toMatchObject({
+        status: 'confirmed',
+        txHash: '0xsponsor',
+      }),
+    );
+  });
+
+  it('stamps a nested Safe deploy hash from out.result', async () => {
+    runOnChainInBackground({
+      jobLabel: 'Deploy Safe',
+      parentId: 'p1',
+      job: async () => ({ out: { result: { txHash: '0xsafe' } }, label: 'Treasury', entryId: 'de-1' }),
+    });
+    await vi.waitFor(() =>
+      expect(get(pendingOnChainJobs)[0]).toMatchObject({
+        status: 'confirmed',
+        txHash: '0xsafe',
+      }),
+    );
+  });
+
   it('surfaces onError and error toast on failure', async () => {
     const onError = vi.fn();
     runOnChainInBackground({

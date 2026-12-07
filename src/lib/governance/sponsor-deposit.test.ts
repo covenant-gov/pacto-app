@@ -91,6 +91,16 @@ describe('usernameNftSponsorNoteKind', () => {
       }),
     ).toBe('hidden');
   });
+
+  it('shows unavailable when the solvency probe cannot run', () => {
+    expect(
+      usernameNftSponsorNoteKind({
+        payFrom: 'squad',
+        eligibility: eligible,
+        solvency: { ok: false, code: 'SPONSOR_PATH_UNAVAILABLE' },
+      }),
+    ).toBe('unavailable');
+  });
 });
 
 describe('globalSponsorUnderfundedBlocksDeploy', () => {
@@ -113,6 +123,23 @@ describe('globalSponsorUnderfundedBlocksDeploy', () => {
       globalSponsorUnderfundedBlocksDeploy({
         noteKind: 'ok',
         payingBalanceWei: 0n,
+        balanceLoading: false,
+      }),
+    ).toBe(false);
+  });
+
+  it('blocks when the solvency probe is unavailable and paying key has zero ETH', () => {
+    expect(
+      globalSponsorUnderfundedBlocksDeploy({
+        noteKind: 'unavailable',
+        payingBalanceWei: 0n,
+        balanceLoading: false,
+      }),
+    ).toBe(true);
+    expect(
+      globalSponsorUnderfundedBlocksDeploy({
+        noteKind: 'unavailable',
+        payingBalanceWei: 1n,
         balanceLoading: false,
       }),
     ).toBe(false);
