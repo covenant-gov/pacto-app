@@ -15,6 +15,8 @@ vi.mock('../../stores/toast', () => ({ showToast }));
 
 import {
   govWriteErrorMessage,
+  isGlobalSponsorFundsErrorCode,
+  mappedGovWriteError,
   parseWalletErrorCode,
   revertCodeFromError,
   showGovWriteErrorToast,
@@ -71,6 +73,34 @@ describe('govWriteErrorMessage', () => {
     expect(govWriteErrorMessage('{"code":"BUNDLER_GAS_LIMIT","message":"x"}', 'Deploy')).toBe(
       'governance.error.factoryUseropTooLarge',
     );
+    expect(govWriteErrorMessage('{"code":"PAYMASTER_DEPOSIT_LOW","message":"wei dump"}', 'Deploy')).toBe(
+      'governance.error.paymasterDepositLow',
+    );
+  });
+
+  it('leaves generic send failures unmapped when generic reverts are off', () => {
+    expect(
+      mappedGovWriteError('{"code":"SEND_FAILED","message":"nonce too low"}', { genericReverts: false }),
+    ).toBeNull();
+    expect(
+      mappedGovWriteError('{"code":"TX_REVERTED","message":"mined but reverted"}', { genericReverts: false }),
+    ).toBeNull();
+    expect(
+      mappedGovWriteError('{"code":"PAYMASTER_DEPOSIT_LOW","message":"x"}', { genericReverts: false }),
+    ).toBe('governance.error.paymasterDepositLow');
+  });
+
+  it('mappedGovWriteError returns null for unknown codes', () => {
+    expect(mappedGovWriteError('{"code":"OTHER","message":"x"}')).toBeNull();
+    expect(mappedGovWriteError('{"code":"PAYMASTER_DEPOSIT_LOW","message":"x"}')).toBe(
+      'governance.error.paymasterDepositLow',
+    );
+  });
+
+  it('detects global sponsor fund error codes', () => {
+    expect(isGlobalSponsorFundsErrorCode('PAYMASTER_DEPOSIT_LOW')).toBe(true);
+    expect(isGlobalSponsorFundsErrorCode('USERNAME_POOL_LOW')).toBe(true);
+    expect(isGlobalSponsorFundsErrorCode('SPONSOR_POOL_LOW')).toBe(false);
   });
 
   it('shows mapped errors with error toast styling', () => {

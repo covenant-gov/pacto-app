@@ -252,6 +252,7 @@
 	"wallet.onChain.multiplePendingAria": "{count} transacciones pendientes",
 	"wallet.onChain.defaultLabel": "Transacción",
 	"wallet.paymentRequestDeclinedToast": "Solicitud de pago rechazada. No se notificó al solicitante.",
+	"wallet.dmTransfer.subject": "Transferencia",
 	"wallet.dmTransfer.noteNotRelayed": "Transferencia confirmada, pero no se pudo enviar la nota de pago.",
 	"wallet.dmTransfer.noteSkippedNoAddress": "Transferencia enviada, pero se omitió la nota de pago (sin dirección EVM activa).",
 	"wallet.dmTransfer.awaitingConfirmation": "Enviada — todavía esperando confirmación. Consulta el explorador desde la tarjeta del chat.",

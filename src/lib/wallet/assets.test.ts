@@ -8,6 +8,7 @@ import {
   getWalletNetworkDisplayName,
   getExplorerTxUrl,
   explorerTxLinkLabel,
+  explorerTxVerifyLabel,
   listWalletAssetOptionsForChain,
 } from './assets';
 
@@ -120,6 +121,11 @@ describe('getExplorerTxUrl', () => {
     expect(getExplorerTxUrl('sepolia', tx)).toBe(`https://sepolia.etherscan.io/tx/${tx}`);
   });
 
+  it('returns null unless the hash is 0x plus 64 hex', () => {
+    expect(getExplorerTxUrl('sepolia', '0xdeadbeef')).toBeNull();
+    expect(getExplorerTxUrl('sepolia', '0xabcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789?x=1')).toBeNull();
+  });
+
   it('trims a trailing slash from the explorer path', () => {
     const tx = '0xabcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789';
     const assets = getWalletAssetsForChain('mainnet');
@@ -139,6 +145,22 @@ describe('explorerTxLinkLabel', () => {
 
   it('returns the fallback label when there is no explorer', () => {
     expect(explorerTxLinkLabel('unknown' as never)).toBe('View on block explorer');
+  });
+});
+
+describe('explorerTxVerifyLabel', () => {
+  it('returns the fallback label for the local chain', () => {
+    expect(explorerTxVerifyLabel('local')).toBe('Verify on block explorer');
+  });
+
+  it('derives the verify label from the explorer hostname', () => {
+    expect(explorerTxVerifyLabel('sepolia')).toBe('Verify on sepolia.etherscan.io');
+    expect(explorerTxVerifyLabel('mainnet')).toBe('Verify on etherscan.io');
+    expect(explorerTxVerifyLabel('arbitrum')).toBe('Verify on arbiscan.io');
+  });
+
+  it('returns the fallback label when there is no explorer', () => {
+    expect(explorerTxVerifyLabel('unknown' as never)).toBe('Verify on block explorer');
   });
 });
 

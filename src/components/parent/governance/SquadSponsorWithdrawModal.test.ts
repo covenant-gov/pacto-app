@@ -86,6 +86,19 @@ describe('SquadSponsorWithdrawModal', () => {
     expect(props.onClose).toHaveBeenCalledTimes(1);
   });
 
+  it('still notifies the parent when the withdraw result omits receipt fields', async () => {
+    withdrawSquadSponsorMock.mockResolvedValue(undefined);
+    const props = baseProps();
+
+    render(SquadSponsorWithdrawModal, { props });
+
+    const confirm = await screen.findByRole('button', { name: 'Confirm withdraw' });
+    await fireEvent.click(confirm);
+
+    await waitFor(() => expect(props.onSubmitted).toHaveBeenCalledTimes(1));
+    expect(props.onClose).toHaveBeenCalledTimes(1);
+  });
+
   it('does not resubmit a withdrawal when the still-open modal re-renders', async () => {
     withdrawSquadSponsorMock.mockResolvedValue(undefined);
     const props = baseProps();

@@ -96,6 +96,7 @@
       label: tFn('governance.bootstrapCrew.action'),
       parentId,
       actionKey: 'bootstrap-crew',
+      network,
       job: () =>
         quartermasterBootstrapCrew({
           network,

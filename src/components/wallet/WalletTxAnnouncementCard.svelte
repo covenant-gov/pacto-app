@@ -1,14 +1,11 @@
 <script lang="ts">
   import { t } from 'svelte-i18n';
   import type { WalletTxAnnouncementPayload } from '../../lib/wallet/dm-messages';
-  import {
-    getWalletNetworkDisplayName,
-    getExplorerTxUrl,
-    explorerTxLinkLabel,
-  } from '../../lib/wallet/assets';
+  import { getWalletNetworkDisplayName } from '../../lib/wallet/assets';
   import { copyTextToClipboard } from '../../lib/wallet/clipboard-copy';
   import { showToast } from '../../stores/toast';
   import { shortEvmAddress } from '../../lib/governance/hats-tree-annotations';
+  import VerifyTxButton from '../ui/VerifyTxButton.svelte';
 
   interface Props {
     payload: WalletTxAnnouncementPayload;
@@ -34,8 +31,6 @@
   const toAddrShort = $derived(
     payload.to_evm_address ? shortEvmAddress(payload.to_evm_address.trim()) : '',
   );
-  const explorerUrl = $derived(getExplorerTxUrl(payload.network, payload.tx_hash));
-  const explorerLabel = $derived(explorerTxLinkLabel(payload.network));
 
   async function copyHash() {
     const ok = await copyTextToClipboard(payload.tx_hash);
@@ -81,17 +76,12 @@
         {$t('wallet.copyHash')}
       </button>
     </div>
-    {#if explorerUrl}
-      <a
-        class="wallet-tx-announce-link"
-        href={explorerUrl}
-        target="_blank"
-        rel="external noopener noreferrer"
-        title={explorerUrl}
-      >
-        {explorerLabel}
-      </a>
-    {/if}
+    <VerifyTxButton
+      chainId={payload.network}
+      txHash={payload.tx_hash}
+      variant="button"
+      className="wallet-tx-announce-verify"
+    />
   </div>
 </div>
 
@@ -225,31 +215,7 @@
     color: var(--text-primary);
   }
 
-  .wallet-tx-announce-link {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+  .wallet-tx-announce-body :global(.wallet-tx-announce-verify) {
     margin-top: 4px;
-    padding: 8px 14px;
-    font-size: 0.8125rem;
-    font-weight: 600;
-    font-family: inherit;
-    color: var(--on-brand);
-    background: var(--brand);
-    border: none;
-    border-radius: 8px;
-    text-decoration: none;
-    cursor: pointer;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
-  }
-
-  .wallet-tx-announce-link:hover {
-    background: var(--brand-hover);
-    filter: brightness(1.02);
-  }
-
-  .wallet-tx-announce-link:focus-visible {
-    outline: 2px solid var(--brand);
-    outline-offset: 2px;
   }
 </style>

@@ -114,6 +114,7 @@ export function startPactoGovDeploy(params: {
     startedToast: get(t)('governance.deployPactoGov.toastSubmitted'),
     subject: get(t)('governance.deployPactoGov.subject'),
     parentId,
+    chainId: network,
     job: () =>
       deployNavePirataForParent({
         network,

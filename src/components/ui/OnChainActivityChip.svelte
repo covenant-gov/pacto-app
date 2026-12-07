@@ -1,5 +1,6 @@
 <script lang="ts">
   import { pendingOnChainJobs } from '../../stores/pending-on-chain';
+  import VerifyTxButton from './VerifyTxButton.svelte';
   import { t } from 'svelte-i18n';
 
   let jobs = $derived($pendingOnChainJobs);
@@ -42,7 +43,12 @@
           {:else}
             <span class="onchain-chip-mark failed" aria-hidden="true">!</span>
           {/if}
-          <span class="onchain-chip-text">{statusLabel(job.status, job.label)}</span>
+          <div class="onchain-chip-body">
+            <span class="onchain-chip-text">{statusLabel(job.status, job.label)}</span>
+            {#if job.txHash && job.chainId}
+              <VerifyTxButton chainId={job.chainId} txHash={job.txHash} className="onchain-chip-verify" />
+            {/if}
+          </div>
         </div>
       {/each}
     {/if}
@@ -64,7 +70,7 @@
 
   .onchain-chip {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
     gap: 10px;
     padding: 10px 14px;
     background: var(--bg-elevated);
@@ -85,15 +91,29 @@
     border-color: color-mix(in srgb, var(--danger, #e53e3e) 55%, var(--border));
   }
 
+  .onchain-chip-body {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+    min-width: 0;
+  }
+
   .onchain-chip-text {
     line-height: 1.35;
     min-width: 0;
+  }
+
+  .onchain-chip-body :global(.onchain-chip-verify) {
+    font-size: 0.75rem;
+    font-weight: 600;
   }
 
   .onchain-chip-spinner {
     flex-shrink: 0;
     width: 14px;
     height: 14px;
+    margin-top: 2px;
     border: 2px solid var(--border-subtle);
     border-top-color: var(--brand);
     border-radius: 50%;
@@ -104,6 +124,7 @@
     flex-shrink: 0;
     width: 18px;
     height: 18px;
+    margin-top: 1px;
     display: flex;
     align-items: center;
     justify-content: center;

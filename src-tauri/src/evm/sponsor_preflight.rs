@@ -14,6 +14,7 @@ use super::rpc::wallet_err_json;
 use super::sponsor_paymaster::required_pool_balance;
 use super::sponsor_policy_registry::{is_top_hat_sponsored, module_to_top_hat};
 use super::sponsor_userop::sponsor_eligibility_preflight;
+use super::userop::paymaster_entry_point_deposit_preflight;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct EligibleMember {
@@ -151,7 +152,25 @@ pub async fn squad_sponsor_path_ok<P: Provider>(
     .is_ok())
 }
 
-/// Global factory deploy lane: `eligibleMember` + `isContractAllowed(factory)` + pool headroom.
+/// Shared paymaster EntryPoint deposit covers placeholder / estimated `maxCost`.
+pub async fn global_paymaster_deposit_ok<P: Provider>(
+    provider: &P,
+    addrs: &GlobalUsernameSponsorAddresses,
+    estimated_max_cost_wei: U256,
+) -> Result<bool, String> {
+    Ok(
+        paymaster_entry_point_deposit_preflight(
+            provider,
+            addrs.entry_point,
+            addrs.pacto_global_paymaster,
+            estimated_max_cost_wei,
+        )
+        .await
+        .is_ok(),
+    )
+}
+
+/// Global factory deploy lane: eligible + factory allowlist + EP deposit + pool headroom.
 pub async fn global_factory_path_ok<P: Provider>(
     provider: &P,
     addrs: &GlobalUsernameSponsorAddresses,
@@ -168,10 +187,13 @@ pub async fn global_factory_path_ok<P: Provider>(
     if !factory_target_allowed(provider, addrs.sponsor_policy_registry, factory).await? {
         return Ok(false);
     }
+    if !global_paymaster_deposit_ok(provider, addrs, estimated_max_cost_wei).await? {
+        return Ok(false);
+    }
     global_pool_headroom_ok(provider, addrs.global_sponsor_pool, estimated_max_cost_wei).await
 }
 
-/// Global gov-module lane: `eligibleMember` + indexed topHat + pool headroom.
+/// Global gov-module lane: eligible + indexed topHat + EP deposit + pool headroom.
 pub async fn global_gov_module_path_ok<P: Provider>(
     provider: &P,
     addrs: &GlobalUsernameSponsorAddresses,
@@ -187,6 +209,9 @@ pub async fn global_gov_module_path_ok<P: Provider>(
     }
     let status = gov_module_tophat_status(provider, addrs.sponsor_policy_registry, module).await?;
     if !gov_module_tophat_ok(status) {
+        return Ok(false);
+    }
+    if !global_paymaster_deposit_ok(provider, addrs, estimated_max_cost_wei).await? {
         return Ok(false);
     }
     global_pool_headroom_ok(provider, addrs.global_sponsor_pool, estimated_max_cost_wei).await

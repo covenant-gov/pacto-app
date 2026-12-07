@@ -14,6 +14,7 @@ import {
   exportRecoveryPhrase,
   exportEvmAccountKeyPlaintext,
   exportSensitiveToClipboard,
+  copySessionSeedToClipboard,
 } from './auth';
 
 vi.mock('@tauri-apps/api/core');
@@ -170,5 +171,11 @@ describe('auth command wrappers', () => {
     });
     expect(result).toEqual({ exportType: 'evm', accountId: 'acc-1', clearedAt: 90 });
     expect(JSON.stringify(result)).not.toContain('nsec');
+  });
+
+  it('copySessionSeedToClipboard writes the seed and arms the backend clear', async () => {
+    mockedInvoke.mockResolvedValueOnce(1_700_000_000);
+    await expect(copySessionSeedToClipboard()).resolves.toBe(1_700_000_000);
+    expect(mockedInvoke).toHaveBeenCalledWith('copy_session_seed_to_clipboard');
   });
 });

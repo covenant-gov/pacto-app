@@ -218,6 +218,7 @@
       label,
       parentId: parentId.trim(),
       actionKey,
+      network,
       job,
       onSettled: async () => {
         if (afterSuccess) {

@@ -75,23 +75,46 @@ export function getWalletNetworkDisplayName(chainId: SupportedChainId): string {
   return WALLET_ASSETS.networks[chainId]?.displayName ?? chainId;
 }
 
+const TX_HASH = /^0x[a-fA-F0-9]{64}$/;
+
+/** `0x` + 64 hex, or null. */
+export function normalizeTxHash(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const withPrefix = `0x${trimmed.replace(/^0x/i, '')}`;
+  return TX_HASH.test(withPrefix) ? withPrefix : null;
+}
+
 export function getExplorerTxUrl(chainId: SupportedChainId, txHash: string): string | null {
   const base = WALLET_ASSETS.networks[chainId]?.explorerTxPath;
   if (!base) return null;
-  const h = txHash.startsWith('0x') ? txHash : `0x${txHash}`;
+  const h = normalizeTxHash(txHash);
+  if (!h) return null;
   return `${base}${h}`;
+}
+
+function explorerHostFromChain(chainId: SupportedChainId): string | null {
+  const path = WALLET_ASSETS.networks[chainId]?.explorerTxPath;
+  if (!path) return null;
+  try {
+    return new URL(path).hostname.replace(/^www\./, '') || null;
+  } catch {
+    return null;
+  }
 }
 
 /** User-facing explorer link label derived from configured `explorerTxPath` hostname (e.g. sepolia.etherscan.io). */
 export function explorerTxLinkLabel(chainId: SupportedChainId): string {
-  const path = WALLET_ASSETS.networks[chainId]?.explorerTxPath;
-  if (!path) return get(t)('lib.explorer.viewOnBlockExplorer');
-  try {
-    const host = new URL(path).hostname.replace(/^www\./, '');
-    return get(t)('lib.explorer.viewOn', { values: { host } });
-  } catch {
-    return get(t)('lib.explorer.viewOnBlockExplorer');
-  }
+  const host = explorerHostFromChain(chainId);
+  if (!host) return get(t)('lib.explorer.viewOnBlockExplorer');
+  return get(t)('lib.explorer.viewOn', { values: { host } });
+}
+
+/** Verify-action label from `explorerTxPath` hostname (e.g. Verify on sepolia.etherscan.io). */
+export function explorerTxVerifyLabel(chainId: SupportedChainId): string {
+  const host = explorerHostFromChain(chainId);
+  if (!host) return get(t)('lib.explorer.verifyOnBlockExplorer');
+  return get(t)('lib.explorer.verifyOn', { values: { host } });
 }
 
 export function listWalletAssetOptionsForChain(chainId: SupportedChainId): {

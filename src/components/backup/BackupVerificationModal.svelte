@@ -4,13 +4,14 @@
   import { onMount } from 'svelte';
   import Modal from '../ui/Modal.svelte';
   import { Button } from '$lib/components/ui/button/index.js';
-  import { exportRecoveryPhrase } from '../../lib/api/auth';
-  import { copyTextToClipboard } from '../../lib/wallet/clipboard-copy';
+  import { clearClipboard, copySessionSeedToClipboard, exportRecoveryPhrase } from '../../lib/api/auth';
   import { getInvokeErrorMessage } from '../../lib/utils/tauri-errors';
   import { showToast } from '../../stores/toast';
   import { createChallenge, checkChallenge } from '../../lib/utils/seed-verification';
   import type { SeedChallenge } from '../../lib/utils/seed-verification';
   import { markBackupVerified, backupVerificationModalOpen } from '../../stores/backup-verification';
+  import InfoTip from '../ui/InfoTip.svelte';
+  import { TooltipProvider } from '$lib/components/ui/tooltip/index.js';
 
   let { open = false, onClose = () => {} }: { open?: boolean; onClose?: () => void } = $props();
 
@@ -22,10 +23,10 @@
   const tFn = get(t);
 
   let phase: Phase = $state('show');
-  let seed = $state('');
   let seedWords: string[] = $state([]);
   let revealed = $state(false);
   let copied = $state(false);
+  let clipboardArmed = $state(false);
   let writtenDown = $state(false);
   let challenge: SeedChallenge = $state({ positions: [], answers: [] });
   let inputs: string[] = $state([]);
@@ -37,7 +38,6 @@
 
   function resetState(): void {
     phase = 'show';
-    seed = '';
     seedWords = [];
     revealed = false;
     copied = false;
@@ -49,7 +49,24 @@
     inputs = [];
   }
 
-  function handleClose(): void {
+  async function wipeClipboardIfArmed(): Promise<void> {
+    if (!clipboardArmed) return;
+    try {
+      await clearClipboard();
+      clipboardArmed = false;
+    } catch (e) {
+      showToast(
+        getInvokeErrorMessage(e, tFn('export.error.couldNotClearClipboard')),
+        undefined,
+        undefined,
+        { error: true },
+      );
+    }
+  }
+
+  async function handleClose(): Promise<void> {
+    await wipeClipboardIfArmed();
+    if (clipboardArmed) return;
     resetState();
     onClose();
   }
@@ -60,7 +77,6 @@
     loadError = '';
     try {
       const raw = await exportRecoveryPhrase();
-      seed = raw;
       seedWords = raw.trim().split(/\s+/);
       if (seedWords.length !== 12 && seedWords.length !== 24) {
         throw new Error(tFn('backup.error.seedPhraseLength'));
@@ -78,7 +94,10 @@
     if (open) {
       void loadSeed();
     } else {
-      resetState();
+      void (async () => {
+        await wipeClipboardIfArmed();
+        resetState();
+      })();
     }
   });
 
@@ -87,21 +106,42 @@
   }
 
   async function copySeed(): Promise<void> {
-    if (!seed) return;
-    const ok = await copyTextToClipboard(seed);
-    if (ok) {
+    if (seedWords.length === 0) return;
+    try {
+      await copySessionSeedToClipboard();
       copied = true;
-      showToast(tFn('export.toast.copied', { values: { label: tFn('export.modal.label.seedPhrase') } }));
+      clipboardArmed = true;
       setTimeout(() => {
         copied = false;
       }, 2000);
-    } else {
-      showToast(tFn('export.toast.couldNotCopy', { values: { label: tFn('export.modal.label.seedPhrase') } }));
+      showToast(tFn('export.modal.success.clearedIn90'));
+    } catch (e) {
+      showToast(
+        getInvokeErrorMessage(
+          e,
+          tFn('export.toast.couldNotCopy', { values: { label: tFn('export.modal.label.seedPhrase') } }),
+        ),
+        undefined,
+        undefined,
+        { error: true },
+      );
+    }
+  }
+
+  async function clearCopiedSeed(): Promise<void> {
+    try {
+      await clearClipboard();
+      clipboardArmed = false;
+      showToast(tFn('export.modal.cleared.body'));
+    } catch (e) {
+      showToast(getInvokeErrorMessage(e, tFn('export.error.couldNotClearClipboard')), undefined, undefined, {
+        error: true,
+      });
     }
   }
 
   function goToConfirm(): void {
-    if (!revealed) return;
+    if (seedWords.length === 0) return;
     writtenDown = false;
     phase = 'confirm';
   }
@@ -116,6 +156,7 @@
   }
 
   function goToShow(): void {
+    revealed = true;
     challenge = seedWords.length >= 3 ? createChallenge(seedWords, 3) : { positions: [], answers: [] };
     attempts = 0;
     quizError = '';
@@ -173,7 +214,9 @@
   }
 
   onMount(() => {
-    return () => resetState();
+    return () => {
+      void wipeClipboardIfArmed();
+    };
   });
 </script>
 
@@ -243,10 +286,21 @@
             type="button"
             class="btn-copy"
             onclick={() => void copySeed()}
-            disabled={!revealed}
+            disabled={seedWords.length === 0}
           >
             {copied ? $t('settings.copied') : $t('settings.copy')}
           </button>
+          <TooltipProvider>
+            <InfoTip
+              text={$t('export.modal.warning.clipboard')}
+              ariaLabel={$t('backup.modal.clipboardTipAria')}
+            />
+          </TooltipProvider>
+          {#if clipboardArmed}
+            <button type="button" class="btn-copy" onclick={() => void clearCopiedSeed()}>
+              {$t('export.modal.action.clearNow')}
+            </button>
+          {/if}
         </div>
       {/if}
 
@@ -257,7 +311,7 @@
         <Button
           type="button"
           onclick={goToConfirm}
-          disabled={!revealed || seedWords.length === 0}
+          disabled={seedWords.length === 0}
         >
           {$t('backup.modal.wroteItDown')}
         </Button>
@@ -271,6 +325,14 @@
           </span>
         </label>
       </div>
+
+      {#if clipboardArmed}
+        <div class="backup-toolbar">
+          <button type="button" class="btn-copy" onclick={() => void clearCopiedSeed()}>
+            {$t('export.modal.action.clearNow')}
+          </button>
+        </div>
+      {/if}
 
       <div class="backup-actions">
         <Button type="button" variant="outline" onclick={() => (phase = 'show')}>
@@ -302,6 +364,14 @@
 
       {#if quizError}
         <div class="backup-error" role="alert">{quizError}</div>
+      {/if}
+
+      {#if clipboardArmed}
+        <div class="backup-toolbar">
+          <button type="button" class="btn-copy" onclick={() => void clearCopiedSeed()}>
+            {$t('export.modal.action.clearNow')}
+          </button>
+        </div>
       {/if}
 
       <div class="backup-actions">
@@ -406,6 +476,8 @@
 
   .backup-toolbar {
     display: flex;
+    flex-wrap: wrap;
+    align-items: center;
     gap: 10px;
     margin-bottom: 20px;
   }

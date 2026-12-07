@@ -79,13 +79,20 @@ export function createWalletPublicClient(
   });
 }
 
-/** Map stored / announce chain strings to a supported chain id (default Sepolia). */
-export function parseSupportedChainId(raw: string | undefined | null): SupportedChainId {
-  const c = (raw ?? 'sepolia').trim().toLowerCase();
+/** Map a chain string to a supported id, or null when it is empty or unknown. */
+export function tryParseSupportedChainId(raw: string | undefined | null): SupportedChainId | null {
+  const c = (raw ?? '').trim().toLowerCase();
+  if (!c) return null;
   if (c === 'mainnet' || c === 'ethereum' || c === 'eth') return 'mainnet';
   if (c === 'arbitrum' || c === 'arb') return 'arbitrum';
+  if (c === 'sepolia') return 'sepolia';
   if (c === 'local') return 'local';
-  return 'sepolia';
+  return null;
+}
+
+/** Map stored / announce chain strings to a supported chain id (default Sepolia). */
+export function parseSupportedChainId(raw: string | undefined | null): SupportedChainId {
+  return tryParseSupportedChainId(raw) ?? 'sepolia';
 }
 
 /** Block explorer "address" URL for wallet/Safe deep links (opens in system browser). */

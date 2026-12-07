@@ -20,6 +20,15 @@ pub struct UsernameEligibleMemberDto {
     pub token_id: String,
 }
 
+/// Deploy-UI probe: shared paymaster EP deposit + global pool vs factory placeholder maxCost.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct GlobalSponsorFactorySolvencyDto {
+    pub ok: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub code: Option<String>,
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct UsernameClaimResult {

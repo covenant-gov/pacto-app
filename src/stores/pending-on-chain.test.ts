@@ -26,7 +26,13 @@ describe('pending-on-chain', () => {
   });
 
   it('begins a pending job', () => {
-    const id = beginOnChainJob({ label: 'Request add', parentId: 'p1', actionKey: 'add' });
+    const id = beginOnChainJob({
+      label: 'Request add',
+      parentId: 'p1',
+      actionKey: 'add',
+      chainId: 'sepolia',
+      txHash: '0xabc',
+    });
     expect(get(pendingOnChainJobs)).toEqual([
       expect.objectContaining({
         id,
@@ -34,6 +40,8 @@ describe('pending-on-chain', () => {
         parentId: 'p1',
         actionKey: 'add',
         status: 'pending',
+        chainId: 'sepolia',
+        txHash: '0xabc',
       }),
     ]);
     expect(hasPendingJob('p1', 'add')).toBe(true);

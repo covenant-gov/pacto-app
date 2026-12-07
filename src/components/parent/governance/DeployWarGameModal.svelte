@@ -1,10 +1,17 @@
 <script lang="ts">
   import { t } from 'svelte-i18n';
   import { get } from 'svelte/store';
+  import { onDestroy } from 'svelte';
   import Modal from '../../ui/Modal.svelte';
   import { resolveSquadRosterEvmAddress } from '../../../lib/squad/squad-roster-binding';
   import { getActiveSquadEvmSignerAddress } from '../../../lib/wallet/evm-accounts';
-  import { signersAreSameAddress } from '../../../lib/wallet/signer-balance';
+  import {
+    emptyBalance,
+    fetchEvmBalance,
+    loadingBalance,
+    signersAreSameAddress,
+    type SignerBalance,
+  } from '../../../lib/wallet/signer-balance';
   import {
     startWarGameDeploy,
     type WarGameDeployComplete,
@@ -29,7 +36,12 @@
   import { DEFAULT_SQUAD_PRACTICE_NETWORK } from '../../../lib/squad/squad-network';
   import { shortEvmAddress as shortAddress } from '../../../lib/governance/hats-tree-annotations';
   import {
+    fetchGlobalSponsorFactorySolvency,
     fetchUsernameNftDeployEligibility,
+    globalSponsorUnderfundedBlocksDeploy,
+    usernameNftSolvencyMember,
+    usernameNftSponsorNoteKind,
+    type GlobalSponsorFactorySolvency,
     type UsernameNftEligibility,
   } from '../../../lib/governance/username-nft-eligibility';
 
@@ -72,6 +84,11 @@
     squadSignerEligible: false,
     captainEligible: false,
   });
+  let globalSponsorSolvency: GlobalSponsorFactorySolvency | null = $state(null);
+  let payingBalance: SignerBalance = $state(emptyBalance());
+  let payingBalanceSeq = 0;
+  let eligibilitySeq = 0;
+  let solvencySeq = 0;
 
   const customizeInvalid = $derived(
     customizeParams &&
@@ -118,16 +135,44 @@
   }
 
   async function refreshNftEligibility() {
+    const seq = ++eligibilitySeq;
     if (!myRosterEvm) {
+      if (seq !== eligibilitySeq) return;
       nftEligibility = { squadSignerEligible: false, captainEligible: false };
+      solvencySeq += 1;
+      globalSponsorSolvency = null;
       return;
     }
-    nftEligibility = await fetchUsernameNftDeployEligibility({
+    const next = await fetchUsernameNftDeployEligibility({
       network: deployNetwork,
       parentId: parentId.trim(),
       squadSignerAddress: myRosterEvm,
       captainAddress: myRosterEvm,
     });
+    if (seq !== eligibilitySeq) return;
+    nftEligibility = next;
+  }
+
+  async function refreshGlobalSponsorSolvency() {
+    const seq = ++solvencySeq;
+    const member = usernameNftSolvencyMember({
+      payFrom: payFromEffective,
+      eligibility: nftEligibility,
+      squadSignerAddress: myRosterEvm || null,
+      captainAddress: myRosterEvm || null,
+    });
+    if (!member) {
+      if (seq !== solvencySeq) return;
+      globalSponsorSolvency = null;
+      return;
+    }
+    const next = await fetchGlobalSponsorFactorySolvency({
+      network: deployNetwork,
+      parentId: parentId.trim(),
+      member,
+    });
+    if (seq !== solvencySeq) return;
+    globalSponsorSolvency = next;
   }
 
   $effect(() => {
@@ -140,6 +185,52 @@
     void deployNetwork;
     void refreshNftEligibility();
   });
+
+  $effect(() => {
+    void deployNetwork;
+    void payFromEffective;
+    void nftEligibility;
+    void myRosterEvm;
+    void refreshGlobalSponsorSolvency();
+  });
+
+  async function refreshPayingBalance() {
+    const seq = ++payingBalanceSeq;
+    payingBalance = loadingBalance();
+    const addr =
+      payFromEffective === 'default' ? defaultSignerAddress : myRosterEvm || null;
+    const next = await fetchEvmBalance(deployNetwork, addr);
+    if (seq !== payingBalanceSeq) return;
+    payingBalance = next;
+  }
+
+  $effect(() => {
+    void deployNetwork;
+    void payFromEffective;
+    void defaultSignerAddress;
+    void myRosterEvm;
+    void refreshPayingBalance();
+  });
+
+  const nftSponsorNoteKind = $derived(
+    usernameNftSponsorNoteKind({
+      payFrom: payFromEffective,
+      eligibility: nftEligibility,
+      solvency: globalSponsorSolvency,
+    }),
+  );
+  const payingBalanceWei = $derived(
+    payingBalance.loading || payingBalance.error
+      ? null
+      : BigInt(payingBalance.balanceRaw || '0'),
+  );
+  const blockForGlobalSponsorFunds = $derived(
+    globalSponsorUnderfundedBlocksDeploy({
+      noteKind: nftSponsorNoteKind,
+      payingBalanceWei,
+      balanceLoading: payingBalance.loading,
+    }),
+  );
 
   function executeDeploy() {
     if (deploying) return;
@@ -191,6 +282,12 @@
     });
     if (!started) deploying = false;
   }
+
+  onDestroy(() => {
+    eligibilitySeq += 1;
+    solvencySeq += 1;
+    payingBalanceSeq += 1;
+  });
 </script>
 
 <Modal {titleId} descriptionId={descId} {onClose} dismissible={!deploying} contentClass="deploy-war-game-panel">
@@ -249,7 +346,11 @@
         </label>
       </fieldset>
     {/if}
-    <UsernameNftSponsorNote payFrom={payFromEffective} eligibility={nftEligibility} />
+    <UsernameNftSponsorNote
+      payFrom={payFromEffective}
+      eligibility={nftEligibility}
+      solvency={globalSponsorSolvency}
+    />
   {/if}
 
   <div class="war-game-deploy-field">
@@ -293,7 +394,8 @@
         resolvingDeployer ||
         !myRosterEvm ||
         depositInvalid ||
-        customizeInvalid
+        customizeInvalid ||
+        blockForGlobalSponsorFunds
       }
       onclick={executeDeploy}
     >

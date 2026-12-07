@@ -62,7 +62,7 @@ Route and eligibility probes call `resolve_userop_probe_fees`, which requires Pi
 
 Final sends call `resolve_userop_send_fees`. They use the Pimlico quote when available and may use `fallbackMaxPriorityFeeWei` / `fallbackMaxFeeWei` only when that price RPC fails. They do not source or clamp an Alchemy EIP-1559 quote.
 
-Route probes are routing hints, not send authorization. After `eth_estimateUserOperationGas` returns final limits, `sign_and_send_sponsored_userop` recomputes `maxCost` from those limits and the actual selected send fee, then reruns the EntryPoint deposit and product-pool headroom preflights. This includes fallback-priced sends.
+Route probes are routing hints, not send authorization. Soft global probes (`global_factory_path_ok`, `global_gov_module_path_ok`) require **EntryPoint deposit ≥ placeholder `maxCost`** on the shared paymaster **and** product-pool headroom (115%). Deploy UI calls `probe_global_sponsor_factory_solvency` (Pimlico probe fee → factory placeholder `maxCost` → EP deposit + global pool) before click so members see an underfunded global-sponsor note instead of discovering the shortfall mid-deploy. After `eth_estimateUserOperationGas` returns final limits, `sign_and_send_sponsored_userop` recomputes `maxCost` from those limits and the actual selected send fee, then reruns the EntryPoint deposit and product-pool headroom preflights. This includes fallback-priced sends. Fund the shared paymaster via `paymaster.deposit()` / `EntryPoint.depositTo(paymaster)` — not the squad or global product pool ([PACTO_SQUAD_SPONSOR.md](./PACTO_SQUAD_SPONSOR.md), [OPERATOR_SMOKE.md](./OPERATOR_SMOKE.md)).
 
 Alchemy (`ALCHEMY_RPC_KEY`) is chain RPC only (`eth_call`, receipts). It is not the 4337 fee path and not the bundler.
 

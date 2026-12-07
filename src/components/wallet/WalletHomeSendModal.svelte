@@ -8,7 +8,7 @@
     WALLET_ASSETS_CHAIN_IDS,
     getWalletNetworkDisplayName,
     getExplorerTxUrl,
-    explorerTxLinkLabel,
+    explorerTxVerifyLabel,
   } from '../../lib/wallet/assets';
   import { copyTextToClipboard } from '../../lib/wallet/clipboard-copy';
   import {
@@ -35,6 +35,7 @@
   import { waitForOnChainConfirmationInBackground } from '../../lib/evm/on-chain-background';
   import { requireBackupVerified } from '../../stores/backup-verification';
   import { normalizeLeadingDotDecimalInput } from '../../lib/wallet/amount-input';
+  import VerifyTxButton from '../ui/VerifyTxButton.svelte';
 
   const tFn = get(t);
 
@@ -206,13 +207,6 @@
     recipientValid && amountValid && !sending && selectedOpt != null && !insufficientFunds
   );
 
-  const explorerLinkForError = $derived(
-    sendError?.txHash != null && sendError.txHash.length > 0
-      ? getExplorerTxUrl(chainId, sendError.txHash)
-      : null
-  );
-  const explorerLinkLabel = $derived(explorerTxLinkLabel(chainId));
-
   async function copyErrorTxHash() {
     const h = sendError?.txHash;
     if (!h) return;
@@ -292,7 +286,12 @@
           onConfirmed: () => {
             const h = out.result.txHash;
             const short = h.length > 14 ? `${h.slice(0, 10)}…${h.slice(-4)}` : h;
-            showToast(tFn('wallet.txConfirmed', { values: { network: chainId, txHash: short } }));
+            const href = getExplorerTxUrl(chainId, h);
+            showToast(tFn('wallet.txConfirmed', { values: { network: chainId, txHash: short } }), undefined, undefined, {
+              externalLink: href
+                ? { href, label: explorerTxVerifyLabel(chainId) }
+                : undefined,
+            });
           },
         });
       } else {
@@ -401,11 +400,9 @@
               <code class="home-send-tx-code" title={sendError.txHash}>{sendError.txHash}</code>
               <button type="button" class="home-send-copy-hash" onclick={copyErrorTxHash}>{$t('wallet.copyHash')}</button>
             </div>
-          {/if}
-          {#if explorerLinkForError}
-            <a class="home-send-error-link" href={explorerLinkForError} target="_blank" rel="external noopener noreferrer">
-              {explorerLinkLabel}
-            </a>
+            <div class="home-send-verify">
+              <VerifyTxButton chainId={chainId} txHash={sendError.txHash} variant="button" />
+            </div>
           {/if}
           {#if sendError?.code === 'RECEIPT_TIMEOUT'}
             <p class="home-send-retry-hint" role="note">
@@ -540,9 +537,8 @@
     cursor: pointer;
   }
 
-  .home-send-error-link {
-    font-size: 0.8125rem;
-    color: var(--brand);
+  .home-send-verify {
+    margin-top: 8px;
   }
 
   .home-send-retry-hint {

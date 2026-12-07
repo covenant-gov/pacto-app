@@ -2,10 +2,15 @@
   import { get } from 'svelte/store';
   import { t } from 'svelte-i18n';
   import { getInvokeErrorMessage } from '../../lib/utils/tauri-errors';
-  import { ZERO_ADDRESS } from '../../lib/wallet/assets';
-  import { requireBackupVerified } from '../../stores/backup-verification';
-  import { showToast } from '../../stores/toast';
   import {
+    explorerTxVerifyLabel,
+    getExplorerTxUrl,
+    ZERO_ADDRESS,
+  } from '../../lib/wallet/assets';
+  import { requireBackupVerified } from '../../stores/backup-verification';
+  import { showToast, type ToastExternalLink } from '../../stores/toast';
+  import {
+    USERNAME_NETWORK,
     cancelUsernameAddressTransfer,
     claimUsernameAddressTransfer,
     hasPendingUsernameTransfer,
@@ -13,6 +18,7 @@
     usernameState,
   } from '../../stores/username';
   import Modal from '../ui/Modal.svelte';
+  import VerifyTxButton from '../ui/VerifyTxButton.svelte';
   import { shortEvmAddress } from '../../lib/governance/hats-tree-annotations';
 
   interface Props {
@@ -23,6 +29,22 @@
   let { open, onClose }: Props = $props();
 
   let newAddress = $state('');
+  /** Receipt hash from the latest successful rotate write in this modal. */
+  let lastTxHash = $state('');
+
+  function verifyExternalLink(txHash: string | undefined): ToastExternalLink | undefined {
+    const hash = txHash?.trim();
+    if (!hash) return undefined;
+    const href = getExplorerTxUrl(USERNAME_NETWORK, hash);
+    if (!href) return undefined;
+    return { href, label: explorerTxVerifyLabel(USERNAME_NETWORK) };
+  }
+
+  function rememberTxHash(txHash: string | undefined): ToastExternalLink | undefined {
+    const hash = txHash?.trim() || '';
+    if (hash) lastTxHash = hash;
+    return verifyExternalLink(hash);
+  }
 
   const busy = $derived($usernameState.busy);
   const pending = $derived($hasPendingUsernameTransfer);
@@ -49,8 +71,12 @@
     }
     try {
       const result = await initiateUsernameAddressTransfer(newAddress);
+      const externalLink = rememberTxHash(result.txHash);
       showToast(
         get(t)('profile.username.transferSuccess', { values: { path: result.path } }),
+        undefined,
+        undefined,
+        { externalLink },
       );
       newAddress = '';
     } catch (e) {
@@ -62,8 +88,12 @@
     if (!requireBackupVerified()) return;
     try {
       const result = await claimUsernameAddressTransfer();
+      const externalLink = rememberTxHash(result.txHash);
       showToast(
         get(t)('profile.username.transferSuccess', { values: { path: result.path } }),
+        undefined,
+        undefined,
+        { externalLink },
       );
     } catch (e) {
       showToast(getInvokeErrorMessage(e), undefined, undefined, { error: true });
@@ -74,8 +104,12 @@
     if (!requireBackupVerified()) return;
     try {
       const result = await cancelUsernameAddressTransfer();
+      const externalLink = rememberTxHash(result.txHash);
       showToast(
         get(t)('profile.username.transferSuccess', { values: { path: result.path } }),
+        undefined,
+        undefined,
+        { externalLink },
       );
     } catch (e) {
       showToast(getInvokeErrorMessage(e), undefined, undefined, { error: true });
@@ -85,6 +119,7 @@
   function handleClose() {
     if (busy) return;
     newAddress = '';
+    lastTxHash = '';
     onClose();
   }
 </script>
@@ -138,6 +173,11 @@
         <button type="button" class="btn-secondary" disabled={busy} onclick={handleClose}>
           {$t('profile.cancel')}
         </button>
+      </div>
+    {/if}
+    {#if lastTxHash}
+      <div class="rotate-verify">
+        <VerifyTxButton chainId={USERNAME_NETWORK} txHash={lastTxHash} variant="button" />
       </div>
     {/if}
   </Modal>
@@ -201,6 +241,10 @@
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
+  }
+
+  .rotate-verify {
+    margin-top: 16px;
   }
 
   .btn-primary,

@@ -13,10 +13,16 @@ export interface ToastGoTo {
   hubChannelName?: string;
 }
 
+export interface ToastExternalLink {
+  href: string;
+  label: string;
+}
+
 export interface ToastState {
   text: string;
   goTo?: ToastGoTo;
   retryLabel?: string;
+  externalLink?: ToastExternalLink;
   /** When true, toast stays longer and uses error styling. */
   error?: boolean;
 }
@@ -29,6 +35,7 @@ export interface ToastRetryAction {
 export interface ShowToastOptions {
   durationMs?: number;
   error?: boolean;
+  externalLink?: ToastExternalLink;
 }
 
 /** Current toast; when set, Toast component shows it and auto-clears after the duration. */
@@ -63,17 +70,20 @@ export function showToast(
   clearToast();
   toastRetryAction = retry ?? null;
   const error = opts?.error === true;
+  const externalLink = opts?.externalLink;
   toastMessage.set({
     text,
     goTo,
     retryLabel: retry?.label,
+    externalLink,
     error: error || undefined,
   });
+  const hasAction = !!(goTo || retry || externalLink);
   const ms =
     opts?.durationMs ??
     (error
       ? TOAST_ERROR_DURATION_MS
-      : goTo || retry
+      : hasAction
         ? Math.max(TOAST_DURATION_MS, TOAST_ACTION_DURATION_MS)
         : TOAST_DURATION_MS);
   clearTimeoutId = setTimeout(() => {

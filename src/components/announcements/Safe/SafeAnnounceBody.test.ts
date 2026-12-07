@@ -13,8 +13,33 @@ afterEach(() => {
 
 describe('SafeAnnounceBody (safe_updated)', () => {
   const address = '0x1111111111111111111111111111111111111111';
+  const txHash = `0x${'ab'.repeat(32)}`;
 
-  it('renders the deployment fields for a Safe deployed via factory (tx hash present)', () => {
+  it('verifies a valid deploy hash and ignores a wire explorer url', () => {
+    render(SafeAnnounceBody, {
+      props: {
+        announce: {
+          type: ANNOUNCE_TYPE_SAFE_UPDATED,
+          payload: {
+            squad_id: 'squad-1',
+            safe_address: address,
+            chain: 'sepolia',
+            tx_hash: txHash,
+            explorer_tx_url: 'https://evil.example/phish',
+          },
+        },
+        authorName: 'Alice',
+        timestamp: '',
+      },
+    });
+    expect(screen.getByText('Safe deployed')).toBeTruthy();
+    expect(screen.getByTitle(address)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Verify on sepolia.etherscan.io' })).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'View transaction' })).toBeNull();
+    expect(document.body.innerHTML).not.toContain('evil.example');
+  });
+
+  it('does not offer verify for a short hash', () => {
     render(SafeAnnounceBody, {
       props: {
         announce: {
@@ -25,10 +50,8 @@ describe('SafeAnnounceBody (safe_updated)', () => {
         timestamp: '',
       },
     });
-    expect(screen.getByText('Safe deployed')).toBeTruthy();
-    expect(screen.getByTitle(address)).toBeTruthy();
     expect(screen.getByTitle('0xdeadbeef')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'View transaction' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Verify on/ })).toBeNull();
   });
 
   it('renders the updated title (no deploy tx) for a Safe address change', () => {

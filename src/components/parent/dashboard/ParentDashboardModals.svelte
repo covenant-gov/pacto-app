@@ -49,6 +49,7 @@
     onPactoGovComplete?: (out: PactoGovDeployComplete) => Promise<void>;
     onGovAndSponsorComplete?: (out: CombinedGovSponsorDeployComplete) => Promise<void>;
     onSquadAdminComplete?: (out: {
+      txHash: string;
       chain: string;
       squadAdminProxy: string;
       providerPayload: string;

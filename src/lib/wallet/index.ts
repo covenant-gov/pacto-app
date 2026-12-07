@@ -52,6 +52,7 @@ export {
   getWalletNetworkDisplayName,
   getExplorerTxUrl,
   explorerTxLinkLabel,
+  explorerTxVerifyLabel,
   listWalletAssetOptionsForChain,
   type WalletAssetCode,
   type WalletStablecoin,
