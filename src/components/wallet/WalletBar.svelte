@@ -58,6 +58,7 @@
   import WalletRequestModal from './WalletRequestModal.svelte';
   import WalletImportTokensModal from './WalletImportTokensModal.svelte';
   import RefreshIconButton from '../ui/RefreshIconButton.svelte';
+  import WalletBalanceSkeleton from './WalletBalanceSkeleton.svelte';
 
   const tFn = get(t);
 
@@ -365,7 +366,7 @@
       />
     </div>
     {#if summaryLoading && !summary}
-      <p class="wallet-bar-placeholder">{$t('wallet.loadingBalances')}</p>
+      <WalletBalanceSkeleton />
     {:else if summary}
       {#if summaryError}
         <p class="wallet-bar-stale" role="status">

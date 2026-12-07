@@ -382,6 +382,7 @@
   descriptionId={descId}
   {onClose}
   dismissible={mode === 'request' ? !requestPosting : !sending}
+  contentClass="wallet-amount-modal"
 >
   <h2 id={titleId}>{mode === 'send' ? $t('wallet.sendTitle') : $t('wallet.requestPaymentTitle')}</h2>
   <p id={descId} class="wallet-stub-desc">
@@ -495,6 +496,9 @@
 </Modal>
 
 <style>
+  :global(.wallet-amount-modal) {
+    max-width: min(540px, 90vw);
+  }
   .wallet-stub-desc {
     margin: 0 0 20px;
     font-size: 0.875rem;

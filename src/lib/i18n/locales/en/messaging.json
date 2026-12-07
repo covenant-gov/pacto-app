@@ -167,6 +167,8 @@
 	"messaging.dm.thread.unpinDm": "Unpin DM",
 	"messaging.dm.wallet.addWalletForPayout": "Add or select a wallet to finish sharing your payout address.",
 	"messaging.dm.wallet.addressExchanged": "Wallet addresses exchanged for this chat.",
+	"messaging.dm.wallet.closeDrawer": "Close wallet",
+	"messaging.dm.wallet.dismissOverlay": "Close wallet overlay",
 	"messaging.dm.wallet.shareAddressError": "Could not share your address. Open the chat to try again.",
 	"messaging.exitParent.cancel": "Cancel",
 	"messaging.exitParent.confirm": "Exit Squad",

@@ -167,6 +167,8 @@
 	"messaging.dm.thread.unpinDm": "Desfijar mensaje directo",
 	"messaging.dm.wallet.addWalletForPayout": "Agrega o selecciona una billetera para terminar de compartir tu dirección de pago.",
 	"messaging.dm.wallet.addressExchanged": "Direcciones de billetera intercambiadas para este chat.",
+	"messaging.dm.wallet.closeDrawer": "Cerrar billetera",
+	"messaging.dm.wallet.dismissOverlay": "Cerrar superposición de billetera",
 	"messaging.dm.wallet.shareAddressError": "No se pudo compartir tu dirección. Abre el chat para intentar de nuevo.",
 	"messaging.exitParent.cancel": "Cancelar",
 	"messaging.exitParent.confirm": "Salir del escuad",

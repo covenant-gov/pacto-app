@@ -34,6 +34,7 @@
     walletSummaryFetchKey,
   } from '../../lib/wallet/wallet-summary-view';
   import WalletFiatTotal from '../wallet/WalletFiatTotal.svelte';
+  import WalletBalanceSkeleton from '../wallet/WalletBalanceSkeleton.svelte';
 
   interface Props {
     accountNpub: string;
@@ -172,7 +173,7 @@
   {/if}
 
   {#if summaryLoading && !summary}
-    <p class="wallet-hero-muted">{$t('wallet.loadingBalances')}</p>
+    <WalletBalanceSkeleton />
   {:else if summary && summaryAddress === viewedAddress}
     {#if summaryError}
       <p class="wallet-hero-stale" role="status">{$t('wallet.couldNotRefreshBalances')} {summaryError}</p>
@@ -290,13 +291,6 @@
     background: var(--bg-elevated);
     color: var(--text-primary);
     border: 1px solid var(--border);
-  }
-
-  .wallet-hero-muted {
-    margin: 10px 0 0;
-    font-size: 0.8125rem;
-    color: var(--text-muted);
-    line-height: 1.45;
   }
 
   .wallet-hero-stale {

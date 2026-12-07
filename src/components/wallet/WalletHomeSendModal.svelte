@@ -318,7 +318,7 @@
 </script>
 
 {#if open}
-  <Modal {titleId} descriptionId={descId} onClose={() => !sending && onClose()} dismissible={!sending}>
+  <Modal {titleId} descriptionId={descId} onClose={() => !sending && onClose()} dismissible={!sending} contentClass="wallet-amount-modal">
     <h2 id={titleId}>{$t('wallet.sendTitle')}</h2>
     <p id={descId} class="home-send-desc">
       {$t('wallet.sendDesc', { values: { '0x': '0x' } })}
@@ -427,6 +427,10 @@
 {/if}
 
 <style>
+  :global(.wallet-amount-modal) {
+    max-width: min(540px, 90vw);
+  }
+
   .home-send-desc {
     margin: 0 0 20px;
     font-size: 0.875rem;

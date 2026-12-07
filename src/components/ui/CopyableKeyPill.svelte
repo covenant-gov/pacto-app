@@ -39,18 +39,32 @@
   }
 </script>
 
-<span class="copyable-key" title={value}>
-  <code class="copyable-key-value">{shown}</code>
-  <CopyIconButton
-    size={28}
-    {disabled}
-    ariaLabel={copyLabel}
-    title={copied ? $t('ui.copied') : copyLabel}
-    onclick={() => void copy()}
-  />
+<span class="copyable-key-host">
+  <span class="copyable-key" title={value}>
+    <code class="copyable-key-value copyable-key-value--short">{shown}</code>
+    <code class="copyable-key-value copyable-key-value--full">{value}</code>
+    <CopyIconButton
+      size={28}
+      {disabled}
+      ariaLabel={copyLabel}
+      title={copied ? $t('ui.copied') : copyLabel}
+      onclick={() => void copy()}
+    />
+  </span>
 </span>
 
 <style>
+  .copyable-key-host {
+    display: block;
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 auto;
+    align-self: stretch;
+    container-type: inline-size;
+    container-name: copyable-key;
+  }
+
   .copyable-key {
     display: inline-flex;
     align-items: center;
@@ -70,5 +84,19 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 0.8125rem;
     color: var(--text-secondary);
+  }
+
+  .copyable-key-value--full {
+    display: none;
+  }
+
+  @container copyable-key (min-width: 28rem) {
+    .copyable-key-value--short {
+      display: none;
+    }
+
+    .copyable-key-value--full {
+      display: inline;
+    }
   }
 </style>

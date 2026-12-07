@@ -642,6 +642,7 @@
               aria-label={$dmWalletSidebarVisible ? $t('messaging.dm.thread.closeWalletSidebar') : $t('messaging.dm.thread.openWalletSidebar')}
               aria-expanded={$dmWalletSidebarVisible}
               aria-controls="wallet-bar"
+              data-dm-wallet-toggle
               onclick={() => toggleWalletSidebar()}
             >
               <span class="dm-thread-wallet-icon" aria-hidden="true">

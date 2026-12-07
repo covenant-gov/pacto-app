@@ -44,19 +44,23 @@
   </header>
 
   <div class="account-profile-main">
-    <div class="account-profile-stack">
-      {#if usernameNftOpen}
-        <UsernameNftView />
-      {:else}
-      <ProfileSection />
-      <PactoNftStrip onOpen={() => (usernameNftOpen = true)} />
-      {#if userNpub}
-        <ProfileWalletHero accountNpub={userNpub} {evmAccountList} />
-        <ProfileEvmAccounts bind:evmAccountList />
-        <EvmDashGasSection />
-      {/if}
-      {/if}
-    </div>
+    {#if usernameNftOpen}
+      <UsernameNftView />
+    {:else}
+      <div class="account-profile-grid">
+        <div class="account-profile-identity">
+          <ProfileSection />
+          <PactoNftStrip onOpen={() => (usernameNftOpen = true)} />
+        </div>
+        {#if userNpub}
+          <div class="account-profile-wallet">
+            <ProfileWalletHero accountNpub={userNpub} {evmAccountList} />
+            <ProfileEvmAccounts bind:evmAccountList />
+            <EvmDashGasSection />
+          </div>
+        {/if}
+      </div>
+    {/if}
   </div>
 </div>
 
@@ -129,13 +133,29 @@
     overflow-y: auto;
     padding: 24px 32px 64px;
     box-sizing: border-box;
+    container-type: inline-size;
+    container-name: profile-main;
   }
 
-  .account-profile-stack {
+  .account-profile-grid {
+    display: grid;
+    gap: 32px;
+    width: 100%;
+    align-items: start;
+  }
+
+  .account-profile-identity,
+  .account-profile-wallet {
     display: flex;
     flex-direction: column;
     gap: 32px;
-    max-width: 720px;
-    width: 100%;
+    min-width: 0;
+  }
+
+  @container profile-main (min-width: 900px) {
+    .account-profile-grid {
+      grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+      gap: 28px;
+    }
   }
 </style>

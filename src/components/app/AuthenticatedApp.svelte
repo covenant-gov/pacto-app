@@ -16,8 +16,7 @@
   import MessengerChatView from '../../components/dm/MessengerChatView.svelte';
   import DmThread from '../../components/dm/DmThread.svelte';
   import CatchUpView from '../../components/catch-up/CatchUpView.svelte';
-  import WalletBar from '../../components/wallet/WalletBar.svelte';
-  import ResizableSidebar from '../../components/ui/ResizableSidebar.svelte';
+  import DmWalletAside from '../../components/dm/DmWalletAside.svelte';
   import Toast from '../../components/ui/Toast.svelte';
   import OnChainActivityChip from '../../components/ui/OnChainActivityChip.svelte';
   import {
@@ -930,7 +929,7 @@
         <div class="dm-area">
           <MessengerNavbar />
           <div class="dm-main-row">
-            <div class="dm-area-center" class:dm-area-center--wallet-open={$dmWalletSidebarVisible}>
+            <div class="dm-area-center">
             <div class="dm-main">
             {#if $composingNewChat}
               <MessengerChatView />
@@ -993,16 +992,7 @@
             </div>
             </div>
             {#if $dmWalletSidebarVisible && $activeDmId}
-              <ResizableSidebar
-                edge="trailing"
-                sidebarClass="dm-wallet-resizable"
-                persistKey="pacto_dm_wallet_sidebar_width"
-                minWidth={240}
-                maxWidth={900}
-                initialWidth={300}
-              >
-                <WalletBar npub={$activeDmId} postDmPlaintext={handleDmSend} />
-              </ResizableSidebar>
+              <DmWalletAside npub={$activeDmId} postDmPlaintext={handleDmSend} />
             {/if}
           </div>
         </div>
@@ -1145,7 +1135,7 @@
     padding: 0 16px 0 16px;
   }
 
-  .dm-area-center--wallet-open {
+  :global(.dm-main-row:has(.dm-wallet-aside--inline) .dm-area-center) {
     padding-right: 0;
   }
 

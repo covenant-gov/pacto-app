@@ -151,6 +151,8 @@
   }
 </script>
 
+<div class="status-layout">
+<div class="status-layout-main">
 <section class="status-checklist" aria-label={$t('governance.status.checklistAria')}>
   <span class="meta-label">{$t('governance.status.checklistTitle')}</span>
   <ul class="checklist" role="list">
@@ -226,8 +228,10 @@
 {#if standaloneAdmin}
   <SquadAdminStatusCard {parentId} admin={standaloneAdmin} />
 {/if}
+</div>
 
 {#if showPactoGovShell && pactoPayload}
+  <div class="status-layout-proposals">
   <PactoGovGovernanceShell
     payload={pactoPayload}
     network={govNetwork}
@@ -244,7 +248,9 @@
     {warGameRound}
     surface="proposals"
   />
+  </div>
 {/if}
+</div>
 
 {#if showWarGameDeploy}
   <DeployWarGameModal
@@ -259,6 +265,29 @@
 {/if}
 
 <style>
+  .status-layout {
+    display: grid;
+    gap: 24px;
+    align-items: start;
+    width: 100%;
+  }
+
+  .status-layout-main,
+  .status-layout-proposals {
+    min-width: 0;
+  }
+
+  @container squad-hub (min-width: 640px) {
+    .status-layout:has(.status-layout-proposals) {
+      grid-template-columns: minmax(16rem, 0.42fr) minmax(0, 1fr);
+    }
+
+    .status-layout:has(.status-layout-proposals) .status-checklist {
+      border-bottom: none;
+      margin-bottom: 0;
+    }
+  }
+
   .status-checklist {
     display: flex;
     flex-direction: column;
