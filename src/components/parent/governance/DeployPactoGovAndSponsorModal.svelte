@@ -49,6 +49,7 @@
   import {
     fetchGlobalSponsorFactorySolvency,
     fetchUsernameNftDeployEligibility,
+    globalSponsorPayingBalance,
     globalSponsorUnderfundedBlocksDeploy,
     usernameNftSolvencyMember,
     usernameNftSponsorNoteKind,
@@ -98,6 +99,8 @@
   let defaultBalance: SignerBalance = $state(emptyBalance());
   let squadBalance: SignerBalance = $state(emptyBalance());
   let refreshSeq = 0;
+  let eligibilitySeq = 0;
+  let solvencySeq = 0;
   let preferredPayerOnce = false;
   let deploying = $state(false);
   let closed = false;
@@ -189,6 +192,8 @@
   onDestroy(() => {
     closed = true;
     refreshSeq += 1;
+    eligibilitySeq += 1;
+    solvencySeq += 1;
   });
 
   const defaultCanonical = $derived(canonicalAddress(defaultSignerAddress));
@@ -218,6 +223,14 @@
   );
 
   const transferTrimmed = $derived(fundTransferEth.trim());
+  const transferWei = $derived.by((): bigint | null => {
+    if (!needsFundTransfer || !transferTrimmed) return null;
+    try {
+      return parseEther(transferTrimmed.replace(/,/g, ''));
+    } catch {
+      return null;
+    }
+  });
   const depositTrimmed = $derived(includeDeposit ? initialDepositEth.trim() : '');
 
   const transferExceedsDefault = $derived(
@@ -295,21 +308,27 @@
   }
 
   async function refreshNftEligibility() {
+    const seq = ++eligibilitySeq;
     const network = squadNetwork?.trim();
     if (!network || !squadSignerAddress) {
+      if (closed || seq !== eligibilitySeq) return;
       nftEligibility = { squadSignerEligible: false, captainEligible: false };
+      solvencySeq += 1;
       globalSponsorSolvency = null;
       return;
     }
-    nftEligibility = await fetchUsernameNftDeployEligibility({
+    const next = await fetchUsernameNftDeployEligibility({
       network,
       parentId: parentId.trim(),
       squadSignerAddress,
       captainAddress: captainAddress || squadSignerAddress,
     });
+    if (closed || seq !== eligibilitySeq) return;
+    nftEligibility = next;
   }
 
   async function refreshGlobalSponsorSolvency() {
+    const seq = ++solvencySeq;
     const network = squadNetwork?.trim();
     const member = usernameNftSolvencyMember({
       payFrom: payFromEffective,
@@ -318,14 +337,17 @@
       captainAddress: captainAddress || squadSignerAddress,
     });
     if (!network || !member) {
+      if (closed || seq !== solvencySeq) return;
       globalSponsorSolvency = null;
       return;
     }
-    globalSponsorSolvency = await fetchGlobalSponsorFactorySolvency({
+    const next = await fetchGlobalSponsorFactorySolvency({
       network,
       parentId: parentId.trim(),
       member,
     });
+    if (closed || seq !== solvencySeq) return;
+    globalSponsorSolvency = next;
   }
 
   $effect(() => {
@@ -374,20 +396,19 @@
       return;
     }
 
-    let transferWei: bigint | null = null;
     if (needsFundTransfer) {
       if (!defaultCanonical) {
         deployError = tFn('governance.deployGovAndSponsor.error.noDefaultSigner');
         return;
       }
-      try {
-        transferWei = parseEther(transferTrimmed.replace(/,/g, '') || '0');
-        if (transferWei <= 0n) {
-          deployError = tFn('governance.deployGovAndSponsor.transfer.error.amountRequired');
-          return;
-        }
-      } catch {
-        deployError = tFn('governance.deployGovAndSponsor.transfer.error.invalidAmount');
+      if (transferWei == null) {
+        deployError = transferTrimmed
+          ? tFn('governance.deployGovAndSponsor.transfer.error.invalidAmount')
+          : tFn('governance.deployGovAndSponsor.transfer.error.amountRequired');
+        return;
+      }
+      if (transferWei <= 0n) {
+        deployError = tFn('governance.deployGovAndSponsor.transfer.error.amountRequired');
         return;
       }
       if (transferExceedsDefault) {
@@ -545,16 +566,32 @@
       solvency: globalSponsorSolvency,
     }),
   );
+  const defaultBalanceWei = $derived(
+    defaultBalance.loading || defaultBalance.error
+      ? null
+      : BigInt(defaultBalance.balanceRaw || '0'),
+  );
   const squadBalanceWei = $derived(
     squadBalance.loading || squadBalance.error
       ? null
       : BigInt(squadBalance.balanceRaw || '0'),
   );
+  const sponsorPaying = $derived(
+    globalSponsorPayingBalance({
+      payFrom: payFromEffective,
+      defaultBalanceWei,
+      squadBalanceWei,
+      defaultLoading: defaultBalance.loading,
+      squadLoading: squadBalance.loading,
+      plannedSquadCreditWei:
+        needsFundTransfer && transferWei != null && transferWei > 0n ? transferWei : 0n,
+    }),
+  );
   const blockForGlobalSponsorFunds = $derived(
     globalSponsorUnderfundedBlocksDeploy({
       noteKind: nftSponsorNoteKind,
-      payingBalanceWei: squadBalanceWei,
-      balanceLoading: squadBalance.loading,
+      payingBalanceWei: sponsorPaying.payingBalanceWei,
+      balanceLoading: sponsorPaying.balanceLoading,
     }),
   );
 

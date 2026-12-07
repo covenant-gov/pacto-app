@@ -138,4 +138,52 @@ describe('BackupVerificationModal', () => {
 
     await waitFor(() => expect(screen.getByText('abandon')).toBeTruthy(), { timeout: 3000 });
   });
+
+  it('does not arm clear-now when copy fails', async () => {
+    mockedCopySessionSeedToClipboard.mockRejectedValueOnce(new Error('copy failed'));
+    render(BackupVerificationModal, { open: true, onClose: vi.fn() });
+
+    await waitFor(() => expect(mockedExportRecoveryPhrase).toHaveBeenCalledTimes(1));
+    await fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    await waitFor(() => expect(mockedCopySessionSeedToClipboard).toHaveBeenCalledTimes(1));
+
+    expect(screen.queryByRole('button', { name: 'Clear clipboard now' })).toBeNull();
+  });
+
+  it('drops clear-now on reopen after a successful close wipe', async () => {
+    const onClose = vi.fn();
+    const { rerender } = render(BackupVerificationModal, { open: true, onClose });
+
+    await waitFor(() => expect(mockedExportRecoveryPhrase).toHaveBeenCalledTimes(1));
+    await fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Clear clipboard now' })).toBeTruthy());
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Do this later' }));
+    await waitFor(() => expect(mockedClearClipboard).toHaveBeenCalled());
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+
+    await rerender({ open: false, onClose });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await rerender({ open: true, onClose });
+    await waitFor(() => expect(screen.getByRole('dialog')).toBeTruthy());
+
+    expect(screen.queryByRole('button', { name: 'Clear clipboard now' })).toBeNull();
+  });
+
+  it('stays open with clear-now when close wipe fails', async () => {
+    mockedClearClipboard.mockRejectedValueOnce(new Error('wipe failed'));
+    const onClose = vi.fn();
+    render(BackupVerificationModal, { open: true, onClose });
+
+    await waitFor(() => expect(mockedExportRecoveryPhrase).toHaveBeenCalledTimes(1));
+    await fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Clear clipboard now' })).toBeTruthy());
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Do this later' }));
+    await waitFor(() => expect(mockedClearClipboard).toHaveBeenCalledTimes(1));
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Clear clipboard now' })).toBeTruthy();
+  });
 });

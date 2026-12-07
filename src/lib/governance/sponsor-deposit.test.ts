@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { parseOptionalDepositWei } from './sponsor-deposit';
 import {
+  globalSponsorPayingBalance,
   globalSponsorUnderfundedBlocksDeploy,
   showUsernameNftSponsorNote,
   usernameNftSponsorNoteKind,
@@ -142,6 +143,77 @@ describe('globalSponsorUnderfundedBlocksDeploy', () => {
         payingBalanceWei: 1n,
         balanceLoading: false,
       }),
+    ).toBe(false);
+  });
+});
+
+describe('globalSponsorPayingBalance', () => {
+  const underfunded = (paying: ReturnType<typeof globalSponsorPayingBalance>) =>
+    globalSponsorUnderfundedBlocksDeploy({
+      noteKind: 'underfunded',
+      payingBalanceWei: paying.payingBalanceWei,
+      balanceLoading: paying.balanceLoading,
+    });
+
+  it('uses the default wallet when that payer is selected', () => {
+    const paying = globalSponsorPayingBalance({
+      payFrom: 'default',
+      defaultBalanceWei: 1n,
+      squadBalanceWei: 0n,
+      defaultLoading: false,
+      squadLoading: false,
+    });
+    expect(paying.payingBalanceWei).toBe(1n);
+    expect(underfunded(paying)).toBe(false);
+  });
+
+  it('blocks a squad payer with zero ETH and no planned credit', () => {
+    const paying = globalSponsorPayingBalance({
+      payFrom: 'squad',
+      defaultBalanceWei: 1n,
+      squadBalanceWei: 0n,
+      defaultLoading: false,
+      squadLoading: false,
+    });
+    expect(paying.payingBalanceWei).toBe(0n);
+    expect(underfunded(paying)).toBe(true);
+  });
+
+  it('counts planned squad credit toward the squad payer', () => {
+    const paying = globalSponsorPayingBalance({
+      payFrom: 'squad',
+      defaultBalanceWei: 1n,
+      squadBalanceWei: 0n,
+      defaultLoading: false,
+      squadLoading: false,
+      plannedSquadCreditWei: 1n,
+    });
+    expect(paying.payingBalanceWei).toBe(1n);
+    expect(underfunded(paying)).toBe(false);
+  });
+
+  it('does not block while the paying balance is loading or unknown', () => {
+    expect(
+      underfunded(
+        globalSponsorPayingBalance({
+          payFrom: 'default',
+          defaultBalanceWei: 0n,
+          squadBalanceWei: 0n,
+          defaultLoading: true,
+          squadLoading: false,
+        }),
+      ),
+    ).toBe(false);
+    expect(
+      underfunded(
+        globalSponsorPayingBalance({
+          payFrom: 'squad',
+          defaultBalanceWei: 1n,
+          squadBalanceWei: null,
+          defaultLoading: false,
+          squadLoading: false,
+        }),
+      ),
     ).toBe(false);
   });
 });

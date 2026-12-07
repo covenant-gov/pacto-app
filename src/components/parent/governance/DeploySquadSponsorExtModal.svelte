@@ -30,6 +30,7 @@
   import {
     fetchGlobalSponsorFactorySolvency,
     fetchUsernameNftDeployEligibility,
+    globalSponsorPayingBalance,
     globalSponsorUnderfundedBlocksDeploy,
     usernameNftSolvencyMember,
     usernameNftSponsorNoteKind,
@@ -77,6 +78,8 @@
   let squadSignerAddress: string | null = $state(null);
   let addressesLoading = $state(true);
   let refreshSeq = 0;
+  let eligibilitySeq = 0;
+  let solvencySeq = 0;
   let preferredPayerOnce = false;
   let defaultBalance: SignerBalance = $state(emptyBalance());
   let squadBalance: SignerBalance = $state(emptyBalance());
@@ -142,6 +145,8 @@
   onDestroy(() => {
     closed = true;
     refreshSeq += 1;
+    eligibilitySeq += 1;
+    solvencySeq += 1;
   });
 
   $effect(() => {
@@ -191,16 +196,30 @@
       solvency: globalSponsorSolvency,
     }),
   );
+  const defaultBalanceWei = $derived(
+    defaultBalance.loading || defaultBalance.error
+      ? null
+      : BigInt(defaultBalance.balanceRaw || '0'),
+  );
   const squadBalanceWei = $derived(
     squadBalance.loading || squadBalance.error
       ? null
       : BigInt(squadBalance.balanceRaw || '0'),
   );
+  const sponsorPaying = $derived(
+    globalSponsorPayingBalance({
+      payFrom: payFromEffective,
+      defaultBalanceWei,
+      squadBalanceWei,
+      defaultLoading: defaultBalance.loading,
+      squadLoading: squadBalance.loading,
+    }),
+  );
   const blockForGlobalSponsorFunds = $derived(
     globalSponsorUnderfundedBlocksDeploy({
       noteKind: nftSponsorNoteKind,
-      payingBalanceWei: squadBalanceWei,
-      balanceLoading: squadBalance.loading,
+      payingBalanceWei: sponsorPaying.payingBalanceWei,
+      balanceLoading: sponsorPaying.balanceLoading,
     }),
   );
 
@@ -218,20 +237,26 @@
   );
 
   async function refreshNftEligibility() {
+    const seq = ++eligibilitySeq;
     if (!deployNetwork || !squadCanonical) {
+      if (closed || seq !== eligibilitySeq) return;
       nftEligibility = { squadSignerEligible: false, captainEligible: false };
+      solvencySeq += 1;
       globalSponsorSolvency = null;
       return;
     }
-    nftEligibility = await fetchUsernameNftDeployEligibility({
+    const next = await fetchUsernameNftDeployEligibility({
       network: deployNetwork,
       parentId: parentId.trim(),
       squadSignerAddress: squadCanonical,
       captainAddress: squadCanonical,
     });
+    if (closed || seq !== eligibilitySeq) return;
+    nftEligibility = next;
   }
 
   async function refreshGlobalSponsorSolvency() {
+    const seq = ++solvencySeq;
     const member = usernameNftSolvencyMember({
       payFrom: payFromEffective,
       eligibility: nftEligibility,
@@ -239,14 +264,17 @@
       captainAddress: squadCanonical,
     });
     if (!deployNetwork || !member) {
+      if (closed || seq !== solvencySeq) return;
       globalSponsorSolvency = null;
       return;
     }
-    globalSponsorSolvency = await fetchGlobalSponsorFactorySolvency({
+    const next = await fetchGlobalSponsorFactorySolvency({
       network: deployNetwork,
       parentId: parentId.trim(),
       member,
     });
+    if (closed || seq !== solvencySeq) return;
+    globalSponsorSolvency = next;
   }
 
   $effect(() => {

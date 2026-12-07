@@ -107,6 +107,29 @@ export function usernameNftSponsorNoteKind(input: {
   return 'hidden';
 }
 
+/** Wei the underfunded-deploy gate should inspect for the selected payer. */
+export function globalSponsorPayingBalance(input: {
+  payFrom: 'default' | 'squad';
+  defaultBalanceWei: bigint | null;
+  squadBalanceWei: bigint | null;
+  defaultLoading: boolean;
+  squadLoading: boolean;
+  /** ETH that will land on the squad key before it self-pays (fund-then-deploy). */
+  plannedSquadCreditWei?: bigint;
+}): { payingBalanceWei: bigint | null; balanceLoading: boolean } {
+  if (input.payFrom === 'default') {
+    return {
+      payingBalanceWei: input.defaultBalanceWei,
+      balanceLoading: input.defaultLoading,
+    };
+  }
+  const credit = input.plannedSquadCreditWei ?? 0n;
+  return {
+    payingBalanceWei: input.squadBalanceWei === null ? null : input.squadBalanceWei + credit,
+    balanceLoading: input.squadLoading,
+  };
+}
+
 /** Block Deploy when global sponsor is insolvent and the paying key has no ETH. */
 export function globalSponsorUnderfundedBlocksDeploy(input: {
   noteKind: UsernameNftSponsorNoteKind;

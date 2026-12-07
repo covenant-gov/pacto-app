@@ -1,6 +1,7 @@
 <script lang="ts">
   import { t } from 'svelte-i18n';
   import { get } from 'svelte/store';
+  import { onDestroy } from 'svelte';
   import Modal from '../../ui/Modal.svelte';
   import { resolveSquadRosterEvmAddress } from '../../../lib/squad/squad-roster-binding';
   import { getActiveSquadEvmSignerAddress } from '../../../lib/wallet/evm-accounts';
@@ -86,6 +87,8 @@
   let globalSponsorSolvency: GlobalSponsorFactorySolvency | null = $state(null);
   let payingBalance: SignerBalance = $state(emptyBalance());
   let payingBalanceSeq = 0;
+  let eligibilitySeq = 0;
+  let solvencySeq = 0;
 
   const customizeInvalid = $derived(
     customizeParams &&
@@ -132,20 +135,26 @@
   }
 
   async function refreshNftEligibility() {
+    const seq = ++eligibilitySeq;
     if (!myRosterEvm) {
+      if (seq !== eligibilitySeq) return;
       nftEligibility = { squadSignerEligible: false, captainEligible: false };
+      solvencySeq += 1;
       globalSponsorSolvency = null;
       return;
     }
-    nftEligibility = await fetchUsernameNftDeployEligibility({
+    const next = await fetchUsernameNftDeployEligibility({
       network: deployNetwork,
       parentId: parentId.trim(),
       squadSignerAddress: myRosterEvm,
       captainAddress: myRosterEvm,
     });
+    if (seq !== eligibilitySeq) return;
+    nftEligibility = next;
   }
 
   async function refreshGlobalSponsorSolvency() {
+    const seq = ++solvencySeq;
     const member = usernameNftSolvencyMember({
       payFrom: payFromEffective,
       eligibility: nftEligibility,
@@ -153,14 +162,17 @@
       captainAddress: myRosterEvm || null,
     });
     if (!member) {
+      if (seq !== solvencySeq) return;
       globalSponsorSolvency = null;
       return;
     }
-    globalSponsorSolvency = await fetchGlobalSponsorFactorySolvency({
+    const next = await fetchGlobalSponsorFactorySolvency({
       network: deployNetwork,
       parentId: parentId.trim(),
       member,
     });
+    if (seq !== solvencySeq) return;
+    globalSponsorSolvency = next;
   }
 
   $effect(() => {
@@ -270,6 +282,12 @@
     });
     if (!started) deploying = false;
   }
+
+  onDestroy(() => {
+    eligibilitySeq += 1;
+    solvencySeq += 1;
+    payingBalanceSeq += 1;
+  });
 </script>
 
 <Modal {titleId} descriptionId={descId} {onClose} dismissible={!deploying} contentClass="deploy-war-game-panel">

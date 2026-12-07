@@ -41,7 +41,6 @@
     seedWords = [];
     revealed = false;
     copied = false;
-    clipboardArmed = false;
     writtenDown = false;
     attempts = 0;
     quizError = '';
@@ -52,16 +51,22 @@
 
   async function wipeClipboardIfArmed(): Promise<void> {
     if (!clipboardArmed) return;
-    clipboardArmed = false;
     try {
       await clearClipboard();
-    } catch {
-      /* best-effort wipe */
+      clipboardArmed = false;
+    } catch (e) {
+      showToast(
+        getInvokeErrorMessage(e, tFn('export.error.couldNotClearClipboard')),
+        undefined,
+        undefined,
+        { error: true },
+      );
     }
   }
 
-  function handleClose(): void {
-    void wipeClipboardIfArmed();
+  async function handleClose(): Promise<void> {
+    await wipeClipboardIfArmed();
+    if (clipboardArmed) return;
     resetState();
     onClose();
   }
@@ -89,8 +94,10 @@
     if (open) {
       void loadSeed();
     } else {
-      void wipeClipboardIfArmed();
-      resetState();
+      void (async () => {
+        await wipeClipboardIfArmed();
+        resetState();
+      })();
     }
   });
 
@@ -209,7 +216,6 @@
   onMount(() => {
     return () => {
       void wipeClipboardIfArmed();
-      resetState();
     };
   });
 </script>
