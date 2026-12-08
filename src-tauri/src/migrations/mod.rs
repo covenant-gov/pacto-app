@@ -226,7 +226,7 @@ fn baseline_existing_account(conn: &mut rusqlite::Connection) -> Result<(), Stri
 }
 
 /// Minimal V1–V27 tables for baseline tests. Real accounts had `mls_groups` from V1,
-/// `squad_infra` from V14, and `squad_member_evm` from V16.
+/// `squad_infra` from V14, `squad_member_evm` from V16, and dashboard polls from V21.
 #[cfg(test)]
 pub(crate) fn seed_pre_v28_schema(conn: &rusqlite::Connection) {
     conn.execute_batch(
@@ -320,7 +320,29 @@ pub(crate) fn seed_pre_v28_schema(conn: &rusqlite::Connection) {
             updated_at_ms INTEGER NOT NULL,
             PRIMARY KEY (parent_id, member_npub)
         );
-        CREATE INDEX idx_squad_member_evm_parent ON squad_member_evm(parent_id);",
+        CREATE INDEX idx_squad_member_evm_parent ON squad_member_evm(parent_id);
+        CREATE TABLE dashboard_polls (
+            poll_id TEXT PRIMARY KEY NOT NULL,
+            parent_id TEXT NOT NULL,
+            announcements_group_id TEXT NOT NULL,
+            title TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            options_json TEXT NOT NULL,
+            created_at_ms INTEGER NOT NULL,
+            created_by_npub TEXT NOT NULL,
+            create_event_id TEXT NOT NULL,
+            content_hash TEXT NOT NULL
+        );
+        CREATE INDEX idx_dashboard_polls_parent ON dashboard_polls(parent_id, created_at_ms);
+        CREATE TABLE dashboard_poll_votes (
+            poll_id TEXT NOT NULL,
+            voter_npub TEXT NOT NULL,
+            option_id TEXT NOT NULL,
+            vote_event_id TEXT NOT NULL,
+            voted_at_ms INTEGER NOT NULL,
+            PRIMARY KEY (poll_id, voter_npub)
+        );
+        CREATE INDEX idx_dashboard_poll_votes_poll ON dashboard_poll_votes(poll_id);",
     )
     .expect("seed pre-V28 schema");
 }
