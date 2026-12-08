@@ -707,6 +707,9 @@ describe('sendDashboardPollCreate', () => {
       title: 'Title',
       description: 'Desc',
       options: [{ id: 'o1', label: 'Yes' }],
+      voteMethod: null,
+      rankLimit: null,
+      maxSelections: null,
     });
   });
 });
@@ -718,13 +721,13 @@ describe('sendDashboardPollVote', () => {
       mlsGroupId: 'g1',
       parentId: 'parent-1',
       pollId: 'p1',
-      optionId: 'o1',
+      optionIds: ['o1', 'o2'],
     });
     expect(mockedInvoke).toHaveBeenCalledWith('send_dashboard_poll_vote', {
       mlsGroupId: 'g1',
       parentId: 'parent-1',
       pollId: 'p1',
-      optionId: 'o1',
+      optionIds: ['o1', 'o2'],
     });
   });
 });

@@ -172,6 +172,11 @@ export interface DashboardPollCreatedPayload {
   title: string;
   description?: string;
   options: { id: string; label: string }[];
+  vote_method?: 'single' | 'multi' | 'ranked';
+  /** Ranked: `"all"` or top N. */
+  rank_limit?: 'all' | number;
+  /** Multi cap. Omit for no cap. */
+  max_selections?: number;
 }
 
 export const SQUAD_EVENT_KIND_ALL_DAY = 31922;

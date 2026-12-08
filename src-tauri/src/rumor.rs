@@ -610,7 +610,7 @@ async fn process_dashboard_poll_rumor(
             &vote.parent_id,
             &vote.poll_id,
             &voter,
-            &vote.option_id,
+            &vote.ballot,
             &rumor.id.to_hex(),
             ms,
         )? {

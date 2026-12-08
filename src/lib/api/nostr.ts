@@ -824,9 +824,14 @@ export interface DashboardPollDto {
   parent_id: string;
   title: string;
   description: string;
-  options: { id: string; label: string; votes: number }[];
+  options: { id: string; label: string; weight: number; supporters: number }[];
   created_at_ms: number;
   created_by_npub: string;
+  vote_method: 'single' | 'multi' | 'ranked';
+  /** Ranked: `"all"` or top N. Absent for single and multi. */
+  rank_limit: number | string | null;
+  /** Multi cap. Null means no cap. */
+  max_selections: number | null;
 }
 
 export async function listDashboardPolls(parentId: string): Promise<DashboardPollDto[]> {
@@ -841,6 +846,10 @@ export async function sendDashboardPollCreate(params: {
   title: string;
   description: string;
   options: { id: string; label: string }[];
+  voteMethod?: string | null;
+  /** `"all"` or a decimal N. Omit for single and multi. */
+  rankLimit?: string | null;
+  maxSelections?: number | null;
 }): Promise<void> {
   await invoke('send_dashboard_poll_create', {
     mlsGroupId: params.mlsGroupId,
@@ -849,6 +858,9 @@ export async function sendDashboardPollCreate(params: {
     title: params.title,
     description: params.description,
     options: params.options,
+    voteMethod: params.voteMethod ?? null,
+    rankLimit: params.rankLimit ?? null,
+    maxSelections: params.maxSelections ?? null,
   });
 }
 
@@ -862,12 +874,12 @@ export async function sendDashboardPollVote(params: {
   mlsGroupId: string;
   parentId: string;
   pollId: string;
-  optionId: string;
+  optionIds: string[];
 }): Promise<void> {
   await invoke('send_dashboard_poll_vote', {
     mlsGroupId: params.mlsGroupId,
     parentId: params.parentId,
     pollId: params.pollId,
-    optionId: params.optionId,
+    optionIds: params.optionIds,
   });
 }

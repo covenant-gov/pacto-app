@@ -1,6 +1,9 @@
 {
 	"announcements.fallback.title": "Announcement",
 	"announcements.pollCreated.badge": "New poll",
+	"announcements.pollCreated.methodSingle": "Single choice",
+	"announcements.pollCreated.methodMulti": "Multi-select",
+	"announcements.pollCreated.methodRanked": "Ranked",
 	"announcements.eventCreated.badge": "New event",
 	"announcements.eventSeriesCreated.badge": "New weekly meetings",
 	"announcements.docAdded.badge": "New doc",

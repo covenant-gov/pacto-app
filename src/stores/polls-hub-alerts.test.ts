@@ -32,6 +32,9 @@ function poll(partial: Partial<DashboardPollDto> & Pick<DashboardPollDto, 'id' |
     description: '',
     options: [],
     created_by_npub: OTHER,
+    vote_method: 'single',
+    rank_limit: null,
+    max_selections: null,
     ...partial,
   };
 }

@@ -4,6 +4,7 @@
   const tFn = get(t);
   import { tick } from 'svelte';
   import CreatePollModal from './CreatePollModal.svelte';
+  import PollBallotCard from './PollBallotCard.svelte';
   import {
     dashboardPollReplicaNonceByParentId,
   } from '../../stores/app';
@@ -16,7 +17,7 @@
   import { showToast } from '../../stores/toast';
   import { currentUser } from '../../stores/auth-session';
   import { copyTextToClipboard } from '../../lib/wallet/clipboard-copy';
-  import type { ParentPoll } from '../../lib/parent/parent-polls';
+  import type { ParentPoll, PollVoteMethod } from '../../lib/parent/parent-polls';
   import { getPollBallotMap, pollReferenceToken, setPollBallot } from '../../lib/parent/parent-polls';
   import { getInvokeErrorMessage } from '../../lib/utils/tauri-errors';
 
@@ -38,7 +39,18 @@
   let pollsScrollEl = $state<HTMLDivElement | null>(null);
   let pollBallotRefresh = $state(0);
   let pollVoteSendingPollId = $state<string | null>(null);
-  let pollVoteSendingOptionId = $state<string | null>(null);
+
+  function voteMethodOf(raw: string): PollVoteMethod {
+    if (raw === 'multi' || raw === 'ranked') return raw;
+    return 'single';
+  }
+
+  function rankLimitOf(raw: DashboardPollDto['rank_limit']): 'all' | number | null {
+    if (raw === 'all') return 'all';
+    if (typeof raw === 'number' && Number.isInteger(raw)) return raw;
+    if (typeof raw === 'string' && /^\d+$/.test(raw)) return Number(raw);
+    return null;
+  }
 
   function dashboardPollDtoToParentPoll(d: DashboardPollDto): ParentPoll {
     return {
@@ -47,10 +59,14 @@
       title: d.title,
       description: d.description ?? '',
       createdAtMs: d.created_at_ms,
+      voteMethod: voteMethodOf(d.vote_method),
+      rankLimit: rankLimitOf(d.rank_limit),
+      maxSelections: d.max_selections ?? null,
       options: d.options.map((o) => ({
         id: o.id,
         label: o.label,
-        votes: Number(o.votes),
+        weight: Number(o.weight),
+        supporters: Number(o.supporters),
       })),
     };
   }
@@ -100,7 +116,7 @@
 
   const pollBallotMap = $derived.by(() => {
     void pollBallotRefresh;
-    if (!viewerNpub || !parentId) return {} as Record<string, string>;
+    if (!viewerNpub || !parentId) return {} as Record<string, string[]>;
     return getPollBallotMap(viewerNpub, parentId);
   });
 
@@ -143,6 +159,9 @@
         title: poll.title,
         description: poll.description,
         options: poll.options.map((o) => ({ id: o.id, label: o.label })),
+        voteMethod: poll.voteMethod,
+        rankLimit: poll.rankLimit == null ? null : String(poll.rankLimit),
+        maxSelections: poll.maxSelections,
       });
       await refreshDashboardPollsList();
       showToast(tFn('governance.polls.published'));
@@ -153,7 +172,7 @@
     }
   }
 
-  async function castPollVote(pollId: string, optionId: string) {
+  async function castPollVote(pollId: string, optionIds: string[]) {
     if (!viewerNpub?.trim() || !parentId?.trim()) {
       showToast(tFn('governance.polls.errorSignInVote'));
       return;
@@ -165,20 +184,27 @@
     }
     if (pollVoteSendingPollId === pollId) return;
     pollVoteSendingPollId = pollId;
-    pollVoteSendingOptionId = optionId;
     try {
-      await sendDashboardPollVote({
-        mlsGroupId: gid,
-        parentId: parentId.trim(),
-        pollId,
-        optionId,
-      });
-      setPollBallot(viewerNpub, parentId, pollId, optionId);
-      await refreshDashboardPollsList();
-      pollBallotRefresh++;
+      try {
+        await sendDashboardPollVote({
+          mlsGroupId: gid,
+          parentId: parentId.trim(),
+          pollId,
+          optionIds,
+        });
+      } catch (e) {
+        showToast(getInvokeErrorMessage(e, tFn('governance.polls.errorBallot')));
+        return;
+      }
+      setPollBallot(viewerNpub, parentId, pollId, optionIds);
+      try {
+        await refreshDashboardPollsList();
+        pollBallotRefresh++;
+      } catch (e) {
+        showToast(getInvokeErrorMessage(e, tFn('governance.polls.errorLoad')));
+      }
     } finally {
       pollVoteSendingPollId = null;
-      pollVoteSendingOptionId = null;
     }
   }
 
@@ -223,61 +249,15 @@
         {:else}
           <ul class="dashboard-polls-list" role="list">
             {#each parentPollsList as poll (poll.id)}
-              {@const myOpt = pollBallotMap[poll.id]}
-              <li class="dashboard-poll-card">
-                <div class="dashboard-poll-id-row">
-                  <span class="dashboard-poll-id-label">{$t('governance.polls.pollId')}</span>
-                  <code class="dashboard-poll-id" title={poll.id}>{poll.id}</code>
-                  <div class="dashboard-poll-id-actions">
-                    <button
-                      type="button"
-                      class="btn-link dashboard-poll-copy"
-                      onclick={() => copyPollIdToClipboard(poll.id)}
-                    >
-                      {$t('governance.polls.copyId')}
-                    </button>
-                    <button
-                      type="button"
-                      class="btn-link dashboard-poll-copy"
-                      onclick={() => copyPollChatReference(poll.id)}
-                    >
-                      {$t('governance.polls.copyChatRef')}
-                    </button>
-                  </div>
-                </div>
-                <h3 class="dashboard-poll-title">{poll.title}</h3>
-                {#if poll.description}
-                  <p class="dashboard-poll-desc">{poll.description}</p>
-                {/if}
-                <ul class="dashboard-poll-options" role="list">
-                  {#each poll.options as opt (opt.id)}
-                    {@const sendingThis =
-                      pollVoteSendingPollId === poll.id && pollVoteSendingOptionId === opt.id}
-                    <li class="dashboard-poll-option">
-                      <span class="dashboard-poll-option-label">{opt.label}</span>
-                      <span class="dashboard-poll-option-count">{opt.votes}</span>
-                      <button
-                        type="button"
-                        class="dashboard-poll-vote-btn"
-                        class:voted={myOpt === opt.id && !sendingThis}
-                        aria-busy={sendingThis}
-                        disabled={!viewerNpub?.trim() || pollVoteSendingPollId === poll.id}
-                        onclick={() => castPollVote(poll.id, opt.id)}
-                      >
-                        {#if sendingThis}
-                          {$t('governance.polls.voteSending')}
-                        {:else if myOpt === opt.id}
-                          {$t('governance.polls.voteYour')}
-                        {:else if myOpt}
-                          {$t('governance.polls.voteChange')}
-                        {:else}
-                          {$t('governance.polls.vote')}
-                        {/if}
-                      </button>
-                    </li>
-                  {/each}
-                </ul>
-              </li>
+              <PollBallotCard
+                {poll}
+                myBallot={pollBallotMap[poll.id] ?? null}
+                sending={pollVoteSendingPollId === poll.id}
+                canVote={Boolean(viewerNpub?.trim())}
+                onCopyId={copyPollIdToClipboard}
+                onCopyRef={copyPollChatReference}
+                onVote={(optionIds) => castPollVote(poll.id, optionIds)}
+              />
             {/each}
           </ul>
         {/if}
@@ -345,107 +325,6 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-  }
-
-  .dashboard-poll-card {
-    border: 1px solid var(--border-subtle);
-    border-radius: 8px;
-    padding: 12px 14px;
-    background: var(--bg-elevated);
-  }
-
-  .dashboard-poll-id-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    margin-bottom: 8px;
-  }
-
-  .dashboard-poll-id-label {
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    color: var(--text-secondary);
-  }
-
-  .dashboard-poll-id {
-    font-size: 12px;
-    word-break: break-all;
-    flex: 1;
-    min-width: 120px;
-  }
-
-  .dashboard-poll-id-actions {
-    display: flex;
-    gap: 8px;
-    flex-wrap: wrap;
-  }
-
-  .dashboard-poll-copy {
-    font-size: 12px;
-  }
-
-  .dashboard-poll-title {
-    margin: 0 0 6px;
-    font-size: 16px;
-  }
-
-  .dashboard-poll-desc {
-    margin: 0 0 10px;
-    font-size: 13px;
-    color: var(--text-secondary);
-  }
-
-  .dashboard-poll-options {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-  }
-
-  .dashboard-poll-option {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
-  }
-
-  .dashboard-poll-option-label {
-    flex: 1;
-    min-width: 120px;
-  }
-
-  .dashboard-poll-option-count {
-    color: var(--text-secondary);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .dashboard-poll-vote-btn {
-    padding: 6px 12px;
-    border-radius: 6px;
-    border: 1px solid var(--border-subtle);
-    background: var(--bg-panel);
-    color: var(--text-primary);
-    cursor: pointer;
-    font-size: 12px;
-  }
-
-  .dashboard-poll-vote-btn:hover:not(:disabled) {
-    background: var(--bg-hover);
-  }
-
-  .dashboard-poll-vote-btn:disabled {
-    opacity: 0.55;
-    cursor: default;
-  }
-
-  .dashboard-poll-vote-btn.voted {
-    border-color: var(--brand);
-    color: var(--brand);
   }
 
   .dashboard-polls-toolbar {

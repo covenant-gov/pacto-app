@@ -103,13 +103,7 @@ export function deriveVirtualBucketFromMessageContent(content: string | undefine
   const vb = rec['pacto_virtual_bucket'];
   if (typeof vb === 'string' && isVirtualBucket(vb)) return vb;
 
-  if (
-    rec['schema'] === 'pacto.dashboard_poll.v1' &&
-    rec['action'] === 'vote' &&
-    typeof rec['parent_id'] === 'string' &&
-    typeof rec['poll_id'] === 'string' &&
-    typeof rec['option_id'] === 'string'
-  ) {
+  if (rec['schema'] === 'pacto.dashboard_poll.v1' && rec['action'] === 'vote') {
     return 'polls';
   }
 
