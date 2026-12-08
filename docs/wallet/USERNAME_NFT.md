@@ -91,7 +91,7 @@ The profile heading is the only name. Claim, link restore, and address rotation 
 
 ## Operator smoke (Sepolia)
 
-Runnable checklist: **[OPERATOR_SMOKE.md §10](./OPERATOR_SMOKE.md#10-username-nft-global--bootstrap-sponsor)** (fund both pools + global paymaster → Commons CTA → bootstrap claim → badge → global member rotation → regressions). Ops funding commands and path-divergence notes live there.
+Runnable checklist: **[OPERATOR_SMOKE.md §10](./OPERATOR_SMOKE.md#10-username-nft-global--bootstrap-sponsor)** (fund both pools + global paymaster → Commons CTA → bootstrap claim → badge → global member rotation → regressions). Funding targets (global + squad): [SPONSOR_FUNDING.md](./SPONSOR_FUNDING.md). Ops funding commands and path-divergence notes live in the smoke doc.
 
 ## Related
 
