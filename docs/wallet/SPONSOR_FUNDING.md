@@ -1,8 +1,37 @@
 # Sponsor funding (ops)
 
-What must hold ETH for **sponsored UserOps** on Sepolia. Addresses: [`pacto-protocol-addresses.json`](../../src/lib/evm/pacto-protocol-addresses.json). After a factory / full-system cutover, re-fund the **new** paymaster and recreate squad clones — see [PROTOCOL_ADDRESS_BOOK.md](./PROTOCOL_ADDRESS_BOOK.md).
+What must hold ETH for **sponsored UserOps** on Sepolia. Source of truth: [`pacto-protocol-addresses.json`](../../src/lib/evm/pacto-protocol-addresses.json) — see [PROTOCOL_ADDRESS_BOOK.md](./PROTOCOL_ADDRESS_BOOK.md). After a factory / full-system cutover, re-fund the **new** paymaster, recreate squad clones, and **refresh the pins below** to match the JSON.
 
 Pools ≠ paymaster EntryPoint deposit. Funding the wrong bucket does not fix `PAYMASTER_DEPOSIT_LOW`.
+
+## Sepolia pins (copy / Etherscan)
+
+Synced from the address book as of the current JSON. Explorer: [sepolia.etherscan.io](https://sepolia.etherscan.io).
+
+### Global — fund these
+
+| Role | Address | Write |
+|------|---------|-------|
+| Bootstrap mint pool | [`0x619D5a645e416c7aCf96a04F5c490AACAA887153`](https://sepolia.etherscan.io/address/0x619D5a645e416c7aCf96a04F5c490AACAA887153) | `deposit()` |
+| Global sponsor pool | [`0x69d5Bae544913fA7840cDD2B7F99073f688c9460`](https://sepolia.etherscan.io/address/0x69d5Bae544913fA7840cDD2B7F99073f688c9460) | `deposit()` |
+| Global paymaster | [`0x30904d91BeD6EeB720499A48d8840B483369637d`](https://sepolia.etherscan.io/address/0x30904d91BeD6EeB720499A48d8840B483369637d) | `deposit()` → EP |
+
+### Squad — fund these (shared)
+
+| Role | Address | Write |
+|------|---------|-------|
+| Squad paymaster | [`0x734Cd82B6732f2067De52A3B9F6a5f86843ee424`](https://sepolia.etherscan.io/address/0x734Cd82B6732f2067De52A3B9F6a5f86843ee424) | `deposit()` → EP |
+| Squad sponsor factory | [`0xEd1dAd3d42159CA504e86151beAfBce6c86f86ae`](https://sepolia.etherscan.io/address/0xEd1dAd3d42159CA504e86151beAfBce6c86f86ae) | `addPaymasterStake(uint32)` |
+
+### Shared EntryPoint (read deposit / `depositTo`)
+
+| Role | Address |
+|------|---------|
+| EntryPoint v0.7 | [`0x0000000071727De22E5E9d8BAf0edAc6f37da032`](https://sepolia.etherscan.io/address/0x0000000071727De22E5E9d8BAf0edAc6f37da032) |
+
+Same EP for global and squad. Check prepaid gas with `balanceOf(paymaster)` on the EP page (Read Contract), or send `depositTo(paymaster)` with value.
+
+**Per-parent squad pool** is the sponsor **clone** pool for that squad — not in the address book. Use Treasury in-app, or the clone address from `squad_infra` / Deploy Governance after create.
 
 ## Global stack (`globalUsernameSponsor`)
 

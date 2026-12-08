@@ -15,7 +15,9 @@ Covenant / Pacto **deploy infra** (factories, paymaster, Safe bundle, Hats maste
 | `erc4337.accountImplementation` | EIP-7702 set-code target for sponsored gov UserOps (roster EOA); optional `PACTO_ERC4337_ACCOUNT_IMPL` override |
 | `meta.deployer` | Reference only (upstream deployer; not a runtime signer) |
 
-Do **not** copy live hex into operator docs, tests, or encoding vectors. Read pins from this JSON (Rust `include_str!`; TS `pacto-protocol-addresses.ts`). After a book write, **fully restart** Tauri.
+Do **not** copy live hex into tests or encoding vectors. Read pins from this JSON (Rust `include_str!`; TS `pacto-protocol-addresses.ts`). After a book write, **fully restart** Tauri.
+
+**Exception:** [SPONSOR_FUNDING.md](./SPONSOR_FUNDING.md) keeps a pasteable Sepolia funding snapshot for Etherscan — refresh that table whenever this JSON changes.
 
 Rust accessors: `pacto_gov_deploy_addresses`, `squad_sponsor_deploy_addresses`, `global_username_sponsor_addresses`, `safe_factory_addresses`. Claim/rotation: [USERNAME_NFT.md](./USERNAME_NFT.md). Ops smoke: [OPERATOR_SMOKE.md](./OPERATOR_SMOKE.md).
 
