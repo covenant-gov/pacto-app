@@ -1,6 +1,6 @@
 # Profile vs Settings
 
-Profile opens from the top bar. Settings opens from the left rail. **Profile** (`activeView === 'profile'`) is identity plus a light personal wallet. **Settings** (`activeView === 'settings'`) is infra: relays, chains, RPC, backup, and danger.
+Profile opens from the top bar. Settings opens from the left rail. **Profile** (`activeView === 'profile'`) is identity plus a light personal wallet. **Settings** (`activeView === 'settings'`) is infra: relays, chains, RPC, Security & Backup, and danger.
 
 The DM **WalletBar** stays peer-context send. It is not this page.
 
@@ -10,10 +10,10 @@ The DM **WalletBar** stays peer-context send. It is not this page.
 
 | Block | Contents |
 |--------|----------|
-| Identity | Kind 0 edit (avatar and bio; name is read-only once a username is minted), npub copy and key export, one heading. A check on that heading means this npub has a minted username. The block stays visible during kind 0 load, including the account ID, with a corner spinner while that load is in flight. Edit stays disabled until the username chain read is ready or has failed |
+| Identity | Kind 0 edit (avatar and bio; name is read-only once a username is minted), npub copy, key export **links to Settings**, one heading. A check on that heading means this npub has a minted username. The block stays visible during kind 0 load, including the account ID, with a corner spinner while that load is in flight. Edit stays disabled until the username chain read is ready or has failed |
 | Pacto NFT strip | Known Pacto contracts only (catalog from `pacto-protocol-addresses.json`). v1: Username card when claimed (name, token, bound EVM, pending line). Click opens the username view for claim or address rotation. Empty slot is the claim call to action |
 | Wallet hero | Primary squad account (name + chevron when more than one account, copyable `0x`). Choosing an account sets the primary account: DM signer and receive address. Total, then the shared balance list (quiet network menu when more than one chain is enabled; add, scan, and remove tokens from that list). Send (any `0x`) and Receive (share address; no QR) sit under the rows. Token send only — not Username NFT address rotation |
-| Squad EVM | Squad account rows (add/edit/label/export key). The primary account is chosen from the wallet hero or the DM wallet, not a separate signer/receiver form |
+| Squad EVM | Squad account rows (add/edit/label; export **links to Settings**). The primary account is chosen from the wallet hero or the DM wallet, not a separate signer/receiver form |
 | Sponsored gas | Disclosure (`EvmDashGasSection`) — personal `global_sponsored_fee_usage` plus Sepolia global pool spendable |
 
 The profile picker and the DM wallet picker both call `setActiveEvmAccount`. That account is the signer and the receive address. `WalletHomeSendModal` loads balances for that address and sends with `fromAccountId`; it does not change the primary account again on confirm. Profile balance fetches pass `getWalletSummary(..., address)` and stay in memory; they do not write the WalletBar summary cache. The DM wallet cache is keyed by the primary address.
@@ -32,7 +32,7 @@ Enabled chains and RPC stay in Settings. Tokens are added and removed from the b
 | `#settings-notifications` | Notifications | App notification prefs |
 | `#settings-commons` | Commons | Hidden Commons tags |
 | `#settings-experimental` | Experimental | Imported key opt-in. On: import a private key. Existing imported keys stay listed either way. Not the squad or DM signer |
-| `#settings-backup` | Backup | Export seed and export all secrets (not on Profile) |
+| `#settings-security-backup` | Security & Backup | Backup status plus seed / one key / all export |
 | `#settings-dangerzone` | Dangerzone | Logout |
 
 Sections default to expanded. Unknown persisted collapse keys are ignored.
@@ -58,7 +58,7 @@ Normative cookbook for account chrome. Interaction taste also lives in [docs/des
 | Put it on… | When |
 |------------|------|
 | **Profile** | Identity, username NFT, personal/squad wallet viewing, squad EVM account management, sponsored-gas disclosure |
-| **Settings** | Relays, preferred/enabled chains, personal RPC, app prefs, notifications, backup exports, experimental imported-key opt-in, logout |
+| **Settings** | Relays, preferred/enabled chains, personal RPC, app prefs, notifications, Security & Backup export, experimental imported-key opt-in, logout |
 | **Neither** | DM WalletBar send/request (peer chat), squad governance / dashboard — follow-up work outside this doc |
 
 Some Profile blocks still live under `src/components/settings/` (`ProfileSection`, `EvmAccountsSection`, `EvmDashGasSection`). Prefer importing those shared pieces over inventing a parallel tree; do not re-home them without an explicit migration.
@@ -82,11 +82,11 @@ Some Profile blocks still live under `src/components/settings/` (`ProfileSection
 ### Modal rule
 
 - Settings **add/edit** forms → `SettingsFormModal`.
-- **Destructive confirm** (e.g. logout) and **sensitive-export PIN** flows may use `Modal` or dedicated export modals (`EvmAccountKeyExportModal`, `ExportAllSecretsModal`).
+- **Destructive confirm** (e.g. logout) and **sensitive-export PIN** flows may use `Modal` or `SensitiveExportModal`.
 
 ### Pickers vs overflow
 
-Account / network **pickers** (e.g. Profile wallet account switcher) are dedicated controls. Do **not** reuse `MoreActionsMenu` for selection pickers; that component is for secondary actions (export, edit name, backup).
+Account / network **pickers** (e.g. Profile wallet account switcher) are dedicated controls. Do **not** reuse `MoreActionsMenu` for selection pickers; that component is for secondary actions (export in Settings, edit name).
 
 ### Adding a Settings section
 

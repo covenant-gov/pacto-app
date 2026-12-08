@@ -219,6 +219,31 @@ export async function copySessionSeedToClipboard(): Promise<number> {
   return invoke<number>('copy_session_seed_to_clipboard');
 }
 
+export interface RecoveryPhraseDownloadResult {
+  filename: string;
+}
+
+/** Write the session seed to Downloads. Destination is chosen in Rust. */
+export async function downloadSessionSeedToDownloads(): Promise<RecoveryPhraseDownloadResult> {
+  return invoke<RecoveryPhraseDownloadResult>('download_session_seed_to_downloads');
+}
+
+/** PIN-gated seed download to Downloads. Seed only. */
+export async function exportSensitiveToDownloads(pin: string): Promise<RecoveryPhraseDownloadResult> {
+  return invoke<RecoveryPhraseDownloadResult>('export_sensitive_to_downloads', {
+    exportType: 'seed_phrase',
+    pin,
+  });
+}
+
+/** PIN-gated seed reveal. Secret is returned only after PIN. */
+export async function exportSensitivePlaintext(pin: string): Promise<string> {
+  return invoke<string>('export_sensitive_plaintext', {
+    exportType: 'seed_phrase',
+    pin,
+  });
+}
+
 function frontendToBackendExportType(exportType: 'evm' | 'nostr' | 'seed'): string {
   switch (exportType) {
     case 'evm':

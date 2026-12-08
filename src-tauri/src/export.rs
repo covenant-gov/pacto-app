@@ -1,18 +1,19 @@
-//! Backend-mediated clipboard export for sensitive secrets.
+//! Backend-mediated export for sensitive secrets.
 //!
-//! EVM private keys, Nostr nsec, and BIP-39 seed phrases are written directly
-//! to the system clipboard from the native layer. The command returns only
-//! metadata (type, account id, clear-at timestamp); the raw secret never
-//! reaches the webview. A 90-second timer clears the clipboard, and every
-//! attempt is recorded in the per-account `sensitive_export_log` table.
+//! EVM private keys, Nostr nsec, and BIP-39 seed phrases are written from the
+//! native layer. Clipboard copy returns metadata only; the seed phrase can also
+//! be written to the OS Downloads folder. A 90-second timer clears the
+//! clipboard, and PIN-gated attempts are recorded in `sensitive_export_log`.
 
-use std::path::PathBuf;
+use std::fs::OpenOptions;
+use std::io::{ErrorKind, Write};
+use std::path::{Path, PathBuf};
 use std::sync::LazyLock;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
-use tauri::{AppHandle, Runtime};
+use tauri::{AppHandle, Manager, Runtime};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 use tokio::task::JoinHandle;
 use tokio::time::sleep;
@@ -32,6 +33,10 @@ pub const EXPORT_BACKOFF_MAX_SECONDS: u64 = 300;
 
 /// Rolling window used to count recent attempts for backoff.
 pub const EXPORT_BACKOFF_WINDOW_SECONDS: u64 = 600;
+
+const RECOVERY_PHRASE_BASENAME: &str = "pacto-recovery-phrase";
+const RECOVERY_PHRASE_EXT: &str = "txt";
+const RECOVERY_PHRASE_MAX_SUFFIX: u32 = 999;
 
 /// Type of secret the user is exporting.
 #[derive(Clone, Debug, Deserialize)]
@@ -72,6 +77,20 @@ pub struct SensitiveExportResult {
     pub export_type: String,
     pub account_id: String,
     pub cleared_at: u64,
+}
+
+/// Filename written under the OS Downloads folder. Never includes the secret.
+#[derive(Clone, Debug, Serialize)]
+pub struct RecoveryPhraseDownloadResult {
+    pub filename: String,
+}
+
+struct PreparedSensitiveExport {
+    secret: String,
+    npub: String,
+    log_key: String,
+    account_id_out: String,
+    session_unlocked_at_entry: bool,
 }
 
 /// Clipboard writer abstraction. Production uses the Tauri clipboard plugin;
@@ -178,6 +197,159 @@ fn copy_session_seed_to_clipboard_core<R: Runtime>(
     Ok(epoch_seconds().saturating_add(EXPORT_CLEAR_DELAY_SECONDS))
 }
 
+/// Write the session seed to Downloads. Destination is chosen in Rust.
+#[tauri::command]
+pub async fn download_session_seed_to_downloads<R: Runtime>(
+    handle: AppHandle<R>,
+) -> Result<RecoveryPhraseDownloadResult, String> {
+    let session_unlocked_at_entry = crate::session::SESSION_MANAGER.is_unlocked();
+    if !session_unlocked_at_entry {
+        return Err("Session is locked. Unlock to continue.".to_string());
+    }
+    let seed = crate::db::get_seed(handle.clone())
+        .await?
+        .ok_or_else(|| "No seed phrase stored".to_string())?;
+    ensure_session_still_unlocked(session_unlocked_at_entry)?;
+    let dir = resolve_downloads_dir(&handle)?;
+    let filename = write_recovery_phrase_to_dir(&dir, &seed)?;
+    Ok(RecoveryPhraseDownloadResult { filename })
+}
+
+/// PIN-gated seed download to Downloads. Rejects nsec and EVM keys.
+#[tauri::command]
+pub async fn export_sensitive_to_downloads<R: Runtime>(
+    handle: AppHandle<R>,
+    export_type: SensitiveExportType,
+    pin: String,
+) -> Result<RecoveryPhraseDownloadResult, String> {
+    if !matches!(export_type, SensitiveExportType::SeedPhrase) {
+        return Err("Only the recovery seed phrase can be downloaded".to_string());
+    }
+    let conn = account_manager::get_db_connection(&handle)?;
+    crate::migration::require_key_derivation_version_2(&conn)?;
+    account_manager::return_db_connection(conn);
+
+    let prepared =
+        prepare_sensitive_export(&handle, &SensitiveExportType::SeedPhrase, None, pin).await?;
+    if let Err(err) = ensure_session_still_unlocked(prepared.session_unlocked_at_entry) {
+        log_export_failure(&handle, &prepared.npub, &prepared.log_key, &err);
+        return Err(err);
+    }
+    let dir = resolve_downloads_dir(&handle)?;
+    let filename = match write_recovery_phrase_to_dir(&dir, &prepared.secret) {
+        Ok(name) => name,
+        Err(e) => {
+            log_export_failure(&handle, &prepared.npub, &prepared.log_key, &e);
+            return Err(e);
+        }
+    };
+    crate::db::log_sensitive_export(&handle, &prepared.npub, &prepared.log_key, true, None)?;
+    Ok(RecoveryPhraseDownloadResult { filename })
+}
+
+/// PIN-gated seed reveal. Secret is returned only after PIN; nsec/EVM stay out.
+#[tauri::command]
+pub async fn export_sensitive_plaintext<R: Runtime>(
+    handle: AppHandle<R>,
+    export_type: SensitiveExportType,
+    pin: String,
+) -> Result<String, String> {
+    if !matches!(export_type, SensitiveExportType::SeedPhrase) {
+        return Err("Only the recovery seed phrase can be revealed".to_string());
+    }
+    let conn = account_manager::get_db_connection(&handle)?;
+    crate::migration::require_key_derivation_version_2(&conn)?;
+    account_manager::return_db_connection(conn);
+
+    let prepared =
+        prepare_sensitive_export(&handle, &SensitiveExportType::SeedPhrase, None, pin).await?;
+    if let Err(err) = ensure_session_still_unlocked(prepared.session_unlocked_at_entry) {
+        log_export_failure(&handle, &prepared.npub, &prepared.log_key, &err);
+        return Err(err);
+    }
+    crate::db::log_sensitive_export(&handle, &prepared.npub, &prepared.log_key, true, None)?;
+    Ok(prepared.secret)
+}
+
+fn resolve_downloads_dir<R: Runtime>(handle: &AppHandle<R>) -> Result<PathBuf, String> {
+    #[cfg(test)]
+    if let Some(dir) = TEST_DOWNLOADS_OVERRIDE.lock().clone() {
+        return Ok(dir);
+    }
+    handle
+        .path()
+        .resolve("", tauri::path::BaseDirectory::Download)
+        .map_err(|e| format!("Failed to resolve Downloads folder: {e}"))
+}
+
+pub(crate) fn unique_recovery_phrase_path(dir: &Path) -> Result<PathBuf, String> {
+    let first = dir.join(format!("{RECOVERY_PHRASE_BASENAME}.{RECOVERY_PHRASE_EXT}"));
+    if !first.exists() {
+        return Ok(first);
+    }
+    for n in 2..=RECOVERY_PHRASE_MAX_SUFFIX {
+        let candidate = dir.join(format!(
+            "{RECOVERY_PHRASE_BASENAME}-{n}.{RECOVERY_PHRASE_EXT}"
+        ));
+        if !candidate.exists() {
+            return Ok(candidate);
+        }
+    }
+    Err("Could not find an unused recovery phrase filename".to_string())
+}
+
+fn open_recovery_phrase_file(path: &Path) -> std::io::Result<std::fs::File> {
+    let mut options = OpenOptions::new();
+    options.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        options.mode(0o600);
+    }
+    options.open(path)
+}
+
+fn create_recovery_phrase_file(path: &Path, phrase: &str) -> std::io::Result<()> {
+    let mut file = open_recovery_phrase_file(path)?;
+    #[cfg(test)]
+    if FORCE_RECOVERY_PHRASE_WRITE_ERROR.swap(false, std::sync::atomic::Ordering::SeqCst) {
+        drop(file);
+        let _ = std::fs::remove_file(path);
+        return Err(std::io::Error::new(
+            ErrorKind::Other,
+            "forced recovery phrase write failure",
+        ));
+    }
+    if let Err(e) = (|| {
+        file.write_all(phrase.as_bytes())?;
+        file.sync_all()?;
+        Ok(())
+    })() {
+        drop(file);
+        let _ = std::fs::remove_file(path);
+        return Err(e);
+    }
+    Ok(())
+}
+
+pub(crate) fn write_recovery_phrase_to_dir(dir: &Path, phrase: &str) -> Result<String, String> {
+    std::fs::create_dir_all(dir).map_err(|e| format!("Failed to create Downloads folder: {e}"))?;
+    for _ in 0..RECOVERY_PHRASE_MAX_SUFFIX {
+        let path = unique_recovery_phrase_path(dir)?;
+        match create_recovery_phrase_file(&path, phrase) {
+            Ok(()) => {
+                return path
+                    .file_name()
+                    .map(|name| name.to_string_lossy().into_owned())
+                    .ok_or_else(|| "Missing recovery phrase filename".to_string());
+            }
+            Err(e) if e.kind() == ErrorKind::AlreadyExists => continue,
+            Err(e) => return Err(format!("Failed to write recovery phrase file: {e}")),
+        }
+    }
+    Err("Could not find an unused recovery phrase filename".to_string())
+}
+
 /// Internal clear implementation; also used by the shutdown/startup cleanup.
 pub async fn clear_clipboard_now<R: Runtime>(handle: AppHandle<R>) -> Result<(), String> {
     let writer = TauriClipboardWriter {
@@ -240,13 +412,12 @@ fn log_export_failure<R: Runtime>(
     let _ = crate::db::log_sensitive_export(handle, account_npub, export_type, false, Some(err));
 }
 
-async fn export_sensitive_to_clipboard_core<R: Runtime>(
+async fn prepare_sensitive_export<R: Runtime>(
     handle: &AppHandle<R>,
     export_type: &SensitiveExportType,
     account_id: Option<String>,
     pin: String,
-    writer: &dyn ClipboardWriter,
-) -> Result<SensitiveExportResult, String> {
+) -> Result<PreparedSensitiveExport, String> {
     let session_unlocked_at_entry = crate::session::SESSION_MANAGER.is_unlocked();
     if !session_unlocked_at_entry {
         return Err("Session is locked. Unlock to continue.".to_string());
@@ -279,7 +450,7 @@ async fn export_sensitive_to_clipboard_core<R: Runtime>(
         return Err(e);
     }
 
-    let secret = match fetch_secret(handle, &export_type, account_id.as_deref()).await {
+    let secret = match fetch_secret(handle, export_type, account_id.as_deref()).await {
         Ok(s) => s,
         Err(e) => {
             log_export_failure(handle, &npub, &log_key, &e);
@@ -288,35 +459,48 @@ async fn export_sensitive_to_clipboard_core<R: Runtime>(
     };
 
     let account_id_out = account_id.unwrap_or_else(|| npub.clone());
+    Ok(PreparedSensitiveExport {
+        secret,
+        npub,
+        log_key,
+        account_id_out,
+        session_unlocked_at_entry,
+    })
+}
 
-    #[cfg(test)]
-    maybe_lock_session_for_test();
+async fn export_sensitive_to_clipboard_core<R: Runtime>(
+    handle: &AppHandle<R>,
+    export_type: &SensitiveExportType,
+    account_id: Option<String>,
+    pin: String,
+    writer: &dyn ClipboardWriter,
+) -> Result<SensitiveExportResult, String> {
+    let prepared = prepare_sensitive_export(handle, export_type, account_id, pin).await?;
 
     if let Err(e) = set_pending_export_flag(handle, true) {
-        log_export_failure(handle, &npub, &log_key, &e);
+        log_export_failure(handle, &prepared.npub, &prepared.log_key, &e);
         return Err(e);
     }
 
-    if !crate::session::SESSION_MANAGER.is_unlocked() || !session_unlocked_at_entry {
-        let err = "Session locked during export".to_string();
-        log_export_failure(handle, &npub, &log_key, &err);
+    if let Err(err) = ensure_session_still_unlocked(prepared.session_unlocked_at_entry) {
+        log_export_failure(handle, &prepared.npub, &prepared.log_key, &err);
         let _ = set_pending_export_flag(handle, false);
         return Err(err);
     }
 
-    if let Err(e) = writer.write_text(&secret) {
+    if let Err(e) = writer.write_text(&prepared.secret) {
         let err = format!("Failed to write to clipboard: {}", e);
-        log_export_failure(handle, &npub, &log_key, &err);
+        log_export_failure(handle, &prepared.npub, &prepared.log_key, &err);
         let _ = set_pending_export_flag(handle, false);
         return Err(err);
     }
 
     let cleared_at = epoch_seconds().saturating_add(EXPORT_CLEAR_DELAY_SECONDS);
-    crate::db::log_sensitive_export(handle, &npub, &log_key, true, None)?;
+    crate::db::log_sensitive_export(handle, &prepared.npub, &prepared.log_key, true, None)?;
 
     Ok(SensitiveExportResult {
         export_type: export_type.as_str().to_string(),
-        account_id: account_id_out,
+        account_id: prepared.account_id_out,
         cleared_at,
     })
 }
@@ -477,10 +661,28 @@ static TEST_LOCK_SESSION_BEFORE_WRITE: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
 #[cfg(test)]
+static FORCE_RECOVERY_PHRASE_WRITE_ERROR: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
+#[cfg(test)]
+static TEST_DOWNLOADS_OVERRIDE: LazyLock<Mutex<Option<PathBuf>>> =
+    LazyLock::new(|| Mutex::new(None));
+
+#[cfg(test)]
 fn maybe_lock_session_for_test() {
     if TEST_LOCK_SESSION_BEFORE_WRITE.swap(false, std::sync::atomic::Ordering::SeqCst) {
         crate::session::clear_encryption_key();
     }
+}
+
+fn ensure_session_still_unlocked(session_unlocked_at_entry: bool) -> Result<(), String> {
+    #[cfg(test)]
+    maybe_lock_session_for_test();
+
+    if !crate::session::SESSION_MANAGER.is_unlocked() || !session_unlocked_at_entry {
+        return Err("Session locked during export".to_string());
+    }
+    Ok(())
 }
 
 fn cancel_active_timer() {
@@ -537,6 +739,19 @@ mod tests {
     use std::sync::Arc;
 
     static EXPORT_TEST_MUTEX: parking_lot::Mutex<()> = parking_lot::Mutex::new(());
+
+    struct TestDownloadsGuard;
+
+    impl Drop for TestDownloadsGuard {
+        fn drop(&mut self) {
+            *TEST_DOWNLOADS_OVERRIDE.lock() = None;
+        }
+    }
+
+    fn override_downloads(dir: PathBuf) -> TestDownloadsGuard {
+        *TEST_DOWNLOADS_OVERRIDE.lock() = Some(dir);
+        TestDownloadsGuard
+    }
 
     struct MockClipboardWriter {
         written: Mutex<Vec<String>>,
@@ -798,6 +1013,301 @@ mod tests {
         assert!(result.is_err(), "write failure should reject seed copy");
         assert!(!has_pending_export_flag(app.handle()));
         cancel_active_timer();
+    }
+
+    fn recovery_phrase_temp_dir(label: &str) -> PathBuf {
+        let nanos = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            .as_nanos();
+        let dir = std::env::temp_dir().join(format!(
+            "pacto-seed-dl-{label}-{}-{nanos}",
+            std::process::id()
+        ));
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn unique_recovery_phrase_path_uses_base_name() {
+        let dir = recovery_phrase_temp_dir("base");
+        let path = unique_recovery_phrase_path(&dir).unwrap();
+        assert_eq!(
+            path.file_name().and_then(|n| n.to_str()),
+            Some("pacto-recovery-phrase.txt")
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn unique_recovery_phrase_path_suffixes_existing() {
+        let dir = recovery_phrase_temp_dir("suffix");
+        std::fs::write(dir.join("pacto-recovery-phrase.txt"), b"one").unwrap();
+        let path = unique_recovery_phrase_path(&dir).unwrap();
+        assert_eq!(
+            path.file_name().and_then(|n| n.to_str()),
+            Some("pacto-recovery-phrase-2.txt")
+        );
+        std::fs::write(&path, b"two").unwrap();
+        let path3 = unique_recovery_phrase_path(&dir).unwrap();
+        assert_eq!(
+            path3.file_name().and_then(|n| n.to_str()),
+            Some("pacto-recovery-phrase-3.txt")
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn write_recovery_phrase_does_not_overwrite() {
+        let dir = recovery_phrase_temp_dir("no-overwrite");
+        let first = write_recovery_phrase_to_dir(&dir, "abandon ability able").unwrap();
+        assert_eq!(first, "pacto-recovery-phrase.txt");
+        let second = write_recovery_phrase_to_dir(&dir, "zoo zoo zoo").unwrap();
+        assert_eq!(second, "pacto-recovery-phrase-2.txt");
+        let first_body = std::fs::read_to_string(dir.join("pacto-recovery-phrase.txt")).unwrap();
+        let second_body = std::fs::read_to_string(dir.join("pacto-recovery-phrase-2.txt")).unwrap();
+        assert_eq!(first_body, "abandon ability able");
+        assert_eq!(second_body, "zoo zoo zoo");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn write_recovery_phrase_sets_owner_only_mode() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = recovery_phrase_temp_dir("mode");
+        write_recovery_phrase_to_dir(&dir, "abandon ability able").unwrap();
+        let mode = std::fs::metadata(dir.join("pacto-recovery-phrase.txt"))
+            .unwrap()
+            .permissions()
+            .mode()
+            & 0o777;
+        assert_eq!(mode, 0o600);
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn create_new_recovery_phrase_file_rejects_existing() {
+        let dir = recovery_phrase_temp_dir("create-new");
+        let path = dir.join("pacto-recovery-phrase.txt");
+        std::fs::write(&path, b"keep").unwrap();
+        let err = create_recovery_phrase_file(&path, "overwrite").unwrap_err();
+        assert_eq!(err.kind(), ErrorKind::AlreadyExists);
+        assert_eq!(std::fs::read_to_string(&path).unwrap(), "keep");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn recovery_phrase_file_is_owner_only_at_creation() {
+        use std::os::unix::fs::PermissionsExt;
+        let dir = recovery_phrase_temp_dir("mode-at-create");
+        let path = dir.join("empty.txt");
+        let file = open_recovery_phrase_file(&path).unwrap();
+        drop(file);
+        let mode = std::fs::metadata(&path).unwrap().permissions().mode() & 0o777;
+        assert_eq!(mode, 0o600);
+        assert!(std::fs::read(&path).unwrap().is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn create_recovery_phrase_file_removes_partial_on_write_error() {
+        let _guard = EXPORT_TEST_MUTEX.lock();
+        let dir = recovery_phrase_temp_dir("write-fail");
+        let path = dir.join("pacto-recovery-phrase.txt");
+        FORCE_RECOVERY_PHRASE_WRITE_ERROR.store(true, Ordering::SeqCst);
+        let err = create_recovery_phrase_file(&path, "abandon ability able").unwrap_err();
+        assert_eq!(err.kind(), ErrorKind::Other);
+        assert!(
+            !path.exists(),
+            "partial recovery phrase file should be removed"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[tokio::test]
+    async fn download_session_seed_rejects_locked_session() {
+        let _guard = EXPORT_TEST_MUTEX.lock();
+        crate::session::clear_encryption_key();
+        let app = tauri::test::mock_app();
+        let result = download_session_seed_to_downloads(app.handle().clone()).await;
+        let err = result.expect_err("locked session should reject seed download");
+        assert!(err.contains("Session is locked"), "unexpected error: {err}");
+    }
+
+    #[tokio::test]
+    async fn export_sensitive_to_downloads_rejects_non_seed() {
+        let _guard = EXPORT_TEST_MUTEX.lock();
+        crate::session::clear_encryption_key();
+        crate::session::set_encryption_key([0u8; 32]);
+        let app = tauri::test::mock_app();
+        let result = export_sensitive_to_downloads(
+            app.handle().clone(),
+            SensitiveExportType::NostrNsec,
+            "123456".to_string(),
+        )
+        .await;
+        let err = result.expect_err("nsec download should be rejected");
+        assert!(
+            err.contains("Only the recovery seed phrase can be downloaded"),
+            "unexpected error: {err}"
+        );
+        crate::session::clear_encryption_key();
+    }
+
+    #[tokio::test]
+    async fn export_sensitive_to_downloads_rejects_incorrect_pin() {
+        let _guard = EXPORT_TEST_MUTEX.lock();
+        let previous_account = crate::account_manager::get_current_account().ok();
+        let npub = "npub1exportdlbadpin";
+        let password = "123456";
+
+        crate::session::clear_encryption_key();
+        let app = tauri::test::mock_app();
+        setup_migrated_test_account(app.handle(), npub, password);
+
+        let result = export_sensitive_to_downloads(
+            app.handle().clone(),
+            SensitiveExportType::SeedPhrase,
+            "wrongpin".to_string(),
+        )
+        .await;
+        let err = result.expect_err("incorrect PIN should reject download");
+        assert!(err.contains("Incorrect PIN"), "unexpected error: {err}");
+
+        restore_account_or_clear(previous_account);
+    }
+
+    #[tokio::test]
+    async fn export_sensitive_plaintext_rejects_non_seed() {
+        let _guard = EXPORT_TEST_MUTEX.lock();
+        crate::session::clear_encryption_key();
+        crate::session::set_encryption_key([0u8; 32]);
+        let app = tauri::test::mock_app();
+        let result = export_sensitive_plaintext(
+            app.handle().clone(),
+            SensitiveExportType::EvmAccount,
+            "123456".to_string(),
+        )
+        .await;
+        let err = result.expect_err("evm plaintext should be rejected");
+        assert!(
+            err.contains("Only the recovery seed phrase can be revealed"),
+            "unexpected error: {err}"
+        );
+        crate::session::clear_encryption_key();
+    }
+
+    #[tokio::test]
+    async fn session_lock_between_pin_and_download_rejects_export() {
+        let _guard = EXPORT_TEST_MUTEX.lock();
+        let previous_account = crate::account_manager::get_current_account().ok();
+        let npub = "npub1exportdltoctou";
+        let password = "123456";
+
+        crate::session::clear_encryption_key();
+        let app = tauri::test::mock_app();
+        setup_migrated_test_account(app.handle(), npub, password);
+        crate::db::set_seed(app.handle().clone(), "abandon ability able".to_string())
+            .await
+            .unwrap();
+
+        let dir = recovery_phrase_temp_dir("dl-toctou");
+        let _downloads = override_downloads(dir.clone());
+        TEST_LOCK_SESSION_BEFORE_WRITE.store(true, Ordering::SeqCst);
+
+        let result = export_sensitive_to_downloads(
+            app.handle().clone(),
+            SensitiveExportType::SeedPhrase,
+            password.to_string(),
+        )
+        .await;
+        let err = result.expect_err("TOCTOU lock should reject download");
+        assert!(
+            err.contains("Session locked during export"),
+            "unexpected error: {err}"
+        );
+        assert!(
+            !dir.join("pacto-recovery-phrase.txt").exists(),
+            "recovery phrase must not be written after the session locks"
+        );
+
+        let conn = crate::account_manager::get_db_connection(app.handle()).unwrap();
+        let rows = crate::db::list_recent_export_attempts_on_conn(
+            &conn,
+            npub,
+            EXPORT_BACKOFF_WINDOW_SECONDS,
+        )
+        .unwrap();
+        crate::account_manager::return_db_connection(conn);
+        let failures: Vec<_> = rows.iter().filter(|r| !r.success).collect();
+        assert_eq!(failures.len(), 1, "expected one failed audit log entry");
+
+        restore_account_or_clear(previous_account);
+    }
+
+    #[tokio::test]
+    async fn session_lock_between_pin_and_plaintext_rejects_export() {
+        let _guard = EXPORT_TEST_MUTEX.lock();
+        let previous_account = crate::account_manager::get_current_account().ok();
+        let npub = "npub1exportplaintou";
+        let password = "123456";
+
+        crate::session::clear_encryption_key();
+        let app = tauri::test::mock_app();
+        setup_migrated_test_account(app.handle(), npub, password);
+        crate::db::set_seed(app.handle().clone(), "abandon ability able".to_string())
+            .await
+            .unwrap();
+
+        TEST_LOCK_SESSION_BEFORE_WRITE.store(true, Ordering::SeqCst);
+
+        let result = export_sensitive_plaintext(
+            app.handle().clone(),
+            SensitiveExportType::SeedPhrase,
+            password.to_string(),
+        )
+        .await;
+        let err = result.expect_err("TOCTOU lock should reject plaintext reveal");
+        assert!(
+            err.contains("Session locked during export"),
+            "unexpected error: {err}"
+        );
+
+        restore_account_or_clear(previous_account);
+    }
+
+    #[tokio::test]
+    async fn session_lock_between_fetch_and_session_download_rejects() {
+        let _guard = EXPORT_TEST_MUTEX.lock();
+        let previous_account = crate::account_manager::get_current_account().ok();
+        let npub = "npub1exportsessdl";
+        let password = "123456";
+
+        crate::session::clear_encryption_key();
+        let app = tauri::test::mock_app();
+        setup_migrated_test_account(app.handle(), npub, password);
+        crate::db::set_seed(app.handle().clone(), "abandon ability able".to_string())
+            .await
+            .unwrap();
+
+        let dir = recovery_phrase_temp_dir("sess-dl-toctou");
+        let _downloads = override_downloads(dir.clone());
+        TEST_LOCK_SESSION_BEFORE_WRITE.store(true, Ordering::SeqCst);
+
+        let result = download_session_seed_to_downloads(app.handle().clone()).await;
+        let err = result.expect_err("TOCTOU lock should reject session download");
+        assert!(
+            err.contains("Session locked during export"),
+            "unexpected error: {err}"
+        );
+        assert!(
+            !dir.join("pacto-recovery-phrase.txt").exists(),
+            "recovery phrase must not be written after the session locks"
+        );
+
+        restore_account_or_clear(previous_account);
     }
 
     #[tokio::test]

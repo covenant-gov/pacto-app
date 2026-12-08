@@ -8,7 +8,7 @@
   import NotificationsSection from './NotificationsSection.svelte';
   import HiddenCommonsSection from './HiddenCommonsSection.svelte';
   import ExperimentalSection from './ExperimentalSection.svelte';
-  import BackupSection from './BackupSection.svelte';
+  import SecurityBackupSection from './SecurityBackupSection.svelte';
   import DangerZoneSection from './DangerZoneSection.svelte';
   import SettingsCollapsibleSection from './SettingsCollapsibleSection.svelte';
   import SettingsEvmSection from './SettingsEvmSection.svelte';
@@ -36,7 +36,7 @@
       <NotificationsSection />
       <HiddenCommonsSection />
       <ExperimentalSection />
-      <BackupSection />
+      <SecurityBackupSection />
     {/if}
 
     <DangerZoneSection />

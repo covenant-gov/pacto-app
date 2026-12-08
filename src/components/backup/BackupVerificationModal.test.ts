@@ -2,17 +2,34 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, cleanup } from '@testing-library/svelte';
 import BackupVerificationModal from './BackupVerificationModal.svelte';
-import { clearClipboard, copySessionSeedToClipboard, exportRecoveryPhrase } from '../../lib/api/auth';
+import {
+  clearClipboard,
+  copySessionSeedToClipboard,
+  downloadSessionSeedToDownloads,
+  exportRecoveryPhrase,
+} from '../../lib/api/auth';
+import { markBackupVerified } from '../../stores/backup-verification';
 
 vi.mock('../../lib/api/auth', () => ({
   exportRecoveryPhrase: vi.fn(),
   copySessionSeedToClipboard: vi.fn(),
+  downloadSessionSeedToDownloads: vi.fn(),
   clearClipboard: vi.fn(),
 }));
 
+vi.mock('../../stores/backup-verification', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../stores/backup-verification')>();
+  return {
+    ...actual,
+    markBackupVerified: vi.fn(),
+  };
+});
+
 const mockedExportRecoveryPhrase = vi.mocked(exportRecoveryPhrase);
 const mockedCopySessionSeedToClipboard = vi.mocked(copySessionSeedToClipboard);
+const mockedDownloadSessionSeedToDownloads = vi.mocked(downloadSessionSeedToDownloads);
 const mockedClearClipboard = vi.mocked(clearClipboard);
+const mockedMarkBackupVerified = vi.mocked(markBackupVerified);
 
 const SEED_PHRASE =
   'abandon ability able about above absent absorb abstract absurd abuse access accident';
@@ -27,8 +44,12 @@ describe('BackupVerificationModal', () => {
     mockedExportRecoveryPhrase.mockResolvedValue(SEED_PHRASE);
     mockedCopySessionSeedToClipboard.mockReset();
     mockedCopySessionSeedToClipboard.mockResolvedValue(1);
+    mockedDownloadSessionSeedToDownloads.mockReset();
+    mockedDownloadSessionSeedToDownloads.mockResolvedValue({ filename: 'pacto-recovery-phrase.txt' });
     mockedClearClipboard.mockReset();
     mockedClearClipboard.mockResolvedValue(undefined);
+    mockedMarkBackupVerified.mockReset();
+    mockedMarkBackupVerified.mockResolvedValue(undefined);
   });
 
   it('reveals the recovery phrase only while open, and only after the user opts in', async () => {
@@ -67,6 +88,22 @@ describe('BackupVerificationModal', () => {
     await rerender({ open: true, onClose: vi.fn() });
     await waitFor(() => expect(mockedExportRecoveryPhrase).toHaveBeenCalledTimes(2));
     expect(screen.queryByText('abandon')).toBeNull();
+  });
+
+  it('downloads the seed without verifying backup or revealing the grid', async () => {
+    const { container } = render(BackupVerificationModal, { open: true, onClose: vi.fn() });
+
+    await waitFor(() => expect(mockedExportRecoveryPhrase).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(container.querySelectorAll('.seed-mask').length).toBe(12));
+
+    const downloadBtn = screen.getByRole('button', { name: 'Download' }) as HTMLButtonElement;
+    expect(downloadBtn.disabled).toBe(false);
+    await fireEvent.click(downloadBtn);
+
+    await waitFor(() => expect(mockedDownloadSessionSeedToDownloads).toHaveBeenCalledTimes(1));
+    expect(mockedMarkBackupVerified).not.toHaveBeenCalled();
+    expect(container.querySelectorAll('.seed-mask').length).toBe(12);
+    expect(screen.getByRole('button', { name: 'I wrote it down' })).toBeTruthy();
   });
 
   it('copies the seed while the grid stays masked', async () => {

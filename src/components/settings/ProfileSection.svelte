@@ -13,7 +13,7 @@
   import MoreActionsMenu from '../ui/MoreActionsMenu.svelte';
   import AvatarPicker from '../ui/AvatarPicker.svelte';
   import VerifiedName from '../profile/VerifiedName.svelte';
-  import EvmAccountKeyExportModal from './EvmAccountKeyExportModal.svelte';
+  import { openSecurityBackupExport } from '../../stores/sensitive-export';
   import { ensureOwnUsername, mintedUsernameFromState, usernameState } from '../../stores/username';
   import { get } from 'svelte/store';
 
@@ -26,7 +26,6 @@
   let bannerSrc = $derived(getProfileBannerSrc(profile));
 
   let error: string | null = $state(null);
-  let exportModalOpen = $state(false);
 
   // Edit profile state
   let isEditing = $state(false);
@@ -264,13 +263,11 @@
               <MoreActionsMenu
                 ariaLabel={$t('profile.accountIdActions')}
                 items={[
-                  {
-                    id: 'export-key',
-                    label: $t('profile.exportKey'),
-                    onSelect: () => {
-                      exportModalOpen = true;
+                    {
+                      id: 'export-key',
+                      label: $t('profile.exportInSettings'),
+                      onSelect: () => openSecurityBackupExport({ kind: 'nostr' }),
                     },
-                  },
                 ]}
               />
             </div>
@@ -280,12 +277,6 @@
       {/if}
 </section>
 
-<EvmAccountKeyExportModal
-  variant="nostr"
-  open={exportModalOpen}
-  npub={userNpub}
-  onClose={() => (exportModalOpen = false)}
-/>
 
 <style>
   .profile-identity {

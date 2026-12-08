@@ -1219,7 +1219,7 @@ pub(crate) fn get_mls_store_reset_state(
 pub(crate) struct GroupMembers {
     group_id: String,
     pub(crate) members: Vec<String>, // npubs
-    admins: Vec<String>,  // admin npubs
+    admins: Vec<String>,             // admin npubs
     pending_welcomes: Vec<String>,
 }
 
