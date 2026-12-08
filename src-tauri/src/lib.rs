@@ -68,8 +68,8 @@ pub use chat::{Chat, ChatMetadata, ChatType, NotificationLevel};
 mod dashboard_poll;
 
 mod commons;
-mod public_channel;
 mod join_inbox;
+mod public_channel;
 
 mod sticker_pack;
 

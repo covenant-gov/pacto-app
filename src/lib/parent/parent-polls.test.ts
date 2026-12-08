@@ -22,10 +22,13 @@ describe('parent-polls', () => {
     title: 'T',
     description: 'D',
     options: [
-      { id: 'opt-1', label: 'A', votes: 0 },
-      { id: 'opt-2', label: 'B', votes: 3 },
+      { id: 'opt-1', label: 'A', weight: 0, supporters: 0 },
+      { id: 'opt-2', label: 'B', weight: 3, supporters: 3 },
     ],
     createdAtMs: 1000,
+    voteMethod: 'single',
+    rankLimit: null,
+    maxSelections: null,
   };
 
   const poll2: ParentPoll = {
@@ -33,8 +36,11 @@ describe('parent-polls', () => {
     parentId,
     title: 'T2',
     description: 'D2',
-    options: [{ id: 'opt-3', label: 'C', votes: 1 }],
+    options: [{ id: 'opt-3', label: 'C', weight: 1, supporters: 1 }],
     createdAtMs: 500,
+    voteMethod: 'multi',
+    rankLimit: null,
+    maxSelections: 2,
   };
 
   beforeEach(() => {
@@ -76,11 +82,11 @@ describe('parent-polls', () => {
     updateParentPoll(viewerNpub, parentId, 'poll-1', (p) => ({
       ...p,
       title: 'Updated',
-      options: [{ id: 'opt-1', label: 'A', votes: 10 }],
+      options: [{ id: 'opt-1', label: 'A', weight: 10, supporters: 10 }],
     }));
     const loaded = loadParentPolls(viewerNpub, parentId)[0];
     expect(loaded?.title).toBe('Updated');
-    expect(loaded?.options).toEqual([{ id: 'opt-1', label: 'A', votes: 10 }]);
+    expect(loaded?.options).toEqual([{ id: 'opt-1', label: 'A', weight: 10, supporters: 10 }]);
   });
 
   it('ignores updates when poll id is missing', () => {
@@ -132,14 +138,23 @@ describe('parent-polls', () => {
   });
 
   it('round-trips ballots', () => {
-    setPollBallot(viewerNpub, parentId, 'poll-1', 'opt-1');
-    setPollBallot(viewerNpub, parentId, 'poll-2', 'opt-3');
-    expect(getPollBallot(viewerNpub, parentId, 'poll-1')).toBe('opt-1');
-    expect(getPollBallot(viewerNpub, parentId, 'poll-2')).toBe('opt-3');
+    setPollBallot(viewerNpub, parentId, 'poll-1', ['opt-1']);
+    setPollBallot(viewerNpub, parentId, 'poll-2', ['opt-3', 'opt-1']);
+    expect(getPollBallot(viewerNpub, parentId, 'poll-1')).toEqual(['opt-1']);
+    expect(getPollBallot(viewerNpub, parentId, 'poll-2')).toEqual(['opt-3', 'opt-1']);
     expect(getPollBallotMap(viewerNpub, parentId)).toEqual({
-      'poll-1': 'opt-1',
-      'poll-2': 'opt-3',
+      'poll-1': ['opt-1'],
+      'poll-2': ['opt-3', 'opt-1'],
     });
+  });
+
+  it('reads a v1 single option id as a one-element ballot', () => {
+    store.set(
+      `pacto_parent_poll_ballots_v1_${viewerNpub}_${parentId}`,
+      JSON.stringify({ 'poll-1': 'opt-1', 'poll-2': 123 })
+    );
+    expect(getPollBallot(viewerNpub, parentId, 'poll-1')).toEqual(['opt-1']);
+    expect(getPollBallotMap(viewerNpub, parentId)).toEqual({ 'poll-1': ['opt-1'] });
   });
 
   it('returns null for missing ballot', () => {
@@ -147,13 +162,13 @@ describe('parent-polls', () => {
   });
 
   it('ignores ballot writes when keys are missing', () => {
-    setPollBallot('', parentId, 'poll-1', 'opt-1');
+    setPollBallot('', parentId, 'poll-1', ['opt-1']);
     expect(getPollBallot('', parentId, 'poll-1')).toBeNull();
   });
 
   it('ignores malformed ballot JSON', () => {
     store.set(
-      `pacto_parent_poll_ballots_v1_${viewerNpub}_${parentId}`,
+      `pacto_parent_poll_ballots_v2_${viewerNpub}_${parentId}`,
       'not json'
     );
     expect(getPollBallotMap(viewerNpub, parentId)).toEqual({});
@@ -163,14 +178,14 @@ describe('parent-polls', () => {
     vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
       throw new Error('quota');
     });
-    expect(() => setPollBallot(viewerNpub, parentId, 'poll-1', 'opt-1')).not.toThrow();
+    expect(() => setPollBallot(viewerNpub, parentId, 'poll-1', ['opt-1'])).not.toThrow();
   });
 
   it('filters non-string ballot values', () => {
     store.set(
-      `pacto_parent_poll_ballots_v1_${viewerNpub}_${parentId}`,
-      JSON.stringify({ 'poll-1': 'opt-1', 'poll-2': 123 })
+      `pacto_parent_poll_ballots_v2_${viewerNpub}_${parentId}`,
+      JSON.stringify({ 'poll-1': ['opt-1'], 'poll-2': 123 })
     );
-    expect(getPollBallotMap(viewerNpub, parentId)).toEqual({ 'poll-1': 'opt-1' });
+    expect(getPollBallotMap(viewerNpub, parentId)).toEqual({ 'poll-1': ['opt-1'] });
   });
 });
