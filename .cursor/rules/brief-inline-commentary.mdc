@@ -16,7 +16,7 @@ Assume a **senior developer** audience. Bias toward **under-explaining** in sour
 
 - Tutorial-style blocks, host maps, resolution order, or “how to use this repo” essays in `.env.example`, `.env.*`, or next to implementations.
 - Repeat what the variable name already says.
-- **Public contract addresses** in `.env` or `.env.example` — they belong in tracked JSON or code (e.g. `pacto-protocol-addresses.json`), not operator env files. Never add factory, proxy, or protocol address overrides to env templates.
+- **Public contract addresses** in `.env` or `.env.example` — they belong in tracked JSON (`pacto-protocol-addresses.json`), not operator env files. Never add factory, proxy, or protocol address overrides to env templates. Hex paste policy: [protocol-address-pins](protocol-address-pins.mdc).
 
 ```bash
 # ❌ BAD — belongs in docs/wallet/RPC_AND_VIEM_ARCHITECTURE.md

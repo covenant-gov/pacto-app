@@ -1,12 +1,12 @@
 # Sponsor funding (ops)
 
-What must hold ETH for **sponsored UserOps** on Sepolia. Source of truth: [`pacto-protocol-addresses.json`](../../src/lib/evm/pacto-protocol-addresses.json) — see [PROTOCOL_ADDRESS_BOOK.md](./PROTOCOL_ADDRESS_BOOK.md). After a factory / full-system cutover, re-fund the **new** paymaster, recreate squad clones, and **refresh the pins below** to match the JSON.
+What must hold ETH for **sponsored UserOps** on Sepolia. **Source of truth:** [`pacto-protocol-addresses.json`](../../src/lib/evm/pacto-protocol-addresses.json) — see [PROTOCOL_ADDRESS_BOOK.md](./PROTOCOL_ADDRESS_BOOK.md). After a factory / full-system cutover, re-fund the **new** paymaster, recreate squad clones, and **refresh the pins below** to match the JSON.
 
 Pools ≠ paymaster EntryPoint deposit. Funding the wrong bucket does not fix `PAYMASTER_DEPOSIT_LOW`.
 
 ## Sepolia pins (copy / Etherscan)
 
-Synced from the address book as of the current JSON. Explorer: [sepolia.etherscan.io](https://sepolia.etherscan.io).
+**Only** sponsorship funding contracts (pools, paymasters, squad factory for stake, shared EntryPoint). Not a general address book — no NFT, Hats, Safe, gov masters, or registries here. This file is the sole allowed hex paste outside the JSON (`.cursor/rules/protocol-address-pins.mdc`). Explorer: [sepolia.etherscan.io](https://sepolia.etherscan.io).
 
 ### Global — fund these
 
