@@ -377,6 +377,8 @@ export function subscribeAppEvents(handlers: AppEventHandlers): () => void {
     lastCatchUpSuccess.set(Date.now());
     setTimeout(() => dmSyncStatus.set('idle'), 2500);
     void scanSquadRejoinAfterBackfill();
+    refreshPendingWelcomes().catch((e) => dmError('sync_finished refresh welcomes', e));
+    void tryCompleteOpenChannelJoins();
   });
 
   register(unsubs, 'relay_status_change', (event) => {
@@ -474,17 +476,13 @@ export function subscribeAppEvents(handlers: AppEventHandlers): () => void {
 
   refreshPendingWelcomes().catch((e) => dmError('refreshPendingWelcomes', e));
 
-  register(unsubs, 'mls_invite_received', (event) => {
+  register(unsubs, 'mls_invite_received', () => {
     console.log('[Squad/Invite] mls_invite_received event: refreshing pending welcomes');
     refreshPendingWelcomes().catch((e) => dmError('mls_invite_received refresh', e));
-    const groupId =
-      event?.payload && typeof event.payload === 'object' && 'group_id' in event.payload
-        ? String((event.payload as { group_id?: string }).group_id ?? '')
-        : '';
-    notifyPendingInviteWelcome(groupId || null);
-    void tryCompletePendingApprovedJoins(groupId || null);
-    void tryAcceptRememberedRejoinWelcomes(groupId || null);
-    void tryCompleteOpenChannelJoins(groupId || null);
+    notifyPendingInviteWelcome(null);
+    void tryCompletePendingApprovedJoins(null);
+    void tryAcceptRememberedRejoinWelcomes(null);
+    void tryCompleteOpenChannelJoins();
   });
 
   register(unsubs, 'mls_store_reset', (event) => {

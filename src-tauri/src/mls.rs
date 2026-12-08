@@ -283,6 +283,20 @@ async fn group_membership_lock(engine_group_id: &str) -> tokio::sync::OwnedMutex
     lock.lock_owned().await
 }
 
+/// A cleared pending Welcome is idempotent only if this call observed it before locking.
+fn resend_needs_delivery(was_pending: bool, still_pending: bool) -> Result<bool, MlsError> {
+    if still_pending {
+        Ok(true)
+    } else if was_pending {
+        Ok(false)
+    } else {
+        Err(MlsError::NostrMlsError(
+            "No pending Welcome is recorded; relay acknowledgement does not confirm receipt. If access is missing, ask the member to unlock the app, then have a group admin use Restore access"
+                .to_string(),
+        ))
+    }
+}
+
 /// Bounded retry budget for resolving a Restore's post-reset KeyPackage. Each attempt queries
 /// the relay directly; the delay between attempts gives the member's own decrypt/login-
 /// triggered republish — a background task this call has no direct handle to await — time to
@@ -1368,6 +1382,11 @@ impl MlsService {
             .iter()
             .find(|g| g.group_id == group_id || g.engine_group_id == group_id)
             .ok_or(MlsError::GroupNotFound)?;
+        let was_pending = is_resend
+            && group_meta
+                .pending_welcomes
+                .iter()
+                .any(|npub| npub == member_pubkey);
 
         // Convert engine_group_id hex to GroupId
         let mls_group_id = GroupId::from_slice(
@@ -1381,20 +1400,18 @@ impl MlsService {
         // canonical engine_group_id so either alias `group_id` resolves to the same lock.
         let _membership_guard = group_membership_lock(&group_meta.engine_group_id).await;
 
-        // A resend explicitly targets a member still recorded as undelivered. If a sibling
-        // call already resolved this exact resend while this one waited on the lock above,
-        // `pending_welcomes` no longer contains them: redoing the remove-then-re-add cycle
-        // would only be wasteful (and briefly re-revoke access already granted), so treat it as
-        // an already-satisfied no-op instead of repeating the restore. Never applies to a
-        // genuine "Restore access" call (`is_resend == false`): a member who needs a real
-        // restore was never in `pending_welcomes` to begin with.
+        // Only a pending-to-cleared transition proves another call resolved this resend.
         if is_resend {
             let groups = self.read_groups().await?;
-            let still_pending = groups.iter().any(|g| {
-                (g.group_id == group_id || g.engine_group_id == group_id)
-                    && g.pending_welcomes.iter().any(|n| n == member_pubkey)
-            });
-            if !still_pending {
+            let current_group = groups
+                .iter()
+                .find(|g| g.engine_group_id == group_meta.engine_group_id)
+                .ok_or(MlsError::GroupNotFound)?;
+            let still_pending = current_group
+                .pending_welcomes
+                .iter()
+                .any(|npub| npub == member_pubkey);
+            if !resend_needs_delivery(was_pending, still_pending)? {
                 println!(
                     "[MLS] Resend for {} in group {} already resolved by a concurrent call; no-op",
                     member_pubkey, group_id
@@ -3885,7 +3902,7 @@ mod mls_restore_tests {
     // epoch advances past whatever secrets the archived leaf held.
     #[tokio::test]
     async fn restoring_existing_member_collapses_to_one_leaf_and_advances_two_epochs() {
-        let (kim_mls, saul_mls, _kim_keys, saul_keys, group_id, relay_url) =
+        let (kim_mls, saul_mls, kim_keys, saul_keys, group_id, relay_url) =
             kim_group_with_saul().await;
 
         let before_epoch = group_epoch(&kim_mls, &group_id);
@@ -3912,7 +3929,7 @@ mod mls_restore_tests {
         );
 
         let fresh_kp_event = fresh_keypackage_event(&saul_mls, &saul_keys, &relay_url).await;
-        kim_mls
+        let restored = kim_mls
             .add_members(&group_id, std::slice::from_ref(&fresh_kp_event))
             .expect("re-add member");
         kim_mls.merge_pending_commit(&group_id).expect("merge add");
@@ -3931,6 +3948,32 @@ mod mls_restore_tests {
             before_epoch + 2,
             "one commit for the remove, one for the add"
         );
+
+        let welcome = restored
+            .welcome_rumors
+            .as_ref()
+            .and_then(|welcomes| welcomes.first())
+            .expect("restoration produces a fresh Welcome");
+        let pending = saul_mls
+            .process_welcome(&EventId::all_zeros(), welcome)
+            .expect("recipient processes the fresh Welcome after missing the original");
+        saul_mls
+            .accept_welcome(&pending)
+            .expect("recipient accepts restored membership");
+
+        let rumor = EventBuilder::new(Kind::PrivateDirectMessage, "channel access restored")
+            .build(kim_keys.public_key());
+        let wrapper = kim_mls
+            .create_message(&group_id, rumor, None)
+            .expect("admin encrypts a post-restoration channel message");
+        let processed = saul_mls
+            .process_message(&wrapper)
+            .expect("restored recipient decrypts channel message");
+        let MessageProcessingResult::ApplicationMessage(message) = processed else {
+            panic!("expected a decrypted channel message, got {processed:?}");
+        };
+        assert_eq!(message.content, "channel access restored");
+        assert_eq!(message.pubkey, kim_keys.public_key());
     }
 
     // Engine-level: a member with no existing leaf takes the ordinary invite path — a single
@@ -4001,6 +4044,53 @@ mod mls_restore_tests {
         );
         assert!(authorize_membership_action(MembershipAction::Restore, &admins, &admin).is_ok());
         assert!(authorize_membership_action(MembershipAction::Invite, &admins, &non_admin).is_ok());
+    }
+
+    #[test]
+    fn resend_without_a_pending_welcome_requires_explicit_restore() {
+        let error = resend_needs_delivery(false, false)
+            .expect_err("relay acknowledgement is not evidence that a missing Welcome was repaired");
+        let message = error.to_string();
+        assert!(message.contains("No pending Welcome"), "{message}");
+        assert!(message.contains("unlock the app"), "{message}");
+        assert!(message.contains("group admin"), "{message}");
+        assert!(message.contains("Restore access"), "{message}");
+    }
+
+    #[test]
+    fn resend_delivers_when_welcome_is_still_pending() {
+        assert!(resend_needs_delivery(true, true).unwrap());
+        assert!(resend_needs_delivery(false, true).unwrap());
+    }
+
+    #[tokio::test]
+    async fn resend_noops_only_when_pending_welcome_clears_while_waiting_for_membership_lock() {
+        use std::sync::atomic::{AtomicBool, Ordering};
+
+        let group_id = "resend-concurrent-repair-test";
+        let repair_guard = group_membership_lock(group_id).await;
+        let pending = Arc::new(AtomicBool::new(true));
+        let pending_for_resend = pending.clone();
+        let (observed_tx, observed_rx) = tokio::sync::oneshot::channel();
+        let resend = tokio::spawn(async move {
+            let was_pending = pending_for_resend.load(Ordering::SeqCst);
+            observed_tx.send(()).unwrap();
+            let _guard = group_membership_lock(group_id).await;
+            resend_needs_delivery(was_pending, pending_for_resend.load(Ordering::SeqCst))
+        });
+
+        observed_rx.await.unwrap();
+        pending.store(false, Ordering::SeqCst);
+        drop(repair_guard);
+
+        assert!(
+            !resend.await.unwrap().unwrap(),
+            "a concurrent successful repair must not trigger another remove/re-add"
+        );
+        assert!(
+            resend_needs_delivery(false, false).is_err(),
+            "a later request without a pending Welcome must not claim the earlier repair"
+        );
     }
 
     // Pure: identical candidate never counts as advanced; anything else (including "nothing

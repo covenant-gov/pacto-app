@@ -8,6 +8,9 @@ import {
   formatChannelInSquadMessage,
   getMlsGroupMembers,
   inviteMemberToGroup,
+  listMlsGroups,
+  listPendingMlsWelcomes,
+  regenerateDeviceKeypackage,
   republishSquadTools,
   sendDmMessage,
   syncMlsGroupsNow,
@@ -43,6 +46,7 @@ import { getAnnouncementsChannel } from '../parent-navbar';
 import { dmWarn } from '../utils/dm-debug';
 import { squads } from '../../stores/squads';
 import { formatJoinInboxMeta, getJoinInboxState } from './join-inbox';
+import { pendingOpenChannelJoins } from './pending-open-channel-joins';
 
 export const SQUAD_STATE_SYNC_REQUEST_TYPE = 'squad_state_sync_request';
 export const SQUAD_STATE_SYNC_REQUEST_VERSION = 1;
@@ -54,6 +58,10 @@ export const squadStateSyncRequestInFlightRevision = writable(0);
 export function resetSquadStateSyncRequestInFlight(): void {
   squadStateSyncRequestInFlight.set(new Set());
   squadStateSyncRequestInFlightRevision.set(0);
+  respondedRequestKeys.clear();
+  lastRespondAtByParent.clear();
+  channelAdmitKeys.clear();
+  channelAdmitInFlight.clear();
 }
 
 export function isSquadStateSyncInFlight(announcementsGroupId: string): boolean {
@@ -94,6 +102,7 @@ const respondedRequestKeys = new Set<string>();
 const lastRespondAtByParent = new Map<string, number>();
 /** Single-responder admit dedupe: request_id + channel + requester */
 const channelAdmitKeys = new Set<string>();
+const channelAdmitInFlight = new Set<string>();
 const CHANNEL_ADMIT_CAP = 400;
 
 export type SquadStateSyncRequestPayload = {
@@ -101,12 +110,14 @@ export type SquadStateSyncRequestPayload = {
   request_id: string;
   requester_npub: string;
   requested?: string[];
+  missing_group_ids?: string[];
 };
 
 export function formatSquadStateSyncRequest(params: {
   parentId: string;
   requestId: string;
   requesterNpub: string;
+  missingGroupIds?: string[];
 }): string {
   return JSON.stringify({
     version: SQUAD_STATE_SYNC_REQUEST_VERSION,
@@ -116,6 +127,7 @@ export function formatSquadStateSyncRequest(params: {
       request_id: params.requestId.trim(),
       requester_npub: params.requesterNpub.trim(),
       requested: ['evm', 'infra', 'network', 'rpc', 'channels', 'identity', 'gov_replica', 'join_inbox', 'tools'],
+      ...(params.missingGroupIds ? { missing_group_ids: params.missingGroupIds } : {}),
     } satisfies SquadStateSyncRequestPayload,
     pacto_virtual_bucket: 'announcements',
   });
@@ -146,7 +158,21 @@ export function parseSquadStateSyncRequest(
   const requested = Array.isArray(p.requested)
     ? p.requested.filter((x): x is string => typeof x === 'string')
     : undefined;
-  return { parent_id, request_id, requester_npub, requested };
+  let missing_group_ids: string[] | undefined;
+  if (p.missing_group_ids !== undefined) {
+    if (
+      !Array.isArray(p.missing_group_ids) ||
+      !p.missing_group_ids.every((id) => typeof id === 'string' && id.trim())
+    ) return null;
+    missing_group_ids = [...new Set(p.missing_group_ids.map((id: string) => id.trim()))];
+  }
+  return {
+    parent_id,
+    request_id,
+    requester_npub,
+    requested,
+    ...(missing_group_ids ? { missing_group_ids } : {}),
+  };
 }
 
 /** Test helper: clear in-memory debounce state. */
@@ -154,6 +180,7 @@ export function resetSquadStateSyncRespondStateForTests(): void {
   respondedRequestKeys.clear();
   lastRespondAtByParent.clear();
   channelAdmitKeys.clear();
+  channelAdmitInFlight.clear();
 }
 
 function pruneChannelAdmitKeys(): void {
@@ -182,6 +209,29 @@ function markResponded(respondKey: string, parentId: string): void {
   lastRespondAtByParent.set(parentId, Date.now());
 }
 
+async function missingOpenChannelGroupIds(announcementsGroupId: string): Promise<string[]> {
+  const parent = get(squads).find((s) =>
+    sameMlsGroupId(s.id, announcementsGroupId) ||
+    sameMlsGroupId(getAnnouncementsChannel(s)?.groupId ?? '', announcementsGroupId),
+  );
+  const targets = openCustomChannelTargets(parent?.channels ?? []).map((ch) => ch.groupId);
+  for (const row of get(pendingOpenChannelJoins)) {
+    if (
+      row.access === 'open' &&
+      (sameMlsGroupId(row.parentId, announcementsGroupId) ||
+        (parent && sameMlsGroupId(row.parentId, parent.id)))
+    ) targets.push(row.groupId);
+  }
+  if (!targets.length) return [];
+  const [joined, welcomes] = await Promise.all([listMlsGroups(), listPendingMlsWelcomes()]);
+  const ready = new Set([
+    ...joined.map((id) => id.trim().toLowerCase()),
+    ...welcomes.map((welcome) => welcome.nostr_group_id.trim().toLowerCase()),
+  ]);
+  return [...new Set(targets.map((id) => id.trim().toLowerCase()))]
+    .filter((id) => id && !ready.has(id));
+}
+
 /**
  * Broadcast a sync request on #announcements so online peers republish roster EVM, infra, and network.
  */
@@ -198,6 +248,14 @@ export async function requestSquadStateSync(announcementsGroupId: string): Promi
     } catch {
       /* still attempt publish */
     }
+    let missingGroupIds: string[];
+    try {
+      missingGroupIds = await missingOpenChannelGroupIds(gid);
+      if (missingGroupIds.length) await regenerateDeviceKeypackage();
+    } catch (e) {
+      console.warn('[squad-state-sync] cannot prepare missing-channel recovery', e);
+      return false;
+    }
     const requestId =
       typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
         ? crypto.randomUUID()
@@ -206,6 +264,7 @@ export async function requestSquadStateSync(announcementsGroupId: string): Promi
       parentId: gid,
       requestId,
       requesterNpub: me,
+      missingGroupIds,
     });
     try {
       await sendDmMessage(gid, json, '', { virtualBucket: 'announcements' });
@@ -478,14 +537,23 @@ export async function respondToSquadStateSyncRequest(
       } else {
         for (const ch of openCustomChannelTargets(parent.channels)) {
           const admitKey = `${req.request_id}:${ch.groupId}:${requester}`;
-          if (channelAdmitKeys.has(admitKey)) continue;
+          if (channelAdmitKeys.has(admitKey) || channelAdmitInFlight.has(admitKey)) continue;
+          channelAdmitInFlight.add(admitKey);
           try {
             const members = await getMlsGroupMembers(ch.groupId);
-            if ((members.members ?? []).includes(requester)) {
-              channelAdmitKeys.add(admitKey);
-              pruneChannelAdmitKeys();
-              anyOk = true;
-              continue;
+            const alreadyMember = (members.members ?? []).some((npub) =>
+              sameMlsGroupId(npub, requester),
+            );
+            if (alreadyMember) {
+              const missingLocally = req.missing_group_ids?.some((id) =>
+                sameMlsGroupId(id, ch.groupId),
+              );
+              if (!missingLocally) {
+                channelAdmitKeys.add(admitKey);
+                pruneChannelAdmitKeys();
+                continue;
+              }
+              if (!(members.admins ?? []).some((npub) => sameMlsGroupId(npub, me))) continue;
             }
             await inviteMemberToGroup(ch.groupId, requester, false, parentId);
             channelAdmitKeys.add(admitKey);
@@ -509,6 +577,8 @@ export async function respondToSquadStateSyncRequest(
             anyOk = true;
           } catch (e) {
             console.warn('[squad-state-sync] open channel admit failed', ch.groupId.slice(0, 12), e);
+          } finally {
+            channelAdmitInFlight.delete(admitKey);
           }
         }
       }
