@@ -40,6 +40,7 @@
     }
 
     update();
+    if (typeof ResizeObserver === 'undefined') return;
     const ro = new ResizeObserver(update);
     ro.observe(host);
     return () => ro.disconnect();
