@@ -7,8 +7,10 @@
     getExplorerTxUrl,
     getWalletNetworkDisplayName,
   } from '../../lib/wallet/assets';
+  import { explorerNftContractUrl, explorerNftItemUrl } from '../../lib/wallet/chains';
   import { pactoNftCatalog } from '../../lib/wallet/pacto-nft-catalog';
   import { usernameClaimErrorMessage } from '../../lib/username/username-claim-errors';
+  import { openExternalUrl } from '../../lib/utils/open-external';
   import { getInvokeErrorMessage } from '../../lib/utils/tauri-errors';
   import { requireBackupVerified } from '../../stores/backup-verification';
   import { showToast, type ToastExternalLink } from '../../stores/toast';
@@ -28,7 +30,6 @@
   import CopyableKeyPill from '../ui/CopyableKeyPill.svelte';
   import InfoTip from '../ui/InfoTip.svelte';
   import RefreshIconButton from '../ui/RefreshIconButton.svelte';
-  import VerifyTxButton from '../ui/VerifyTxButton.svelte';
   import UsernameAddressRotateModal from './UsernameAddressRotateModal.svelte';
 
   const catalog = pactoNftCatalog(USERNAME_NETWORK);
@@ -38,8 +39,6 @@
   let availability: 'idle' | 'checking' | 'available' | 'taken' | 'invalid' = $state('idle');
   let rotateOpen = $state(false);
   let publishingKind0 = $state(false);
-  /** Receipt hash from the latest successful claim in this view. */
-  let lastTxHash = $state('');
 
   function verifyExternalLink(txHash: string | undefined): ToastExternalLink | undefined {
     const hash = txHash?.trim();
@@ -54,6 +53,13 @@
     $usernameState.record?.tokenId?.trim() || $usernameState.cached?.tokenId?.trim() || '',
   );
   const minted = $derived(!!username && !!tokenId && tokenId !== '0');
+  const nftContract = $derived(usernameEntry?.contract?.trim() || '');
+  const nftItemUrl = $derived(
+    minted && nftContract ? explorerNftItemUrl(USERNAME_NETWORK, nftContract, tokenId) : '',
+  );
+  const nftCollectionUrl = $derived(
+    minted && nftContract ? explorerNftContractUrl(USERNAME_NETWORK, nftContract) : '',
+  );
   const boundAddress = $derived($usernameState.record?.evmAddress?.trim() || '');
   const pending = $derived($hasPendingUsernameTransfer);
   const busy = $derived($usernameState.busy);
@@ -114,9 +120,7 @@
     if (!isValidUsernameFormat(name) || availability === 'taken') return;
     try {
       const result = await claimUsername(name);
-      const hash = result.txHash?.trim() || '';
-      if (hash) lastTxHash = hash;
-      const externalLink = verifyExternalLink(hash);
+      const externalLink = verifyExternalLink(result.txHash);
       const tFn = get(t);
       const bindError = get(usernameKind0BindError);
       if (bindError) {
@@ -180,8 +184,15 @@
         {$t('profile.username.retryKind0')}
       </button>
     {/if}
-    {#if lastTxHash}
-      <VerifyTxButton chainId={USERNAME_NETWORK} txHash={lastTxHash} variant="button" />
+    {#if nftItemUrl}
+      <button type="button" class="btn-primary" onclick={() => void openExternalUrl(nftItemUrl)}>
+        {explorerTxVerifyLabel(USERNAME_NETWORK)}
+      </button>
+    {/if}
+    {#if nftCollectionUrl}
+      <button type="button" class="btn-primary" onclick={() => void openExternalUrl(nftCollectionUrl)}>
+        {$t('profile.nfts.verifiedPactoUsers')}
+      </button>
     {/if}
     <button type="button" class="btn-primary" onclick={() => (rotateOpen = true)}>
       {pending ? $t('profile.nfts.managePendingTransfer') : $t('profile.nfts.rotateBoundAddress')}
