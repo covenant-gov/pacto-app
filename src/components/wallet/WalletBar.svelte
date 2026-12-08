@@ -27,13 +27,14 @@
   import { usernameState } from '../../stores/username';
   import {
     getWalletSummary,
-    WALLET_ASSETS_CHAIN_IDS,
+    walletProductChainIds,
     watchedRowsToWire,
     loadWatchedErc20Rows,
     type WalletSummary,
     type WatchedErc20Row,
     getMatchingCachedSummary,
     persistWalletSummaryCache,
+    walletSummaryHydrated,
   } from '../../lib/wallet';
   import { loadWalletEnabledChains, walletUiEnabledChainsTick } from '../../lib/wallet/wallet-ui-prefs';
   import { walletWatchedTokensTick } from '../../lib/wallet/watched-tokens';
@@ -46,6 +47,7 @@
   } from '../../lib/wallet/network-filter';
   import { networksForBalanceList, summaryPricing, walletSummaryFetchKey } from '../../lib/wallet/wallet-summary-view';
   import WalletBalanceList from './WalletBalanceList.svelte';
+  import WalletFiatTotal from './WalletFiatTotal.svelte';
   import { showToast } from '../../stores/toast';
   import {
     walletSendPrefillFromRequest,
@@ -56,6 +58,7 @@
   import WalletRequestModal from './WalletRequestModal.svelte';
   import WalletImportTokensModal from './WalletImportTokensModal.svelte';
   import RefreshIconButton from '../ui/RefreshIconButton.svelte';
+  import WalletBalanceSkeleton from './WalletBalanceSkeleton.svelte';
 
   const tFn = get(t);
 
@@ -96,6 +99,7 @@
   let summaryLoading = $state(true);
   let summaryError: string | null = $state(null);
   let summary: WalletSummary | null = $state(null);
+  let summaryFetchedAtMs = $state<number | null>(null);
 
   let networkFilter: NetworkFilter = $state('all');
 
@@ -245,7 +249,7 @@
    * in the latest summary (zero-balance or missing RPC rows would otherwise disappear from the list).
    */
   const networkDropdownChainIds = $derived(
-    WALLET_ASSETS_CHAIN_IDS.filter((id) => enabledChainSet.has(id))
+    walletProductChainIds().filter((id) => enabledChainSet.has(id))
   );
 
   /** Total USD for listed networks only (matches toggles in Wallet view). */
@@ -266,15 +270,19 @@
       summary = null;
       summaryAddress = null;
       summaryError = null;
+      summaryFetchedAtMs = null;
       summaryLoading = false;
       return;
     }
 
+    const cachedAt = preCached ? (get(walletSummaryHydrated)?.fetchedAtMs ?? null) : null;
     if (summaryAddress !== address) {
       summary = preCached;
+      summaryFetchedAtMs = cachedAt;
       summaryError = null;
     } else if (preCached) {
       summary = preCached;
+      if (summaryFetchedAtMs == null) summaryFetchedAtMs = cachedAt;
       summaryError = null;
     } else {
       summaryError = null;
@@ -290,12 +298,14 @@
       summary = r.summary;
       summaryAddress = address;
       summaryError = null;
+      summaryFetchedAtMs = Date.now();
       persistWalletSummaryCache(accountNpub, wire, r.summary, address);
     } else {
       summaryError = r.message;
       if (!hadDisplay && !preCached) {
         summary = null;
         summaryAddress = null;
+        summaryFetchedAtMs = null;
       }
     }
     summaryLoading = false;
@@ -356,7 +366,7 @@
       />
     </div>
     {#if summaryLoading && !summary}
-      <p class="wallet-bar-placeholder">{$t('wallet.loadingBalances')}</p>
+      <WalletBalanceSkeleton />
     {:else if summary}
       {#if summaryError}
         <p class="wallet-bar-stale" role="status">
@@ -364,21 +374,18 @@
           <span class="wallet-bar-stale-detail">{summaryError}</span>
         </p>
       {/if}
-      <p class="wallet-bar-total">
-        {#if barPricingStatus === 'unavailable' || barTotalUsdApprox == null}
-          {$t('wallet.totalUsdUnavailable')}
-        {:else if barPricingStatus === 'partial'}
-          {$t('wallet.totalUsdPartial')}
-          <strong>${barTotalUsdApprox.toFixed(2)}</strong>
-        {:else}
-          {$t('wallet.totalApprox')}
-          <strong>${barTotalUsdApprox.toFixed(2)}</strong>
-        {/if}
-      </p>
+      <WalletFiatTotal
+        compact
+        status={barPricingStatus}
+        total={barTotalUsdApprox}
+        networks={networksForBalance}
+      />
       <WalletBalanceList
         enabledChainIds={networkDropdownChainIds}
         {networkFilter}
         networks={networksForBalance}
+        {summaryFetchedAtMs}
+        {summaryLoading}
         onNetworkFilter={(next) => {
           networkFilter = next;
           saveNetworkFilter(WALLET_BAR_NETWORK_FILTER_PREFIX, next);
@@ -509,17 +516,6 @@
     font-size: 0.8125rem;
     font-weight: 600;
     color: var(--text-secondary);
-  }
-
-  .wallet-bar-total {
-    margin: 0 0 12px;
-    font-size: 0.8125rem;
-    color: var(--text-secondary);
-    line-height: 1.4;
-  }
-
-  .wallet-bar-total strong {
-    color: var(--text-primary);
   }
 
   .wallet-bar-stale {

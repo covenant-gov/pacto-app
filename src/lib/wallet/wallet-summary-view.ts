@@ -20,18 +20,13 @@ export function networksForBalanceList(
   );
 }
 
-/** USD total and completeness for the listed networks; the backend total applies only to `all`. */
+/** USD total and completeness from listed settlement networks only. */
 export function summaryPricing(
   summary: WalletSummary | null,
-  filter: NetworkFilter,
+  _filter: NetworkFilter,
   networks: WalletSummaryNetwork[],
 ): { status: WalletUsdPricingStatus; total: number | null } {
   if (!summary) return { status: 'unavailable', total: null };
-  if (filter === 'all') {
-    const status = summary.usdPricingStatus ?? 'unavailable';
-    if (status === 'unavailable') return { status, total: null };
-    return { status, total: summary.totalUsdApprox ?? sumPricedUsd(networks) };
-  }
   const status = pricingStatusForNetworks(networks);
   return { status, total: status === 'unavailable' ? null : sumPricedUsd(networks) };
 }

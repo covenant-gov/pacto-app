@@ -4,7 +4,7 @@
   import DashboardAssetCard from './DashboardAssetCard.svelte';
   import type { SupportedChainId } from '../../../lib/wallet/chains';
   import { getWalletNetworkDisplayName } from '../../../lib/wallet/assets';
-  import { listSquadDeployNetworkOptions, type SquadNetworkSlot } from '../../../lib/squad/squad-network';
+  import { isSquadChainUsable, listSquadDeployNetworkOptions, type SquadNetworkSlot } from '../../../lib/squad/squad-network';
   import { squadSettingsNetworkFocusNonce, squadSettingsNetworkFocusSlot } from '../../../stores/navigation';
 
   let {
@@ -45,12 +45,19 @@
     if (!editingSlot) slotChoice = '';
   });
 
+  function editableChoice(current: SupportedChainId): SupportedChainId | '' {
+    return squadNetworkOptions.some((opt) => opt.id === current)
+      ? current
+      : (squadNetworkOptions[0]?.id ?? '');
+  }
+
   $effect(() => {
     const nonce = $squadSettingsNetworkFocusNonce;
     if (nonce <= lastNetworkFocusNonce) return;
     lastNetworkFocusNonce = nonce;
     editingSlot = $squadSettingsNetworkFocusSlot;
-    slotChoice = editingSlot === 'practice' ? practiceNetwork : primaryNetwork;
+    const current = editingSlot === 'practice' ? practiceNetwork : primaryNetwork;
+    slotChoice = editableChoice(current);
     if (typeof document !== 'undefined') {
       queueMicrotask(() => {
         document.getElementById('squad-settings-network')?.scrollIntoView({
@@ -63,7 +70,7 @@
 
   function startEdit(slot: SquadNetworkSlot, current: SupportedChainId) {
     editingSlot = slot;
-    slotChoice = current;
+    slotChoice = editableChoice(current);
   }
 
   function applySlot() {
@@ -117,6 +124,13 @@
           </button>
         {:else}
           <strong>{getWalletNetworkDisplayName(row.value)}</strong>
+          {#if !isSquadChainUsable(row.value)}
+            <span class="network-unavailable"
+              >{$t('governance.status.networkUnavailableInBuild', {
+                values: { network: getWalletNetworkDisplayName(row.value) },
+              })}</span
+            >
+          {/if}
           <EditIconButton
             ariaLabel={$t(row.editKey)}
             title={$t(row.editKey)}
@@ -131,6 +145,11 @@
 <style>
   .muted {
     color: var(--text-muted);
+  }
+
+  .network-unavailable {
+    color: var(--text-muted);
+    font-size: 0.8125rem;
   }
 
   .network-select {

@@ -1,16 +1,19 @@
 /**
  * USD display prices from Chainlink Data Feeds (via Tauri `wallet_get_usd_spot_prices`).
- * Feeds follow the wallet network (mainnet / arbitrum / sepolia; local → sepolia).
+ * Display uses mainnet / arbitrum only; sepolia and local never show `$`.
  * There are no static price fallbacks: if the oracle/RPC path fails, callers get an error result.
  */
 
 import { invoke } from '@tauri-apps/api/core';
-import type { WalletAssetCode } from './assets';
 import { get } from 'svelte/store';
-import { t } from 'svelte-i18n';
+import { locale, t } from 'svelte-i18n';
 
-function isKnownUsdAsset(code: string): code is WalletAssetCode {
-  return code === 'ETH' || code === 'USDC' || code === 'USDT';
+/** Matches Rust `CACHE_TTL` in `wallet_prices.rs`. Document both; do not copy the seconds into Rust. */
+export const WALLET_USD_PRICE_TTL_MS = 90_000;
+
+function isKnownUsdAsset(code: string): boolean {
+  const c = code.toUpperCase();
+  return c === 'ETH' || c === 'WETH' || c === 'USDC' || c === 'USDT';
 }
 
 export interface WalletUsdSpotPrices {
@@ -58,9 +61,10 @@ export async function getWalletUsdSpotPrices(
   }
 }
 
-function usdPerUnit(prices: WalletUsdSpotPrices, code: WalletAssetCode): number {
-  switch (code) {
+function usdPerUnit(prices: WalletUsdSpotPrices, code: string): number {
+  switch (code.toUpperCase()) {
     case 'ETH':
+    case 'WETH':
       return prices.ethUsd;
     case 'USDC':
       return prices.usdcUsd;
@@ -69,6 +73,11 @@ function usdPerUnit(prices: WalletUsdSpotPrices, code: WalletAssetCode): number 
     default:
       return 0;
   }
+}
+
+function fiatLocale(localeTag?: string | null): string {
+  const tag = localeTag?.trim();
+  return tag || 'en';
 }
 
 /**
@@ -89,14 +98,22 @@ export function amountToApproxUsd(
 }
 
 /**
- * Formats a USD number for display (e.g. modal subtitle).
+ * Formats a USD number for display. Always two cents. Locale from svelte-i18n unless passed.
  */
-export function formatApproxUsd(usd: number): string {
+export function formatApproxUsd(usd: number, localeTag?: string | null): string {
   if (!Number.isFinite(usd)) return '—';
-  return new Intl.NumberFormat('en-US', {
+  const tag = fiatLocale(localeTag ?? get(locale));
+  return new Intl.NumberFormat(tag, {
     style: 'currency',
     currency: 'USD',
-    maximumFractionDigits: usd >= 100 ? 0 : 2,
-    minimumFractionDigits: 0,
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
   }).format(usd);
+}
+
+/** Display estimate with a leading ≈. Non-finite values stay an em dash. */
+export function formatApproxFiatUsd(usd: number, localeTag?: string | null): string {
+  const formatted = formatApproxUsd(usd, localeTag);
+  if (formatted === '—') return formatted;
+  return `≈ ${formatted}`;
 }

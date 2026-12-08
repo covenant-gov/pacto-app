@@ -2,12 +2,13 @@
  * Squad deploy networks: Primary (dashboard / production) and Practice/Wargame.
  *
  * Flip `DEFAULT_SQUAD_PRIMARY_NETWORK` to `arbitrum` when protocol addresses exist.
- * Deployable set stays Sepolia + Local until then. DM wallet is unaffected.
+ * Catalog is Sepolia + Local; release pickers hide Local. DM wallet is unaffected.
  */
 
 import { writable } from 'svelte/store';
 import type { SupportedChainId } from '../wallet/chains';
 import { getWalletNetworkDisplayName } from '../wallet/assets';
+import { isLocalDevChainAvailable } from '../wallet/local-chain';
 
 /** Chains a squad may deploy on-chain infrastructure to. */
 export const SQUAD_DEPLOYABLE_CHAIN_IDS: SupportedChainId[] = ['sepolia', 'local'];
@@ -29,13 +30,32 @@ export const SQUAD_NETWORK_PREFIX = 'pacto_squad_network_v1';
 /** Bump so the dashboard reactively re-reads the squad network when Settings changes it. */
 export const squadNetworkTick = writable(0);
 
+/** Catalog minus `local` in release builds. */
+export function squadProductDeployableChainIds(): SupportedChainId[] {
+  return isLocalDevChainAvailable()
+    ? [...SQUAD_DEPLOYABLE_CHAIN_IDS]
+    : SQUAD_DEPLOYABLE_CHAIN_IDS.filter((id) => id !== 'local');
+}
+
 export function isSquadDeployableChain(id: unknown): id is SupportedChainId {
-  return typeof id === 'string' && (SQUAD_DEPLOYABLE_CHAIN_IDS as string[]).includes(id);
+  return typeof id === 'string' && squadProductDeployableChainIds().includes(id as SupportedChainId);
+}
+
+/** Sepolia and local, including local after a release build hides it from pickers. */
+export function isSquadCatalogChain(id: unknown): id is SupportedChainId {
+  return typeof id === 'string' && (SQUAD_DEPLOYABLE_CHAIN_IDS as readonly string[]).includes(id);
+}
+
+/** Release builds must not RPC or deploy on `local`. Other chain ids stay usable. */
+export function isSquadChainUsable(id: unknown): id is SupportedChainId {
+  if (typeof id !== 'string' || id.length === 0) return false;
+  if (id === 'local') return isLocalDevChainAvailable();
+  return true;
 }
 
 /** Options for squad-deploy network pickers (single source of truth). */
 export function listSquadDeployNetworkOptions(): { id: SupportedChainId; label: string }[] {
-  return SQUAD_DEPLOYABLE_CHAIN_IDS.map((id) => ({ id, label: getWalletNetworkDisplayName(id) }));
+  return squadProductDeployableChainIds().map((id) => ({ id, label: getWalletNetworkDisplayName(id) }));
 }
 
 export function defaultSquadNetworkPair(): SquadNetworkPair {
@@ -50,7 +70,7 @@ function storageKey(accountNpub: string): string {
 }
 
 function parseSlot(value: unknown, fallback: SupportedChainId): SupportedChainId {
-  return isSquadDeployableChain(value) ? value : fallback;
+  return isSquadCatalogChain(value) ? value : fallback;
 }
 
 function parsePair(value: unknown): SquadNetworkPair | null {
@@ -133,15 +153,15 @@ export function saveSquadNetworkSlot(
 
 /**
  * Effective slot chain: override → matching infra → default pointer.
- * Unknown / non-deployable values reset to the slot default.
+ * Catalog chains stay as stored. Unknown values reset to the slot default.
  */
 export function resolveSquadNetworkSlot(params: {
   override: SupportedChainId | null | undefined;
   infraChain?: string | null | undefined;
   fallback: SupportedChainId;
 }): SupportedChainId {
-  if (isSquadDeployableChain(params.override)) return params.override;
-  if (isSquadDeployableChain(params.infraChain)) return params.infraChain;
+  if (isSquadCatalogChain(params.override)) return params.override;
+  if (isSquadCatalogChain(params.infraChain)) return params.infraChain;
   return isSquadDeployableChain(params.fallback) ? params.fallback : DEFAULT_SQUAD_PRIMARY_NETWORK;
 }
 

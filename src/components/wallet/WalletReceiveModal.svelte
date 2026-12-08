@@ -29,7 +29,7 @@
 </script>
 
 {#if open && address.trim()}
-  <Modal {titleId} descriptionId={descId} {onClose}>
+  <Modal {titleId} descriptionId={descId} {onClose} contentClass="wallet-amount-modal">
     <h2 id={titleId}>{$t('wallet.receiveTitle')}</h2>
     <p id={descId} class="receive-desc">
       {$t('wallet.receiveDesc')}
@@ -43,6 +43,10 @@
 {/if}
 
 <style>
+  :global(.wallet-amount-modal) {
+    max-width: min(540px, 90vw);
+  }
+
   .receive-desc {
     margin: 0 0 20px;
     font-size: 0.875rem;

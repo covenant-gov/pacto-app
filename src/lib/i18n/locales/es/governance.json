@@ -871,6 +871,7 @@
 	"governance.status.checklistAria": "Lista de verificación de configuración",
 	"governance.status.selectNetwork": "Seleccionar red",
 	"governance.status.networkSelected": "{network} seleccionada",
+	"governance.status.networkUnavailableInBuild": "{network} no está disponible en esta versión.",
 	"governance.status.allMembersShareEvm": "Todos los miembros comparten dirección EVM",
 	"governance.status.deployWargame": "Desplegar wargame",
 	"governance.status.redeployWargame": "Redesplegar wargame",

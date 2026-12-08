@@ -13,21 +13,19 @@ import {
   saveDefaultRpc,
   WALLET_RPC_PREFS_PREFIX,
 } from './rpc-prefs';
+import {
+  restoreLocalDevChainAvailableForTest,
+  setLocalDevChainAvailableForTest,
+} from './local-chain';
 
 const NPUB = 'npub1test';
 
-function setDev(value: boolean) {
-  (import.meta.env as { DEV?: boolean }).DEV = value;
-}
-
 describe('rpc prefs', () => {
   const store = new Map<string, string>();
-  let originalDev: boolean | undefined;
 
   beforeEach(() => {
-    originalDev = (import.meta.env as { DEV?: boolean }).DEV;
+    restoreLocalDevChainAvailableForTest();
     store.clear();
-    setDev(false);
     (globalThis as unknown as { localStorage: Storage }).localStorage = {
       getItem: (k: string) => store.get(k) ?? null,
       setItem: (k: string, v: string) => {
@@ -50,11 +48,7 @@ describe('rpc prefs', () => {
   });
 
   afterEach(() => {
-    if (originalDev === undefined) {
-      delete (import.meta.env as { DEV?: boolean }).DEV;
-    } else {
-      setDev(originalDev);
-    }
+    restoreLocalDevChainAvailableForTest();
     delete (globalThis as unknown as { localStorage?: Storage }).localStorage;
   });
 
@@ -150,23 +144,36 @@ describe('rpc prefs', () => {
     expect(loadRpcPrefs(NPUB).defaultRpc.mainnet).toBe('https://ethereum.publicnode.com');
   });
 
-  it('allows local personal RPCs like any other chain (both builds)', () => {
+  it('allows local personal RPCs in debug builds', () => {
+    setLocalDevChainAvailableForTest(true);
     const url = 'http://localhost:8545';
     expect(addPersonalRpc(NPUB, 'local', url).ok).toBe(true);
     expect(listPersonalRpcs(NPUB, 'local')).toEqual([url]);
   });
 
-  it('allows local default RPCs like any other chain (both builds)', () => {
+  it('allows local default RPCs in debug builds', () => {
+    setLocalDevChainAvailableForTest(true);
     const url = 'http://localhost:8545';
     addPersonalRpc(NPUB, 'local', url);
     saveDefaultRpc(NPUB, 'local', url);
     expect(loadDefaultRpc(NPUB, 'local')).toBe(url);
   });
 
-  it('resolves local URLs like any other chain (both builds)', () => {
+  it('resolves local URLs in debug builds', () => {
+    setLocalDevChainAvailableForTest(true);
     const url = 'http://localhost:8545';
     addPersonalRpc(NPUB, 'local', url);
     saveDefaultRpc(NPUB, 'local', url);
     expect(resolveUserRpcUrls('local', NPUB)).toEqual([url]);
+  });
+
+  it('drops persisted local RPC prefs on load in release builds', () => {
+    setLocalDevChainAvailableForTest(true);
+    const url = 'http://localhost:8545';
+    addPersonalRpc(NPUB, 'local', url);
+    saveDefaultRpc(NPUB, 'local', url);
+    setLocalDevChainAvailableForTest(false);
+    expect(listPersonalRpcs(NPUB, 'local')).toEqual([]);
+    expect(loadDefaultRpc(NPUB, 'local')).toBeNull();
   });
 });

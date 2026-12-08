@@ -35,6 +35,7 @@ vi.mock('../../lib/evm/on-chain-background', () => ({
 import WalletHomeSendModal from './WalletHomeSendModal.svelte';
 import type { WatchedErc20Row } from '../../lib/wallet/watched-tokens';
 import { getWalletSummary, walletBuildAndSendTransaction } from '../../lib/wallet';
+import { getWalletUsdSpotPrices } from '../../lib/wallet/pricing';
 import { setActiveEvmAccount } from '../../lib/wallet/evm-accounts';
 import { backupVerified } from '../../stores/backup-verification';
 
@@ -92,6 +93,7 @@ describe('WalletHomeSendModal reset guard', () => {
 describe('WalletHomeSendModal signing account', () => {
   afterEach(() => {
     vi.mocked(getWalletSummary).mockClear();
+    vi.mocked(getWalletUsdSpotPrices).mockClear();
     vi.mocked(setActiveEvmAccount).mockClear();
     vi.mocked(walletBuildAndSendTransaction).mockReset();
     backupVerified.set(null);
@@ -129,5 +131,20 @@ describe('WalletHomeSendModal signing account', () => {
     });
     expect(setActiveEvmAccount).not.toHaveBeenCalled();
     expect(vi.mocked(walletBuildAndSendTransaction).mock.calls[0][7]).toBe('acct-2');
+    expect(getWalletUsdSpotPrices).not.toHaveBeenCalled();
+  });
+
+  it('fetches USD prices on settlement networks only', async () => {
+    render(WalletHomeSendModal, {
+      props: {
+        open: true,
+        onClose: vi.fn(),
+        watchedAssetRows: [],
+        enabledChainIds: ['mainnet'],
+      },
+    });
+    await vi.waitFor(() => {
+      expect(getWalletUsdSpotPrices).toHaveBeenCalledWith('mainnet');
+    });
   });
 });

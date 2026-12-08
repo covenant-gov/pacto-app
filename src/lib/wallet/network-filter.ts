@@ -1,5 +1,5 @@
 import { persistenceKey } from '../../stores/persistence-context';
-import { WALLET_ASSETS_CHAIN_IDS } from './assets';
+import { walletProductChainIds } from './assets';
 import type { SupportedChainId } from './chains';
 
 /** `all` = every enabled chain; otherwise one chain. */
@@ -9,7 +9,7 @@ export const PROFILE_NETWORK_FILTER_PREFIX = 'pacto_profile_wallet_network_filte
 export const WALLET_BAR_NETWORK_FILTER_PREFIX = 'pacto_wallet_bar_network_filter';
 
 export function parseNetworkFilter(raw: string | null | undefined): NetworkFilter {
-  if (raw && WALLET_ASSETS_CHAIN_IDS.includes(raw as SupportedChainId)) return raw as SupportedChainId;
+  if (raw && walletProductChainIds().includes(raw as SupportedChainId)) return raw as SupportedChainId;
   return 'all';
 }
 

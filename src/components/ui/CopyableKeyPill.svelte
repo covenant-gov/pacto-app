@@ -17,10 +17,34 @@
   } = $props();
 
   let copied = $state(false);
+  let showFull = $state(false);
+  let hostEl: HTMLElement | null = $state(null);
+  let measureEl: HTMLElement | null = $state(null);
   let resetTimer: ReturnType<typeof setTimeout> | undefined;
 
   const shown = $derived(shortPublicKey(value));
   const copyLabel = $derived(ariaLabel ?? $t('ui.copy'));
+
+  /** Gap, horizontal padding, and border around the text plus the 28px copy button. */
+  const PILL_CHROME_PX = 8 + 20 + 2 + 28;
+
+  $effect(() => {
+    const host = hostEl;
+    const measure = measureEl;
+    void value;
+    if (!host || !measure) return;
+
+    function update(): void {
+      if (!host || !measure) return;
+      showFull = host.clientWidth >= measure.scrollWidth + PILL_CHROME_PX;
+    }
+
+    update();
+    if (typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(update);
+    ro.observe(host);
+    return () => ro.disconnect();
+  });
 
   async function copy() {
     const text = value.trim();
@@ -39,18 +63,31 @@
   }
 </script>
 
-<span class="copyable-key" title={value}>
-  <code class="copyable-key-value">{shown}</code>
-  <CopyIconButton
-    size={28}
-    {disabled}
-    ariaLabel={copyLabel}
-    title={copied ? $t('ui.copied') : copyLabel}
-    onclick={() => void copy()}
-  />
+<span class="copyable-key-host" bind:this={hostEl}>
+  <span class="copyable-key" title={value}>
+    <code class="copyable-key-value">{showFull ? value : shown}</code>
+    <CopyIconButton
+      size={28}
+      {disabled}
+      ariaLabel={copyLabel}
+      title={copied ? $t('ui.copied') : copyLabel}
+      onclick={() => void copy()}
+    />
+  </span>
+  <code class="copyable-key-value copyable-key-measure" bind:this={measureEl} aria-hidden="true">{value}</code>
 </span>
 
 <style>
+  .copyable-key-host {
+    position: relative;
+    display: block;
+    box-sizing: border-box;
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 auto;
+    align-self: stretch;
+  }
+
   .copyable-key {
     display: inline-flex;
     align-items: center;
@@ -70,5 +107,14 @@
     font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
     font-size: 0.8125rem;
     color: var(--text-secondary);
+  }
+
+  .copyable-key-measure {
+    position: absolute;
+    visibility: hidden;
+    pointer-events: none;
+    overflow: visible;
+    text-overflow: clip;
+    max-width: none;
   }
 </style>

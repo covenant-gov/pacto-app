@@ -6,7 +6,7 @@ The DM **WalletBar** stays peer-context send. It is not this page.
 
 ## Profile (no section sidebar)
 
-`AccountProfileView` is one scroll column. Implementation: `src/components/profile/AccountProfileView.svelte`.
+`AccountProfileView` is a two-column grid when the main pane is at least 900px wide (identity + NFT | wallet + squad EVM + gas) and a single full-width column below that. Implementation: `src/components/profile/AccountProfileView.svelte`.
 
 | Block | Contents |
 |--------|----------|
@@ -74,7 +74,7 @@ Some Profile blocks still live under `src/components/settings/` (`ProfileSection
 | Overflow / secondary row actions | `MoreActionsMenu` (⋮), even for a single item |
 | Tips / disclaimers / trademark | `InfoTip` — never an always-visible hint paragraph under a toggle or heading |
 | Refresh / Edit | `RefreshIconButton` / `EditIconButton` (icon-only) |
-| Public key (npub or `0x`) | `CopyableKeyPill` — label or account name above; shortened key and copy control inside one pill. Copy writes the full value. Hover `title` is the full key. |
+| Public key (npub or `0x`) | `CopyableKeyPill` — label or account name above; key and copy control inside one pill. Shows the full key when the pill’s container is at least 28rem wide; otherwise `shortPublicKey`. Copy writes the full value. Hover `title` is the full key. |
 | Copy icon (inside that pill) | `CopyIconButton` — do not place a second copy control beside a raw key |
 | Crypto amounts | `formatAssetAmount` (`src/lib/evm/format-token-amount.ts`) — 6 display decimals |
 | Short key text | `shortPublicKey` (`src/lib/governance/hats-tree-annotations.ts`); `shortEvmAddress` is the same cut for `0x` |

@@ -17,6 +17,7 @@ src/components/parent/HubViewShell.svelte      shared hub chrome: header + mode 
 src/components/parent/HubChannelHeader.svelte  shared `#name` hub header
 src/components/parent/HubModeSwitcher.svelte   shared segmented mode switcher
 src/components/dm/DmThread.svelte             header/input/options + DmMessageRouter
+src/components/dm/DmWalletAside.svelte        DM wallet: resizable column above 1180px, overlay drawer at ≤1180px
 src/stores/app.ts                 thin re-export barrel (navigation, dm, squads, mls-chat, persistence)
 ```
 
@@ -30,7 +31,7 @@ Bottom of the left rail: **Add** → **Settings** → **Lock**. Profile (user-ci
 
 | `activeView` | Page | Hides DM/squad rail |
 |--------------|------|---------------------|
-| `profile` | `AccountProfileView` — identity, username, Pacto NFT strip, light wallet | yes |
+| `profile` | `AccountProfileView` — identity + NFT beside wallet / EVM / gas at wide widths | yes |
 | `settings` | `AccountSettingsView` — Nostr, EVM infra, backup, danger | yes |
 | `hub` | Commons / DMs / Squads as selected by the top tab | no |
 

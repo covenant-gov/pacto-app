@@ -48,6 +48,13 @@
     return Math.max(minWidth, Math.min(maxWidth, w));
   }
 
+  $effect(() => {
+    const min = minWidth;
+    const max = maxWidth;
+    const next = Math.max(min, Math.min(max, untrack(() => width)));
+    if (next !== width) width = next;
+  });
+
   function startResize(e: MouseEvent) {
     e.preventDefault();
     isResizing = true;

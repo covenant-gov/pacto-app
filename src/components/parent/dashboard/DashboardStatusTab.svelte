@@ -8,6 +8,7 @@
   import { currentUser } from '../../../stores/auth-session';
   import { getWalletNetworkDisplayName } from '../../../lib/wallet/assets';
   import type { SupportedChainId } from '../../../lib/wallet/chains';
+  import { isSquadChainUsable } from '../../../lib/squad/squad-network';
   import {
     needsSquadRosterKeyChoice,
     squadMemberEvmForDisplay,
@@ -151,14 +152,24 @@
   }
 </script>
 
+<div class="status-layout">
+<div class="status-layout-main">
 <section class="status-checklist" aria-label={$t('governance.status.checklistAria')}>
   <span class="meta-label">{$t('governance.status.checklistTitle')}</span>
   <ul class="checklist" role="list">
-    <li class="checklist-item" class:done={!!squadNetwork}>
-      <span class={glyphClass(squadNetwork ? 'done' : 'not_started')} aria-hidden="true"
-        >{checklistGlyph(squadNetwork ? 'done' : 'not_started')}</span
+    <li class="checklist-item" class:done={!!squadNetwork && isSquadChainUsable(squadNetwork)}>
+      <span
+        class={glyphClass(squadNetwork && isSquadChainUsable(squadNetwork) ? 'done' : 'not_started')}
+        aria-hidden="true"
+        >{checklistGlyph(squadNetwork && isSquadChainUsable(squadNetwork) ? 'done' : 'not_started')}</span
       >
-      {#if squadNetwork}
+      {#if squadNetwork && !isSquadChainUsable(squadNetwork)}
+        <span
+          >{$t('governance.status.networkUnavailableInBuild', {
+            values: { network: getWalletNetworkDisplayName(squadNetwork) },
+          })}</span
+        >
+      {:else if squadNetwork}
         <span>{$t('governance.status.networkSelected', { values: { network: getWalletNetworkDisplayName(squadNetwork) } })}</span>
       {:else}
         <button type="button" class="checklist-action" onclick={onSelectNetwork}>
@@ -226,8 +237,10 @@
 {#if standaloneAdmin}
   <SquadAdminStatusCard {parentId} admin={standaloneAdmin} />
 {/if}
+</div>
 
 {#if showPactoGovShell && pactoPayload}
+  <div class="status-layout-proposals">
   <PactoGovGovernanceShell
     payload={pactoPayload}
     network={govNetwork}
@@ -244,7 +257,9 @@
     {warGameRound}
     surface="proposals"
   />
+  </div>
 {/if}
+</div>
 
 {#if showWarGameDeploy}
   <DeployWarGameModal
@@ -259,6 +274,29 @@
 {/if}
 
 <style>
+  .status-layout {
+    display: grid;
+    gap: 24px;
+    align-items: start;
+    width: 100%;
+  }
+
+  .status-layout-main,
+  .status-layout-proposals {
+    min-width: 0;
+  }
+
+  @container squad-hub (min-width: 640px) {
+    .status-layout:has(.status-layout-proposals) {
+      grid-template-columns: minmax(16rem, 0.42fr) minmax(0, 1fr);
+    }
+
+    .status-layout:has(.status-layout-proposals) .status-checklist {
+      border-bottom: none;
+      margin-bottom: 0;
+    }
+  }
+
   .status-checklist {
     display: flex;
     flex-direction: column;

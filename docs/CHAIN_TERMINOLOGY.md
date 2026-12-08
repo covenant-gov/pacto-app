@@ -6,12 +6,12 @@ Canonical network identifiers, so the same chain is never written two ways.
 
 Use the **`SupportedChainId`** key as the single identifier for a network in code, wire payloads, stored rows, and config. Never introduce a second spelling or alias for the same chain.
 
-| Canonical key | Chain            | Chain ID |
-|---------------|------------------|----------|
-| `mainnet`     | Ethereum mainnet | 1        |
-| `arbitrum`    | Arbitrum One     | 42161    |
-| `sepolia`     | Ethereum Sepolia | 11155111 |
-| `local`       | Local Anvil      | 31337    |
+| Canonical key | Chain | Chain ID |
+|---------------|-------|----------|
+| `mainnet` | Ethereum mainnet | 1 |
+| `arbitrum` | Arbitrum One | 42161 |
+| `sepolia` | Ethereum Sepolia | 11155111 |
+| `local` | Local Anvil (debug UI only) | 31337 |
 
 Source of truth: `src/lib/wallet/chains.ts` (`SupportedChainId`) mirrored by rows in `src/lib/wallet/wallet-assets.json` and `src-tauri/src/evm/wallet_chain_config.rs`.
 
@@ -25,6 +25,8 @@ The local devnet key is **`local`**. `anvil` is **not** an accepted identifier o
 - the viem `anvil` chain import (aliased `anvilChain` in `chains.ts`).
 
 These are descriptive wording and a library symbol, not identifiers. Do not reintroduce an `anvil` key or alias branch.
+
+`local` stays the canonical key in config, parsers, and historical DM payloads. Release UI and `wallet_networks()` omit it; debug builds (`pnpm tauri:dev`, sandbox) still list it as an opt-in network.
 
 ## Why (greenfield)
 

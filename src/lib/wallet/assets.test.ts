@@ -1,9 +1,11 @@
-import { describe, expect, it, beforeEach } from 'vitest';
+import { describe, expect, it, beforeEach, afterEach } from 'vitest';
 import { initI18n, DEFAULT_LOCALE } from '../i18n';
 import {
   WALLET_ASSETS_CHAIN_IDS,
   WALLET_CHAIN_GROUPS,
   WALLET_ASSETS,
+  walletProductChainIds,
+  walletProductChainGroups,
   getWalletAssetsForChain,
   getWalletNetworkDisplayName,
   getExplorerTxUrl,
@@ -11,9 +13,17 @@ import {
   explorerTxVerifyLabel,
   listWalletAssetOptionsForChain,
 } from './assets';
+import {
+  restoreLocalDevChainAvailableForTest,
+  setLocalDevChainAvailableForTest,
+} from './local-chain';
 
 beforeEach(async () => {
   await initI18n(DEFAULT_LOCALE);
+});
+
+afterEach(() => {
+  restoreLocalDevChainAvailableForTest();
 });
 
 describe('WALLET_ASSETS_CHAIN_IDS', () => {
@@ -29,6 +39,21 @@ describe('WALLET_ASSETS_CHAIN_IDS', () => {
   it('includes local in the last position', () => {
     expect(WALLET_ASSETS_CHAIN_IDS.at(-1)).toBe('local');
     expect(WALLET_ASSETS_CHAIN_IDS).toContain('local');
+  });
+});
+
+describe('walletProductChainIds / walletProductChainGroups', () => {
+  it('includes local and the local group in debug builds', () => {
+    setLocalDevChainAvailableForTest(true);
+    expect(walletProductChainIds()).toEqual(['mainnet', 'arbitrum', 'sepolia', 'local']);
+    expect(walletProductChainGroups().map((g) => g.id)).toContain('local');
+  });
+
+  it('omits local and the local group in release builds', () => {
+    setLocalDevChainAvailableForTest(false);
+    expect(walletProductChainIds()).toEqual(['mainnet', 'arbitrum', 'sepolia']);
+    expect(walletProductChainGroups().map((g) => g.id)).not.toContain('local');
+    expect(walletProductChainGroups().every((g) => !g.chains.includes('local'))).toBe(true);
   });
 });
 

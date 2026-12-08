@@ -135,15 +135,20 @@
             <p class="error-detail">{$t('profile.errorDetail')}</p>
           </div>
         {/if}
-        {#if !isEditing}
-          <div class="profile-top-bar">
-            {#if loading}
-              <span
-                class="profile-restore-spinner"
-                role="status"
-                aria-label={$t('profile.restoring')}
-              ></span>
-            {/if}
+        <div class="profile-top-bar">
+          {#if loading}
+            <span
+              class="profile-restore-spinner"
+              role="status"
+              aria-label={$t('profile.restoring')}
+            ></span>
+          {/if}
+          {#if isEditing}
+            <button type="button" class="btn-cancel-edit" onclick={cancelEditing} disabled={savingProfile}>{$t('profile.cancel')}</button>
+            <button type="button" class="btn-save-edit" onclick={handleSaveProfile} disabled={savingProfile}>
+              {savingProfile ? $t('profile.publishing') : $t('profile.save')}
+            </button>
+          {:else}
             <EditIconButton
               ariaLabel={$t('profile.editProfile')}
               title={$t('profile.editProfile')}
@@ -151,8 +156,8 @@
               disabled={usernamePending}
               onclick={startEditing}
             />
-          </div>
-        {/if}
+          {/if}
+        </div>
         <!-- Banner -->
         {#if bannerSrc}
           <div class="profile-banner">
@@ -220,12 +225,6 @@
               disabled={savingProfile}
             ></textarea>
             <p class="avatar-guidance">{$t('profile.crop.guidance')}</p>
-            <div class="edit-actions">
-              <button type="button" class="btn-cancel-edit" onclick={cancelEditing} disabled={savingProfile}>{$t('profile.cancel')}</button>
-              <button type="button" class="btn-save-edit" onclick={handleSaveProfile} disabled={savingProfile}>
-                {savingProfile ? $t('profile.publishing') : $t('profile.save')}
-              </button>
-            </div>
           {:else}
             <h2><VerifiedName npub={userNpub} /></h2>
             {#if profile && profile.nickname}
@@ -256,26 +255,26 @@
             {#if profile && (profile.lud16 || profile.lud06)}
               <p class="lightning">⚡ {profile.lud16 || profile.lud06}</p>
             {/if}
-
-            <div class="profile-account-id">
-              <span class="profile-account-id-label">{$t('profile.accountIdLabel')}</span>
-              <div class="profile-account-id-row">
-                <CopyableKeyPill value={userNpub} ariaLabel={$t('profile.copyAccountId')} />
-                <MoreActionsMenu
-                  ariaLabel={$t('profile.accountIdActions')}
-                  items={[
-                    {
-                      id: 'export-key',
-                      label: $t('profile.exportKey'),
-                      onSelect: () => {
-                        exportModalOpen = true;
-                      },
-                    },
-                  ]}
-                />
-              </div>
-            </div>
           {/if}
+
+          <div class="profile-account-id">
+            <span class="profile-account-id-label">{$t('profile.accountIdLabel')}</span>
+            <div class="profile-account-id-row">
+              <CopyableKeyPill value={userNpub} ariaLabel={$t('profile.copyAccountId')} />
+              <MoreActionsMenu
+                ariaLabel={$t('profile.accountIdActions')}
+                items={[
+                  {
+                    id: 'export-key',
+                    label: $t('profile.exportKey'),
+                    onSelect: () => {
+                      exportModalOpen = true;
+                    },
+                  },
+                ]}
+              />
+            </div>
+          </div>
         </div>
       </div>
       {/if}
@@ -356,6 +355,7 @@
     justify-content: flex-end;
     align-items: center;
     gap: 8px;
+    min-height: 40px;
   }
 
   .profile-top-bar :global(.profile-edit-btn) {
@@ -364,7 +364,7 @@
 
   .profile-banner {
     width: 100%;
-    max-height: 200px;
+    height: 200px;
     border-radius: 8px;
     overflow: hidden;
     background: var(--bg-elevated);
@@ -380,7 +380,7 @@
 
   .banner-placeholder {
     width: 100%;
-    height: 120px;
+    height: 200px;
     background: linear-gradient(135deg, var(--bg-elevated) 0%, var(--bg-hover) 100%);
   }
 
@@ -418,6 +418,7 @@
     color: var(--text-secondary);
     line-height: 1.5;
     margin: 0;
+    max-width: 58ch;
   }
 
   .website {
@@ -512,19 +513,14 @@
     color: var(--text-muted);
   }
 
-  .edit-actions {
-    display: flex;
-    gap: 12px;
-    margin-top: 20px;
-  }
-
   .btn-cancel-edit {
-    padding: 10px 20px;
+    padding: 8px 14px;
     background: transparent;
     color: var(--text-muted);
     border: 1px solid var(--border);
     border-radius: 6px;
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
+    font-family: inherit;
     cursor: pointer;
     outline: none;
   }
@@ -540,13 +536,14 @@
   }
 
   .btn-save-edit {
-    padding: 10px 20px;
+    padding: 8px 14px;
     background: var(--brand);
     color: var(--on-brand);
     border: none;
     border-radius: 6px;
-    font-size: 0.9375rem;
+    font-size: 0.875rem;
     font-weight: 600;
+    font-family: inherit;
     cursor: pointer;
     outline: none;
   }

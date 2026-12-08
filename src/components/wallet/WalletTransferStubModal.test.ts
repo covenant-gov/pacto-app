@@ -21,6 +21,7 @@ vi.mock('../../lib/wallet/pricing', async (importOriginal) => {
 
 import WalletTransferStubModal from './WalletTransferStubModal.svelte';
 import { walletBuildAndSendTransaction } from '../../lib/wallet';
+import { getWalletUsdSpotPrices } from '../../lib/wallet/pricing';
 import { backupVerified } from '../../stores/backup-verification';
 import type { WalletSendPrefillPayload } from '../../stores/app';
 
@@ -153,5 +154,20 @@ describe('WalletTransferStubModal prefill guard', () => {
       to,
       false,
     );
+  });
+
+  it('does not fetch USD prices on sepolia', async () => {
+    vi.mocked(getWalletUsdSpotPrices).mockClear();
+    render(WalletTransferStubModal, {
+      props: {
+        mode: 'send',
+        npub: 'npub1peer',
+        peerDisplayName: 'Peer',
+        onClose: vi.fn(),
+        formPrefill: prefill({ network: 'sepolia' }),
+      },
+    });
+    await Promise.resolve();
+    expect(getWalletUsdSpotPrices).not.toHaveBeenCalled();
   });
 });

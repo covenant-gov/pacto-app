@@ -3,8 +3,8 @@
  * freshly unlocked account. Applied once per account per dev session and only
  * when `import.meta.env.DEV` is true, so production builds are unaffected.
  *
- * EVM chain/RPC are NOT auto-wired: the local Anvil chain is a normal opt-in
- * network configured manually in Settings → EVM, like every other chain.
+ * EVM chain/RPC are NOT auto-wired: Local Anvil is a debug-only opt-in
+ * network configured manually in Settings → EVM.
  */
 
 import { addCustomRelay, listRelays } from '../api/relays';

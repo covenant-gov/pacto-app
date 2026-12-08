@@ -4,7 +4,8 @@
 
 import { writable } from 'svelte/store';
 import type { SupportedChainId } from './chains';
-import { WALLET_ASSETS_CHAIN_IDS } from './assets';
+import { WALLET_ASSETS_CHAIN_IDS, walletProductChainIds } from './assets';
+import { isLocalDevChainAvailable } from './local-chain';
 
 const STORAGE_VERSION = 2 as const;
 const STORAGE_VERSION_V1 = 1 as const;
@@ -39,9 +40,15 @@ function storageKey(accountNpub: string): string {
   return `${WALLET_UI_ENABLED_CHAINS_PREFIX}_${accountNpub}`;
 }
 
-function normalizeChains(raw: unknown): SupportedChainId[] | null {
+function storedListIncludesHiddenLocal(raw: unknown): boolean {
+  return Array.isArray(raw) && !isLocalDevChainAvailable() && raw.includes('local');
+}
+
+function normalizeChainsAgainst(
+  raw: unknown,
+  allowed: ReadonlySet<SupportedChainId>,
+): SupportedChainId[] | null {
   if (!Array.isArray(raw)) return null;
-  const allowed = new Set(WALLET_ASSETS_CHAIN_IDS);
   const seen = new Set<string>();
   const out: SupportedChainId[] = [];
   for (const c of raw) {
@@ -52,6 +59,14 @@ function normalizeChains(raw: unknown): SupportedChainId[] | null {
   return out.length > 0 ? out : null;
 }
 
+function normalizeProductChains(raw: unknown): SupportedChainId[] | null {
+  return normalizeChainsAgainst(raw, new Set(walletProductChainIds()));
+}
+
+function normalizeCatalogChains(raw: unknown): SupportedChainId[] | null {
+  return normalizeChainsAgainst(raw, new Set(WALLET_ASSETS_CHAIN_IDS));
+}
+
 export function loadWalletEnabledChains(accountNpub: string | null | undefined): SupportedChainId[] {
   if (!accountNpub || typeof localStorage === 'undefined') return defaultWalletEnabledChains();
   try {
@@ -59,10 +74,16 @@ export function loadWalletEnabledChains(accountNpub: string | null | undefined):
       v?: number;
       chains?: unknown;
     };
-    const normalized = normalizeChains(parsed?.chains);
-    if (parsed?.v === STORAGE_VERSION) return normalized ?? defaultWalletEnabledChains();
-    if (parsed?.v === STORAGE_VERSION_V1 && normalized) {
-      const migrated = migrateEnabledChainsV1(normalized);
+    if (parsed?.v === STORAGE_VERSION) {
+      const next = normalizeProductChains(parsed?.chains) ?? defaultWalletEnabledChains();
+      if (storedListIncludesHiddenLocal(parsed.chains)) {
+        saveWalletEnabledChains(accountNpub, next);
+      }
+      return next;
+    }
+    const catalog = normalizeCatalogChains(parsed?.chains);
+    if (parsed?.v === STORAGE_VERSION_V1 && catalog) {
+      const migrated = migrateEnabledChainsV1(catalog);
       saveWalletEnabledChains(accountNpub, migrated);
       return migrated;
     }
@@ -74,7 +95,7 @@ export function loadWalletEnabledChains(accountNpub: string | null | undefined):
 
 export function saveWalletEnabledChains(accountNpub: string, chains: SupportedChainId[]): void {
   if (!accountNpub || typeof localStorage === 'undefined') return;
-  const allowed = new Set(WALLET_ASSETS_CHAIN_IDS);
+  const allowed = new Set(walletProductChainIds());
   const next = [...new Set(chains.filter((c) => allowed.has(c)))];
   const toSave = next.length > 0 ? next : defaultWalletEnabledChains();
   localStorage.setItem(

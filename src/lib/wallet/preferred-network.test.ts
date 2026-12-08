@@ -8,6 +8,10 @@ import {
   savePreferredNetwork,
   WALLET_PREFERRED_NETWORK_PREFIX,
 } from './preferred-network';
+import {
+  restoreLocalDevChainAvailableForTest,
+  setLocalDevChainAvailableForTest,
+} from './local-chain';
 
 const NPUB = 'npub1test';
 
@@ -33,6 +37,7 @@ describe('preferred network prefs', () => {
   });
 
   afterEach(() => {
+    restoreLocalDevChainAvailableForTest();
     delete (globalThis as unknown as { localStorage?: Storage }).localStorage;
   });
 
@@ -61,13 +66,37 @@ describe('preferred network prefs', () => {
     expect(isPreferredNetworkId('arbitrum')).toBe(true);
     expect(isPreferredNetworkId('polygon')).toBe(false);
   });
+
+  it('accepts local as a preferred network in debug builds', () => {
+    setLocalDevChainAvailableForTest(true);
+    savePreferredNetwork(NPUB, 'local');
+    expect(loadPreferredNetwork(NPUB)).toBe('local');
+    expect(isPreferredNetworkId('local')).toBe(true);
+  });
+
+  it('coerces a stored local preferred network to Arbitrum in release builds', () => {
+    setLocalDevChainAvailableForTest(true);
+    savePreferredNetwork(NPUB, 'local');
+    setLocalDevChainAvailableForTest(false);
+    expect(loadPreferredNetwork(NPUB)).toBe('arbitrum');
+    expect(isPreferredNetworkId('local')).toBe(false);
+  });
 });
 
 describe('default wallet config (preferred network)', () => {
+  afterEach(() => {
+    restoreLocalDevChainAvailableForTest();
+  });
+
   it('lists Arbitrum first for the edit dropdown', () => {
     const options = listPreferredNetworkOptions();
     expect(options[0]?.id).toBe('arbitrum');
     expect(options[0]?.label).toBe('Arbitrum');
     expect(options.some((o) => o.id === 'sepolia')).toBe(true);
+  });
+
+  it('omits local from the edit dropdown in release builds', () => {
+    setLocalDevChainAvailableForTest(false);
+    expect(listPreferredNetworkOptions().some((o) => o.id === 'local')).toBe(false);
   });
 });

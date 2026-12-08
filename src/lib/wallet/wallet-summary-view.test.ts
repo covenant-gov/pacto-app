@@ -53,18 +53,26 @@ describe('summaryPricing', () => {
     expect(summaryPricing(null, 'all', [])).toEqual({ status: 'unavailable', total: null });
   });
 
-  it('uses the backend total for all networks', () => {
-    const s = summary([net('sepolia', 1)]);
-    expect(summaryPricing(s, 'all', s.networks)).toEqual({ status: 'complete', total: 100 });
+  it('ignores backend totalUsdApprox and sepolia rows', () => {
+    const s = summary([net('sepolia', 1), net('mainnet', 2)]);
+    expect(summaryPricing(s, 'all', s.networks)).toEqual({ status: 'complete', total: 2 });
   });
 
-  it('sums listed networks when the backend total is missing', () => {
-    const s = summary([net('sepolia', 1), net('mainnet', 2)], { totalUsdApprox: null, usdPricingStatus: 'partial' });
-    expect(summaryPricing(s, 'all', s.networks)).toEqual({ status: 'partial', total: 3 });
+  it('is unavailable when only testnet rows are listed', () => {
+    const s = summary([net('sepolia', 1)], { totalUsdApprox: 1, usdPricingStatus: 'complete' });
+    expect(summaryPricing(s, 'all', s.networks)).toEqual({ status: 'unavailable', total: null });
   });
 
-  it('has no total when pricing is unavailable', () => {
-    const s = summary([net('sepolia', null)], { usdPricingStatus: 'unavailable' });
+  it('is partial when some settlement assets lack usdValue', () => {
+    const s = summary([net('mainnet', 2), net('arbitrum', null)], {
+      totalUsdApprox: null,
+      usdPricingStatus: 'partial',
+    });
+    expect(summaryPricing(s, 'all', s.networks)).toEqual({ status: 'partial', total: 2 });
+  });
+
+  it('has no total when settlement pricing is unavailable', () => {
+    const s = summary([net('mainnet', null)], { usdPricingStatus: 'unavailable' });
     expect(summaryPricing(s, 'all', s.networks)).toEqual({ status: 'unavailable', total: null });
   });
 

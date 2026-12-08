@@ -29,6 +29,8 @@ Reusable shell breakpoints (`matchMedia`):
 | **Medium** | `max-width: 1180px` | Rail + sidebar + main | Aside (if present) as a right drawer |
 | **Narrow** | `max-width: 720px` | Compact rail + main | Channel sidebar as a left drawer; aside as a right drawer |
 
+Production DMs (still on `AuthenticatedApp`, not `AppShell`) follow the same **1180** cut for the wallet aside: above 1180px it is a resizable column with a minimum thread width; at `max-width: 1180px` it is a right overlay drawer over the thread (`DmWalletAside`). `WalletBar` stays mounted across that switch. Squad members stay a 240px column in this release.
+
 The rail stays in the grid at every width. Only channel and member regions move into drawers. Identity row is a muted shelf (`bg-muted` / `--bg-panel`); thread is page fill (`bg-background` / `--bg-page`); no hairline under the 48px bars. The thread’s top-left uses `rounded-tl-lg` so the muted panel wraps the canvas at `--radius`.
 
 Drawers:

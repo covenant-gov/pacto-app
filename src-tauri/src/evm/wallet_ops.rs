@@ -78,6 +78,26 @@ fn usd_pricing_status_from_feeds(
     }
 }
 
+fn is_fiat_settlement_network(network_key: &str) -> bool {
+    matches!(network_key, "mainnet" | "arbitrum")
+}
+
+fn usd_value_for_erc20(
+    symbol: &str,
+    prices: Option<&wallet_prices::WalletUsdSpotPrices>,
+    amount_dec: &str,
+) -> Option<f64> {
+    let p = prices?;
+    let qty = amount_dec.parse::<f64>().unwrap_or(0.0);
+    let rate = match symbol {
+        "USDC" => p.usdc_usd,
+        "USDT" => p.usdt_usd,
+        "WETH" => p.eth_usd,
+        _ => return None,
+    };
+    Some((rate * qty).max(0.0))
+}
+
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct WalletSendResult {
@@ -254,7 +274,8 @@ fn require_squad_summary_address(purpose: Option<&str>) -> Result<(), String> {
     }
 }
 
-/// Tauri command: per-network native balance plus any watched ERC-20 rows; USD total uses Chainlink for ETH/USDC/USDT only.
+/// Tauri command: per-network native balance plus any watched ERC-20 rows.
+/// USD total uses Chainlink for ETH/WETH/USDC/USDT on mainnet and arbitrum only.
 /// Only `enabled_chains` are queried; an unreachable network becomes a per-network `error` row instead of failing the summary.
 /// Optional `address` must be a squad-purpose key on this account; omitted uses the active signer.
 #[tauri::command]
@@ -290,12 +311,11 @@ pub async fn get_wallet_summary<R: Runtime>(
 
     let enabled: HashSet<String> = enabled_chains.iter().map(|c| c.to_lowercase()).collect();
 
-    // Dedupe Chainlink fetches by feed network (local→sepolia shares Sepolia feeds).
-    // Distinct feeds run concurrently; candidates within each feed stay sequential.
+    // Settlement networks only (mainnet / arbitrum). Sepolia and local never show `$`.
     let mut feed_jobs: Vec<(String, String)> = Vec::new();
     let mut seen_feeds: HashSet<String> = HashSet::new();
     for net in wallet_chain_config::wallet_networks() {
-        if !enabled.contains(net.key.as_str()) {
+        if !enabled.contains(net.key.as_str()) || !is_fiat_settlement_network(net.key.as_str()) {
             continue;
         }
         let Ok(feed_key) = wallet_prices::resolve_feed_network(&net.key) else {
@@ -347,9 +367,13 @@ pub async fn get_wallet_summary<R: Runtime>(
                 }
             };
 
-        let prices = wallet_prices::resolve_feed_network(&net.key)
-            .ok()
-            .and_then(|fk| prices_by_feed.get(fk).and_then(|p| p.clone()));
+        let prices = if is_fiat_settlement_network(net.key.as_str()) {
+            wallet_prices::resolve_feed_network(&net.key)
+                .ok()
+                .and_then(|fk| prices_by_feed.get(fk).and_then(|p| p.clone()))
+        } else {
+            None
+        };
         if summary_prices.is_none() {
             if let Some(ref p) = prices {
                 summary_prices = Some(p.clone());
@@ -374,16 +398,7 @@ pub async fn get_wallet_summary<R: Runtime>(
 
         for (sym, raw, dec) in erc20_balances {
             let dec_str = format_decimal(raw, dec);
-            let usd_val = match (sym.as_str(), prices.as_ref()) {
-                ("USDC", Some(p)) => {
-                    Some((p.usdc_usd * dec_str.parse::<f64>().unwrap_or(0.0)).max(0.0))
-                }
-                ("USDT", Some(p)) => {
-                    Some((p.usdt_usd * dec_str.parse::<f64>().unwrap_or(0.0)).max(0.0))
-                }
-                ("USDC" | "USDT", None) => None,
-                _ => None,
-            };
+            let usd_val = usd_value_for_erc20(sym.as_str(), prices.as_ref(), &dec_str);
             if let Some(u) = usd_val {
                 total_usd += u;
             }
@@ -878,11 +893,11 @@ mod usd_pricing_status_tests {
 
     fn sample_prices() -> wallet_prices::WalletUsdSpotPrices {
         wallet_prices::WalletUsdSpotPrices {
-            eth_usd: 1.0,
+            eth_usd: 3500.0,
             usdc_usd: 1.0,
-            usdt_usd: 1.0,
+            usdt_usd: 0.99,
             source: "chainlink".into(),
-            feed_network: "sepolia".into(),
+            feed_network: "ethereum-mainnet".into(),
             fetched_at_ms_epoch: 0,
         }
     }
@@ -899,7 +914,7 @@ mod usd_pricing_status_tests {
     #[test]
     fn all_none_is_unavailable() {
         let mut map = HashMap::new();
-        map.insert("sepolia".into(), None);
+        map.insert("arbitrum".into(), None);
         map.insert("mainnet".into(), None);
         assert_eq!(
             usd_pricing_status_from_feeds(&map),
@@ -910,7 +925,7 @@ mod usd_pricing_status_tests {
     #[test]
     fn all_some_is_complete() {
         let mut map = HashMap::new();
-        map.insert("sepolia".into(), Some(sample_prices()));
+        map.insert("arbitrum".into(), Some(sample_prices()));
         map.insert("mainnet".into(), Some(sample_prices()));
         assert_eq!(
             usd_pricing_status_from_feeds(&map),
@@ -921,12 +936,29 @@ mod usd_pricing_status_tests {
     #[test]
     fn mixed_is_partial() {
         let mut map = HashMap::new();
-        map.insert("sepolia".into(), Some(sample_prices()));
+        map.insert("arbitrum".into(), Some(sample_prices()));
         map.insert("mainnet".into(), None);
         assert_eq!(
             usd_pricing_status_from_feeds(&map),
             WalletUsdPricingStatus::Partial
         );
+    }
+
+    #[test]
+    fn sepolia_and_local_are_not_settlement() {
+        assert!(!is_fiat_settlement_network("sepolia"));
+        assert!(!is_fiat_settlement_network("local"));
+        assert!(is_fiat_settlement_network("mainnet"));
+        assert!(is_fiat_settlement_network("arbitrum"));
+    }
+
+    #[test]
+    fn weth_uses_eth_usd() {
+        let p = sample_prices();
+        assert_eq!(usd_value_for_erc20("WETH", Some(&p), "2"), Some(7000.0));
+        assert_eq!(usd_value_for_erc20("USDC", Some(&p), "100"), Some(100.0));
+        assert_eq!(usd_value_for_erc20("DAI", Some(&p), "100"), None);
+        assert_eq!(usd_value_for_erc20("WETH", None, "2"), None);
     }
 }
 

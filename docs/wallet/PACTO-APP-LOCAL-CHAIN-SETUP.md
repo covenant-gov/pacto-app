@@ -1,21 +1,21 @@
 # Wiring the local Docker dev stack into pacto-app
 
-This guide explains how to use the `local` Anvil chain (chain ID `31337`) with the `pacto-dev-env` Docker stack. `local` is a **normal opt-in network available in every build** — you enable and configure it like Sepolia or Arbitrum. The sections below cover the two supported dev workflows, the one dev-only convenience, manual setup, and contract deployment.
+This guide explains how to use the `local` Anvil chain (chain ID `31337`) with the `pacto-dev-env` Docker stack. `local` is a **debug-only** opt-in network — it appears in pickers and Settings only in `pnpm tauri:dev` / `make dev-sandbox` (Vite `DEV` + Rust `debug_assertions`). Release builds (`pnpm tauri:build`) never list, persist, or RPC-probe it.
 
 ## Two supported dev workflows
 
-Both are first-class and do **not** conflict. They differ only in how the frontend is built. Enabled chains start as Sepolia and Arbitrum in every build. Everything else — network availability, the pickers, RPC settings, and the DM-wallet UX — is identical.
+Both are first-class and do **not** conflict. They differ only in relays and chain. Enabled chains start as Sepolia and Arbitrum. Local Anvil is listed only in debug builds and starts unchecked.
 
 | | A. Live relays + Sepolia | B. Docker stack + Anvil |
 |---|---|---|
-| Typically run with | `pnpm tauri:dev` | production build (`pnpm build` / `pnpm tauri:build`), or `pnpm tauri:dev` |
-| `import.meta.env.DEV` | `true` | `false` for a production build; `true` under `tauri:dev` |
+| Typically run with | `pnpm tauri:dev` | `pnpm tauri:dev` or `make dev-sandbox` |
+| `import.meta.env.DEV` | `true` | `true` |
 | Nostr transport | real/public relays you add | local relay `wss://localhost:7001` (Caddy TLS) |
 | Chain under test | Sepolia (plus mainnet/Arbitrum as needed) | Local Anvil `http://localhost:8545` (chain `31337`) |
-| Fresh-account enabled chains | Sepolia + Arbitrum. Enable Local Anvil in Settings | Sepolia + Arbitrum. Enable Local Anvil in Settings |
+| Fresh-account enabled chains | Sepolia + Arbitrum. Enable Local Anvil in Settings (debug only) | Sepolia + Arbitrum. Enable Local Anvil in Settings (debug only) |
 | Needs the `pacto-dev-env` Docker stack | no | yes |
 
-Why they don't collide: **Local Anvil starts off in every build.** If a network's RPC is unreachable, only that row degrades — the DM/Wallet summary shows "Anvil not detected" (or "Couldn't reach {Network}") for it and still loads every other enabled chain. Turning Anvil on for workflow B does not change Sepolia or live-relay balances.
+Why they don't collide: **Local Anvil starts off**, and only debug builds offer it. If a network's RPC is unreachable, only that row degrades — the DM/Wallet summary shows "Anvil not detected" (or "Couldn't reach {Network}") for it and still loads every other enabled chain. Turning Anvil on for workflow B does not change Sepolia or live-relay balances.
 
 > Note: the wallet panels only work inside the Tauri shell (the `invoke` calls are gated on `isTauri()`). A browser-only `pnpm dev` still exercises relays/UI but won't show on-chain balances.
 
@@ -25,7 +25,7 @@ In **Vite dev builds** (`import.meta.env.DEV`), the app adds `wss://localhost:70
 
 ## How `local` behaves across builds
 
-`Local Anvil` is a normal network in **both** dev and production builds — it appears in the network picker and RPC settings everywhere, and reaches `http://localhost:8545` by default via the curated RPC catalog (`src/lib/wallet/rpc-catalog.ts`). A fresh account enables Sepolia and Arbitrum (`defaultWalletEnabledChains()` in `src/lib/wallet/wallet-ui-prefs.ts`). Turn Local Anvil on in Settings when you want it. The backend `get_wallet_summary` only queries the chains the user has enabled and returns a per-network error instead of failing the whole summary when one RPC is down.
+`Local Anvil` is a product network in **debug** Tauri builds only. Release binaries omit it from `wallet_networks()` / pickers / Settings, so they never call `http://localhost:8545`. A fresh account enables Sepolia and Arbitrum (`defaultWalletEnabledChains()` in `src/lib/wallet/wallet-ui-prefs.ts`). In debug, turn Local Anvil on in Settings when you want it. A release build that opens a profile which previously enabled `local` drops that entry on read. A squad pinned to Local Anvil is still shown by that name and is not queried. The backend `get_wallet_summary` only queries the chains the user has enabled (and never includes `local` in release) and returns a per-network error instead of failing the whole summary when one RPC is down.
 
 
 ## 1. Start the local services
@@ -145,6 +145,7 @@ The exported addresses take effect on the next app launch — no rebuild or manu
 - `src/lib/dev/local-dev-setup.ts` — dev auto-wiring
 - `src/lib/wallet/chains.ts` — frontend chain config (canonical `local` key; see `docs/CHAIN_TERMINOLOGY.md`)
 - `src/lib/wallet/assets.ts` — chain groups and asset metadata
+- `src/lib/wallet/local-chain.ts` — debug-only visibility flag
 - `src/lib/wallet/wallet-ui-prefs.ts` — enabled-chains list
 - `src/lib/wallet/rpc-prefs.ts` — RPC preferences
 - `src/lib/wallet/rpc-catalog.ts` — curated RPC defaults

@@ -797,7 +797,7 @@ import { TREASURY_SAFE_UI_CAP, governanceTreasurySafeForParent, vaultTreasurySaf
       <WarGameHubBanner providerPayload={pactoGovRow?.providerPayload} />
     {/if}
   {/snippet}
-  <div class="parent-dashboard" class:parent-dashboard-wide={dashboardView === 'governance'}>
+  <div class="parent-dashboard">
         {#if parent.kind === 'squad-pair' && parent.pairedSquads?.length}
           <div class="dashboard-header">
             <p class="dashboard-subtitle">
@@ -967,15 +967,12 @@ import { TREASURY_SAFE_UI_CAP, governanceTreasurySafeForParent, vaultTreasurySaf
 <style>
   .parent-dashboard {
     padding: 24px;
-    max-width: 560px;
-  }
-
-  /* Roles org-chart and Governance module grid need the full mode width. */
-  .parent-dashboard-wide {
-    max-width: none;
     width: 100%;
+    max-width: none;
     min-width: 0;
     box-sizing: border-box;
+    container-type: inline-size;
+    container-name: squad-hub;
   }
 
   .dashboard-header {

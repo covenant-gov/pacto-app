@@ -41,13 +41,25 @@ export {
   getWalletUsdSpotPrices,
   amountToApproxUsd,
   formatApproxUsd,
+  formatApproxFiatUsd,
+  WALLET_USD_PRICE_TTL_MS,
   type WalletUsdSpotPrices,
   type WalletUsdSpotPricesResult,
 } from './pricing';
 export {
+  amountFiatLine,
+  fiatKindForAsset,
+  isFiatSettlementNetwork,
+  listedNetworksAreFiatTestnet,
+  type AmountFiatLine,
+  type FiatKind,
+} from './fiat-display';
+export {
   WALLET_ASSETS,
   WALLET_ASSETS_CHAIN_IDS,
   WALLET_CHAIN_GROUPS,
+  walletProductChainIds,
+  walletProductChainGroups,
   getWalletAssetsForChain,
   getWalletNetworkDisplayName,
   getExplorerTxUrl,
