@@ -185,17 +185,24 @@
     if (pollVoteSendingPollId === pollId) return;
     pollVoteSendingPollId = pollId;
     try {
-      await sendDashboardPollVote({
-        mlsGroupId: gid,
-        parentId: parentId.trim(),
-        pollId,
-        optionIds,
-      });
+      try {
+        await sendDashboardPollVote({
+          mlsGroupId: gid,
+          parentId: parentId.trim(),
+          pollId,
+          optionIds,
+        });
+      } catch (e) {
+        showToast(getInvokeErrorMessage(e, tFn('governance.polls.errorBallot')));
+        return;
+      }
       setPollBallot(viewerNpub, parentId, pollId, optionIds);
-      await refreshDashboardPollsList();
-      pollBallotRefresh++;
-    } catch (e) {
-      showToast(getInvokeErrorMessage(e, tFn('governance.polls.errorBallot')));
+      try {
+        await refreshDashboardPollsList();
+        pollBallotRefresh++;
+      } catch (e) {
+        showToast(getInvokeErrorMessage(e, tFn('governance.polls.errorLoad')));
+      }
     } finally {
       pollVoteSendingPollId = null;
     }

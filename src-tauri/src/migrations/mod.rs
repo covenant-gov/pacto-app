@@ -506,6 +506,63 @@ mod tests {
     }
 
     #[test]
+    fn ballot_migration_keeps_existing_votes() {
+        let mut conn = rusqlite::Connection::open_in_memory().expect("in-memory db");
+        seed_pre_v28_schema(&conn);
+        conn.execute(
+            "INSERT INTO dashboard_polls (
+                poll_id, parent_id, announcements_group_id, title, description, options_json,
+                created_at_ms, created_by_npub, create_event_id, content_hash
+            ) VALUES ('p1', 'parent', 'g', 'T', '', ?1, 1, 'npub', 'ev', 'hash')",
+            [r#"[{"id":"opt-a","label":"A"},{"id":"say \"hi\"","label":"Q"}]"#],
+        )
+        .expect("insert poll");
+        conn.execute(
+            "INSERT INTO dashboard_poll_votes (poll_id, voter_npub, option_id, vote_event_id, voted_at_ms)
+             VALUES ('p1', 'voter-a', 'opt-a', 'e1', 1)",
+            [],
+        )
+        .expect("insert vote");
+        conn.execute(
+            "INSERT INTO dashboard_poll_votes (poll_id, voter_npub, option_id, vote_event_id, voted_at_ms)
+             VALUES ('p1', 'voter-q', ?1, 'e2', 2)",
+            [r#"say "hi""#],
+        )
+        .expect("insert quoted vote");
+
+        run_migrations(&mut conn).expect("migrations");
+
+        let plain: String = conn
+            .query_row(
+                "SELECT ballot_json FROM dashboard_poll_votes WHERE voter_npub = 'voter-a'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("plain ballot");
+        assert_eq!(plain, r#"["opt-a"]"#);
+
+        let quoted: String = conn
+            .query_row(
+                "SELECT ballot_json FROM dashboard_poll_votes WHERE voter_npub = 'voter-q'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("quoted ballot");
+        assert_eq!(quoted, r#"["say \"hi\""]"#);
+
+        let mut info = conn
+            .prepare("PRAGMA table_info(dashboard_poll_votes)")
+            .expect("table info");
+        let names: Vec<String> = info
+            .query_map([], |row| row.get::<_, String>(1))
+            .expect("columns")
+            .map(|name| name.expect("column name"))
+            .collect();
+        assert!(names.iter().any(|name| name == "ballot_json"));
+        assert!(!names.iter().any(|name| name == "option_id"));
+    }
+
+    #[test]
     fn database_with_history_table_is_never_baselined() {
         let mut conn = rusqlite::Connection::open_in_memory().expect("in-memory db");
         conn.execute_batch(

@@ -928,22 +928,15 @@ mod tests {
     fn address_purpose_matrix() {
         let conn = conn_with_accounts();
         assert_eq!(
-            address_purpose_on_conn(&conn, SQUAD_ADDR)
-                .unwrap()
-                .as_deref(),
+            address_purpose_on_conn(&conn, SQUAD_ADDR).unwrap().as_deref(),
             Some(PURPOSE_SQUAD)
         );
         assert_eq!(
-            address_purpose_on_conn(&conn, ADVANCED_ADDR)
-                .unwrap()
-                .as_deref(),
+            address_purpose_on_conn(&conn, ADVANCED_ADDR).unwrap().as_deref(),
             Some(PURPOSE_ADVANCED)
         );
         assert_eq!(address_purpose_on_conn(&conn, UNKNOWN_ADDR).unwrap(), None);
-        assert_eq!(
-            address_purpose_on_conn(&conn, "not-an-address").unwrap(),
-            None
-        );
+        assert_eq!(address_purpose_on_conn(&conn, "not-an-address").unwrap(), None);
     }
 
     #[test]

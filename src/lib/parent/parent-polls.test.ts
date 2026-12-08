@@ -8,7 +8,12 @@ import {
   getPollBallotMap,
   getPollBallot,
   setPollBallot,
+  compactPollRanks,
+  comparePollOptionsByStanding,
+  isPollRankTaken,
+  pollRankChoices,
   type ParentPoll,
+  type ParentPollOption,
 } from './parent-polls';
 
 describe('parent-polls', () => {
@@ -187,5 +192,34 @@ describe('parent-polls', () => {
       JSON.stringify({ 'poll-1': ['opt-1'], 'poll-2': 123 })
     );
     expect(getPollBallotMap(viewerNpub, parentId)).toEqual({ 'poll-1': ['opt-1'] });
+  });
+
+  it('compacts ranks into a dense prefix and honors the cap', () => {
+    const ids = ['a', 'b', 'c'];
+    expect(compactPollRanks(ids, { a: '3' }, 3)).toEqual({ a: '1' });
+    expect(compactPollRanks(ids, { a: '1', c: '3' }, 3)).toEqual({ a: '1', c: '2' });
+    expect(compactPollRanks(ids, { a: '2', c: '3' }, 3)).toEqual({ a: '1', c: '2' });
+    expect(compactPollRanks(ids, { a: '1', b: '2', c: '3' }, 2)).toEqual({ a: '1', b: '2' });
+    expect(compactPollRanks(ids, { a: '' }, 3)).toEqual({});
+  });
+
+  it('offers only the next rank', () => {
+    expect(pollRankChoices('a', {}, 3)).toEqual([1]);
+    expect(pollRankChoices('b', { a: '1' }, 3)).toEqual([1, 2]);
+    expect(pollRankChoices('c', { a: '1', b: '2' }, 2)).toEqual([1, 2]);
+    expect(isPollRankTaken({ a: '1', b: '2' }, 1, 'b')).toBe(true);
+    expect(isPollRankTaken({ a: '1', b: '2' }, 2, 'b')).toBe(false);
+  });
+
+  it('sorts standings by weight, then label, then id', () => {
+    const alpha: ParentPollOption = { id: 'a', label: 'Alpha', weight: 1, supporters: 1 };
+    const beta: ParentPollOption = { id: 'b', label: 'Beta', weight: 2, supporters: 2 };
+    const betaLater: ParentPollOption = { id: 'c', label: 'Beta', weight: 2, supporters: 2 };
+    expect(comparePollOptionsByStanding(beta, alpha)).toBeLessThan(0);
+    expect(comparePollOptionsByStanding(alpha, beta)).toBeGreaterThan(0);
+    expect(comparePollOptionsByStanding(beta, betaLater)).toBeLessThan(0);
+    expect(
+      [alpha, betaLater, beta].sort(comparePollOptionsByStanding).map((option) => option.id),
+    ).toEqual(['b', 'c', 'a']);
   });
 });

@@ -82,6 +82,62 @@ export function pollReferenceToken(pollId: string): string {
   return `dashboard-poll:${pollId.trim()}`;
 }
 
+/** Standings order: weight, then label, then id. Ballot rows stay in create order. */
+export function comparePollOptionsByStanding(a: ParentPollOption, b: ParentPollOption): number {
+  if (b.weight !== a.weight) return b.weight - a.weight;
+  const byLabel = a.label.localeCompare(b.label);
+  if (byLabel !== 0) return byLabel;
+  return a.id.localeCompare(b.id);
+}
+
+/** Rewrite assigned ranks as 1..m, dropping anything past `rankCap`. */
+export function compactPollRanks(
+  optionIds: string[],
+  ranks: Record<string, string>,
+  rankCap: number,
+): Record<string, string> {
+  if (rankCap < 1) return {};
+  const order = new Map(optionIds.map((id, index) => [id, index]));
+  const chosen = optionIds
+    .filter((id) => {
+      const rank = Number(ranks[id]);
+      return Boolean(ranks[id]?.trim()) && Number.isInteger(rank) && rank >= 1;
+    })
+    .sort((a, b) => {
+      const byRank = Number(ranks[a]) - Number(ranks[b]);
+      if (byRank !== 0) return byRank;
+      return (order.get(a) ?? 0) - (order.get(b) ?? 0);
+    })
+    .slice(0, rankCap);
+  const out: Record<string, string> = {};
+  chosen.forEach((id, index) => {
+    out[id] = String(index + 1);
+  });
+  return out;
+}
+
+/** Blank plus 1..next. The next number appears only after the previous one is used. */
+export function pollRankChoices(
+  optionId: string,
+  ranks: Record<string, string>,
+  rankCap: number,
+): number[] {
+  if (rankCap < 1) return [];
+  const others = Object.entries(ranks).filter(
+    ([id, value]) => id !== optionId && value.trim(),
+  ).length;
+  const max = Math.min(rankCap, others + 1);
+  return Array.from({ length: max }, (_, index) => index + 1);
+}
+
+export function isPollRankTaken(
+  ranks: Record<string, string>,
+  rank: number,
+  exceptId: string,
+): boolean {
+  return Object.entries(ranks).some(([id, value]) => id !== exceptId && Number(value) === rank);
+}
+
 type BallotMap = Record<string, string[]>;
 
 function ballotKey(viewerNpub: string, parentId: string): string {

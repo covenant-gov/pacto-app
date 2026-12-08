@@ -572,9 +572,7 @@ pub(crate) fn remove_profile_directory(profile_dir: &std::path::Path) -> Result<
             Err(e) => last_err = Some(e.to_string()),
         }
         if attempt + 1 < PROFILE_DIR_REMOVE_ATTEMPTS && profile_dir.exists() {
-            std::thread::sleep(std::time::Duration::from_millis(
-                PROFILE_DIR_REMOVE_RETRY_MS,
-            ));
+            std::thread::sleep(std::time::Duration::from_millis(PROFILE_DIR_REMOVE_RETRY_MS));
         }
     }
 

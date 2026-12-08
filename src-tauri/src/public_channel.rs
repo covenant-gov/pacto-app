@@ -106,12 +106,9 @@ pub fn channel_create_builder(name: &str, relays: &[String]) -> Result<EventBuil
             crate::app_config::CHANNEL_NAME_MAX_LENGTH
         ));
     }
-    let content =
-        serde_json::to_string(&ChannelCreateBody { name, relays }).map_err(|e| e.to_string())?;
-    Ok(EventBuilder::new(
-        Kind::from_u16(KIND_CHANNEL_CREATE),
-        content,
-    ))
+    let content = serde_json::to_string(&ChannelCreateBody { name, relays })
+        .map_err(|e| e.to_string())?;
+    Ok(EventBuilder::new(Kind::from_u16(KIND_CHANNEL_CREATE), content))
 }
 
 pub fn channel_message_builder(
@@ -388,9 +385,7 @@ pub async fn watch_public_channels(channel_ids: Vec<String>) -> Result<(), Strin
     let _serial = WATCH_LOCK.lock().await;
     let wanted: BTreeSet<String> = ids.into_iter().collect();
     let (previous_sub, previous_channels) = {
-        let live = LIVE
-            .lock()
-            .map_err(|_| "Public channel state poisoned".to_string())?;
+        let live = LIVE.lock().map_err(|_| "Public channel state poisoned".to_string())?;
         (live.id.clone(), live.channels.clone())
     };
     if wanted == previous_channels {
@@ -407,10 +402,7 @@ pub async fn watch_public_channels(channel_ids: Vec<String>) -> Result<(), Strin
         }
         let filter = Filter::new()
             .kind(Kind::from_u16(KIND_CHANNEL_MESSAGE))
-            .custom_tags(
-                SingleLetterTag::lowercase(Alphabet::E),
-                wanted.iter().cloned(),
-            )
+            .custom_tags(SingleLetterTag::lowercase(Alphabet::E), wanted.iter().cloned())
             .limit(0);
         let output = client
             .subscribe_to(relays, filter, None)
@@ -504,10 +496,7 @@ mod tests {
         );
         assert_eq!(event.kind, Kind::from_u16(KIND_CHANNEL_MESSAGE));
         assert_eq!(event.content, "hello");
-        assert_eq!(
-            root_channel_id(&event).as_deref(),
-            Some(channel_id.as_str())
-        );
+        assert_eq!(root_channel_id(&event).as_deref(), Some(channel_id.as_str()));
         assert!(!has_pubkey_list_tag(&event));
     }
 
@@ -515,11 +504,10 @@ mod tests {
     fn reply_tag_does_not_replace_the_channel_root() {
         let channel_id = "cd".repeat(32);
         let reply_id = "ef".repeat(32);
-        let event = signed(channel_message_builder(&channel_id, "", "reply", &reply_id).unwrap());
-        assert_eq!(
-            root_channel_id(&event).as_deref(),
-            Some(channel_id.as_str())
+        let event = signed(
+            channel_message_builder(&channel_id, "", "reply", &reply_id).unwrap(),
         );
+        assert_eq!(root_channel_id(&event).as_deref(), Some(channel_id.as_str()));
     }
 
     #[test]
@@ -573,13 +561,8 @@ mod tests {
             .unwrap()
             .is_none());
 
-        let no_root = signed(EventBuilder::new(
-            Kind::from_u16(KIND_CHANNEL_MESSAGE),
-            "hi",
-        ));
-        assert!(ingest_candidate(&no_root, None, |_| true)
-            .unwrap()
-            .is_none());
+        let no_root = signed(EventBuilder::new(Kind::from_u16(KIND_CHANNEL_MESSAGE), "hi"));
+        assert!(ingest_candidate(&no_root, None, |_| true).unwrap().is_none());
 
         let message = signed(channel_message_builder(&channel_id, "", "hi", "").unwrap());
         assert!(ingest_candidate(&message, None, watching(&"cd".repeat(32)))

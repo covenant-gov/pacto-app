@@ -16,7 +16,7 @@ The creator picks the method on create. It does not change later. A missing or u
 | `multi` | one or more option ids, no duplicates. Optional `max_selections` (1 through the option count). Omit it for no cap besides at least one. | 1 per selected option |
 | `ranked` | ordered option ids, favorite first. `rank_limit` is `"all"` or an integer N from 2 through the option count. Top N may be shorter than N. Rank-all must list every option. | Borda with **k = ranks allowed** (N, or the option count when rank-all). Rank 1 scores k, rank 2 scores k−1, down to 1. A shorter top-N ballot still gives rank 1 the full k. Unranked options score 0. |
 
-Results sort by total weight, then label. Weight is the primary number. Multi also shows how many ballots selected the option. Ranked also shows how many ballots ranked it first. Those headcounts are not the score.
+The ballot stays in the order the options were created. The standings list sorts by total weight, then label. Weight is the primary number. Multi also shows how many ballots selected the option. Ranked also shows how many ballots ranked it first. Those headcounts are not the score.
 
 ## Wire
 

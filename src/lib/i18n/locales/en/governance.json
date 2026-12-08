@@ -758,6 +758,7 @@
 	"governance.polls.supportersFirst": "{n} first",
 	"governance.polls.submitBallot": "Submit ballot",
 	"governance.polls.rankLegend": "1 = favorite",
+	"governance.polls.results": "Results",
 	"governance.polls.rankAria": "Rank for {label}",
 	"governance.polls.maxSelections": "Up to {n}",
 	"governance.polls.errorBallot": "That ballot is not valid for this poll.",

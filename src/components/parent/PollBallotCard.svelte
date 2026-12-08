@@ -1,6 +1,12 @@
 <script lang="ts">
   import { t } from 'svelte-i18n';
-  import type { ParentPoll } from '../../lib/parent/parent-polls';
+  import {
+    compactPollRanks,
+    comparePollOptionsByStanding,
+    isPollRankTaken,
+    pollRankChoices,
+    type ParentPoll,
+  } from '../../lib/parent/parent-polls';
 
   interface Props {
     poll: ParentPoll;
@@ -14,14 +20,7 @@
 
   let { poll, myBallot, sending, canVote, onCopyId, onCopyRef, onVote }: Props = $props();
 
-  const sortedOptions = $derived(
-    [...poll.options].sort((a, b) => {
-      if (b.weight !== a.weight) return b.weight - a.weight;
-      const byLabel = a.label.localeCompare(b.label);
-      if (byLabel !== 0) return byLabel;
-      return a.id.localeCompare(b.id);
-    })
-  );
+  const standings = $derived([...poll.options].sort(comparePollOptionsByStanding));
   const totalWeight = $derived(poll.options.reduce((sum, opt) => sum + opt.weight, 0));
   const rankCap = $derived(
     poll.voteMethod !== 'ranked'
@@ -70,11 +69,14 @@
   }
 
   function setRank(id: string, value: string) {
-    ranks = { ...ranks, [id]: value };
-  }
-
-  function rankTaken(rank: number, exceptId: string): boolean {
-    return Object.entries(ranks).some(([id, value]) => id !== exceptId && Number(value) === rank);
+    const next = { ...ranks };
+    if (!value) delete next[id];
+    else next[id] = value;
+    ranks = compactPollRanks(
+      poll.options.map((option) => option.id),
+      next,
+      rankCap,
+    );
   }
 
   function rankedIds(): string[] | null {
@@ -128,7 +130,7 @@
 
   {#if poll.voteMethod === 'single'}
     <div class="dashboard-poll-options" role="radiogroup" aria-label={poll.title}>
-      {#each sortedOptions as opt (opt.id)}
+      {#each poll.options as opt (opt.id)}
         <label class="dashboard-poll-option">
           <input
             type="radio"
@@ -142,9 +144,6 @@
             }}
           />
           <span class="dashboard-poll-option-label">{opt.label}</span>
-          <span class="dashboard-poll-option-count">
-            {$t('governance.polls.weightPct', { values: { weight: opt.weight, pct: pct(opt.weight) } })}
-          </span>
         </label>
       {/each}
     </div>
@@ -155,7 +154,7 @@
           {$t('governance.polls.maxSelections', { values: { n: poll.maxSelections } })}
         </span>
       {/if}
-      {#each sortedOptions as opt (opt.id)}
+      {#each poll.options as opt (opt.id)}
         <label class="dashboard-poll-option">
           <input
             type="checkbox"
@@ -164,12 +163,6 @@
             onchange={() => toggle(opt.id)}
           />
           <span class="dashboard-poll-option-label">{opt.label}</span>
-          <span class="dashboard-poll-option-count">
-            {$t('governance.polls.weightPct', { values: { weight: opt.weight, pct: pct(opt.weight) } })}
-          </span>
-          <span class="dashboard-poll-option-meta">
-            {$t('governance.polls.supportersSelected', { values: { n: opt.supporters } })}
-          </span>
         </label>
       {/each}
       <button
@@ -184,7 +177,7 @@
   {:else}
     <div class="dashboard-poll-options" role="group" aria-label={poll.title}>
       <span class="dashboard-poll-constraint">{$t('governance.polls.rankLegend')}</span>
-      {#each sortedOptions as opt (opt.id)}
+      {#each poll.options as opt (opt.id)}
         <label class="dashboard-poll-option">
           <select
             class="dashboard-poll-rank"
@@ -194,17 +187,11 @@
             onchange={(event) => setRank(opt.id, event.currentTarget.value)}
           >
             <option value=""></option>
-            {#each Array.from({ length: rankCap }, (_, index) => index + 1) as rank (rank)}
-              <option value={String(rank)} disabled={rankTaken(rank, opt.id)}>{rank}</option>
+            {#each pollRankChoices(opt.id, ranks, rankCap) as rank (rank)}
+              <option value={String(rank)} disabled={isPollRankTaken(ranks, rank, opt.id)}>{rank}</option>
             {/each}
           </select>
           <span class="dashboard-poll-option-label">{opt.label}</span>
-          <span class="dashboard-poll-option-count">
-            {$t('governance.polls.weightPct', { values: { weight: opt.weight, pct: pct(opt.weight) } })}
-          </span>
-          <span class="dashboard-poll-option-meta">
-            {$t('governance.polls.supportersFirst', { values: { n: opt.supporters } })}
-          </span>
         </label>
       {/each}
       <button
@@ -220,6 +207,26 @@
       </button>
     </div>
   {/if}
+
+  <div class="dashboard-poll-standings" role="list" aria-label={$t('governance.polls.results')}>
+    {#each standings as opt (opt.id)}
+      <div class="dashboard-poll-option" role="listitem">
+        <span class="dashboard-poll-option-label">{opt.label}</span>
+        <span class="dashboard-poll-option-count">
+          {$t('governance.polls.weightPct', { values: { weight: opt.weight, pct: pct(opt.weight) } })}
+        </span>
+        {#if poll.voteMethod === 'multi'}
+          <span class="dashboard-poll-option-meta">
+            {$t('governance.polls.supportersSelected', { values: { n: opt.supporters } })}
+          </span>
+        {:else if poll.voteMethod === 'ranked'}
+          <span class="dashboard-poll-option-meta">
+            {$t('governance.polls.supportersFirst', { values: { n: opt.supporters } })}
+          </span>
+        {/if}
+      </div>
+    {/each}
+  </div>
 </li>
 
 <style>
@@ -288,12 +295,17 @@
     color: var(--text-secondary);
   }
 
-  .dashboard-poll-options {
+  .dashboard-poll-options,
+  .dashboard-poll-standings {
     margin: 0;
     padding: 0;
     display: flex;
     flex-direction: column;
     gap: 8px;
+  }
+
+  .dashboard-poll-standings {
+    margin-top: 12px;
   }
 
   .dashboard-poll-constraint {

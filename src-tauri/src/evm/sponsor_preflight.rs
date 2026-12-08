@@ -158,14 +158,16 @@ pub async fn global_paymaster_deposit_ok<P: Provider>(
     addrs: &GlobalUsernameSponsorAddresses,
     estimated_max_cost_wei: U256,
 ) -> Result<bool, String> {
-    Ok(paymaster_entry_point_deposit_preflight(
-        provider,
-        addrs.entry_point,
-        addrs.pacto_global_paymaster,
-        estimated_max_cost_wei,
+    Ok(
+        paymaster_entry_point_deposit_preflight(
+            provider,
+            addrs.entry_point,
+            addrs.pacto_global_paymaster,
+            estimated_max_cost_wei,
+        )
+        .await
+        .is_ok(),
     )
-    .await
-    .is_ok())
 }
 
 /// Global factory deploy lane: eligible + factory allowlist + EP deposit + pool headroom.

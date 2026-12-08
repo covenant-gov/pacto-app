@@ -617,7 +617,7 @@ fn score_ballots(
             }
         }
     }
-    let mut out: Vec<PollOptionDto> = options
+    options
         .iter()
         .map(|o| PollOptionDto {
             id: o.id.clone(),
@@ -625,14 +625,7 @@ fn score_ballots(
             weight: weight.get(o.id.as_str()).copied().unwrap_or(0),
             supporters: supporters.get(o.id.as_str()).copied().unwrap_or(0),
         })
-        .collect();
-    out.sort_by(|a, b| {
-        b.weight
-            .cmp(&a.weight)
-            .then_with(|| a.label.cmp(&b.label))
-            .then_with(|| a.id.cmp(&b.id))
-    });
-    out
+        .collect()
 }
 
 /// Last vote wins by `voted_at_ms`. `parent_id` must match the poll row (wire sanity).
@@ -1441,7 +1434,7 @@ mod tests {
     }
 
     #[test]
-    fn results_sort_by_weight_then_label() {
+    fn results_keep_definition_order() {
         let options = vec![
             PollOptionWire {
                 id: "a".into(),
@@ -1462,11 +1455,12 @@ mod tests {
             &options,
             &[vec!["b".into()], vec!["b".into()], vec!["a".into()]],
         );
-        assert_eq!(rows[0].id, "b");
-        assert_eq!(rows[0].weight, 2);
-        assert_eq!(rows[0].supporters, 2);
-        assert_eq!(rows[1].id, "a");
-        assert_eq!(rows[1].weight, 1);
+        assert_eq!(rows[0].id, "a");
+        assert_eq!(rows[0].weight, 1);
+        assert_eq!(rows[0].supporters, 1);
+        assert_eq!(rows[1].id, "b");
+        assert_eq!(rows[1].weight, 2);
+        assert_eq!(rows[1].supporters, 2);
     }
 
     #[test]

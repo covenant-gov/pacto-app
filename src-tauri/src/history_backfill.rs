@@ -260,16 +260,11 @@ pub fn import_channel_history(
 /// Clock skew allowed between a copied row's `created_at` and local receipt.
 const HISTORY_FUTURE_SKEW_MS: u64 = 60_000;
 
-fn validate_import_message(
-    message: &HistoryExportMessage,
-    received_at_ms: u64,
-) -> Result<(), String> {
+fn validate_import_message(message: &HistoryExportMessage, received_at_ms: u64) -> Result<(), String> {
     if message.id.trim().is_empty() || message.author_npub.trim().is_empty() {
         return Err("invalid history message".to_string());
     }
-    if message.created_at.saturating_mul(1000)
-        > received_at_ms.saturating_add(HISTORY_FUTURE_SKEW_MS)
-    {
+    if message.created_at.saturating_mul(1000) > received_at_ms.saturating_add(HISTORY_FUTURE_SKEW_MS) {
         return Err("history message is from the future".to_string());
     }
     let human_kind = matches!(
@@ -1968,7 +1963,8 @@ mod tests {
     fn later_live_messages_stay_unread_after_the_copy_is_marked_read() {
         let mut newer = crate::ChatState::new();
         newer.add_message_to_chat("group", live_message("live", 9_000));
-        let applied = apply_imported_timeline(&mut newer, "group", &[live_message("old", 1_000)]);
+        let applied =
+            apply_imported_timeline(&mut newer, "group", &[live_message("old", 1_000)]);
         assert_eq!(applied.last_read.as_deref(), Some("old"));
         assert_eq!(newer.get_chat("group").unwrap().last_read, "old");
         assert_eq!(newer.unread_counts_by_chat().get("group"), Some(&1));
@@ -1979,20 +1975,23 @@ mod tests {
         let mut read = crate::ChatState::new();
         read.add_message_to_chat("group", live_message("live", 9_000));
         read.get_chat_mut("group").unwrap().last_read = "live".to_string();
-        let applied = apply_imported_timeline(&mut read, "group", &[live_message("old", 1_000)]);
+        let applied =
+            apply_imported_timeline(&mut read, "group", &[live_message("old", 1_000)]);
         assert!(applied.last_read.is_none());
         assert_eq!(read.get_chat("group").unwrap().last_read, "live");
 
         let mut behind = crate::ChatState::new();
         behind.add_message_to_chat("group", live_message("a", 500));
         behind.get_chat_mut("group").unwrap().last_read = "a".to_string();
-        let applied = apply_imported_timeline(&mut behind, "group", &[live_message("m", 2_000)]);
+        let applied =
+            apply_imported_timeline(&mut behind, "group", &[live_message("m", 2_000)]);
         assert_eq!(applied.last_read.as_deref(), Some("m"));
 
         let mut dangling = crate::ChatState::new();
         dangling.add_message_to_chat("group", live_message("a", 500));
         dangling.get_chat_mut("group").unwrap().last_read = "gone".to_string();
-        let applied = apply_imported_timeline(&mut dangling, "group", &[live_message("m", 2_000)]);
+        let applied =
+            apply_imported_timeline(&mut dangling, "group", &[live_message("m", 2_000)]);
         assert!(applied.last_read.is_none());
         assert_eq!(dangling.unread_counts_by_chat().get("group"), Some(&2));
     }
