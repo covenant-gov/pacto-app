@@ -94,6 +94,7 @@
 	"profile.nfts.username": "Username",
 	"profile.nfts.tokenId": "Token {id}",
 	"profile.nfts.copyBoundEvm": "Copy bound EVM address",
+	"profile.nfts.verifiedPactoUsers": "Verified Pacto Users",
 	"profile.nfts.rotateBoundAddress": "Rotate bound address",
 	"profile.nfts.managePendingTransfer": "Manage pending transfer"
 }

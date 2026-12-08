@@ -87,7 +87,7 @@ The name check does not use this. Kind 31337 is the sponsorship link. Restore re
 
 ## Profile UX (address rotation)
 
-The profile heading is the only name. Claim, link restore, and address rotation (`initiate` / `claim` / `cancel`) live in the username view opened from the Pacto NFT card (`PactoNftStrip` → `UsernameNftView` → `UsernameAddressRotateModal`), not in wallet Send. The card keeps the bound EVM and a pending-transfer line. See [SETTINGS_LAYOUT.md](./SETTINGS_LAYOUT.md).
+The profile heading is the only name. Claim, link restore, and address rotation (`initiate` / `claim` / `cancel`) live in the username view opened from the Pacto NFT card (`PactoNftStrip` → `UsernameNftView` → `UsernameAddressRotateModal`), not in wallet Send. The card keeps the bound EVM and a pending-transfer line. A minted name links to that token on the block explorer and to the username NFT collection. See [SETTINGS_LAYOUT.md](./SETTINGS_LAYOUT.md).
 
 ## Operator smoke (Sepolia)
 
