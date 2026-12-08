@@ -1738,6 +1738,9 @@ pub fn run() {
             export::export_sensitive_to_clipboard,
             export::clear_clipboard,
             export::copy_session_seed_to_clipboard,
+            export::download_session_seed_to_downloads,
+            export::export_sensitive_to_downloads,
+            export::export_sensitive_plaintext,
             // Image cache commands
             image_cache::get_or_cache_image,
             image_cache::clear_image_cache,

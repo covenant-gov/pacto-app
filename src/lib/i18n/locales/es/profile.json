@@ -20,6 +20,7 @@
 	"profile.copyAccountId": "Copiar ID de cuenta",
 	"profile.accountIdActions": "Acciones del ID de cuenta",
 	"profile.exportKey": "Exportar clave",
+	"profile.exportInSettings": "Exportar en Ajustes",
 	"profile.copy": "Copiar",
 	"profile.copied": "Copiado",
 	"profile.exportSeedPhrase": "Exportar frase semilla",

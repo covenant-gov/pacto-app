@@ -15,6 +15,9 @@ import {
   exportEvmAccountKeyPlaintext,
   exportSensitiveToClipboard,
   copySessionSeedToClipboard,
+  downloadSessionSeedToDownloads,
+  exportSensitiveToDownloads,
+  exportSensitivePlaintext,
 } from './auth';
 
 vi.mock('@tauri-apps/api/core');
@@ -177,5 +180,33 @@ describe('auth command wrappers', () => {
     mockedInvoke.mockResolvedValueOnce(1_700_000_000);
     await expect(copySessionSeedToClipboard()).resolves.toBe(1_700_000_000);
     expect(mockedInvoke).toHaveBeenCalledWith('copy_session_seed_to_clipboard');
+  });
+
+  it('downloadSessionSeedToDownloads returns the filename only', async () => {
+    mockedInvoke.mockResolvedValueOnce({ filename: 'pacto-recovery-phrase.txt' });
+    await expect(downloadSessionSeedToDownloads()).resolves.toEqual({
+      filename: 'pacto-recovery-phrase.txt',
+    });
+    expect(mockedInvoke).toHaveBeenCalledWith('download_session_seed_to_downloads');
+  });
+
+  it('exportSensitiveToDownloads sends seed_phrase and pin', async () => {
+    mockedInvoke.mockResolvedValueOnce({ filename: 'pacto-recovery-phrase-2.txt' });
+    await expect(exportSensitiveToDownloads('123456')).resolves.toEqual({
+      filename: 'pacto-recovery-phrase-2.txt',
+    });
+    expect(mockedInvoke).toHaveBeenCalledWith('export_sensitive_to_downloads', {
+      exportType: 'seed_phrase',
+      pin: '123456',
+    });
+  });
+
+  it('exportSensitivePlaintext sends seed_phrase and pin', async () => {
+    mockedInvoke.mockResolvedValueOnce('abandon ability able');
+    await expect(exportSensitivePlaintext('123456')).resolves.toBe('abandon ability able');
+    expect(mockedInvoke).toHaveBeenCalledWith('export_sensitive_plaintext', {
+      exportType: 'seed_phrase',
+      pin: '123456',
+    });
   });
 });

@@ -17,7 +17,7 @@
     squadEvmAccounts,
     type EvmAccountRow,
   } from '../../lib/wallet/evm-accounts';
-  import EvmAccountKeyExportModal from './EvmAccountKeyExportModal.svelte';
+  import { openSecurityBackupExport } from '../../stores/sensitive-export';
   import MoreActionsMenu from '../ui/MoreActionsMenu.svelte';
   import CopyableKeyPill from '../ui/CopyableKeyPill.svelte';
   interface Props {
@@ -42,8 +42,6 @@
 
   let bindings: EvmAccountSquadBinding[] = $state([]);
   let bindingsLoading = $state(false);
-  let exportAccount: EvmAccountRow | null = $state(null);
-  let exportModalOpen = $state(false);
 
   let squadList = $derived(squadEvmAccounts(evmAccountList));
   let bindingMap = $derived(bindingsByAccountId(bindings));
@@ -94,15 +92,6 @@
     return bindingMap.get(acc.id) ?? [];
   }
 
-  function openExportModal(acc: EvmAccountRow) {
-    exportAccount = acc;
-    exportModalOpen = true;
-  }
-
-  function closeExportModal() {
-    exportModalOpen = false;
-    exportAccount = null;
-  }
 </script>
 
 <section class="evm-section wallet-view-section" aria-labelledby="wallet-squad-evm-heading">
@@ -147,8 +136,8 @@
               items={[
                 {
                   id: 'export-key',
-                  label: $t('wallet.exportKey'),
-                  onSelect: () => openExportModal(acc),
+                  label: $t('wallet.exportInSettings'),
+                  onSelect: () => openSecurityBackupExport({ kind: 'evm', accountId: acc.id }),
                 },
                 {
                   id: 'edit-name',
@@ -205,7 +194,6 @@
   {/if}
 </section>
 
-<EvmAccountKeyExportModal open={exportModalOpen} account={exportAccount} onClose={closeExportModal} />
 
 <style>
   .evm-section :global(.wallet-view-section-head) {

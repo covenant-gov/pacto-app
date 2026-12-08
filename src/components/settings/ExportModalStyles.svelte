@@ -52,6 +52,30 @@
     overflow-wrap: anywhere;
   }
 
+  :global(.sensitive-export .export-identity-pill) {
+    margin: 0 0 12px;
+  }
+
+  :global(.sensitive-export .export-tips) {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0 0 12px;
+  }
+
+  :global(.sensitive-export .export-seed-reveal) {
+    margin: 0 0 12px;
+    padding: 12px 14px;
+    border-radius: 8px;
+    background: var(--bg-panel);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-primary);
+    font-family: var(--font-mono-family), ui-monospace, monospace;
+    font-size: 0.875rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
   :global(.sensitive-export .export-actions) {
     display: flex;
     gap: 8px;
@@ -160,6 +184,13 @@
 
   :global(.sensitive-export .export-row button) {
     flex: 0 0 auto;
+  }
+
+  :global(.sensitive-export .export-row-actions) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
   }
 
   :global(.sensitive-export .export-backoff) {

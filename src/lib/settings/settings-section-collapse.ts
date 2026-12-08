@@ -7,7 +7,7 @@ export const SETTINGS_SECTION_IDS = [
   'settings-notifications',
   'settings-commons',
   'settings-experimental',
-  'settings-backup',
+  'settings-security-backup',
   'settings-dangerzone',
 ] as const;
 

@@ -7,6 +7,7 @@
     settingsSectionCollapsed,
     type SettingsSectionId,
   } from '../../lib/settings/settings-section-collapse';
+  import { requestedSettingsSection } from '../../stores/sensitive-export';
 
   let { onBack, children }: { onBack: () => void; children: Snippet } = $props();
 
@@ -17,7 +18,7 @@
     { id: 'settings-notifications', labelKey: 'nav.settings.sections.notifications' },
     { id: 'settings-commons', labelKey: 'nav.settings.sections.commons' },
     { id: 'settings-experimental', labelKey: 'nav.settings.sections.experimental' },
-    { id: 'settings-backup', labelKey: 'nav.settings.sections.backup' },
+    { id: 'settings-security-backup', labelKey: 'nav.settings.sections.securityBackup' },
     { id: 'settings-dangerzone', labelKey: 'nav.settings.sections.dangerzone' },
   ] as const satisfies ReadonlyArray<{ id: SettingsSectionId; labelKey: string }>;
 
@@ -30,6 +31,16 @@
     setSettingsSectionCollapsed(sectionId, false);
     activeSectionId = sectionId;
   }
+
+  $effect(() => {
+    const sectionId = $requestedSettingsSection;
+    if (!sectionId) return;
+    openSection(sectionId);
+    requestAnimationFrame(() => {
+      document.getElementById(sectionId)?.scrollIntoView({ block: 'start' });
+      requestedSettingsSection.set(null);
+    });
+  });
 
   function updateActiveSection() {
     const scrollRoot = settingsMainEl;

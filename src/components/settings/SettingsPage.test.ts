@@ -21,7 +21,7 @@ function rect(top: number): DOMRect {
 function pageChildren() {
   return createRawSnippet(() => ({
     render: () =>
-      '<div><div id="settings-nostr">Nostr body</div><div id="settings-backup">Backup body</div></div>',
+      '<div><div id="settings-nostr">Nostr body</div><div id="settings-security-backup">Backup body</div></div>',
   }));
 }
 
@@ -51,14 +51,14 @@ describe('SettingsPage sidebar', () => {
     expect(screen.getByRole('link', { name: 'Nostr' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'EVM' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Experimental' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Backup' })).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Security & Backup' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Dangerzone' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Profile' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'EVM — gas' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Sponsored gas' })).toBeNull();
   });
 
-  it('marks Backup as the current section when that block is in view', async () => {
+  it('marks Security & Backup as the current section when that block is in view', async () => {
     renderPage();
 
     const main = document.querySelector('.settings-main') as HTMLElement;
@@ -67,11 +67,11 @@ describe('SettingsPage sidebar', () => {
     Object.defineProperty(main, 'scrollTop', { configurable: true, value: 0 });
     main.getBoundingClientRect = () => rect(0);
     document.getElementById('settings-nostr')!.getBoundingClientRect = () => rect(500);
-    document.getElementById('settings-backup')!.getBoundingClientRect = () => rect(10);
+    document.getElementById('settings-security-backup')!.getBoundingClientRect = () => rect(10);
 
     await fireEvent.scroll(main);
     await tick();
-    expect(screen.getByRole('link', { name: 'Backup' }).getAttribute('aria-current')).toBe(
+    expect(screen.getByRole('link', { name: 'Security & Backup' }).getAttribute('aria-current')).toBe(
       'location',
     );
   });
@@ -85,11 +85,11 @@ describe('SettingsPage sidebar', () => {
     Object.defineProperty(main, 'scrollTop', { configurable: true, value: 400 });
     main.getBoundingClientRect = () => rect(0);
     document.getElementById('settings-nostr')!.getBoundingClientRect = () => rect(-400);
-    document.getElementById('settings-backup')!.getBoundingClientRect = () => rect(20);
+    document.getElementById('settings-security-backup')!.getBoundingClientRect = () => rect(20);
 
     await fireEvent.scroll(main);
     await tick();
-    expect(screen.getByRole('link', { name: 'Backup' }).getAttribute('aria-current')).toBe(
+    expect(screen.getByRole('link', { name: 'Security & Backup' }).getAttribute('aria-current')).toBe(
       'location',
     );
     expect(screen.getByRole('link', { name: 'Dangerzone' }).getAttribute('aria-current')).toBeNull();
