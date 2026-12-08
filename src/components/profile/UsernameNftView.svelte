@@ -8,7 +8,7 @@
     getWalletNetworkDisplayName,
   } from '../../lib/wallet/assets';
   import { pactoNftCatalog } from '../../lib/wallet/pacto-nft-catalog';
-  import { usernameClaimErrorMessage } from '../../lib/username/username-claim-errors';
+  import { showUsernameClaimErrorToast } from '../../lib/username/username-claim-errors';
   import { getInvokeErrorMessage } from '../../lib/utils/tauri-errors';
   import { requireBackupVerified } from '../../stores/backup-verification';
   import { showToast, type ToastExternalLink } from '../../stores/toast';
@@ -128,7 +128,7 @@
       }
       draftName = '';
     } catch (e) {
-      showToast(usernameClaimErrorMessage(e), undefined, undefined, { error: true });
+      showUsernameClaimErrorToast(e);
     }
   }
 
