@@ -3,6 +3,9 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 const {
   sendDmMessage,
   syncMlsGroupsNow,
+  listMlsGroups,
+  listPendingMlsWelcomes,
+  regenerateDeviceKeypackage,
   publishSquadEvmRosterSnapshot,
   publishSquadNetworkUpdated,
   publishSquadRpcUpdated,
@@ -40,6 +43,9 @@ const {
   return {
     sendDmMessage: vi.fn(),
     syncMlsGroupsNow: vi.fn(),
+    listMlsGroups: vi.fn(),
+    listPendingMlsWelcomes: vi.fn(),
+    regenerateDeviceKeypackage: vi.fn(),
     publishSquadEvmRosterSnapshot: vi.fn(),
     publishSquadNetworkUpdated: vi.fn(),
     publishSquadRpcUpdated: vi.fn(),
@@ -49,11 +55,7 @@ const {
     republishSquadTools: vi.fn(),
     getMlsGroupMembers: vi.fn(),
     inviteMemberToGroup: vi.fn(),
-    requireMySquadPrivilege: vi.fn(async (_parentId: string, _action: string) => ({
-      ok: true as const,
-      active: false,
-      flags: null,
-    })),
+    requireMySquadPrivilege: vi.fn(),
     currentUser: makeStore<{ npub: string } | null>({ npub: 'npub1responder' }),
     mockParent: {
       id: 'ann-gid',
@@ -78,6 +80,9 @@ vi.mock('../governance/squad-privilege-enforce', () => ({
 vi.mock('../api/nostr', () => ({
   sendDmMessage: (...args: unknown[]) => sendDmMessage(...args),
   syncMlsGroupsNow: (...args: unknown[]) => syncMlsGroupsNow(...args),
+  listMlsGroups: (...args: unknown[]) => listMlsGroups(...args),
+  listPendingMlsWelcomes: (...args: unknown[]) => listPendingMlsWelcomes(...args),
+  regenerateDeviceKeypackage: (...args: unknown[]) => regenerateDeviceKeypackage(...args),
   getMlsGroupMembers: (...args: unknown[]) => getMlsGroupMembers(...args),
   inviteMemberToGroup: (...args: unknown[]) => inviteMemberToGroup(...args),
   formatChannelInSquadMessage: () => 'channel-notify',
@@ -158,6 +163,7 @@ import {
   respondToSquadStateSyncRequest,
   SQUAD_STATE_SYNC_REQUEST_TYPE,
 } from './squad-state-sync';
+import { pendingOpenChannelJoins } from './pending-open-channel-joins';
 
 describe('squad-state-sync', () => {
   beforeEach(() => {
@@ -166,6 +172,10 @@ describe('squad-state-sync', () => {
     resetSquadStateSyncRequestInFlight();
     currentUser.set({ npub: 'npub1responder' });
     syncMlsGroupsNow.mockResolvedValue({ synced: 0, total: 0 });
+    listMlsGroups.mockReset().mockResolvedValue(['ann-gid', 'g-ops']);
+    listPendingMlsWelcomes.mockReset().mockResolvedValue([]);
+    regenerateDeviceKeypackage.mockReset().mockResolvedValue(undefined);
+    pendingOpenChannelJoins.set([]);
     sendDmMessage.mockResolvedValue(undefined);
     publishSquadEvmRosterSnapshot.mockResolvedValue(true);
     publishSquadNetworkUpdated.mockResolvedValue(true);
@@ -179,6 +189,10 @@ describe('squad-state-sync', () => {
     requireMySquadPrivilege.mockResolvedValue({ ok: true, active: false, flags: null });
     listSquadInfra.mockResolvedValue([]);
     mockParent.iconUrl = 'https://cdn.example/a.jpg';
+    mockParent.channels = [
+      { name: 'announcements', groupId: 'ann-gid', order: 0 },
+      { name: 'ops', groupId: 'g-ops', order: 1, access: 'open' },
+    ];
     const session = new Map<string, string>();
     vi.stubGlobal('sessionStorage', {
       getItem: (k: string) => session.get(k) ?? null,
@@ -232,6 +246,21 @@ describe('squad-state-sync', () => {
         'tools',
       ],
     });
+  });
+
+  it('round-trips explicit missing-group readiness and rejects malformed signals', () => {
+    const raw = formatSquadStateSyncRequest({
+      parentId: 'ann-gid',
+      requestId: 'req-readiness',
+      requesterNpub: 'npub1joiner',
+      missingGroupIds: ['g-ops'],
+    });
+    expect(parseSquadStateSyncRequest(raw)?.missing_group_ids).toEqual(['g-ops']);
+    const envelope = JSON.parse(raw);
+    for (const invalid of ['g-ops', [null], [' ']]) {
+      envelope.payload.missing_group_ids = invalid;
+      expect(parseSquadStateSyncRequest(JSON.stringify(envelope))).toBeNull();
+    }
   });
 
   it('rejects invalid sync request envelopes', () => {
@@ -290,6 +319,71 @@ describe('squad-state-sync', () => {
       '',
       { virtualBucket: 'announcements' },
     );
+  });
+
+  it('refreshes the KeyPackage before reporting a roster-known channel missing locally', async () => {
+    listMlsGroups.mockResolvedValue(['ann-gid']);
+    await expect(requestSquadStateSync('ann-gid')).resolves.toBe(true);
+    expect(regenerateDeviceKeypackage).toHaveBeenCalledTimes(1);
+    expect(regenerateDeviceKeypackage.mock.invocationCallOrder[0])
+      .toBeLessThan(sendDmMessage.mock.invocationCallOrder[0]);
+    const request = parseSquadStateSyncRequest(sendDmMessage.mock.calls[0][1]);
+    expect(request?.missing_group_ids).toEqual(['g-ops']);
+  });
+
+  it('carries receiver readiness through Request sync to an authorized fresh Welcome', async () => {
+    currentUser.set({ npub: 'npub1joiner' });
+    listMlsGroups.mockResolvedValue(['ann-gid']);
+    await requestSquadStateSync('ann-gid');
+    const request = sendDmMessage.mock.calls[0][1];
+    currentUser.set({ npub: 'npub1responder' });
+    getMlsGroupMembers.mockResolvedValue({
+      group_id: 'g-ops', members: ['npub1joiner'], admins: ['npub1responder'], pending_welcomes: [],
+    });
+    await respondToSquadStateSyncRequest(request, 'ann-gid', 'npub1joiner');
+    expect(inviteMemberToGroup).toHaveBeenCalledExactlyOnceWith('g-ops', 'npub1joiner', false, 'ann-gid');
+    expect(sendDmMessage).toHaveBeenCalledWith('npub1joiner', 'channel-notify');
+  });
+
+  it('reports pending catalog joins even when no sidebar row exists', async () => {
+    pendingOpenChannelJoins.set([
+      { parentId: 'ann-gid', groupId: 'g-catalog', name: 'catalog', access: 'open', at: Date.now() },
+      { parentId: 'ann-gid', groupId: 'g-closed', name: 'private', access: 'closed', at: Date.now() },
+      { parentId: 'other', groupId: 'g-other', name: 'other', access: 'open', at: Date.now() },
+    ]);
+    await expect(requestSquadStateSync('ann-gid')).resolves.toBe(true);
+    expect(parseSquadStateSyncRequest(sendDmMessage.mock.calls[0][1])?.missing_group_ids)
+      .toEqual(['g-catalog']);
+  });
+
+  it('does not request destructive restoration for joined or pending-welcome channels', async () => {
+    listMlsGroups.mockResolvedValue(['ann-gid']);
+    listPendingMlsWelcomes.mockResolvedValue([{ nostr_group_id: 'G-OPS' }]);
+    await expect(requestSquadStateSync('ann-gid')).resolves.toBe(true);
+    expect(regenerateDeviceKeypackage).not.toHaveBeenCalled();
+    expect(parseSquadStateSyncRequest(sendDmMessage.mock.calls[0][1])?.missing_group_ids).toEqual([]);
+    sendDmMessage.mockClear();
+    listMlsGroups.mockResolvedValue(['ann-gid', 'G-OPS']);
+    listPendingMlsWelcomes.mockResolvedValue([]);
+    await expect(requestSquadStateSync('ann-gid')).resolves.toBe(true);
+    expect(regenerateDeviceKeypackage).not.toHaveBeenCalled();
+    expect(parseSquadStateSyncRequest(sendDmMessage.mock.calls[0][1])?.missing_group_ids).toEqual([]);
+  });
+
+  it('fails without publishing restoration claims when readiness cannot be read', async () => {
+    listMlsGroups.mockRejectedValue(new Error('MLS store unavailable'));
+    await expect(requestSquadStateSync('ann-gid')).resolves.toBe(false);
+    expect(regenerateDeviceKeypackage).not.toHaveBeenCalled();
+    expect(sendDmMessage).not.toHaveBeenCalled();
+    expect(isSquadStateSyncInFlight('ann-gid')).toBe(false);
+  });
+
+  it('fails without publishing restoration claims when fresh KeyPackage publication fails', async () => {
+    listMlsGroups.mockResolvedValue(['ann-gid']);
+    regenerateDeviceKeypackage.mockRejectedValue(new Error('relay unavailable'));
+    await expect(requestSquadStateSync('ann-gid')).resolves.toBe(false);
+    expect(sendDmMessage).not.toHaveBeenCalled();
+    expect(isSquadStateSyncInFlight('ann-gid')).toBe(false);
   });
 
   it('marks sync request in-flight during publish and no-ops concurrent calls', async () => {
@@ -469,7 +563,7 @@ describe('squad-state-sync', () => {
     expect(publishSquadEvmRosterSnapshot).toHaveBeenCalledTimes(2);
   });
 
-  it('responds to infra-only requests and skips admit when already a member', async () => {
+  it('does not infer missing receiver state from sender roster membership alone', async () => {
     listSquadInfra.mockResolvedValueOnce([]);
     getMlsGroupMembers.mockResolvedValueOnce({
       group_id: 'g-ops',
@@ -493,6 +587,89 @@ describe('squad-state-sync', () => {
     expect(republishSquadTools).not.toHaveBeenCalled();
     expect(publishSquadIdentityUpdated).not.toHaveBeenCalled();
     expect(inviteMemberToGroup).not.toHaveBeenCalled();
+  });
+
+  it('restores a roster-known open-channel member only when explicitly missing on the receiver', async () => {
+    getMlsGroupMembers.mockResolvedValue({
+      group_id: 'g-ops',
+      members: ['npub1joiner'],
+      admins: ['npub1responder'],
+      pending_welcomes: [],
+    });
+    const raw = formatSquadStateSyncRequest({
+      parentId: 'ann-gid',
+      requestId: 'req-restore-missing',
+      requesterNpub: 'npub1joiner',
+      missingGroupIds: ['G-OPS'],
+    });
+    await respondToSquadStateSyncRequest(raw, 'ann-gid', 'npub1joiner');
+    expect(inviteMemberToGroup).toHaveBeenCalledExactlyOnceWith('g-ops', 'npub1joiner', false, 'ann-gid');
+    expect(sendDmMessage).toHaveBeenCalledWith('npub1joiner', 'channel-notify');
+  });
+
+  it('does not restore roster members without local MLS admin rights', async () => {
+    getMlsGroupMembers.mockResolvedValue({
+      group_id: 'g-ops', members: ['npub1joiner'], admins: [], pending_welcomes: [],
+    });
+    const raw = formatSquadStateSyncRequest({
+      parentId: 'ann-gid', requestId: 'req-not-admin', requesterNpub: 'npub1joiner',
+      missingGroupIds: ['g-ops'],
+    });
+    await respondToSquadStateSyncRequest(raw, 'ann-gid', 'npub1joiner');
+    expect(inviteMemberToGroup).not.toHaveBeenCalled();
+  });
+
+  it('does not restore without inviteAccept even for an MLS admin', async () => {
+    requireMySquadPrivilege.mockResolvedValue({ ok: false, reason: 'denied' });
+    getMlsGroupMembers.mockResolvedValue({
+      group_id: 'g-ops', members: ['npub1joiner'], admins: ['npub1responder'], pending_welcomes: [],
+    });
+    const raw = formatSquadStateSyncRequest({
+      parentId: 'ann-gid', requestId: 'req-no-privilege', requesterNpub: 'npub1joiner',
+      missingGroupIds: ['g-ops'],
+    });
+    await respondToSquadStateSyncRequest(raw, 'ann-gid', 'npub1joiner');
+    expect(inviteMemberToGroup).not.toHaveBeenCalled();
+  });
+
+  it('never restores closed or public channels named by the requester', async () => {
+    mockParent.channels.push(
+      { name: 'private', groupId: 'g-closed', order: 2, access: 'closed' },
+      { name: 'public', groupId: 'g-public', order: 3, access: 'public' },
+    );
+    getMlsGroupMembers.mockResolvedValue({
+      group_id: 'g-ops', members: ['npub1joiner'], admins: ['npub1responder'], pending_welcomes: [],
+    });
+    const raw = formatSquadStateSyncRequest({
+      parentId: 'ann-gid', requestId: 'req-closed', requesterNpub: 'npub1joiner',
+      missingGroupIds: ['g-closed', 'g-public'],
+    });
+    await respondToSquadStateSyncRequest(raw, 'ann-gid', 'npub1joiner');
+    expect(getMlsGroupMembers).toHaveBeenCalledExactlyOnceWith('g-ops');
+    expect(inviteMemberToGroup).not.toHaveBeenCalled();
+  });
+
+  it('dedupes concurrent restoration of the same request and clears dedupe on account reset', async () => {
+    getMlsGroupMembers.mockResolvedValue({
+      group_id: 'g-ops', members: ['npub1joiner'], admins: ['npub1responder'], pending_welcomes: [],
+    });
+    const { promise, resolve: release } = Promise.withResolvers<void>();
+    inviteMemberToGroup.mockReturnValueOnce(promise);
+    const raw = formatSquadStateSyncRequest({
+      parentId: 'ann-gid', requestId: 'req-concurrent-restore', requesterNpub: 'npub1joiner',
+      missingGroupIds: ['g-ops'],
+    });
+    const first = respondToSquadStateSyncRequest(raw, 'ann-gid', 'npub1joiner');
+    await vi.waitFor(() => expect(inviteMemberToGroup).toHaveBeenCalledTimes(1));
+    await respondToSquadStateSyncRequest(raw, 'ann-gid', 'npub1joiner');
+    expect(inviteMemberToGroup).toHaveBeenCalledTimes(1);
+    release();
+    await first;
+    await respondToSquadStateSyncRequest(raw, 'ann-gid', 'npub1joiner');
+    expect(inviteMemberToGroup).toHaveBeenCalledTimes(1);
+    resetSquadStateSyncRequestInFlight();
+    await respondToSquadStateSyncRequest(raw, 'ann-gid', 'npub1joiner');
+    expect(inviteMemberToGroup).toHaveBeenCalledTimes(2);
   });
 
   it('skips identity republish when the local squad has no photo', async () => {

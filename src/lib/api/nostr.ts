@@ -561,6 +561,11 @@ export async function listMlsGroups(): Promise<string[]> {
   return ids;
 }
 
+/** Publish a fresh local KeyPackage before asking an admin to restore missing membership. */
+export async function regenerateDeviceKeypackage(): Promise<void> {
+  await invoke('regenerate_device_keypackage', { cache: false });
+}
+
 /**
  * Get first stored Safe address for a parent (legacy). Prefer `listParentTreasurySafes`.
  */

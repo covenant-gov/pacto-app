@@ -24,6 +24,7 @@ import {
   sendDmMessage,
   createGroupChat,
   listMlsGroups,
+  regenerateDeviceKeypackage,
   getSafe,
   setSafe,
   listParentTreasurySafes,
@@ -411,6 +412,19 @@ describe('listMlsGroups', () => {
     const result = await listMlsGroups();
     expect(mockedInvoke).toHaveBeenCalledWith('list_mls_groups');
     expect(result).toEqual(['g1', 'g2']);
+  });
+});
+
+describe('regenerateDeviceKeypackage', () => {
+  it('publishes a fresh rather than cached KeyPackage for restoration', async () => {
+    mockedInvoke.mockResolvedValueOnce({ id: 'fresh-keypackage' });
+    await regenerateDeviceKeypackage();
+    expect(mockedInvoke).toHaveBeenCalledWith('regenerate_device_keypackage', { cache: false });
+  });
+
+  it('propagates publication failure instead of authorizing restoration', async () => {
+    mockedInvoke.mockRejectedValueOnce(new Error('relay unavailable'));
+    await expect(regenerateDeviceKeypackage()).rejects.toThrow('relay unavailable');
   });
 });
 
