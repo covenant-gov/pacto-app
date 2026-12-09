@@ -20,7 +20,7 @@
         "height": 800,
         "resizable": true,
         "maximized": true,
-        "backgroundColor": "#242019",
+        "backgroundColor": "#2a3038",
         "theme": "Dark",
         "backgroundThrottling": "throttle",
         "visible": true

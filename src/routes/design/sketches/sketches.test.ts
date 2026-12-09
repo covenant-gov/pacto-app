@@ -94,8 +94,11 @@ describe('design techno-light sketches', () => {
 		const appHtml = read(appHtmlPath);
 		for (const option of SKETCH_THEME_OPTIONS) {
 			expect(appCss).not.toContain(option.value);
-			expect(appHtml).not.toContain(option.value);
+			expect(appHtml).toContain(`t === '${option.value}'`);
 		}
+		expect(appHtml).toContain(
+			"onDesign && (t === 'techno-light-paper' || t === 'techno-light-signal')",
+		);
 	});
 
 	for (const option of SKETCH_THEME_OPTIONS) {
@@ -120,7 +123,7 @@ describe('design techno-light sketches', () => {
 		});
 	}
 
-	it('boots /design from pacto_design_theme or dark-techno, not pacto_theme', () => {
+	it('boots /design from pacto_design_theme or the shipped default, not pacto_theme', () => {
 		const appHtml = read(appHtmlPath);
 		expect(appHtml).toContain("path === '/design'");
 		expect(appHtml).toContain('pacto_design_theme');
@@ -157,10 +160,10 @@ describe('design preview theme storage', () => {
 	});
 
 	it('persists shipped playground themes', () => {
-		writeDesignPreviewTheme('dark-techno');
-		expect(readDesignPreviewTheme()).toBe('dark-techno');
-		writeDesignPreviewTheme('techno');
-		expect(readDesignPreviewTheme()).toBe('techno');
+		writeDesignPreviewTheme('slate');
+		expect(readDesignPreviewTheme()).toBe('slate');
+		writeDesignPreviewTheme('fog');
+		expect(readDesignPreviewTheme()).toBe('fog');
 	});
 
 	it('persists sketch playground themes', () => {

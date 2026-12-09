@@ -1,0 +1,63 @@
+/* Slate — default. Cool ink field, blue brand. Also on :root. Typography: app.css. */
+:root,
+[data-theme="slate"] {
+  color-scheme: dark;
+
+  --bg-page: #1b1f24;
+  --bg-panel: #21262c;
+  --bg-elevated: #2a3038;
+  --bg-hover: #323943;
+
+  --text-primary: #eef1f4;
+  --text-secondary: #c2c9d2;
+  --text-muted: #98a2af;
+
+  --border: #343b45;
+  --border-subtle: #2a3038;
+
+  --brand: #7aa3ff;
+  --brand-hover: #9dbbff;
+  --on-brand: #0d0d0f;
+  --brand-soft: rgba(122, 163, 255, 0.14);
+  --brand-line: rgba(122, 163, 255, 0.36);
+  --danger: #fb7185;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --success-soft: rgba(74, 222, 128, 0.13);
+  --warning-soft: rgba(251, 191, 36, 0.12);
+  --danger-soft: rgba(251, 113, 133, 0.13);
+  --notif: #fb7185;
+  --on-notif: #0d0d0f;
+  --on-success: #062016;
+  --shell-rail-bg: #15181c;
+  --user-strip-bg: #15181c;
+  --gov-avatar-bg: #12352a;
+  --role-quartermaster: #c2c9d2;
+  --role-community-manager: #eef1f4;
+  --mention-accent: #9dbbff;
+  --danger-muted-fg: #fecaca;
+  --art-ink: #15181c;
+  --art-paper: #eef1f4;
+  --art-accent: #7aa3ff;
+
+  --code-bg: var(--bg-elevated);
+  --code-border: var(--border-subtle);
+  --blockquote-border: var(--brand);
+  --spoiler-bg: var(--text-primary);
+  --reply-border: var(--brand);
+
+  --icon-dropdown-filter: brightness(0) invert(1);
+
+  --channel-active-bg: #21262c;
+  --channel-active-fg: #eef1f4;
+  --dither-fill: color-mix(in oklch, var(--brand) 48%, var(--bg-panel));
+
+  --commons-tile-scrim-top: rgba(0, 0, 0, 0.28);
+  --commons-tile-scrim-mid: rgba(0, 0, 0, 0.42);
+  --commons-tile-scrim-bottom: rgba(0, 0, 0, 0.68);
+  --commons-tile-veil: transparent;
+  --commons-tile-art-filter: none;
+  --commons-tile-text: #fff;
+  --commons-tile-title-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+  --commons-tile-desc-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
