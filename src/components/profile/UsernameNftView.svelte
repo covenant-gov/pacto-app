@@ -32,6 +32,8 @@
   import RefreshIconButton from '../ui/RefreshIconButton.svelte';
   import UsernameAddressRotateModal from './UsernameAddressRotateModal.svelte';
 
+  let { onBack }: { onBack?: () => void } = $props();
+
   const catalog = pactoNftCatalog(USERNAME_NETWORK);
   const usernameEntry = $derived(catalog.find((row) => row.kind === 'username') ?? null);
 
@@ -150,6 +152,11 @@
 </script>
 
 <div class="username-nft">
+  {#if onBack}
+    <button type="button" class="username-nft-back" onclick={onBack}>
+      {$t('nav.settings.back')}
+    </button>
+  {/if}
   {#if minted && username}
     <h2 class="username-nft-title">{$t('profile.nfts.username')}</h2>
     <p class="username-nft-name">{username}</p>
@@ -246,6 +253,29 @@
     align-items: flex-start;
     gap: 10px;
     min-width: 0;
+  }
+
+  .username-nft-back {
+    align-self: flex-start;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+
+  .username-nft-back:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+
+  .username-nft-back:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
   }
 
   .username-nft-title {

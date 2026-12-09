@@ -9,11 +9,9 @@
   import { getInvokeErrorMessage } from '../../lib/utils/tauri-errors';
   import { showToast } from '../../stores/toast';
   import EditIconButton from '../ui/EditIconButton.svelte';
-  import CopyableKeyPill from '../ui/CopyableKeyPill.svelte';
-  import MoreActionsMenu from '../ui/MoreActionsMenu.svelte';
   import AvatarPicker from '../ui/AvatarPicker.svelte';
+  import PactoIdRow from '../profile/PactoIdRow.svelte';
   import VerifiedName from '../profile/VerifiedName.svelte';
-  import { openSecurityBackupExport } from '../../stores/sensitive-export';
   import { ensureOwnUsername, mintedUsernameFromState, usernameState } from '../../stores/username';
   import { get } from 'svelte/store';
 
@@ -35,6 +33,7 @@
   let saveError: string | null = $state(null);
   let savingProfile = $state(false);
   const mintedName = $derived(mintedUsernameFromState($usernameState, userNpub));
+  const displayName = $derived(profile?.display_name || profile?.name || '');
   const usernamePending = $derived(
     $usernameState.status === 'idle' || $usernameState.status === 'loading',
   );
@@ -118,85 +117,83 @@
 </script>
 
 <section class="profile-identity" aria-labelledby="profile-identity-heading">
-  <h2 id="profile-identity-heading" class="visually-hidden">{$t('profile.title')}</h2>
-
-
-      {#if !userNpub}
-        <div class="error-state">
-          <p>{error ?? $t('profile.noUserLoggedIn')}</p>
-          <p class="error-detail">{$t('profile.errorDetail')}</p>
-        </div>
+  <header class="profile-head">
+    <h1 id="profile-identity-heading">{$t('profile.title')}</h1>
+    <div class="profile-head-actions">
+      {#if loading}
+        <span
+          class="profile-restore-spinner"
+          role="status"
+          aria-label={$t('profile.restoring')}
+        ></span>
+      {/if}
+      {#if isEditing}
+        <button type="button" class="btn-cancel-edit" onclick={cancelEditing} disabled={savingProfile}>{$t('profile.cancel')}</button>
+        <button type="button" class="btn-save-edit" onclick={handleSaveProfile} disabled={savingProfile}>
+          {savingProfile ? $t('profile.publishing') : $t('profile.save')}
+        </button>
       {:else}
-        <div class="profile-content">
-        {#if error}
-          <div class="profile-load-error" role="alert">
-            <p>{error}</p>
-            <p class="error-detail">{$t('profile.errorDetail')}</p>
-          </div>
-        {/if}
-        <div class="profile-top-bar">
-          {#if loading}
-            <span
-              class="profile-restore-spinner"
-              role="status"
-              aria-label={$t('profile.restoring')}
-            ></span>
-          {/if}
-          {#if isEditing}
-            <button type="button" class="btn-cancel-edit" onclick={cancelEditing} disabled={savingProfile}>{$t('profile.cancel')}</button>
-            <button type="button" class="btn-save-edit" onclick={handleSaveProfile} disabled={savingProfile}>
-              {savingProfile ? $t('profile.publishing') : $t('profile.save')}
-            </button>
-          {:else}
-            <EditIconButton
-              ariaLabel={$t('profile.editProfile')}
-              title={$t('profile.editProfile')}
-              className="profile-edit-btn"
-              disabled={usernamePending}
-              onclick={startEditing}
-            />
-          {/if}
-        </div>
-        <!-- Banner -->
-        {#if bannerSrc}
-          <div class="profile-banner">
-            <img
-              src={bannerSrc}
-              alt=""
-              class="banner-img"
-              onerror={(e) => {
-                const img = e.currentTarget as HTMLImageElement;
-                img.style.display = 'none';
-                const placeholder = img.nextElementSibling as HTMLElement;
-                if (placeholder?.classList.contains('banner-placeholder')) {
-                  placeholder.style.display = 'block';
-                }
-              }}
-            />
-            <div class="banner-placeholder" style="display: none;" aria-hidden="true"></div>
-          </div>
-        {/if}
+        <EditIconButton
+          ariaLabel={$t('profile.editProfile')}
+          title={$t('profile.editProfile')}
+          className="profile-edit-btn"
+          disabled={usernamePending}
+          onclick={startEditing}
+        />
+      {/if}
+    </div>
+  </header>
 
-        <!-- Avatar -->
+  {#if !userNpub}
+    <div class="error-state">
+      <p>{error ?? $t('profile.noUserLoggedIn')}</p>
+      <p class="error-detail">{$t('profile.errorDetail')}</p>
+    </div>
+  {:else}
+    {#if error}
+      <div class="profile-load-error" role="alert">
+        <p>{error}</p>
+        <p class="error-detail">{$t('profile.errorDetail')}</p>
+      </div>
+    {/if}
+    <div class="identity-card">
+      {#if bannerSrc}
+        <div class="profile-banner">
+          <img
+            src={bannerSrc}
+            alt=""
+            class="banner-img"
+            onerror={(e) => {
+              const img = e.currentTarget as HTMLImageElement;
+              img.style.display = 'none';
+              const placeholder = img.nextElementSibling as HTMLElement;
+              if (placeholder?.classList.contains('banner-placeholder')) {
+                placeholder.style.display = 'block';
+              }
+            }}
+          />
+          <div class="banner-placeholder" style="display: none;" aria-hidden="true"></div>
+        </div>
+      {/if}
+
+      <div class="identity-row">
         <div class="avatar-section">
           <AvatarPicker
             src={isEditing ? (editAvatarUrl || avatarSrc) : avatarSrc}
             editable={isEditing}
             disabled={savingProfile}
-            size={128}
+            size={96}
             chooseTitle={$t('profile.chooseAvatarImage')}
             editAriaLabel={$t('profile.changeAvatar')}
             cropTitle={$t('profile.crop.title')}
-            imageAlt={profile?.display_name || profile?.name || ''}
-            fallbackText={(profile?.display_name || profile?.name || $t('profile.avatarFallback')).charAt(0)}
+            imageAlt={displayName}
+            fallbackText={(displayName || $t('profile.avatarFallback')).charAt(0)}
             onChange={handleAvatarChange}
           />
         </div>
 
-        <!-- Profile Info or Edit Form -->
         <div class="info-section">
           {#if isEditing}
-            <h2>{$t('profile.editProfileTitle')}</h2>
             {#if saveError}
               <p class="edit-error" role="alert">{saveError}</p>
             {/if}
@@ -214,6 +211,9 @@
                 disabled={savingProfile}
               />
             {/if}
+            {#if mintedName}
+              <p class="handle-badge">{$t('profile.handleBadge', { values: { name: mintedName } })}</p>
+            {/if}
             <label class="edit-label" for="edit-about">{$t('profile.aboutLabel')}</label>
             <textarea
               id="edit-about"
@@ -226,18 +226,18 @@
             <p class="avatar-guidance">{$t('profile.crop.guidance')}</p>
           {:else}
             <h2><VerifiedName npub={userNpub} /></h2>
+            {#if mintedName}
+              <p class="handle-badge">{$t('profile.handleBadge', { values: { name: mintedName } })}</p>
+            {/if}
             {#if profile && profile.nickname}
               <p class="nickname">{$t('profile.aka')} "{profile.nickname}"</p>
             {/if}
-
             {#if profile && profile.nip05}
               <p class="nip05">✓ {profile.nip05}</p>
             {/if}
-
             {#if profile && profile.about}
               <p class="about">{profile.about}</p>
             {/if}
-
             {#if profile && profile.website}
               <a
                 href={profile.website}
@@ -249,32 +249,16 @@
                 🌐 {profile.website}
               </a>
             {/if}
-
-            <!-- Lightning Address -->
             {#if profile && (profile.lud16 || profile.lud06)}
               <p class="lightning">⚡ {profile.lud16 || profile.lud06}</p>
             {/if}
           {/if}
-
-          <div class="profile-account-id">
-            <span class="profile-account-id-label">{$t('profile.accountIdLabel')}</span>
-            <div class="profile-account-id-row">
-              <CopyableKeyPill value={userNpub} ariaLabel={$t('profile.copyAccountId')} />
-              <MoreActionsMenu
-                ariaLabel={$t('profile.accountIdActions')}
-                items={[
-                    {
-                      id: 'export-key',
-                      label: $t('profile.exportInSettings'),
-                      onSelect: () => openSecurityBackupExport({ kind: 'nostr' }),
-                    },
-                ]}
-              />
-            </div>
-          </div>
         </div>
       </div>
-      {/if}
+
+      <PactoIdRow npub={userNpub} {displayName} />
+    </div>
+  {/if}
 </section>
 
 
@@ -282,19 +266,61 @@
   .profile-identity {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 16px;
+    min-width: 0;
   }
 
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
+  .profile-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-width: 0;
+  }
+
+  .profile-head h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    min-width: 0;
+  }
+
+  .profile-head-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+  }
+
+  .profile-head-actions :global(.profile-edit-btn) {
+    flex-shrink: 0;
+  }
+
+  .identity-card {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+    padding: 20px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 12px;
+    background: var(--bg-elevated);
+  }
+
+  .identity-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    align-items: flex-start;
+    min-width: 0;
+  }
+
+  .handle-badge {
+    margin: 0;
+    color: var(--brand);
+    font-size: 0.875rem;
+    font-weight: 600;
   }
 
   .error-state {
@@ -335,24 +361,6 @@
     margin: 0;
   }
 
-  .profile-content {
-    display: flex;
-    flex-direction: column;
-    gap: 32px;
-  }
-
-  .profile-top-bar {
-    display: flex;
-    justify-content: flex-end;
-    align-items: center;
-    gap: 8px;
-    min-height: 40px;
-  }
-
-  .profile-top-bar :global(.profile-edit-btn) {
-    flex-shrink: 0;
-  }
-
   .profile-banner {
     width: 100%;
     height: 200px;
@@ -377,7 +385,7 @@
 
   .avatar-section {
     display: flex;
-    justify-content: center;
+    flex-shrink: 0;
   }
 
   .info-section {
@@ -427,27 +435,6 @@
     font-size: 0.9375rem;
     margin: 0;
     font-family: monospace;
-  }
-
-  .profile-account-id {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-    margin-top: 20px;
-  }
-
-  .profile-account-id-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .profile-account-id-label {
-    font-size: 0.8125rem;
-    font-weight: 600;
-    color: var(--text-primary);
   }
 
   .edit-error {

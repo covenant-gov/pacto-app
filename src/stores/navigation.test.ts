@@ -7,9 +7,6 @@ import {
   TOP_NAV_SPACES,
   accountDestination,
   openAccountWallet,
-  profileWalletFocusNonce,
-  consumeProfileWalletFocus,
-  resetProfileWalletFocusConsumption,
   activeSquadId,
   activeChannelId,
   activeHubChannelName,
@@ -81,8 +78,6 @@ describe('navigation', () => {
   afterEach(() => {
     activeTopNavTab.set(DEFAULT_TOP_NAV_TAB);
     accountDestination.set(null);
-    profileWalletFocusNonce.set(0);
-    resetProfileWalletFocusConsumption();
     activeSquadId.set(null);
     activeChannelId.set(null);
     activeHubChannelName.set(null);
@@ -297,13 +292,15 @@ describe('navigation', () => {
     expect(get(activeHubChannelName)).toBeNull();
   });
 
-  it('openAccountWallet records the wallet destination and bumps the focus nonce', () => {
+  it('openAccountWallet opens the wallet view', () => {
+    activeView.set('hub');
+    activeChannelId.set('some-channel');
+    activeHubChannelName.set('general');
     openAccountWallet();
-    expect(get(activeView)).toBe('profile');
+    expect(get(activeView)).toBe('wallet');
     expect(get(accountDestination)).toBe('wallet');
-    expect(get(profileWalletFocusNonce)).toBe(1);
-    expect(consumeProfileWalletFocus()).toBe(true);
-    expect(consumeProfileWalletFocus()).toBe(false);
+    expect(get(activeChannelId)).toBeNull();
+    expect(get(activeHubChannelName)).toBeNull();
     openAccountSettings('security');
     expect(get(activeView)).toBe('settings');
     expect(get(accountDestination)).toBe('security');

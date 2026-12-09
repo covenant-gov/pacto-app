@@ -29,14 +29,14 @@ src/stores/app.ts                 thin re-export barrel (navigation, dm, squads,
 
 The top bar is 44px: icon spaces (**DMs**, **Squads**, **Commons**), breadcrumb, Wargame chip when the open squad channel is `__gov_practice__`, a search button, the Catch up bell, Tor, and the avatar menu. Catch up is a right drawer from the bell, not a space. Open full view mounts the same list in the main pane (`activeView` `catch-up`). ⌘K (Ctrl+K) opens the command palette from anywhere, including a text field. ⌘1 / ⌘2 / ⌘3 and ⌘L switch spaces or lock unless a text field is focused. `?` opens the shortcut sheet. Space memory stays in `src/lib/shell/`.
 
-The avatar menu opens Profile, Wallet (profile page, scrolled to the wallet column), Security & Backup (Settings section, no export), Settings, Appearance (cycles the theme), and Lock. Wallet is not its own page. Settings and Lock open from that profile control.
+The avatar menu opens Profile, Wallet, Security & Backup, Settings, Appearance (cycles the theme), and Lock. Security & Backup is its own page, not a scrolled settings section. The breadcrumb is Settings, then Security & Backup. The Settings crumb returns to Settings.
 
 The left rail is the same in every space, including DMs, Commons, Profile, and Settings: a `Pacto` wordmark, the ordered squad avatars, and one `+` that opens Organize Squad. A squad reads as current only on the Squads hub. Unread and wargame ticks sit on the avatar. DM buckets (Pinned, Friends, Requests, Pending, Search) and new-chat live in the DM sidebar header. Commons broadcast stays in the Commons view.
 
 | `activeView` | Page |
 |--------------|------|
 | `profile` | `AccountProfileView` — identity + NFT beside wallet / EVM / gas at wide widths |
-| `settings` | `AccountSettingsView` — Nostr, EVM infra, backup, danger |
+| `settings` | `AccountSettingsView` — infra sections, or Security & Backup when the destination is security |
 | `catch-up` | `CatchUpView` — full Catch up list, opened from the drawer |
 | `hub` | Commons / DMs / Squads as selected by the top tab |
 

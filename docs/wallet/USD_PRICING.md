@@ -87,7 +87,9 @@ Fiat is a UX estimate. The token amount never waits on a second price fetch.
 
 Totals use the same `≈` formatter. A Sepolia-only filter shows the testnet label, not a dollar total. Mixed wallets sum mainnet + Arbitrum only.
 
-Send (profile and DM) shows the same amount line. Spot prices are not fetched on sepolia/local. Receive has no fiat.
+Profile send shows that settlement line and does not fetch prices on Sepolia or local. Receive has no fiat.
+
+DM send, request, the DM home balance line, and DM thread money cards are the exception. On Sepolia they show an approximate USD figure from the **mainnet** Chainlink book (ETH, WETH, USDC, USDT), as if Sepolia ETH used the mainnet ETH price. The signed or posted amount is still the token figure. Local and Anvil stay unlabeled. Profile totals and `get_wallet_summary` still skip Sepolia.
 
 UI: `WalletBalanceList` + `AssetFiat`; helpers in `src/lib/wallet/fiat-display.ts` and `formatApproxUsd` in `pricing.ts`. TTL `WALLET_USD_PRICE_TTL_MS` matches `CACHE_TTL` below.
 
@@ -98,7 +100,7 @@ Successful reads are cached **per feed network** in the Rust process for **90 se
 ## API
 
 - **Tauri:** `wallet_get_usd_spot_prices(networkKey)` → `{ ethUsd, usdcUsd, usdtUsd, source, feedNetwork, fetchedAtMsEpoch }` on success, or an error string.
-- **TypeScript:** `getWalletUsdSpotPrices(networkKey)` in `src/lib/wallet/pricing.ts` returns `{ ok: true, prices }` or `{ ok: false, message }`. The wallet UI does not call this for sepolia or local.
+- **TypeScript:** `getWalletUsdSpotPrices(networkKey)` in `src/lib/wallet/pricing.ts` returns `{ ok: true, prices }` or `{ ok: false, message }`. Profile and summary totals do not call this for Sepolia or local. DM amount display calls it with `mainnet` when the chain is Sepolia (`dmAmountPriceFeed` in `src/lib/wallet/dm-amount-price.ts`).
 
 ## Operations and compliance
 

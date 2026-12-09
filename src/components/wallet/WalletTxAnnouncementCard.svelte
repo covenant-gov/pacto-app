@@ -6,6 +6,8 @@
   import { showToast } from '../../stores/toast';
   import { shortEvmAddress } from '../../lib/governance/hats-tree-annotations';
   import VerifyTxButton from '../ui/VerifyTxButton.svelte';
+  import CopyIconButton from '../ui/CopyIconButton.svelte';
+  import DmAmountPair from './DmAmountPair.svelte';
 
   interface Props {
     payload: WalletTxAnnouncementPayload;
@@ -47,15 +49,11 @@
   <div class="wallet-tx-announce-icon" aria-hidden="true">{iconGlyph}</div>
   <div class="wallet-tx-announce-body">
     <p class="wallet-tx-announce-badge">{badgeLabel}</p>
-    <div class="wallet-tx-announce-role">
-      <span class="wallet-tx-announce-role-line">
-        {viewerIsSender ? $t('wallet.youTransferred') : $t('wallet.peerTransferred', { values: { peerName: peerDisplayName } })}
-      </span>
-      <span class="wallet-tx-announce-role-amount">{payload.amount} {payload.asset}</span>
-      <span class="wallet-tx-announce-role-line">
-        {viewerIsSender ? $t('wallet.toPeer', { values: { peerName: peerDisplayName } }) : $t('wallet.toYou')}
-      </span>
-    </div>
+    <p class="wallet-tx-announce-title">
+      {viewerIsSender ? $t('wallet.youTransferred') : $t('wallet.peerTransferred', { values: { peerName: peerDisplayName } })}
+      {viewerIsSender ? $t('wallet.toPeer', { values: { peerName: peerDisplayName } }) : $t('wallet.toYou')}
+    </p>
+    <DmAmountPair network={payload.network} asset={payload.asset} amountHuman={payload.amount} />
     <p class="wallet-tx-announce-subtitle">
       {#if !viewerIsSender && toAddrShort}
         {$t('wallet.announcementReceivedAt', { values: { networkLabel, toAddrShort } })}
@@ -67,14 +65,7 @@
       <p class="wallet-tx-announce-hash" title={payload.tx_hash}>
         {payload.tx_hash.slice(0, 10)}…{payload.tx_hash.slice(-8)}
       </p>
-      <button
-        type="button"
-        class="wallet-tx-announce-copy"
-        aria-label={$t('wallet.copyFullTransactionHash')}
-        onclick={copyHash}
-      >
-        {$t('wallet.copyHash')}
-      </button>
+      <CopyIconButton ariaLabel={$t('wallet.copyFullTransactionHash')} onclick={copyHash} />
     </div>
     <VerifyTxButton
       chainId={payload.network}
@@ -100,37 +91,29 @@
   }
 
   .wallet-tx-announce-pending {
-    border-left-color: var(--brand);
+    border-left-color: var(--warning);
   }
 
-  .wallet-tx-announce-pending .wallet-tx-announce-badge {
-    color: var(--brand);
-  }
-
+  .wallet-tx-announce-pending .wallet-tx-announce-badge,
   .wallet-tx-announce-pending .wallet-tx-announce-icon {
-    background: rgba(0, 136, 204, 0.15);
-    color: var(--brand);
+    color: var(--warning);
   }
 
   .wallet-tx-announce-failed {
-    border-left-color: #dc3545;
+    border-left-color: var(--danger);
   }
 
-  .wallet-tx-announce-failed .wallet-tx-announce-badge {
-    color: #dc3545;
-  }
-
+  .wallet-tx-announce-failed .wallet-tx-announce-badge,
   .wallet-tx-announce-failed .wallet-tx-announce-icon {
-    background: rgba(220, 53, 69, 0.12);
-    color: #dc3545;
+    color: var(--danger);
   }
 
   .wallet-tx-announce-icon {
     flex-shrink: 0;
-    width: 40px;
-    height: 40px;
+    width: 36px;
+    height: 36px;
     border-radius: 8px;
-    background: #24804630;
+    background: var(--bg-hover);
     color: var(--success);
     display: flex;
     align-items: center;
@@ -153,24 +136,12 @@
     color: var(--success);
   }
 
-  .wallet-tx-announce-role {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    margin: 0 0 6px 0;
-  }
-
-  .wallet-tx-announce-role-line {
-    font-size: 0.75rem;
-    line-height: 1.35;
-    color: var(--text-secondary);
-  }
-
-  .wallet-tx-announce-role-amount {
-    font-size: 1rem;
+  .wallet-tx-announce-title {
+    margin: 0 0 4px;
+    font-size: 0.875rem;
     font-weight: 600;
     color: var(--text-primary);
-    line-height: 1.3;
+    line-height: 1.35;
   }
 
   .wallet-tx-announce-subtitle {
@@ -195,24 +166,6 @@
     word-break: break-all;
     flex: 1;
     min-width: 0;
-  }
-
-  .wallet-tx-announce-copy {
-    flex-shrink: 0;
-    padding: 4px 10px;
-    font-size: 0.75rem;
-    font-weight: 500;
-    border: 1px solid var(--border-subtle);
-    border-radius: 6px;
-    background: var(--bg-elevated);
-    color: var(--text-secondary);
-    cursor: pointer;
-    font-family: inherit;
-  }
-
-  .wallet-tx-announce-copy:hover {
-    background: var(--bg-hover);
-    color: var(--text-primary);
   }
 
   .wallet-tx-announce-body :global(.wallet-tx-announce-verify) {

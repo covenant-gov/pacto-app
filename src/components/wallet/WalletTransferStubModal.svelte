@@ -2,6 +2,7 @@
   import { get } from 'svelte/store';
   import { t } from 'svelte-i18n';
   import Modal from '../ui/Modal.svelte';
+  import { TooltipProvider } from '$lib/components/ui/tooltip/index.js';
   import type { SupportedChainId } from '../../lib/wallet/chains';
   import { DEFAULT_CHAIN_ID } from '../../lib/wallet/chains';
   import {
@@ -16,11 +17,18 @@
     type WalletAssetOptionRow,
   } from '../../lib/wallet/watched-tokens';
   import {
+    amountToApproxUsd,
     getWalletUsdSpotPrices,
     type WalletUsdSpotPrices,
   } from '../../lib/wallet/pricing';
-  import { amountFiatLine, isFiatSettlementNetwork } from '../../lib/wallet/fiat-display';
-  import SendAmountFiat from './SendAmountFiat.svelte';
+  import { isPricedFiatSymbol } from '../../lib/wallet/fiat-display';
+  import {
+    approxUsdToTokenAmount,
+    dmAmountPriceFeed,
+    dmAmountUsesMainnetSpot,
+  } from '../../lib/wallet/dm-amount-price';
+  import InfoTip from '../ui/InfoTip.svelte';
+  import CopyIconButton from '../ui/CopyIconButton.svelte';
   import {
     getWalletSummary,
     walletBuildAndSendTransaction,
@@ -59,6 +67,12 @@
     onBalanceRefresh?: (() => void | Promise<void>) | undefined;
     /** ERC-20 rows the user watches (from Import tokens); native ETH is always offered. */
     watchedAssetRows?: WatchedErc20Row[];
+    /** Render inside the DM panel instead of a modal. */
+    embedded?: boolean;
+    /** Send confirm stays off until peer exchange lands, or a request payee is set. */
+    peerWalletReady?: boolean;
+    /** Opens the one-tap share flow when send is blocked on the peer address. */
+    onShareAddress?: (() => void) | undefined;
   }
 
   let {
@@ -70,12 +84,10 @@
     formPrefill = null,
     onBalanceRefresh = undefined,
     watchedAssetRows = [],
+    embedded = false,
+    peerWalletReady = true,
+    onShareAddress = undefined,
   }: Props = $props();
-
-  function truncateNpub(n: string): string {
-    if (n.length <= 20) return n;
-    return n.slice(0, 10) + '…' + n.slice(-6);
-  }
 
   const titleId = $derived(`wallet-${mode}-title`);
   const descId = $derived(`wallet-${mode}-desc`);
@@ -109,6 +121,7 @@
     chainId = formPrefill.network;
     assetCode = formPrefill.asset;
     amountStr = normalizeLeadingDotDecimalInput(formPrefill.amount.trim());
+    amountSource = 'token';
     linkedRequestId = formPrefill.requestId;
     linkedToEvm = formPrefill.toEvmAddress.trim();
   });
@@ -118,20 +131,13 @@
   >(null);
   let pricesFetchKey = $state('');
   let pricesFetchGen = $state(0);
+  let usdStr = $state('');
+  /** Which field the user edited last. The other field follows it. */
+  let amountSource = $state<'token' | 'usd'>('token');
 
-  $effect(() => {
-    const key = chainId;
-    if (key === pricesFetchKey) return;
-    pricesFetchKey = key;
-    pricesFetchGen += 1;
-    const gen = pricesFetchGen;
-    pricesResult = null;
-    if (!isFiatSettlementNetwork(chainId)) return;
-    getWalletUsdSpotPrices(chainId).then((r) => {
-      if (gen !== pricesFetchGen) return;
-      pricesResult = r;
-    });
-  });
+  const priceFeed = $derived(dmAmountPriceFeed(chainId));
+  const mainnetSpot = $derived(dmAmountUsesMainnetSpot(chainId));
+  const assetPriced = $derived(isPricedFiatSymbol(assetCode));
 
   const assetOptions = $derived(
     listWalletAssetOptionsForChainWithWatched(chainId, watchedAssetRows) as WalletAssetOptionRow[]
@@ -145,6 +151,44 @@
   });
 
   const selectedOpt = $derived(assetOptions.find((o) => o.code === assetCode));
+
+  $effect(() => {
+    const key = priceFeed;
+    if (!key) {
+      pricesFetchKey = '';
+      pricesResult = null;
+      return;
+    }
+    if (key === pricesFetchKey) return;
+    pricesFetchKey = key;
+    pricesFetchGen += 1;
+    const gen = pricesFetchGen;
+    pricesResult = null;
+    void getWalletUsdSpotPrices(key).then((r) => {
+      if (gen !== pricesFetchGen) return;
+      pricesResult = r;
+    });
+  });
+
+  $effect(() => {
+    if (amountSource !== 'token') return;
+    if (!priceFeed || !assetPriced || !pricesResult?.ok) return;
+    const usd = amountToApproxUsd(amountStr, assetCode, pricesResult.prices);
+    usdStr = usd == null ? '' : usd.toFixed(2);
+  });
+
+  $effect(() => {
+    if (amountSource !== 'usd') return;
+    if (!pricesResult?.ok || !selectedOpt) return;
+    const next =
+      approxUsdToTokenAmount(
+        usdStr,
+        assetCode,
+        pricesResult.prices,
+        selectedOpt.decimals,
+      ) ?? '';
+    if (next !== amountStr) amountStr = next;
+  });
 
   let sendBalanceSummary: WalletSummary | null = $state(null);
   let sendBalanceError: string | null = $state(null);
@@ -231,12 +275,17 @@
       amountExceedsBalance(amountStr.trim(), selectedBalanceRow.balanceRaw, selectedOpt.decimals)
   );
 
+  /** Exchange-ready, or an accepted request already named a payee. */
+  const sendPeerReady = $derived(peerWalletReady || Boolean(linkedToEvm.trim()));
+
+  const sendBlockedOnPeer = $derived(mode === 'send' && !sendPeerReady);
+
   const canConfirm = $derived(
     amountValid &&
       !sending &&
       !requestPosting &&
       selectedOpt != null &&
-      (mode === 'request' || !insufficientFunds)
+      (mode === 'request' || (!insufficientFunds && sendPeerReady))
   );
   async function copyErrorTxHash() {
     const h = sendError?.txHash;
@@ -259,24 +308,33 @@
     await handleConfirm();
   }
 
-  const sendFiatLine = $derived(
-    amountFiatLine({
-      network: chainId,
-      assetCode,
-      amountDecimal: amountStr,
-      amountValid,
-      pricesResult,
-    }),
+  const usdEditable = $derived(
+    priceFeed != null && assetPriced && pricesResult?.ok === true && !sending && !requestPosting
   );
 
   function onAmountInput(e: Event) {
     const el = e.currentTarget as HTMLInputElement;
+    amountSource = 'token';
     amountStr = normalizeLeadingDotDecimalInput(el.value);
+  }
+
+  function onUsdInput(e: Event) {
+    const el = e.currentTarget as HTMLInputElement;
+    amountSource = 'usd';
+    usdStr = normalizeLeadingDotDecimalInput(el.value.replace(/[$,]/g, ''));
+    if (!pricesResult?.ok || !selectedOpt) return;
+    amountStr =
+      approxUsdToTokenAmount(
+        usdStr,
+        assetCode,
+        pricesResult.prices,
+        selectedOpt.decimals,
+      ) ?? '';
   }
 
   async function handleConfirm() {
     if (!amountValid || sending || !selectedOpt) return;
-    if (mode === 'send' && insufficientFunds) return;
+    if (mode === 'send' && (insufficientFunds || !sendPeerReady)) return;
     const amountHuman = normalizeLeadingDotDecimalInput(amountStr.trim());
     const erc20Transfer =
       selectedOpt.kind === 'erc20' && selectedOpt.address
@@ -377,49 +435,55 @@
   }
 </script>
 
-<Modal
-  {titleId}
-  descriptionId={descId}
-  {onClose}
-  dismissible={mode === 'request' ? !requestPosting : !sending}
-  contentClass="wallet-amount-modal"
->
-  <h2 id={titleId}>{mode === 'send' ? $t('wallet.sendTitle') : $t('wallet.requestPaymentTitle')}</h2>
+{#snippet fields()}
+  <svelte:element this={embedded ? 'h3' : 'h2'} id={titleId} class="wallet-stub-title">
+    {mode === 'send' ? $t('wallet.sendTitle') : $t('wallet.requestPaymentTitle')}
+  </svelte:element>
   <p id={descId} class="wallet-stub-desc">
-    {mode === 'send'
-      ? $t('wallet.sendStubDesc', { values: { peerName: peerDisplayName } })
-      : $t('wallet.requestStubDesc', { values: { peerName: peerDisplayName } })}
-    <span class="wallet-stub-npub-ref">{truncateNpub(npub)}</span>
+    {$t('wallet.payPeer', { values: { peerName: peerDisplayName } })}
+    {#if mode === 'request'}
+      <InfoTip
+        text={$t('wallet.requestIsNotACharge', { values: { peerName: peerDisplayName } })}
+        ariaLabel={$t('wallet.requestIsNotACharge', { values: { peerName: peerDisplayName } })}
+      />
+    {/if}
   </p>
 
   <div class="wallet-stub-fields">
-    <label class="wallet-stub-label">
-      <span class="wallet-stub-label-text">{$t('wallet.networkLabel')}</span>
-      <select
-        class="wallet-stub-select"
-        bind:value={chainId}
-        aria-label={$t('wallet.networkLabel')}
-        disabled={sending || requestPosting}
-      >
-        {#each walletProductChainIds() as cid (cid)}
-          <option value={cid as SupportedChainId}>{getWalletNetworkDisplayName(cid as SupportedChainId)}</option>
-        {/each}
-      </select>
-    </label>
+    {#if priceFeed}
+      <div class="ui-field">
+        <span class="ui-field-label">
+          {$t('wallet.approxUsdLabel')}
+          {#if mainnetSpot}
+            <InfoTip text={$t('wallet.sepoliaMainnetSpot')} ariaLabel={$t('wallet.sepoliaMainnetSpot')} />
+          {/if}
+          {#if !assetPriced}
+            <InfoTip text={$t('wallet.fiatUnpriced')} ariaLabel={$t('wallet.fiatUnpriced')} />
+          {/if}
+        </span>
+        <input
+          class="ui-input"
+          type="text"
+          inputmode="decimal"
+          autocomplete="off"
+          placeholder={$t('wallet.amountPlaceholder')}
+          value={usdStr}
+          oninput={onUsdInput}
+          disabled={!usdEditable}
+          aria-label={$t('wallet.approxUsdAria')}
+        />
+        {#if pricesResult && !pricesResult.ok}
+          <span class="wallet-stub-balance-warn" role="status">{pricesResult.message}</span>
+        {:else if priceFeed && pricesResult == null && assetPriced}
+          <span class="wallet-stub-balance-warn" role="status">{$t('wallet.loadingUsdRates')}</span>
+        {/if}
+      </div>
+    {/if}
 
-    <label class="wallet-stub-label">
-      <span class="wallet-stub-label-text">{$t('wallet.assetLabel')}</span>
-      <select class="wallet-stub-select" bind:value={assetCode} aria-label={$t('wallet.assetLabel')} disabled={sending || requestPosting}>
-        {#each assetOptions as o (o.code)}
-          <option value={o.code}>{o.code}</option>
-        {/each}
-      </select>
-    </label>
-
-    <label class="wallet-stub-label">
-      <span class="wallet-stub-label-text">{$t('wallet.amountLabel')}</span>
+    <label class="ui-field">
+      <span class="ui-field-label">{$t('wallet.amountLabel')}</span>
       <input
-        class="wallet-stub-input"
+        class="ui-input"
         type="text"
         inputmode="decimal"
         autocomplete="off"
@@ -430,6 +494,29 @@
         aria-invalid={amountStr.trim() !== '' && (!amountValid || insufficientFunds)}
         aria-label={$t('wallet.amountLabel')}
       />
+    </label>
+
+    <label class="ui-field">
+      <span class="ui-field-label">{$t('wallet.networkLabel')}</span>
+      <select
+        class="ui-select"
+        bind:value={chainId}
+        aria-label={$t('wallet.networkLabel')}
+        disabled={sending || requestPosting}
+      >
+        {#each walletProductChainIds() as cid (cid)}
+          <option value={cid as SupportedChainId}>{getWalletNetworkDisplayName(cid as SupportedChainId)}</option>
+        {/each}
+      </select>
+    </label>
+
+    <label class="ui-field">
+      <span class="ui-field-label">{$t('wallet.assetLabel')}</span>
+      <select class="ui-select" bind:value={assetCode} aria-label={$t('wallet.assetLabel')} disabled={sending || requestPosting}>
+        {#each assetOptions as o (o.code)}
+          <option value={o.code}>{o.code}</option>
+        {/each}
+      </select>
     </label>
 
     {#if mode === 'send' && sendBalanceLoading}
@@ -445,7 +532,16 @@
       </p>
     {/if}
 
-    <SendAmountFiat line={sendFiatLine} />
+    {#if sendBlockedOnPeer}
+      <p class="wallet-stub-balance-warn" role="status">
+        {$t('wallet.shareBeforeSend', { values: { peerName: peerDisplayName } })}
+      </p>
+      {#if onShareAddress}
+        <button type="button" class="wallet-stub-btn wallet-stub-btn-secondary" onclick={onShareAddress}>
+          {$t('wallet.shareMyAddress')}
+        </button>
+      {/if}
+    {/if}
 
     {#if sendError}
       <div class="wallet-stub-error" role="alert">
@@ -453,14 +549,7 @@
         {#if sendError.txHash}
           <div class="wallet-stub-tx-hash-row">
             <code class="wallet-stub-tx-hash-code" title={sendError.txHash}>{sendError.txHash}</code>
-            <button
-              type="button"
-              class="wallet-stub-copy-hash"
-              aria-label={$t('wallet.copyFullTransactionHash')}
-              onclick={copyErrorTxHash}
-            >
-              {$t('wallet.copyHash')}
-            </button>
+            <CopyIconButton ariaLabel={$t('wallet.copyFullTransactionHash')} onclick={copyErrorTxHash} />
           </div>
           <div class="wallet-stub-verify">
             <VerifyTxButton chainId={chainId} txHash={sendError.txHash} variant="button" />
@@ -493,7 +582,27 @@
           : $t('wallet.confirm')}
     </button>
   </div>
-</Modal>
+{/snippet}
+
+{#if embedded}
+  <TooltipProvider>
+    <div class="dm-money-form">
+      {@render fields()}
+    </div>
+  </TooltipProvider>
+{:else}
+  <Modal
+    {titleId}
+    descriptionId={descId}
+    {onClose}
+    dismissible={mode === 'request' ? !requestPosting : !sending}
+    contentClass="wallet-amount-modal"
+  >
+    <TooltipProvider>
+      {@render fields()}
+    </TooltipProvider>
+  </Modal>
+{/if}
 
 <style>
   :global(.wallet-amount-modal) {
@@ -506,13 +615,11 @@
     line-height: 1.45;
   }
 
-  .wallet-stub-npub-ref {
-    display: block;
-    margin-top: 8px;
-    font-size: 0.75rem;
-    font-family: ui-monospace, monospace;
-    color: var(--text-muted);
-    word-break: break-all;
+  .wallet-stub-title {
+    margin: 0 0 8px;
+    font-size: 1rem;
+    font-weight: 600;
+    color: var(--text-primary);
   }
 
   .wallet-stub-fields {
@@ -522,38 +629,19 @@
     margin-bottom: 24px;
   }
 
-  .wallet-stub-label {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    margin: 0;
-  }
-
-  .wallet-stub-label-text {
-    font-size: 0.75rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
-    color: var(--text-muted);
-  }
-
-  .wallet-stub-select,
-  .wallet-stub-input {
-    padding: 10px 12px;
-    border-radius: 8px;
-    border: 1px solid var(--border);
-    background: var(--bg-hover);
-    color: var(--text-primary);
-    font-size: 0.9375rem;
-    font-family: inherit;
-    box-sizing: border-box;
+  .wallet-stub-fields :global(.ui-field) {
+    flex: none;
     width: 100%;
   }
 
-  .wallet-stub-input:focus,
-  .wallet-stub-select:focus {
-    outline: 2px solid var(--brand);
-    outline-offset: 1px;
+  .ui-field-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .dm-money-form {
+    min-width: 0;
   }
 
   .wallet-stub-balance-loading,
@@ -647,24 +735,6 @@
     background: var(--bg-elevated);
     border-radius: 6px;
     border: 1px solid var(--border-subtle);
-  }
-
-  .wallet-stub-copy-hash {
-    flex-shrink: 0;
-    padding: 6px 12px;
-    font-size: 0.75rem;
-    font-weight: 500;
-    border: 1px solid var(--border-subtle);
-    border-radius: 6px;
-    background: var(--bg-elevated);
-    color: var(--text-secondary);
-    cursor: pointer;
-    font-family: inherit;
-  }
-
-  .wallet-stub-copy-hash:hover {
-    background: var(--bg-hover);
-    color: var(--text-primary);
   }
 
   .wallet-stub-actions {

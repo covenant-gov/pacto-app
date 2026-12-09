@@ -11,6 +11,7 @@
   import ParentNavbar from '../../components/layout/ParentNavbar.svelte';
   import SquadHubMain from '../../components/layout/SquadHubMain.svelte';
   import AccountProfileView from '../../components/profile/AccountProfileView.svelte';
+  import AccountWalletView from '../../components/wallet/AccountWalletView.svelte';
   import AccountSettingsView from '../../components/settings/AccountSettingsView.svelte';
   import MessengerNavbar from '../../components/dm/MessengerNavbar.svelte';
   import MessengerChatView from '../../components/dm/MessengerChatView.svelte';
@@ -169,6 +170,7 @@
     $commonsBroadcastModalOpen &&
     ($activeTopNavTab !== 'commons' ||
       $activeView === 'profile' ||
+      $activeView === 'wallet' ||
       $activeView === 'settings' ||
       $commonsUserHasActiveBroadcast)
   ) {
@@ -922,7 +924,9 @@
   <main class="app-shell">
     <Navbar />
     <div class="content-wrap">
-      {#if $activeView === 'profile'}
+      {#if $activeView === 'wallet'}
+        <AccountWalletView />
+      {:else if $activeView === 'profile'}
         <AccountProfileView />
       {:else if $activeView === 'catch-up'}
         <CatchUpView />

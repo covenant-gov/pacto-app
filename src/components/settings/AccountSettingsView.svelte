@@ -1,6 +1,6 @@
 <script lang="ts">
   import { currentUser } from '../../stores/auth-session';
-  import { activeView } from '../../stores/app';
+  import { activeView, accountDestination, openAccountSettings } from '../../stores/app';
   import { t } from 'svelte-i18n';
   import SettingsPage from './SettingsPage.svelte';
   import NostrSettingsSection from './NostrSettingsSection.svelte';
@@ -8,7 +8,7 @@
   import NotificationsSection from './NotificationsSection.svelte';
   import HiddenCommonsSection from './HiddenCommonsSection.svelte';
   import ExperimentalSection from './ExperimentalSection.svelte';
-  import SecurityBackupSection from './SecurityBackupSection.svelte';
+  import SecurityBackupPage from './SecurityBackupPage.svelte';
   import DangerZoneSection from './DangerZoneSection.svelte';
   import SettingsCollapsibleSection from './SettingsCollapsibleSection.svelte';
   import SettingsEvmSection from './SettingsEvmSection.svelte';
@@ -21,26 +21,29 @@
 </script>
 
 <div class="account-settings">
-  <SettingsPage onBack={goBack}>
-    {#if userNpub}
-      <NostrSettingsSection />
+  {#if $accountDestination === 'security'}
+    <SecurityBackupPage onBack={() => openAccountSettings()} />
+  {:else}
+    <SettingsPage onBack={goBack}>
+      {#if userNpub}
+        <NostrSettingsSection />
 
-      <SettingsCollapsibleSection
-        sectionId="settings-evm"
-        title={$t('settings.evmSettingsTitle')}
-      >
-        <SettingsEvmSection />
-      </SettingsCollapsibleSection>
+        <SettingsCollapsibleSection
+          sectionId="settings-evm"
+          title={$t('settings.evmSettingsTitle')}
+        >
+          <SettingsEvmSection />
+        </SettingsCollapsibleSection>
 
-      <AppSettingsSection />
-      <NotificationsSection />
-      <HiddenCommonsSection />
-      <ExperimentalSection />
-      <SecurityBackupSection />
-    {/if}
+        <AppSettingsSection />
+        <NotificationsSection />
+        <HiddenCommonsSection />
+        <ExperimentalSection />
+      {/if}
 
-    <DangerZoneSection />
-  </SettingsPage>
+      <DangerZoneSection />
+    </SettingsPage>
+  {/if}
 </div>
 
 <style>

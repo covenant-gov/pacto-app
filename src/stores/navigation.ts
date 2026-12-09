@@ -15,30 +15,12 @@ export const activeChannelId = writable<string | null>(null);
 /** Disambiguates the selected hub row when multiple channels share one MLS group id. */
 export const activeHubChannelName = writable<string | null>(null);
 
-export type ViewType = 'hub' | 'profile' | 'settings' | 'catch-up';
+export type ViewType = 'hub' | 'profile' | 'wallet' | 'settings' | 'catch-up';
 export const activeView = writable<ViewType>('hub');
 
-/** Which account surface the avatar menu opened. Wallet stays on the profile page. */
+/** Which account surface the avatar menu opened. */
 export type AccountDestination = 'profile' | 'wallet' | 'settings' | 'security';
 export const accountDestination = writable<AccountDestination | null>(null);
-
-/** Bumped to scroll the profile page to the wallet column. */
-export const profileWalletFocusNonce = writable(0);
-
-let lastConsumedProfileWalletFocusNonce = 0;
-
-/** Returns true once per nonce bump (safe across component remounts). */
-export function consumeProfileWalletFocus(): boolean {
-  const nonce = get(profileWalletFocusNonce);
-  if (nonce <= lastConsumedProfileWalletFocusNonce) return false;
-  lastConsumedProfileWalletFocusNonce = nonce;
-  return true;
-}
-
-/** Test helper — reset wallet-focus consumption between cases. */
-export function resetProfileWalletFocusConsumption(): void {
-  lastConsumedProfileWalletFocusNonce = 0;
-}
 
 function clearHubSelectionForAccountView() {
   activeChannelId.set(null);
@@ -54,8 +36,7 @@ export function openAccountProfile() {
 export function openAccountWallet() {
   clearHubSelectionForAccountView();
   accountDestination.set('wallet');
-  activeView.set('profile');
-  profileWalletFocusNonce.update((n) => n + 1);
+  activeView.set('wallet');
 }
 
 export function openAccountSettings(destination: 'settings' | 'security' = 'settings') {

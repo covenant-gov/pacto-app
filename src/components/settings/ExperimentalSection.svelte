@@ -19,7 +19,6 @@
   import CopyableKeyPill from '../ui/CopyableKeyPill.svelte';
   import InfoTip from '../ui/InfoTip.svelte';
   import MoreActionsMenu from '../ui/MoreActionsMenu.svelte';
-  import { openSecurityBackupExport } from '../../stores/sensitive-export';
   import SettingsCollapsibleSection from './SettingsCollapsibleSection.svelte';
   import SettingsFormModal from './SettingsFormModal.svelte';
 
@@ -181,11 +180,6 @@
               disabled={accountsLoading}
               ariaLabel={$t('wallet.accountActionsMenu')}
               items={[
-                {
-                  id: 'export-key',
-                  label: $t('wallet.exportInSettings'),
-                  onSelect: () => openSecurityBackupExport({ kind: 'evm', accountId: acc.id }),
-                },
                 {
                   id: 'edit-name',
                   label: $t('wallet.editAccountName'),
