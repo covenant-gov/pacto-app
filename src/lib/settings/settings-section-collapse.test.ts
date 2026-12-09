@@ -35,7 +35,7 @@ describe('settings-section-collapse', () => {
 
   it('defaults sections to expanded', () => {
     expect(isSettingsSectionCollapsed('settings-nostr')).toBe(false);
-    expect(isSettingsSectionCollapsed('settings-security-backup')).toBe(false);
+    expect(isSettingsSectionCollapsed('settings-experimental')).toBe(false);
     expect(isSettingsSectionCollapsed('settings-evm', get(settingsSectionCollapsed))).toBe(false);
   });
 

@@ -9,13 +9,14 @@
   import { getInvokeErrorMessage } from '../../lib/utils/tauri-errors';
   import { currentUser } from '../../stores/auth-session';
   import { backupVerified, requireBackupVerified } from '../../stores/backup-verification';
-  import {
-    pendingSensitiveExport,
-    type PendingSensitiveExport,
-  } from '../../stores/sensitive-export';
+  import type { PendingSensitiveExport } from '../../stores/sensitive-export';
+  import { TooltipProvider } from '$lib/components/ui/tooltip/index.js';
+  import backIcon from '../../icons/chevron-double-left.svg';
   import CopyableKeyPill from '../ui/CopyableKeyPill.svelte';
   import InfoTip from '../ui/InfoTip.svelte';
   import SensitiveExportModal from './SensitiveExportModal.svelte';
+
+  let { onBack }: { onBack: () => void } = $props();
 
   let userNpub = $derived($currentUser?.npub?.trim() || '');
   let exportTarget = $state<PendingSensitiveExport | null>(null);
@@ -73,15 +74,6 @@
   }
 
   $effect(() => {
-    const pending = $pendingSensitiveExport;
-    if (!pending) return;
-    if (pending.kind === 'nostr') selectedKey = 'nostr';
-    else if (pending.kind === 'evm') selectedKey = `evm:${pending.accountId}`;
-    pendingSensitiveExport.set(null);
-    openExport(pending);
-  });
-
-  $effect(() => {
     void userNpub;
     void loadAccounts();
   });
@@ -116,15 +108,25 @@
 </script>
 
 <div class="security-page">
-  <div class="security-column">
-    <header class="security-header">
-      <h1>{$t('settings.securityBackupTitle')}</h1>
+  <header class="security-page-header">
+    <button
+      type="button"
+      class="security-back"
+      onclick={onBack}
+      aria-label={$t('settings.securityBackup.backAria')}
+    >
+      <img src={backIcon} alt="" class="security-back-icon" />
+      <span>{$t('settings.securityBackup.back')}</span>
+    </button>
+    <h1>{$t('settings.securityBackupTitle')}</h1>
+    <TooltipProvider>
       <InfoTip
         text={$t('settings.securityBackup.pinTip')}
         ariaLabel={$t('settings.securityBackup.pinTip')}
       />
-    </header>
-
+    </TooltipProvider>
+  </header>
+  <div class="security-column">
     <section class="scope-card">
       <div class="scope-main">
         <p class="status-title">
@@ -222,35 +224,78 @@
   .security-page {
     flex: 1;
     min-height: 0;
-    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .security-page-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 24px 24px 20px;
+    min-width: 0;
+    border-bottom: 1px solid var(--border-subtle);
+    flex-shrink: 0;
+  }
+
+  .security-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 12px;
+    background: var(--bg-elevated);
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    color: var(--text-secondary);
+    font-size: 0.875rem;
+    font-family: inherit;
+    cursor: pointer;
+    flex-shrink: 0;
+    outline: none;
+  }
+
+  .security-back:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+
+  .security-back:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  .security-back-icon {
+    width: 18px;
+    height: 18px;
+    display: block;
+    filter: var(--icon-dropdown-filter);
   }
 
   .security-column {
     box-sizing: border-box;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
     display: flex;
     flex-direction: column;
     gap: 24px;
     max-width: 720px;
+    width: 100%;
     margin: 0 auto;
     padding: 24px;
   }
 
-  .security-header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .security-header h1,
+  .security-page-header h1,
   .scope-heading h2,
   .scope-main h2 {
     margin: 0;
     color: var(--text-primary);
   }
 
-  .security-header h1 {
+  .security-page-header h1 {
     font-size: 1.5rem;
     font-weight: 600;
+    min-width: 0;
   }
 
   .scope-card {

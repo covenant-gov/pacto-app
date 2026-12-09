@@ -49,7 +49,7 @@ Enabled chains and RPC stay in Settings.
 
 Sections default to expanded. Unknown persisted collapse keys are ignored.
 
-The sidebar **Security & Backup** item calls `openSecurityBackupSection()`. That destination mounts `SecurityBackupPage`: backup status, recovery phrase, one key (Nostr or any EVM account, including imported), and everything. Export buttons exist only on that page. The Settings crumb returns to this sidebar.
+The sidebar **Security & Backup** item calls `openSecurityBackupSection()`. That destination mounts `SecurityBackupPage`: backup status, recovery phrase, one key (Nostr or any EVM account, including imported), and everything. Export buttons exist only on that page. A page Back control and the Settings crumb both return to this sidebar (the crumb is hidden on narrow widths).
 
 ## EVM highlights (Settings)
 

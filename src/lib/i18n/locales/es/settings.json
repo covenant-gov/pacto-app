@@ -103,6 +103,8 @@
 	"settings.biometricUnlockEnrollReason": "Habilitar el desbloqueo biométrico para Pacto",
 	"settings.evmSettingsTitle": "EVM",
 	"settings.securityBackupTitle": "Seguridad y respaldo",
+	"settings.securityBackup.back": "Volver",
+	"settings.securityBackup.backAria": "Volver a ajustes",
 	"settings.securityBackup.seedNotBackedUp": "Frase semilla sin respaldo",
 	"settings.securityBackup.seedBackedUp": "Frase semilla respaldada",
 	"settings.securityBackup.backUpNow": "Respaldar ahora",

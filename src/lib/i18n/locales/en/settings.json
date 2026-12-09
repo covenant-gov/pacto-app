@@ -103,6 +103,8 @@
 	"settings.biometricUnlockEnrollReason": "Enable biometric unlock for Pacto",
 	"settings.evmSettingsTitle": "EVM",
 	"settings.securityBackupTitle": "Security & Backup",
+	"settings.securityBackup.back": "Back",
+	"settings.securityBackup.backAria": "Back to Settings",
 	"settings.securityBackup.seedNotBackedUp": "Seed phrase not backed up",
 	"settings.securityBackup.seedBackedUp": "Seed phrase backed up",
 	"settings.securityBackup.backUpNow": "Back up now",

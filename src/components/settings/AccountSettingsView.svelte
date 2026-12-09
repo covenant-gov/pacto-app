@@ -1,6 +1,6 @@
 <script lang="ts">
   import { currentUser } from '../../stores/auth-session';
-  import { activeView, accountDestination } from '../../stores/app';
+  import { activeView, accountDestination, openAccountSettings } from '../../stores/app';
   import { t } from 'svelte-i18n';
   import SettingsPage from './SettingsPage.svelte';
   import NostrSettingsSection from './NostrSettingsSection.svelte';
@@ -22,7 +22,7 @@
 
 <div class="account-settings">
   {#if $accountDestination === 'security'}
-    <SecurityBackupPage />
+    <SecurityBackupPage onBack={() => openAccountSettings()} />
   {:else}
     <SettingsPage onBack={goBack}>
       {#if userNpub}
