@@ -180,13 +180,14 @@
   $effect(() => {
     if (amountSource !== 'usd') return;
     if (!pricesResult?.ok || !selectedOpt) return;
-    const next = approxUsdToTokenAmount(
-      usdStr,
-      assetCode,
-      pricesResult.prices,
-      selectedOpt.decimals,
-    );
-    if (next != null && next !== amountStr) amountStr = next;
+    const next =
+      approxUsdToTokenAmount(
+        usdStr,
+        assetCode,
+        pricesResult.prices,
+        selectedOpt.decimals,
+      ) ?? '';
+    if (next !== amountStr) amountStr = next;
   });
 
   let sendBalanceSummary: WalletSummary | null = $state(null);
@@ -322,13 +323,13 @@
     amountSource = 'usd';
     usdStr = normalizeLeadingDotDecimalInput(el.value.replace(/[$,]/g, ''));
     if (!pricesResult?.ok || !selectedOpt) return;
-    const next = approxUsdToTokenAmount(
-      usdStr,
-      assetCode,
-      pricesResult.prices,
-      selectedOpt.decimals,
-    );
-    if (next != null) amountStr = next;
+    amountStr =
+      approxUsdToTokenAmount(
+        usdStr,
+        assetCode,
+        pricesResult.prices,
+        selectedOpt.decimals,
+      ) ?? '';
   }
 
   async function handleConfirm() {

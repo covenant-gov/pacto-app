@@ -214,8 +214,56 @@ describe('WalletTransferStubModal prefill guard', () => {
     ).toBeTruthy();
   });
 
+  it('clears the token amount when the dollar field is cleared or invalid', async () => {
+    vi.mocked(getWalletUsdSpotPrices).mockResolvedValue({
+      ok: true,
+      prices: {
+        ethUsd: 3500,
+        usdcUsd: 1,
+        usdtUsd: 1,
+        source: 'chainlink',
+        feedNetwork: 'ethereum-mainnet',
+        fetchedAtMsEpoch: 1,
+      },
+    });
+    render(WalletTransferStubModal, {
+      props: {
+        mode: 'send',
+        npub: 'npub1peer',
+        peerDisplayName: 'Peer',
+        onClose: vi.fn(),
+        peerWalletReady: true,
+      },
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+
+    const usdInput = screen.getByLabelText('Approximate amount in US dollars') as HTMLInputElement;
+    const amountInput = screen.getByLabelText('Amount') as HTMLInputElement;
+    const confirm = screen.getByRole('button', { name: 'Confirm' }) as HTMLButtonElement;
+
+    await fireEvent.input(usdInput, { target: { value: '3500' } });
+    expect(amountInput.value).toBe('1');
+    expect(confirm.disabled).toBe(false);
+
+    await fireEvent.input(usdInput, { target: { value: '' } });
+    expect(amountInput.value).toBe('');
+    expect(confirm.disabled).toBe(true);
+
+    await fireEvent.input(usdInput, { target: { value: '3500' } });
+    expect(amountInput.value).toBe('1');
+
+    await fireEvent.input(usdInput, { target: { value: '12.5abc' } });
+    expect(amountInput.value).toBe('');
+    expect(confirm.disabled).toBe(true);
+  });
+
   it('prices a sepolia amount from the mainnet spot', async () => {
     vi.mocked(getWalletUsdSpotPrices).mockClear();
+    vi.mocked(getWalletUsdSpotPrices).mockResolvedValue({
+      ok: false,
+      message: 'not fetched in test',
+    });
     render(WalletTransferStubModal, {
       props: {
         mode: 'send',
