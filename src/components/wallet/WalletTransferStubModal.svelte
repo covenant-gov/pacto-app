@@ -69,7 +69,7 @@
     watchedAssetRows?: WatchedErc20Row[];
     /** Render inside the DM panel instead of a modal. */
     embedded?: boolean;
-    /** Send confirm stays off until the peer address exchange has landed. */
+    /** Send confirm stays off until peer exchange lands, or a request payee is set. */
     peerWalletReady?: boolean;
     /** Opens the one-tap share flow when send is blocked on the peer address. */
     onShareAddress?: (() => void) | undefined;
@@ -274,14 +274,17 @@
       amountExceedsBalance(amountStr.trim(), selectedBalanceRow.balanceRaw, selectedOpt.decimals)
   );
 
-  const sendBlockedOnPeer = $derived(mode === 'send' && !peerWalletReady);
+  /** Exchange-ready, or an accepted request already named a payee. */
+  const sendPeerReady = $derived(peerWalletReady || Boolean(linkedToEvm.trim()));
+
+  const sendBlockedOnPeer = $derived(mode === 'send' && !sendPeerReady);
 
   const canConfirm = $derived(
     amountValid &&
       !sending &&
       !requestPosting &&
       selectedOpt != null &&
-      (mode === 'request' || (!insufficientFunds && peerWalletReady))
+      (mode === 'request' || (!insufficientFunds && sendPeerReady))
   );
   async function copyErrorTxHash() {
     const h = sendError?.txHash;
@@ -330,7 +333,7 @@
 
   async function handleConfirm() {
     if (!amountValid || sending || !selectedOpt) return;
-    if (mode === 'send' && (insufficientFunds || !peerWalletReady)) return;
+    if (mode === 'send' && (insufficientFunds || !sendPeerReady)) return;
     const amountHuman = normalizeLeadingDotDecimalInput(amountStr.trim());
     const erc20Transfer =
       selectedOpt.kind === 'erc20' && selectedOpt.address

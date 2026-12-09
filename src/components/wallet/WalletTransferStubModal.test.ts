@@ -156,6 +156,64 @@ describe('WalletTransferStubModal prefill guard', () => {
     );
   });
 
+  it('unlocks Confirm from a request payee when peer exchange has not landed', async () => {
+    backupVerified.set(true);
+    const to = '0x3333333333333333333333333333333333333333';
+    vi.mocked(walletBuildAndSendTransaction).mockResolvedValue({
+      ok: true,
+      result: { txHash: '0xdef', network: 'mainnet', chainId: 1 },
+    });
+    render(WalletTransferStubModal, {
+      props: {
+        mode: 'send',
+        npub: 'npub1peer',
+        peerDisplayName: 'Peer',
+        onClose: vi.fn(),
+        postDmPlaintext: vi.fn(async () => true),
+        peerWalletReady: false,
+        formPrefill: prefill({ toEvmAddress: to }),
+      },
+    });
+
+    const confirm = screen.getByRole('button', { name: 'Confirm' }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(false);
+    expect(
+      screen.queryByText('Share addresses with Peer before this payment can send.'),
+    ).toBeNull();
+
+    await fireEvent.click(confirm);
+
+    expect(walletBuildAndSendTransaction).toHaveBeenCalledWith(
+      'npub1peer',
+      'mainnet',
+      'ETH',
+      '1.5',
+      undefined,
+      to,
+      false,
+    );
+  });
+
+  it('keeps Confirm blocked when peer exchange is missing and no request payee', async () => {
+    render(WalletTransferStubModal, {
+      props: {
+        mode: 'send',
+        npub: 'npub1peer',
+        peerDisplayName: 'Peer',
+        onClose: vi.fn(),
+        peerWalletReady: false,
+        formPrefill: prefill({ toEvmAddress: '' }),
+      },
+    });
+
+    expect((screen.getByRole('button', { name: 'Confirm' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    expect(
+      screen.getByText('Share addresses with Peer before this payment can send.'),
+    ).toBeTruthy();
+  });
+
   it('prices a sepolia amount from the mainnet spot', async () => {
     vi.mocked(getWalletUsdSpotPrices).mockClear();
     render(WalletTransferStubModal, {
