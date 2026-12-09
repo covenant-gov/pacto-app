@@ -14,8 +14,6 @@
 	"wallet.addNewAccount": "Add new account",
 	"wallet.addAdvancedAccount": "Add advanced account",
 	"wallet.importPrivateKey": "Import private key",
-	"wallet.exportKey": "Export key",
-	"wallet.exportInSettings": "Export in Settings",
 	"wallet.accountActionsMenu": "Account actions",
 	"wallet.editAccountName": "Edit account name",
 	"wallet.defaultFirstAccountName": "Account 1",

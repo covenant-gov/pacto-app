@@ -72,6 +72,5 @@
 	"export.action.seed": "Exportar frase de recuperación",
 	"export.action.key": "Exportar una clave",
 	"export.action.all": "Exportar todo",
-	"export.action.open": "Exportar",
-	"export.inSettings": "Exportar en Ajustes"
+	"export.action.open": "Exportar"
 }

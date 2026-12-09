@@ -1,6 +1,6 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { get } from 'svelte/store';
-import { activeView } from './navigation';
+import { activeView, accountDestination } from './navigation';
 import {
   openSecurityBackupExport,
   pendingSensitiveExport,
@@ -12,13 +12,15 @@ describe('sensitive-export store', () => {
     pendingSensitiveExport.set(null);
     requestedSettingsSection.set(null);
     activeView.set('hub');
+    accountDestination.set(null);
   });
 
-  it('opens Settings on the Security & Backup section with the target', () => {
+  it('opens the Security & Backup destination with the target', () => {
     openSecurityBackupExport({ kind: 'nostr' });
     expect(get(pendingSensitiveExport)).toEqual({ kind: 'nostr' });
     expect(get(requestedSettingsSection)).toBe('settings-security-backup');
     expect(get(activeView)).toBe('settings');
+    expect(get(accountDestination)).toBe('security');
   });
 
   it('deep-links an EVM account id', () => {

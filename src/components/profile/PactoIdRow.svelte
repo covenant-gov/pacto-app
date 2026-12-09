@@ -4,12 +4,10 @@
   import { pactoIdQrSvg } from '../../lib/profile/pacto-id-qr';
   import { pactoIdUri } from '../../lib/profile/pacto-id';
   import { copyTextToClipboard } from '../../lib/utils/clipboard-copy';
-  import { openSecurityBackupExport } from '../../stores/sensitive-export';
   import { showToast } from '../../stores/toast';
   import CopyableKeyPill from '../ui/CopyableKeyPill.svelte';
   import InfoTip from '../ui/InfoTip.svelte';
   import Modal from '../ui/Modal.svelte';
-  import MoreActionsMenu from '../ui/MoreActionsMenu.svelte';
 
   let {
     npub,
@@ -59,16 +57,6 @@
         <Share2 size={16} aria-hidden="true" />
         {$t('profile.sharePactoId')}
       </button>
-      <MoreActionsMenu
-        ariaLabel={$t('profile.accountIdActions')}
-        items={[
-          {
-            id: 'export-key',
-            label: $t('profile.exportInSettings'),
-            onSelect: () => openSecurityBackupExport({ kind: 'nostr' }),
-          },
-        ]}
-      />
     </div>
   </div>
 {/if}

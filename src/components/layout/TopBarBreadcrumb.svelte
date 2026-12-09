@@ -17,6 +17,7 @@
   import {
     accountDestination,
     activeChannelId,
+    openAccountSettings,
     activeHubChannelName,
     activeSquadId,
     activeTopNavTab,
@@ -132,7 +133,13 @@
       {#if index > 0}
         <span class="sep" aria-hidden="true">›</span>
       {/if}
-      <span class="crumb" class:crumb-current={index === crumbs.length - 1}>{crumb}</span>
+      {#if index === 0 && crumbs.length > 1 && $activeView === 'settings' && $accountDestination === 'security'}
+        <button type="button" class="crumb crumb-link" onclick={() => openAccountSettings()}>
+          {crumb}
+        </button>
+      {:else}
+        <span class="crumb" class:crumb-current={index === crumbs.length - 1}>{crumb}</span>
+      {/if}
     {/each}
   </nav>
   {#if wargame}
@@ -166,6 +173,25 @@
 
   .crumb-current {
     color: var(--text-primary);
+  }
+
+  .crumb-link {
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .crumb-link:hover {
+    color: var(--text-primary);
+  }
+
+  .crumb-link:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+    border-radius: 4px;
   }
 
   .sep {

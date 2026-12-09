@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { createRawSnippet, tick } from 'svelte';
+import { get } from 'svelte/store';
 import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
+import { accountDestination, activeView } from '../../stores/navigation';
+import { requestedSettingsSection } from '../../stores/sensitive-export';
 import SettingsPage from './SettingsPage.svelte';
 
 function rect(top: number): DOMRect {
@@ -21,7 +24,7 @@ function rect(top: number): DOMRect {
 function pageChildren() {
   return createRawSnippet(() => ({
     render: () =>
-      '<div><div id="settings-nostr">Nostr body</div><div id="settings-security-backup">Backup body</div></div>',
+      '<div><div id="settings-nostr">Nostr body</div><div id="settings-dangerzone">Danger body</div></div>',
   }));
 }
 
@@ -43,6 +46,9 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  requestedSettingsSection.set(null);
+  activeView.set('hub');
+  accountDestination.set(null);
 });
 
 describe('SettingsPage sidebar', () => {
@@ -51,32 +57,23 @@ describe('SettingsPage sidebar', () => {
     expect(screen.getByRole('link', { name: 'Nostr' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'EVM' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Experimental' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Security & Backup' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Security & Backup' })).toBeTruthy();
     expect(screen.getByRole('link', { name: 'Dangerzone' })).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Profile' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'EVM — gas' })).toBeNull();
     expect(screen.queryByRole('link', { name: 'Sponsored gas' })).toBeNull();
   });
 
-  it('marks Security & Backup as the current section when that block is in view', async () => {
+  it('opens the Security & Backup page from the sidebar', async () => {
+    activeView.set('hub');
+    accountDestination.set('settings');
     renderPage();
-
-    const main = document.querySelector('.settings-main') as HTMLElement;
-    Object.defineProperty(main, 'scrollHeight', { configurable: true, value: 2000 });
-    Object.defineProperty(main, 'clientHeight', { configurable: true, value: 400 });
-    Object.defineProperty(main, 'scrollTop', { configurable: true, value: 0 });
-    main.getBoundingClientRect = () => rect(0);
-    document.getElementById('settings-nostr')!.getBoundingClientRect = () => rect(500);
-    document.getElementById('settings-security-backup')!.getBoundingClientRect = () => rect(10);
-
-    await fireEvent.scroll(main);
-    await tick();
-    expect(screen.getByRole('link', { name: 'Security & Backup' }).getAttribute('aria-current')).toBe(
-      'location',
-    );
+    await fireEvent.click(screen.getByRole('button', { name: 'Security & Backup' }));
+    expect(get(activeView)).toBe('settings');
+    expect(get(accountDestination)).toBe('security');
   });
 
-  it('does not mark Dangerzone current just because the list is scrolled to the end', async () => {
+  it('does not mark Dangerzone current when another section is at the marker', async () => {
     renderPage();
 
     const main = document.querySelector('.settings-main') as HTMLElement;
@@ -84,14 +81,12 @@ describe('SettingsPage sidebar', () => {
     Object.defineProperty(main, 'clientHeight', { configurable: true, value: 400 });
     Object.defineProperty(main, 'scrollTop', { configurable: true, value: 400 });
     main.getBoundingClientRect = () => rect(0);
-    document.getElementById('settings-nostr')!.getBoundingClientRect = () => rect(-400);
-    document.getElementById('settings-security-backup')!.getBoundingClientRect = () => rect(20);
+    document.getElementById('settings-nostr')!.getBoundingClientRect = () => rect(20);
+    document.getElementById('settings-dangerzone')!.getBoundingClientRect = () => rect(500);
 
     await fireEvent.scroll(main);
     await tick();
-    expect(screen.getByRole('link', { name: 'Security & Backup' }).getAttribute('aria-current')).toBe(
-      'location',
-    );
+    expect(screen.getByRole('link', { name: 'Nostr' }).getAttribute('aria-current')).toBe('location');
     expect(screen.getByRole('link', { name: 'Dangerzone' }).getAttribute('aria-current')).toBeNull();
   });
 });

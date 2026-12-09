@@ -72,6 +72,5 @@
 	"export.action.seed": "Export recovery seed phrase",
 	"export.action.key": "Export a key",
 	"export.action.all": "Export all",
-	"export.action.open": "Export",
-	"export.inSettings": "Export in Settings"
+	"export.action.open": "Export"
 }

@@ -100,7 +100,7 @@ describe('buildTopBarBreadcrumb', () => {
       'Settings',
     ]);
     expect(buildTopBarBreadcrumb({ ...base, view: 'settings', destination: 'security' })).toEqual([
-      'Account',
+      'Settings',
       'Security & Backup',
     ]);
     expect(buildTopBarBreadcrumb({ ...base, view: 'catch-up', destination: null })).toEqual(['Catch up']);

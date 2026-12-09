@@ -1,6 +1,6 @@
 # Profile vs Settings
 
-Profile, Wallet, and Settings open from the top-bar avatar menu. **Profile** (`activeView === 'profile'`) is identity. **Wallet** (`activeView === 'wallet'`) hosts the squad wallet. **Settings** (`activeView === 'settings'`) is infra: relays, chains, RPC, Security & Backup, and danger.
+Profile, Wallet, and Settings open from the top-bar avatar menu. **Profile** (`activeView === 'profile'`) is identity. **Wallet** (`activeView === 'wallet'`) hosts the squad wallet. **Settings** (`activeView === 'settings'`) is infra: relays, chains, RPC, and danger. **Security & Backup** is `accountDestination === 'security'` on that view: its own page, not a block in the settings scroll. The breadcrumb is Settings, then Security & Backup.
 
 The DM **WalletBar** stays peer-context send. It is not this page.
 
@@ -11,7 +11,7 @@ The DM **WalletBar** stays peer-context send. It is not this page.
 | Block | Contents |
 |--------|----------|
 | Identity | Kind 0 edit (avatar and bio; name is read-only once a username is minted), one heading, `@handle` when a username is minted. A check on that heading means this npub has a minted username. The block stays visible during kind 0 load, with a corner spinner while that load is in flight. Edit stays disabled until the username chain read is ready or has failed. The Pacto ID row stays mounted while editing |
-| Pacto ID | Label “Your Pacto ID” plus `InfoTip`. `CopyableKeyPill` copies the raw npub. Share copies `nostr:<npub>`. Show QR opens `Modal` with a real QR of that URI. Overflow export still links to Security & Backup |
+| Pacto ID | Label “Your Pacto ID” plus `InfoTip`. `CopyableKeyPill` copies the raw npub. Share copies `nostr:<npub>`. Show QR opens `Modal` with a real QR of that URI. No seed or key export on this row |
 | Username card | Known Pacto contracts only (catalog from `pacto-protocol-addresses.json`). v1: one full-width username card when claimed (name, token, bound EVM, pending line). Click opens the username view for claim or address rotation. Empty slot is the claim call to action |
 | Wallet summary | Primary squad account (name + copyable `0x`) and fiat total. **Manage** opens the wallet destination. No balance list, Send, Receive, or gas on this card |
 | Security | One row opens Security & Backup |
@@ -44,11 +44,12 @@ Enabled chains and RPC stay in Settings.
 | `#settings-app` | App | Theme selector |
 | `#settings-notifications` | Notifications | App notification prefs |
 | `#settings-commons` | Commons | Hidden Commons tags |
-| `#settings-experimental` | Experimental | Imported key opt-in. On: import a private key. Existing imported keys stay listed either way. Not the squad or DM signer |
-| `#settings-security-backup` | Security & Backup | Backup status plus seed / one key / all export |
+| `#settings-experimental` | Experimental | Imported key opt-in. On: import a private key. Existing imported keys stay listed either way. Not the squad or DM signer. Rename stays here. Export does not |
 | `#settings-dangerzone` | Dangerzone | Logout |
 
 Sections default to expanded. Unknown persisted collapse keys are ignored.
+
+The sidebar **Security & Backup** item calls `openSecurityBackupSection()`. That destination mounts `SecurityBackupPage`: backup status, recovery phrase, one key (Nostr or any EVM account, including imported), and everything. Export buttons exist only on that page. The Settings crumb returns to this sidebar.
 
 ## EVM highlights (Settings)
 
@@ -72,7 +73,7 @@ Normative cookbook for account chrome. Interaction taste also lives in [docs/des
 |------------|------|
 | **Profile** | Identity, Pacto ID, username NFT, wallet summary link, Security & Backup link |
 | **Wallet** | Squad wallet viewing, squad EVM account management, sponsored-gas disclosure. `activeView === 'wallet'` |
-| **Settings** | Relays, preferred/enabled chains, personal RPC, app prefs, notifications, Security & Backup export, experimental imported-key opt-in, logout |
+| **Settings** | Relays, preferred/enabled chains, personal RPC, app prefs, notifications, experimental imported-key opt-in, logout. The sidebar link to Security & Backup opens that destination |
 | **Neither** | DM WalletBar send/request (peer chat), squad governance / dashboard — follow-up work outside this doc |
 
 Some Profile blocks still live under `src/components/settings/` (`ProfileSection`, `EvmDashGasSection`). Prefer importing those shared pieces over inventing a parallel tree; do not re-home them without an explicit migration.
@@ -101,7 +102,7 @@ Some Profile blocks still live under `src/components/settings/` (`ProfileSection
 
 ### Pickers vs overflow
 
-Account / network **pickers** (e.g. Profile wallet account switcher) are dedicated controls. Do **not** reuse `MoreActionsMenu` for selection pickers; that component is for secondary actions (export in Settings, edit name).
+Account / network **pickers** (e.g. Profile wallet account switcher) are dedicated controls. Do **not** reuse `MoreActionsMenu` for selection pickers; that component is for secondary actions (edit name).
 
 ### Adding a Settings section
 
