@@ -16,7 +16,7 @@
   import MessengerChatView from '../../components/dm/MessengerChatView.svelte';
   import DmThread from '../../components/dm/DmThread.svelte';
   import CatchUpDrawer from '../../components/layout/CatchUpDrawer.svelte';
-  import ShellShortcutListener from '../../components/layout/ShellShortcutListener.svelte';
+  import CommandPaletteHost from '../../components/command-palette/CommandPaletteHost.svelte';
   import DmWalletAside from '../../components/dm/DmWalletAside.svelte';
   import Toast from '../../components/ui/Toast.svelte';
   import OnChainActivityChip from '../../components/ui/OnChainActivityChip.svelte';
@@ -913,7 +913,7 @@
 </script>
 
 <div class="page">
-  <ShellShortcutListener />
+  <CommandPaletteHost />
   <header class="top-navbar-slot">
     <TopNavbar />
   </header>

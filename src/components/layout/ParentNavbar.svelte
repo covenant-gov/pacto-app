@@ -18,8 +18,6 @@
     activeHubChannelName,
     activeView,
     activeTopNavTab,
-    lastChannelBySquadId,
-    lastHubChannelNameBySquadId,
     squadNavOrder,
   } from '../../stores/navigation';
   import { removeSquadNavId } from '../../lib/squad/squad-nav-order';
@@ -28,7 +26,7 @@
   import { get } from 'svelte/store';
   import { t } from 'svelte-i18n';
   import { partnerSquadsForHubParent } from '../../lib/squad-pair';
-  import { activateSquadHub, governanceChannelIdForSidebarClick } from '../../lib/squad-hub-nav';
+  import { activateSquadHub, openSquadChannel } from '../../lib/squad-hub-nav';
   import {
     collectInviteNpubsForSquads,
     pairPartnerExcludeSquadIds,
@@ -45,10 +43,6 @@
     runCreateChannelInParent,
   } from '../../lib/parent/create-channel-flow';
   import { buildHubSidebarChannels } from '../../lib/parent-navbar';
-  import {
-    isVirtualHubChannelId,
-    SQUAD_GOVERNANCE_CHANNEL_NAME,
-  } from '../../lib/squad/hub-channel-names';
   import { deferredSquadRosterKeyParentIds } from '../../lib/squad/squad-roster-key-choice';
   import {
     ensureJoinRequestsHydratedForSquads,
@@ -257,23 +251,8 @@
 
   function selectChannel(channel: { groupId: string; name: string }) {
     const sid = $activeSquadId;
-    const groupId =
-      channel.name === SQUAD_GOVERNANCE_CHANNEL_NAME && sid
-        ? governanceChannelIdForSidebarClick(sid, get(lastChannelBySquadId))
-        : channel.groupId;
-    const isVirtual = isVirtualHubChannelId(groupId);
-    activeChannelId.set(groupId);
-    activeHubChannelName.set(isVirtual ? null : channel.name);
-    activeView.set('hub');
-    if (sid) {
-      lastChannelBySquadId.update((m) => ({ ...m, [sid]: groupId }));
-      lastHubChannelNameBySquadId.update((m) => {
-        const next = { ...m };
-        if (isVirtual) delete next[sid];
-        else next[sid] = channel.name;
-        return next;
-      });
-    }
+    if (!sid) return;
+    openSquadChannel(sid, channel);
   }
 
   async function handleRetryCreate() {

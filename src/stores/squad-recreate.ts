@@ -12,3 +12,7 @@ export const squadRecreateRequest = writable<SquadRecreatePrefill | null>(null);
 export function requestSquadRecreate(prefill: SquadRecreatePrefill): void {
   squadRecreateRequest.set(prefill);
 }
+
+export function requestNewSquad(): void {
+  requestSquadRecreate({ name: '', memberNpubs: [] });
+}
