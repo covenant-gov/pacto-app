@@ -18,11 +18,11 @@ export const activeHubChannelName = writable<string | null>(null);
 export type ViewType = 'hub' | 'profile' | 'settings' | 'catch-up';
 export const activeView = writable<ViewType>('hub');
 
-/** Which account surface the avatar menu opened. Wallet stays on the profile page. */
+/** Which account surface the avatar menu opened. Wallet is its own profile-view destination. */
 export type AccountDestination = 'profile' | 'wallet' | 'settings' | 'security';
 export const accountDestination = writable<AccountDestination | null>(null);
 
-/** Bumped to scroll the profile page to the wallet column. */
+/** Bumped when the wallet destination opens. The wallet view ignores it. */
 export const profileWalletFocusNonce = writable(0);
 
 let lastConsumedProfileWalletFocusNonce = 0;

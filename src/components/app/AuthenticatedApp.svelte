@@ -11,6 +11,7 @@
   import ParentNavbar from '../../components/layout/ParentNavbar.svelte';
   import SquadHubMain from '../../components/layout/SquadHubMain.svelte';
   import AccountProfileView from '../../components/profile/AccountProfileView.svelte';
+  import AccountWalletView from '../../components/profile/AccountWalletView.svelte';
   import AccountSettingsView from '../../components/settings/AccountSettingsView.svelte';
   import MessengerNavbar from '../../components/dm/MessengerNavbar.svelte';
   import MessengerChatView from '../../components/dm/MessengerChatView.svelte';
@@ -66,6 +67,7 @@
     activeSquadId,
     activeChannelId,
     activeHubChannelName,
+    accountDestination,
     activeView,
     activeTopNavTab,
     activeDmTab,
@@ -922,7 +924,9 @@
   <main class="app-shell">
     <Navbar />
     <div class="content-wrap">
-      {#if $activeView === 'profile'}
+      {#if $activeView === 'profile' && $accountDestination === 'wallet'}
+        <AccountWalletView />
+      {:else if $activeView === 'profile'}
         <AccountProfileView />
       {:else if $activeView === 'catch-up'}
         <CatchUpView />
