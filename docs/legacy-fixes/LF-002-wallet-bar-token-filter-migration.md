@@ -12,12 +12,12 @@ The interim dropdown was replaced by **Import tokens** and a per-account **watch
 
 ## What we shipped
 
-- **Permanent (keep after beta):** `loadWatchedErc20Rows` / `saveWatchedErc20Rows`, `pacto_wallet_watched_erc20_v1_*`, default USDC+USDT when nothing is stored.
-- **Legacy only (candidate to remove):** `legacyModeToRows`, reads of `pacto_wallet_bar_token_filter` and `pacto_wallet_bar_token_visibility`, and the branch in `loadWatchedErc20Rows` that writes migrated data when the new key is absent.
+- **Permanent (keep after beta):** `loadWatchedErc20Rows` / `saveWatchedErc20Rows`, `pacto_wallet_watched_erc20_v1_*`, empty default when nothing is stored.
+- **Legacy only (candidate to remove):** `legacyModeToRows`, reads of `pacto_wallet_bar_token_filter` and `pacto_wallet_bar_token_visibility`, the branch in `loadWatchedErc20Rows` that writes migrated data when the new key is absent, and `isLegacyAutomaticSet` (watched rows that still match the old automatic USDC+USDT set are rewritten to empty).
 
 ## Code locations
 
-- `src/lib/wallet/watched-tokens.ts` — `LEGACY_TOKEN_FILTER`, `LEGACY_TOKEN_VISIBILITY`, `legacyModeToRows`, migration branch inside `loadWatchedErc20Rows`.
+- `src/lib/wallet/watched-tokens.ts` — `LEGACY_TOKEN_FILTER`, `LEGACY_TOKEN_VISIBILITY`, `legacyModeToRows`, `isLegacyAutomaticSet`, migration branch inside `loadWatchedErc20Rows`.
 
 ## User-facing / relay impact
 
