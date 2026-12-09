@@ -91,7 +91,7 @@ describe('buildTopBarBreadcrumb', () => {
       'Account',
       'Profile',
     ]);
-    expect(buildTopBarBreadcrumb({ ...base, view: 'profile', destination: 'wallet' })).toEqual([
+    expect(buildTopBarBreadcrumb({ ...base, view: 'wallet', destination: 'wallet' })).toEqual([
       'Account',
       'Wallet',
     ]);

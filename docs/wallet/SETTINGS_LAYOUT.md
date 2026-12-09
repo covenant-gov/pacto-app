@@ -1,6 +1,6 @@
 # Profile vs Settings
 
-Profile and Settings both open from the top-bar avatar menu. **Profile** (`activeView === 'profile'` and destination `profile`) is identity. **Wallet** (same view, destination `wallet`) hosts the squad wallet. **Settings** (`activeView === 'settings'`) is infra: relays, chains, RPC, Security & Backup, and danger.
+Profile, Wallet, and Settings open from the top-bar avatar menu. **Profile** (`activeView === 'profile'`) is identity. **Wallet** (`activeView === 'wallet'`) hosts the squad wallet. **Settings** (`activeView === 'settings'`) is infra: relays, chains, RPC, Security & Backup, and danger.
 
 The DM **WalletBar** stays peer-context send. It is not this page.
 
@@ -16,19 +16,20 @@ The DM **WalletBar** stays peer-context send. It is not this page.
 | Wallet summary | Primary squad account (name + copyable `0x`) and fiat total. **Manage** opens the wallet destination. No balance list, Send, Receive, or gas on this card |
 | Security | One row opens Security & Backup |
 
-## Wallet destination
+## Wallet
 
-`accountDestination === 'wallet'` still uses `activeView === 'profile'` and mounts `AccountWalletView`. Breadcrumb is Account › Wallet. This view is the former profile wallet column, unchanged: hero, squad EVM, and gas. Send and Receive stay on the hero.
+`activeView === 'wallet'` mounts `src/components/wallet/AccountWalletView.svelte`. Breadcrumb is Account › Wallet. Profile keeps a summary card; **Manage** opens this view.
 
 | Block | Contents |
 |--------|----------|
-| Wallet hero | Primary squad account (name + chevron when more than one account, copyable `0x`). Choosing an account sets the primary account: DM signer and receive address. Total, then the shared balance list (quiet network menu when more than one chain is enabled; add, scan, and remove tokens from that list). Send (any `0x`) and Receive (share address; no QR) sit under the rows. Token send only — not Username NFT address rotation |
-| Squad EVM | Squad account rows (add/edit/label; export **links to Settings**). The primary account is chosen from the wallet hero or the DM wallet, not a separate signer/receiver form |
-| Sponsored gas | Disclosure (`EvmDashGasSection`) — personal `global_sponsored_fee_usage` plus Sepolia global pool spendable |
+| Accounts | Squad accounts from one recovery phrase. Each row: name, Primary badge, copyable address, squad chips, fiat beside settlement ETH. Rename is icon-only. **Set as primary** calls `setActiveEvmAccount`. Add account stays. No seed or key export |
+| Networks | Live rows for enabled settlement chains. Test networks (Sepolia, and Anvil only in debug builds) are collapsed, labeled as test funds, and show no fiat. **Add tokens** stays on this card |
+| Total | Settlement fiat and ETH across accounts. Test networks are excluded |
+| Sponsored gas | Short eligibility line, then the existing `EvmDashGasSection` disclosure |
 
-The wallet picker and the DM wallet picker both call `setActiveEvmAccount`. That account is the signer and the receive address. `WalletHomeSendModal` loads balances for that address and sends with `fromAccountId`; it does not change the primary account again on confirm. Wallet balance fetches pass `getWalletSummary(..., address)` and stay in memory; they do not write the WalletBar summary cache. The DM wallet cache is keyed by the primary address.
+Header **Send** and **Receive** use the primary account. Send still validates and signs in one confirm step; it shows the signing account and a test-funds banner on non-settlement networks. Receive shows that same address, a network control, a test-funds warning on Sepolia, and a QR. The DM wallet is unchanged.
 
-Enabled chains and RPC stay in Settings. Tokens are added and removed from the balance list on the wallet view and in the DM wallet.
+Enabled chains and RPC stay in Settings.
 
 ## Settings (sidebar)
 
@@ -68,11 +69,11 @@ Normative cookbook for account chrome. Interaction taste also lives in [docs/des
 | Put it on… | When |
 |------------|------|
 | **Profile** | Identity, Pacto ID, username NFT, wallet summary link, Security & Backup link |
-| **Wallet destination** | Squad wallet viewing, squad EVM account management, sponsored-gas disclosure. Same `activeView` as Profile, `accountDestination === 'wallet'` |
+| **Wallet** | Squad wallet viewing, squad EVM account management, sponsored-gas disclosure. `activeView === 'wallet'` |
 | **Settings** | Relays, preferred/enabled chains, personal RPC, app prefs, notifications, Security & Backup export, experimental imported-key opt-in, logout |
 | **Neither** | DM WalletBar send/request (peer chat), squad governance / dashboard — follow-up work outside this doc |
 
-Some Profile blocks still live under `src/components/settings/` (`ProfileSection`, `EvmAccountsSection`, `EvmDashGasSection`). Prefer importing those shared pieces over inventing a parallel tree; do not re-home them without an explicit migration.
+Some Profile blocks still live under `src/components/settings/` (`ProfileSection`, `EvmDashGasSection`). Prefer importing those shared pieces over inventing a parallel tree; do not re-home them without an explicit migration.
 
 ### Required primitives
 

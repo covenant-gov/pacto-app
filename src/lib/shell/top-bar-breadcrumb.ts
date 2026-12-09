@@ -1,7 +1,7 @@
 import { SQUAD_WARGAME_CHANNEL_ID } from '../squad/hub-channel-names';
 
 export type TopBarSpace = 'commons' | 'dms' | 'squads';
-export type TopBarView = 'hub' | 'profile' | 'settings' | 'catch-up';
+export type TopBarView = 'hub' | 'profile' | 'wallet' | 'settings' | 'catch-up';
 export type TopBarAccountDestination = 'profile' | 'wallet' | 'settings' | 'security';
 
 export type TopBarBreadcrumbLabels = {
@@ -44,6 +44,7 @@ export function showWargameChip(input: {
 /** Squad › channel › mode, or an account trail. Wargame is a chip, not a crumb. */
 export function buildTopBarBreadcrumb(input: TopBarBreadcrumbInput): string[] {
   if (input.view === 'catch-up') return [input.labels.catchUp];
+  if (input.view === 'wallet') return [input.labels.account, input.labels.wallet];
   if (input.view === 'profile' || input.view === 'settings') {
     const dest = input.destination;
     const second =
