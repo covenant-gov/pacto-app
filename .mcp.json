@@ -1,5 +1,9 @@
 {
   "mcpServers": {
+    "graphify": {
+      "type": "http",
+      "url": "https://api.graphify.com/mcp"
+    },
     "tauri": {
       "type": "stdio",
       "command": "node",
