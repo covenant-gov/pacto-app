@@ -871,8 +871,13 @@
   }
 
   onMount(() => {
+    let cancelled = false;
     let teardownMacOverlayTitleBar: (() => void) | undefined;
     void initMacOverlayTitleBar(document).then((teardown) => {
+      if (cancelled) {
+        teardown();
+        return;
+      }
       teardownMacOverlayTitleBar = teardown;
     });
 
@@ -910,6 +915,7 @@
     });
 
     return () => {
+      cancelled = true;
       teardownMacOverlayTitleBar?.();
       window.removeEventListener('focus', handleFocus);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
