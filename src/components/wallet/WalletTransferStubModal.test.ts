@@ -156,7 +156,7 @@ describe('WalletTransferStubModal prefill guard', () => {
     );
   });
 
-  it('does not fetch USD prices on sepolia', async () => {
+  it('prices a sepolia amount from the mainnet spot', async () => {
     vi.mocked(getWalletUsdSpotPrices).mockClear();
     render(WalletTransferStubModal, {
       props: {
@@ -168,6 +168,7 @@ describe('WalletTransferStubModal prefill guard', () => {
       },
     });
     await Promise.resolve();
-    expect(getWalletUsdSpotPrices).not.toHaveBeenCalled();
+    await Promise.resolve();
+    expect(getWalletUsdSpotPrices).toHaveBeenCalledWith('mainnet');
   });
 });

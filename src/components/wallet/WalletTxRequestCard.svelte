@@ -3,6 +3,7 @@
   import type { WalletTxRequestPayload } from '../../lib/wallet/dm-messages';
   import { getWalletNetworkDisplayName } from '../../lib/wallet/assets';
   import { shortEvmAddress } from '../../lib/governance/hats-tree-annotations';
+  import DmAmountPair from './DmAmountPair.svelte';
 
   interface Props {
     payload: WalletTxRequestPayload;
@@ -18,7 +19,6 @@
   let { payload, isMine, peerDisplayName, status, accepting, onAccept, onDecline }: Props = $props();
 
   const networkLabel = $derived(getWalletNetworkDisplayName(payload.network));
-  const title = $derived(`${payload.amount} ${payload.asset}`);
   const fromAddr = $derived(payload.from_evm_address.trim());
   const fromAddrShort = $derived(shortEvmAddress(fromAddr));
   const subtitle = $derived(`${networkLabel} · ${fromAddrShort}`);
@@ -46,7 +46,9 @@
     <p class="wallet-tx-request-badge">
       {status === 'sending' ? $t('wallet.sending') : $t('wallet.paymentRequest')}
     </p>
-    <p class="wallet-tx-request-title">{title}</p>
+    <p class="wallet-tx-request-title">
+      <DmAmountPair network={payload.network} asset={payload.asset} amountHuman={payload.amount} />
+    </p>
     <p class="wallet-tx-request-subtitle">{subtitle}</p>
     {#if status !== 'sending'}
       <p class="wallet-tx-request-text">{bodyText}</p>

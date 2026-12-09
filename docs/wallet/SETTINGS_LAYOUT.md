@@ -27,7 +27,9 @@ The DM **WalletBar** stays peer-context send. It is not this page.
 | Total | Settlement fiat and ETH across accounts. Test networks are excluded |
 | Sponsored gas | Short eligibility line, then the existing `EvmDashGasSection` disclosure |
 
-Header **Send** and **Receive** use the primary account. Send still validates and signs in one confirm step; it shows the signing account and a test-funds banner on non-settlement networks. Receive shows that same address, a network control, a test-funds warning on Sepolia, and a QR. The DM wallet is unchanged.
+Header **Send** and **Receive** use the primary account. Send still validates and signs in one confirm step; it shows the signing account and a test-funds banner on non-settlement networks. Receive shows that same address, a network control, a test-funds warning on Sepolia, and a QR.
+
+The DM money panel is peer send, request, and one-tap address share. Choosing an account in its details disclosure calls `setActiveEvmAccount` (the same primary account). The token list and import stay in that disclosure.
 
 Enabled chains and RPC stay in Settings.
 

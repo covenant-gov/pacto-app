@@ -112,7 +112,7 @@
     border: 1px solid var(--border);
     border-radius: 8px;
     max-width: 380px;
-    border-left: 3px solid var(--brand, #6c5ce7);
+    border-left: 3px solid var(--brand);
   }
 
   .wpeer-card.collapsed {
@@ -175,7 +175,7 @@
   }
 
   .wpeer-accept {
-    background: var(--brand, #6c5ce7);
+    background: var(--brand);
     color: var(--on-brand);
     border-color: transparent;
   }
@@ -191,7 +191,7 @@
   }
 
   .wpeer-ok {
-    color: var(--success, #27ae60);
+    color: var(--success);
   }
 
   .wpeer-no {

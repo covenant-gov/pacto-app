@@ -55,6 +55,14 @@ export {
   type FiatKind,
 } from './fiat-display';
 export {
+  approxUsdToTokenAmount,
+  dmAmountPriceFeed,
+  dmAmountUsesMainnetSpot,
+  dmHeadlineAsset,
+  type DmAmountPriceFeed,
+  type DmHeadlineAsset,
+} from './dm-amount-price';
+export {
   WALLET_ASSETS,
   WALLET_ASSETS_CHAIN_IDS,
   WALLET_CHAIN_GROUPS,
