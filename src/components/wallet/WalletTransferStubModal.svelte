@@ -139,6 +139,19 @@
   const mainnetSpot = $derived(dmAmountUsesMainnetSpot(chainId));
   const assetPriced = $derived(isPricedFiatSymbol(assetCode));
 
+  const assetOptions = $derived(
+    listWalletAssetOptionsForChainWithWatched(chainId, watchedAssetRows) as WalletAssetOptionRow[]
+  );
+
+  $effect(() => {
+    const codes = assetOptions.map((o) => o.code);
+    if (codes.length > 0 && !codes.includes(assetCode)) {
+      assetCode = codes[0] ?? 'ETH';
+    }
+  });
+
+  const selectedOpt = $derived(assetOptions.find((o) => o.code === assetCode));
+
   $effect(() => {
     const key = priceFeed;
     if (!key) {
@@ -166,23 +179,15 @@
 
   $effect(() => {
     if (amountSource !== 'usd') return;
-    if (!pricesResult?.ok) return;
-    const next = approxUsdToTokenAmount(usdStr, assetCode, pricesResult.prices);
+    if (!pricesResult?.ok || !selectedOpt) return;
+    const next = approxUsdToTokenAmount(
+      usdStr,
+      assetCode,
+      pricesResult.prices,
+      selectedOpt.decimals,
+    );
     if (next != null && next !== amountStr) amountStr = next;
   });
-
-  const assetOptions = $derived(
-    listWalletAssetOptionsForChainWithWatched(chainId, watchedAssetRows) as WalletAssetOptionRow[]
-  );
-
-  $effect(() => {
-    const codes = assetOptions.map((o) => o.code);
-    if (codes.length > 0 && !codes.includes(assetCode)) {
-      assetCode = codes[0] ?? 'ETH';
-    }
-  });
-
-  const selectedOpt = $derived(assetOptions.find((o) => o.code === assetCode));
 
   let sendBalanceSummary: WalletSummary | null = $state(null);
   let sendBalanceError: string | null = $state(null);
@@ -313,8 +318,13 @@
     const el = e.currentTarget as HTMLInputElement;
     amountSource = 'usd';
     usdStr = normalizeLeadingDotDecimalInput(el.value.replace(/[$,]/g, ''));
-    if (!pricesResult?.ok) return;
-    const next = approxUsdToTokenAmount(usdStr, assetCode, pricesResult.prices);
+    if (!pricesResult?.ok || !selectedOpt) return;
+    const next = approxUsdToTokenAmount(
+      usdStr,
+      assetCode,
+      pricesResult.prices,
+      selectedOpt.decimals,
+    );
     if (next != null) amountStr = next;
   }
 

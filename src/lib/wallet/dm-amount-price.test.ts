@@ -36,20 +36,40 @@ describe('dmAmountPriceFeed', () => {
 
 describe('approxUsdToTokenAmount', () => {
   it('converts USD into the token amount that will be signed', () => {
-    expect(approxUsdToTokenAmount('3500', 'ETH', prices)).toBe('1');
-    expect(approxUsdToTokenAmount('14.20', 'ETH', prices)).toBe('0.00405714');
-    expect(approxUsdToTokenAmount('$1,400.00', 'WETH', prices)).toBe('0.4');
-    expect(approxUsdToTokenAmount('100', 'USDC', prices)).toBe('100');
-    expect(approxUsdToTokenAmount('99', 'USDT', prices)).toBe('100');
-    expect(approxUsdToTokenAmount('0', 'ETH', prices)).toBe('0');
+    expect(approxUsdToTokenAmount('3500', 'ETH', prices, 18)).toBe('1');
+    expect(approxUsdToTokenAmount('14.20', 'ETH', prices, 18)).toBe('0.00405714');
+    expect(approxUsdToTokenAmount('$1,400.00', 'WETH', prices, 18)).toBe('0.4');
+    expect(approxUsdToTokenAmount('100', 'USDC', prices, 6)).toBe('100');
+    expect(approxUsdToTokenAmount('99', 'USDT', prices, 6)).toBe('100');
+    expect(approxUsdToTokenAmount('0', 'ETH', prices, 18)).toBe('0');
   });
 
   it('returns null for blank, negative, or unpriced input', () => {
-    expect(approxUsdToTokenAmount('', 'ETH', prices)).toBeNull();
-    expect(approxUsdToTokenAmount('  ', 'ETH', prices)).toBeNull();
-    expect(approxUsdToTokenAmount('-1', 'ETH', prices)).toBeNull();
-    expect(approxUsdToTokenAmount('10', 'DAI', prices)).toBeNull();
-    expect(approxUsdToTokenAmount('10', 'ETH', { ...prices, ethUsd: 0 })).toBeNull();
+    expect(approxUsdToTokenAmount('', 'ETH', prices, 18)).toBeNull();
+    expect(approxUsdToTokenAmount('  ', 'ETH', prices, 18)).toBeNull();
+    expect(approxUsdToTokenAmount('-1', 'ETH', prices, 18)).toBeNull();
+    expect(approxUsdToTokenAmount('10', 'DAI', prices, 18)).toBeNull();
+    expect(approxUsdToTokenAmount('10', 'ETH', { ...prices, ethUsd: 0 }, 18)).toBeNull();
+  });
+
+  it('rejects trailing text and non-plain decimals', () => {
+    expect(approxUsdToTokenAmount('12.5abc', 'ETH', prices, 18)).toBeNull();
+    expect(approxUsdToTokenAmount('1e3', 'ETH', prices, 18)).toBeNull();
+    expect(approxUsdToTokenAmount('10 usd', 'USDC', prices, 6)).toBeNull();
+  });
+
+  it('caps conversion to the token decimals', () => {
+    expect(approxUsdToTokenAmount('$0.1234567', 'USDC', prices, 6)).toBe('0.123457');
+    expect(approxUsdToTokenAmount('0.1234567', 'USDC', prices, 6)).toBe('0.123457');
+    expect(approxUsdToTokenAmount('1', 'USDC', prices, 6)?.split('.')[1]?.length ?? 0).toBeLessThanOrEqual(
+      6,
+    );
+  });
+
+  it('returns null for invalid decimals', () => {
+    expect(approxUsdToTokenAmount('10', 'ETH', prices, 1.5)).toBeNull();
+    expect(approxUsdToTokenAmount('10', 'ETH', prices, -1)).toBeNull();
+    expect(approxUsdToTokenAmount('10', 'ETH', prices, 256)).toBeNull();
   });
 });
 
