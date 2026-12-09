@@ -34,7 +34,7 @@ import {
   warGameActionFromProviderPayload,
 } from '../governance/war-game-announce';
 import { sameMlsGroupId } from '../invites/declined-welcomes';
-import { requireMySquadPrivilege } from '../governance/squad-privilege-enforce';
+import { decideSquadPrivilege, requireMySquadPrivilege } from '../governance/squad-privilege-enforce';
 import { currentUser } from '../../stores/auth-session';
 import { publishSquadEvmRosterSnapshot } from './squad-evm-roster-snapshot';
 import { publishSquadNetworkUpdated } from './squad-network-share';
@@ -553,7 +553,26 @@ export async function respondToSquadStateSyncRequest(
                 pruneChannelAdmitKeys();
                 continue;
               }
-              if (!(members.admins ?? []).some((npub) => sameMlsGroupId(npub, me))) continue;
+              if (members.pending_welcomes?.some((npub) => sameMlsGroupId(npub, requester))) {
+                continue;
+              }
+              const admins = (members.admins ?? []).map((npub) => npub.trim().toLowerCase()).sort();
+              const myIndex = admins.indexOf(me.toLowerCase());
+              if (myIndex < 0) continue;
+              // Every responder uses the same roster order before rotating an existing leaf.
+              let earlierAdminCanRestore = !priv.active && myIndex > 0;
+              if (priv.active) {
+                for (const memberNpub of admins.slice(0, myIndex)) {
+                  const decision = await decideSquadPrivilege({
+                    parentId, memberNpub, action: 'inviteAccept',
+                  });
+                  if (decision.ok || decision.reason === 'rpc') {
+                    earlierAdminCanRestore = true;
+                    break;
+                  }
+                }
+              }
+              if (earlierAdminCanRestore) continue;
             }
             await inviteMemberToGroup(ch.groupId, requester, false, parentId);
             channelAdmitKeys.add(admitKey);
