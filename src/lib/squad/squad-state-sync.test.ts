@@ -73,6 +73,7 @@ const {
 });
 
 vi.mock('../governance/squad-privilege-enforce', () => ({
+  decideSquadPrivilege: vi.fn(async () => ({ ok: true, active: true })),
   requireMySquadPrivilege: (parentId: string, action: string) =>
     requireMySquadPrivilege(parentId, action),
 }));
@@ -605,6 +606,40 @@ describe('squad-state-sync', () => {
     await respondToSquadStateSyncRequest(raw, 'ann-gid', 'npub1joiner');
     expect(inviteMemberToGroup).toHaveBeenCalledExactlyOnceWith('g-ops', 'npub1joiner', false, 'ann-gid');
     expect(sendDmMessage).toHaveBeenCalledWith('npub1joiner', 'channel-notify');
+  });
+
+  it('elects one MLS admin to restore the same missing member across responders', async () => {
+    getMlsGroupMembers.mockResolvedValue({
+      group_id: 'g-ops',
+      members: ['npub1joiner'],
+      admins: ['npub1responder', 'npub1earlier'],
+      pending_welcomes: [],
+    });
+    const raw = formatSquadStateSyncRequest({
+      parentId: 'ann-gid', requestId: 'req-two-admins', requesterNpub: 'npub1joiner',
+      missingGroupIds: ['g-ops'],
+    });
+    await respondToSquadStateSyncRequest(raw, 'ann-gid', 'npub1joiner');
+    expect(inviteMemberToGroup).not.toHaveBeenCalled();
+    resetSquadStateSyncRequestInFlight();
+    currentUser.set({ npub: 'npub1earlier' });
+    await respondToSquadStateSyncRequest(raw, 'ann-gid', 'npub1joiner');
+    expect(inviteMemberToGroup).toHaveBeenCalledExactlyOnceWith('g-ops', 'npub1joiner', false, 'ann-gid');
+  });
+
+  it('leaves an existing pending Welcome under the invite retry flow', async () => {
+    getMlsGroupMembers.mockResolvedValue({
+      group_id: 'g-ops',
+      members: ['npub1joiner'],
+      admins: ['npub1responder'],
+      pending_welcomes: ['NPUB1JOINER'],
+    });
+    const raw = formatSquadStateSyncRequest({
+      parentId: 'ann-gid', requestId: 'req-pending-welcome', requesterNpub: 'npub1joiner',
+      missingGroupIds: ['g-ops'],
+    });
+    await respondToSquadStateSyncRequest(raw, 'ann-gid', 'npub1joiner');
+    expect(inviteMemberToGroup).not.toHaveBeenCalled();
   });
 
   it('does not restore roster members without local MLS admin rights', async () => {

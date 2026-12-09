@@ -310,6 +310,31 @@ describe('open-channel-join', () => {
     expect(requestSquadStateSync).toHaveBeenCalledTimes(2);
   });
 
+  it.each(['false', 'throw'])('can retry membership recovery after a %s result', async (failure) => {
+    upsertPendingOpenChannelJoin({
+      parentId: 'ann-gid', groupId: 'g-missing', name: 'missing', access: 'open',
+    });
+    if (failure === 'false') requestSquadStateSync.mockResolvedValueOnce(false);
+    else requestSquadStateSync.mockRejectedValueOnce(new Error('send failed'));
+
+    await tryCompleteOpenChannelJoins();
+    await tryCompleteOpenChannelJoins();
+    await tryCompleteOpenChannelJoins();
+    expect(requestSquadStateSync.mock.calls).toEqual([['ann-gid'], ['ann-gid']]);
+  });
+
+  it('retries catalog discovery after an overlapping state request finishes', async () => {
+    vi.mocked(listPendingMlsWelcomes).mockResolvedValue([
+      welcome({ nostr_group_id: 'g-new' }),
+    ]);
+    squadStateSyncRequestInFlight.set(new Set(['ann-gid']));
+    requestSquadStateSync.mockResolvedValueOnce(false);
+    await tryCompleteOpenChannelJoins();
+    expect(requestSquadStateSync).toHaveBeenCalledTimes(1);
+    squadStateSyncRequestInFlight.set(new Set());
+    await vi.waitFor(() => expect(requestSquadStateSync).toHaveBeenCalledTimes(2));
+  });
+
   it('rechecks missing membership after an overlapping state request finishes', async () => {
     upsertPendingOpenChannelJoin({
       parentId: 'ann-gid',

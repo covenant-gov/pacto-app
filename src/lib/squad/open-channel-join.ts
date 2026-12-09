@@ -157,13 +157,18 @@ async function requestChannelRecovery(
     if (keys) keys.push(key);
     else parents.set(target.parentId, [key]);
   }
-  if (parents.size === 0) return new Set();
+  const sentParents = new Set<string>();
   await Promise.all(
     [...parents].map(async ([parentId, keys]) => {
       if (alreadyRequestedParents?.has(parentId)) return;
+      let keepKeys = false;
       try {
-        const sent = await requestSquadStateSync(parentId);
-        if (sent || reason !== 'membership' || !isSquadStateSyncInFlight(parentId)) return;
+        if (await requestSquadStateSync(parentId)) {
+          sentParents.add(parentId);
+          keepKeys = true;
+          return;
+        }
+        if (!isSquadStateSyncInFlight(parentId)) return;
         let unsubscribe: () => void = () => undefined;
         unsubscribe = squadStateSyncRequestInFlight.subscribe(() => {
           if (isSquadStateSyncInFlight(parentId)) return;
@@ -173,12 +178,17 @@ async function requestChannelRecovery(
           if (get(currentNpubForPersistence) === account) void tryCompleteOpenChannelJoins();
         });
         recoveryWaiters.add(unsubscribe);
+        keepKeys = true;
       } catch (e) {
         dmError('requestSquadStateSync for channel recovery', e);
+      } finally {
+        if (!keepKeys) {
+          for (const key of keys) requestedRecoveryKeys.delete(key);
+        }
       }
     }),
   );
-  return new Set(parents.keys());
+  return sentParents;
 }
 
 /** Unknown Welcomes prompt catalog discovery, never an inferred squad association. */
