@@ -47,14 +47,14 @@
   import { currentUser } from '../../stores/auth-session';
   import { createDefaultParentChannels } from '../../lib/parent-navbar';
   import { activateSquadHub } from '../../lib/squad-hub-nav';
-  import { pendingReadyToast, showToast } from '../../stores/toast';
+  import { pendingReadyToast } from '../../stores/toast';
   import { schedulePublicSquadCreateBroadcast } from '../../lib/commons/squad-create-broadcast';
   import {
     commonsUserHasActiveBroadcast,
     openCommonsBroadcastModal,
     syncCommonsUserActiveBroadcast,
   } from '../../stores/commons-ui';
-  import { lockSession } from '../../lib/api/auth';
+  import { lockAppSession, lockAppSessionBusy } from '../../lib/app/lock-app-session';
   import { getInvokeErrorMessage, friendlyMessage } from '../../lib/utils/tauri-errors';
   import { requireBackupVerified } from '../../stores/backup-verification';
   import { persistCreatedSquad } from '../../lib/squad/squad-catalog';
@@ -267,27 +267,14 @@
     openAccountSettings();
   }
 
-  let locking = $state(false);
-
-  async function lockApp() {
-    if (locking) return;
-    locking = true;
-    try {
-      await lockSession();
-    } catch (error: unknown) {
-      showToast(getInvokeErrorMessage(error, get(t)('auth.errorLockFailed')), undefined, undefined, {
-        error: true,
-      });
-    } finally {
-      locking = false;
-    }
+  function lockApp() {
+    void lockAppSession();
   }
 
   const addButtonLabelKeys: Record<TopNavTab, string> = {
     commons: 'nav.navbar.addButton.commons',
     dms: 'nav.navbar.addButton.dms',
     squads: 'nav.navbar.addButton.squads',
-    catchup: '',
   };
   let showAddButton = $derived(
     $activeTopNavTab === 'commons' || $activeTopNavTab === 'dms' || $activeTopNavTab === 'squads'
@@ -663,8 +650,8 @@
       onclick={lockApp}
       onkeydown={(e) => e.key === 'Enter' && lockApp()}
       role="button"
-      tabindex={locking ? -1 : 0}
-      aria-disabled={locking}
+      tabindex={$lockAppSessionBusy ? -1 : 0}
+      aria-disabled={$lockAppSessionBusy}
     >
       <Tab label={lockTabLabel} icon={lockIcon} active={false} />
     </div>

@@ -25,9 +25,13 @@ src/stores/app.ts                 thin re-export barrel (navigation, dm, squads,
 
 ---
 
-## Left rail account views
+## Top bar and left rail
 
-Bottom of the left rail: **Add** → **Settings** → **Lock**. Profile (user-circle) opens from the top bar, to the right of Catch up.
+The top bar is 44px: icon spaces (**DMs**, **Squads**, **Commons**), breadcrumb, Wargame chip when the open squad channel is `__gov_practice__`, a search button, the Catch up bell, Tor, and the avatar menu. Catch up is a right drawer, not a tab. ⌘1 / ⌘2 / ⌘3 (Ctrl on Windows and Linux) switch spaces from anywhere in the signed-in app, including the composer. Shortcuts and last-channel memory live in `src/lib/shell/`.
+
+The avatar menu opens Profile, Wallet (profile page, scrolled to the wallet column), Security & Backup (Settings section, no export), Settings, Appearance (cycles the theme), and Lock. Wallet is not its own page.
+
+Bottom of the left rail: **Add** → **Settings** → **Lock**. Settings and Lock stay on the rail until that rail step removes them.
 
 | `activeView` | Page | Hides DM/squad rail |
 |--------------|------|---------------------|
@@ -35,7 +39,7 @@ Bottom of the left rail: **Add** → **Settings** → **Lock**. Profile (user-ci
 | `settings` | `AccountSettingsView` — Nostr, EVM infra, backup, danger | yes |
 | `hub` | Commons / DMs / Squads as selected by the top tab | no |
 
-Openers: `openAccountProfile()` (top bar), `openAccountSettings()`, `lock_session` (rail Lock), `focusProfileUsername()` (Profile → username block). See [`docs/wallet/SETTINGS_LAYOUT.md`](../wallet/SETTINGS_LAYOUT.md).
+Openers: `openAccountProfile()`, `openAccountWallet()`, `openAccountSettings()`, `openSecurityBackupSection()`, `lockAppSession()`, `focusProfileUsername()` (Profile → username block). See [`docs/wallet/SETTINGS_LAYOUT.md`](../wallet/SETTINGS_LAYOUT.md).
 
 ---
 

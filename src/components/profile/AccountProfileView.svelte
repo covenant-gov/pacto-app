@@ -1,11 +1,14 @@
 <script lang="ts">
+  import { tick } from 'svelte';
   import { t } from 'svelte-i18n';
   import backIcon from '../../icons/chevron-double-left.svg';
   import { currentUser } from '../../stores/auth-session';
   import {
     activeView,
     consumeProfileUsernameFocus,
+    consumeProfileWalletFocus,
     profileUsernameFocusNonce,
+    profileWalletFocusNonce,
   } from '../../stores/navigation';
   import type { EvmAccountRow } from '../../lib/wallet/evm-accounts';
   import ProfileSection from '../settings/ProfileSection.svelte';
@@ -18,11 +21,19 @@
   let userNpub = $derived($currentUser?.npub || '');
   let evmAccountList: EvmAccountRow[] = $state([]);
   let usernameNftOpen = $state(false);
+  let walletColumn: HTMLDivElement | undefined = $state();
 
   $effect(() => {
     void $profileUsernameFocusNonce;
     if (!consumeProfileUsernameFocus()) return;
     usernameNftOpen = true;
+  });
+
+  $effect(() => {
+    void $profileWalletFocusNonce;
+    if (!consumeProfileWalletFocus()) return;
+    usernameNftOpen = false;
+    void tick().then(() => walletColumn?.scrollIntoView({ block: 'nearest' }));
   });
 
   function goBack() {
@@ -53,7 +64,7 @@
           <PactoNftStrip onOpen={() => (usernameNftOpen = true)} />
         </div>
         {#if userNpub}
-          <div class="account-profile-wallet">
+          <div class="account-profile-wallet" bind:this={walletColumn}>
             <ProfileWalletHero accountNpub={userNpub} {evmAccountList} />
             <ProfileEvmAccounts bind:evmAccountList />
             <EvmDashGasSection />

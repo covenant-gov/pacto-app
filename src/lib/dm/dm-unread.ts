@@ -1,3 +1,19 @@
+/** Sum of backend unread counts for the given chat ids. Ids not in `chatIds` are ignored. */
+export function sumUnreadForChats(
+  counts: Readonly<Record<string, number>>,
+  chatIds: readonly string[],
+): number {
+  const seen = new Set<string>();
+  let total = 0;
+  for (const id of chatIds) {
+    if (seen.has(id)) continue;
+    seen.add(id);
+    const n = counts[id] ?? 0;
+    if (n > 0) total += n;
+  }
+  return total;
+}
+
 export function formatUnreadBadgeCount(count: number): string {
   if (count <= 0) return '';
   if (count > 99) return '99+';

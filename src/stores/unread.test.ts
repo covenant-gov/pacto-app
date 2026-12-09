@@ -8,6 +8,7 @@ vi.mock('../lib/api/notifications', () => ({
 
 import {
   dmSidebarCategoryForNpub,
+  dmSpaceUnreadCount,
   dmTabHasUnread,
   dmThreadScrolledToBottom,
   hydrateUnreadCounts,
@@ -96,6 +97,15 @@ describe('unread', () => {
 
     mergeUnreadCounts({ dave: 0 });
     expect(get(dmTabHasUnread).friends).toBe(false);
+  });
+
+  it('sums DM unread and ignores MLS group ids', () => {
+    dmChatsByNpub.set({
+      alice: { npub: 'alice', hasFromMe: true, hasFromThem: true, lastAt: 2 },
+      bob: { npub: 'bob', hasFromMe: true, hasFromThem: false, lastAt: 1 },
+    });
+    unreadCountsByChat.set({ alice: 2, bob: 3, 'mls-group-1': 9 });
+    expect(get(dmSpaceUnreadCount)).toBe(5);
   });
 
   it('re-exports dmSidebarCategoryForNpub', () => {

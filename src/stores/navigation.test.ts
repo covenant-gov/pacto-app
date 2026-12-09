@@ -3,6 +3,12 @@ import { get } from 'svelte/store';
 import {
   activeTopNavTab,
   DEFAULT_TOP_NAV_TAB,
+  TOP_NAV_SPACES,
+  accountDestination,
+  openAccountWallet,
+  profileWalletFocusNonce,
+  consumeProfileWalletFocus,
+  resetProfileWalletFocusConsumption,
   activeSquadId,
   activeChannelId,
   activeHubChannelName,
@@ -73,6 +79,9 @@ describe('navigation', () => {
 
   afterEach(() => {
     activeTopNavTab.set(DEFAULT_TOP_NAV_TAB);
+    accountDestination.set(null);
+    profileWalletFocusNonce.set(0);
+    resetProfileWalletFocusConsumption();
     activeSquadId.set(null);
     activeChannelId.set(null);
     activeHubChannelName.set(null);
@@ -101,6 +110,8 @@ describe('navigation', () => {
   });
 
   it('has expected initial values', () => {
+    expect(TOP_NAV_SPACES).toEqual(['dms', 'squads', 'commons']);
+    expect(TOP_NAV_SPACES).not.toContain('catchup');
     expect(get(activeTopNavTab)).toBe('squads');
     expect(get(activeSquadId)).toBeNull();
     expect(get(activeChannelId)).toBeNull();
@@ -279,14 +290,28 @@ describe('navigation', () => {
     activeHubChannelName.set('general');
     openAccountProfile();
     expect(get(activeView)).toBe('profile');
+    expect(get(accountDestination)).toBe('profile');
     expect(get(activeChannelId)).toBeNull();
     expect(get(activeHubChannelName)).toBeNull();
     activeChannelId.set('other');
     activeHubChannelName.set('tools');
     openAccountSettings();
+    expect(get(accountDestination)).toBe('settings');
     expect(get(activeView)).toBe('settings');
     expect(get(activeChannelId)).toBeNull();
     expect(get(activeHubChannelName)).toBeNull();
+  });
+
+  it('openAccountWallet records the wallet destination and bumps the focus nonce', () => {
+    openAccountWallet();
+    expect(get(activeView)).toBe('profile');
+    expect(get(accountDestination)).toBe('wallet');
+    expect(get(profileWalletFocusNonce)).toBe(1);
+    expect(consumeProfileWalletFocus()).toBe(true);
+    expect(consumeProfileWalletFocus()).toBe(false);
+    openAccountSettings('security');
+    expect(get(activeView)).toBe('settings');
+    expect(get(accountDestination)).toBe('security');
   });
 
   it('focusProfileUsername opens profile and bumps the username focus nonce', () => {
