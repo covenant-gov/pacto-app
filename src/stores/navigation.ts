@@ -1,9 +1,12 @@
 import { get, writable } from 'svelte/store';
 import { SETTINGS_CHANNEL_ID } from '../lib/squad/hub-channel-names';
 import type { SquadNetworkSlot } from '../lib/squad/squad-network';
+import { closeCatchUpDrawer, focusCatchUpBell } from './catch-up';
 import { persistenceKey } from './persistence-context';
 
-export type TopNavTab = 'commons' | 'dms' | 'squads' | 'catchup';
+export type TopNavTab = 'commons' | 'dms' | 'squads';
+/** Icon order in the top bar. Shortcuts are ⌘1 DMs, ⌘2 Squads, ⌘3 Commons. */
+export const TOP_NAV_SPACES: readonly TopNavTab[] = ['dms', 'squads', 'commons'];
 export const DEFAULT_TOP_NAV_TAB: TopNavTab = 'squads';
 export const activeTopNavTab = writable<TopNavTab>(DEFAULT_TOP_NAV_TAB);
 
@@ -12,12 +15,29 @@ export const activeChannelId = writable<string | null>(null);
 /** Disambiguates the selected hub row when multiple channels share one MLS group id. */
 export const activeHubChannelName = writable<string | null>(null);
 
-export type ViewType = 'hub' | 'profile' | 'settings';
+export type ViewType = 'hub' | 'profile' | 'settings' | 'catch-up';
 export const activeView = writable<ViewType>('hub');
 
-/** Profile and Settings hide the DM/squad list. */
-export function isAccountChromeView(view: ViewType): boolean {
-  return view === 'profile' || view === 'settings';
+/** Which account surface the avatar menu opened. Wallet stays on the profile page. */
+export type AccountDestination = 'profile' | 'wallet' | 'settings' | 'security';
+export const accountDestination = writable<AccountDestination | null>(null);
+
+/** Bumped to scroll the profile page to the wallet column. */
+export const profileWalletFocusNonce = writable(0);
+
+let lastConsumedProfileWalletFocusNonce = 0;
+
+/** Returns true once per nonce bump (safe across component remounts). */
+export function consumeProfileWalletFocus(): boolean {
+  const nonce = get(profileWalletFocusNonce);
+  if (nonce <= lastConsumedProfileWalletFocusNonce) return false;
+  lastConsumedProfileWalletFocusNonce = nonce;
+  return true;
+}
+
+/** Test helper — reset wallet-focus consumption between cases. */
+export function resetProfileWalletFocusConsumption(): void {
+  lastConsumedProfileWalletFocusNonce = 0;
 }
 
 function clearHubSelectionForAccountView() {
@@ -27,12 +47,29 @@ function clearHubSelectionForAccountView() {
 
 export function openAccountProfile() {
   clearHubSelectionForAccountView();
+  accountDestination.set('profile');
   activeView.set('profile');
 }
 
-export function openAccountSettings() {
+export function openAccountWallet() {
   clearHubSelectionForAccountView();
+  accountDestination.set('wallet');
+  activeView.set('profile');
+  profileWalletFocusNonce.update((n) => n + 1);
+}
+
+export function openAccountSettings(destination: 'settings' | 'security' = 'settings') {
+  clearHubSelectionForAccountView();
+  accountDestination.set(destination);
   activeView.set('settings');
+}
+
+/** Full Catch up list in the main pane. Not a top-nav space. */
+export function openCatchUpFullView() {
+  closeCatchUpDrawer();
+  accountDestination.set(null);
+  activeView.set('catch-up');
+  focusCatchUpBell();
 }
 
 /** #governance segmented mode; unknown persisted values reset to `status`. */

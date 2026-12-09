@@ -16,7 +16,7 @@ Theme CSS ([data-theme] / :root)
 2. **shadcn aliases** — mapped once in `src/app.css`. Do not redefine them inside theme files.
 3. **Typography / radius / ease** — shared on `:root` in `src/app.css` (not per theme).
 
-Skins use `[data-theme="<id>"]` on `<html>`. There is **no** `.dark` class. Tailwind `dark:` utilities use `@custom-variant dark` in `app.css`, keyed to dark theme ids (not `techno`).
+Skins use `[data-theme="<id>"]` on `<html>`. There is **no** `.dark` class. Tailwind `dark:` utilities use `@custom-variant dark` in `app.css`, keyed to dark theme ids (not `fog`).
 
 ## Required Pacto tokens
 
@@ -36,9 +36,17 @@ Every theme file must define these (enforced by `theme-tokens.test.ts`):
 | `--brand` | Brand fill and focus ring source |
 | `--brand-hover` | Brand hover |
 | `--on-brand` | Text/icons **on** brand fills |
+| `--brand-soft` | Brand wash (chips, active space) |
+| `--brand-line` | Brand hairline |
 | `--danger` | Destructive |
 | `--success` | Success (not brand) |
 | `--warning` | Warning |
+| `--success-soft` | Success wash |
+| `--warning-soft` | Warning wash |
+| `--danger-soft` | Danger wash |
+| `--art-ink` | Illustration ink |
+| `--art-paper` | Illustration paper |
+| `--art-accent` | Illustration accent |
 | `--notif` | Notification badge fill |
 | `--on-notif` | Text on notification fills |
 | `--on-success` | Text on success fills |
@@ -55,6 +63,8 @@ Also set `color-scheme: dark;` or `color-scheme: light;` to match the skin.
 Theme files **must not** define `--accent`, `--accent-hover`, `--accent-contrast`, or `--bg-secondary` (legacy names; tests fail if present).
 
 Themes may add product-local tokens (e.g. `--channel-active-bg`, commons tile scrims). Prefer Pacto names for shared UI.
+
+Prototype `--p-*` names are not a second layer. Map them onto the tokens above: `--p-bg` → `--bg-page`, `--p-surface` → `--bg-panel`, `--p-raised` → `--bg-elevated`, `--p-hover` → `--bg-hover`, `--p-rail` → `--shell-rail-bg`, `--p-text` / `--p-text2` / `--p-muted` → `--text-primary` / `--text-secondary` / `--text-muted`, `--p-border` / `--p-border-subtle` → `--border` / `--border-subtle`, `--p-brand` / `--p-brand-hover` / `--p-on-brand` / `--p-brand-soft` / `--p-brand-line` → `--brand` / `--brand-hover` / `--on-brand` / `--brand-soft` / `--brand-line`, `--p-mention` → `--mention-accent`, `--p-success` / `--p-warning` / `--p-danger` and the `-soft` forms → the same names, `--p-art-*` → `--art-*`.
 
 ## Pacto tokens vs shadcn aliases
 
@@ -105,8 +115,8 @@ Defined in `src/app.css`:
 
 | Variable | Stack | Use |
 |----------|-------|-----|
-| `--font-ui` | Instrument Sans, system sans | UI and headings |
-| `--font-mono-family` | JetBrains Mono, then `ui-monospace`, … | Keys, addresses, chain IDs, technical data |
+| `--font-ui` | Manrope, system sans | UI and headings |
+| `--font-mono-family` | DM Mono, then `ui-monospace`, … | Keys, addresses, chain IDs, technical data |
 
 Tailwind:
 
@@ -117,7 +127,7 @@ Prefer `font-mono` / `var(--font-mono-family)` for technical mono. Some local `u
 
 WOFF2 files live under `static/fonts/` and load via `@font-face` in `app.css`.
 
-Instrument Sans ships 400–600 only. `app.css` sets `font-synthesis: style` (italic only — never weight) and maps Tailwind `--font-weight-bold` / `--font-weight-extrabold` / `--font-weight-black` to **600**. A 700 `@font-face` reuses the 600 file. Without that, `font-bold` synthesizes or falls through to Arial on Windows. Native `button` / `input` / `select` / `textarea` inherit `--font-ui`; there is no Tailwind preflight to do it.
+Manrope ships 400–800. `app.css` sets `font-synthesis: style` (italic only — never weight). Tailwind `--font-weight-bold` is **700**; `--font-weight-extrabold` and `--font-weight-black` are **800**. Native `button` / `input` / `select` / `textarea` inherit `--font-ui`; there is no Tailwind preflight to do it. OFL notices sit next to the files in `static/fonts/`.
 
 ## Spacing, radius, motion
 
@@ -136,14 +146,15 @@ Motion: animate `transform` and `opacity` only. Honor `prefers-reduced-motion`. 
 `src/stores/theme.ts`:
 
 - `THEME_OPTIONS` — `{ value, label }` list (ids must match CSS filenames).
-- `DEFAULT_THEME` — currently `dark-techno`.
-- `DARK_THEME_IDS` — skins that use `color-scheme: dark` and belong in the Tailwind `dark` variant list in `app.css`.
+- `DEFAULT_THEME` — `slate`.
+- `DARK_THEME_IDS` — skins that use `color-scheme: dark` and belong in the Tailwind `dark` variant list in `app.css`. Harbor Fog (`fog`) is the light skin and is excluded.
 - Storage key: `pacto_theme` in `localStorage`.
 - `setTheme` writes storage and sets `document.documentElement` `data-theme`.
+- An unknown `pacto_theme` value resets to Slate. Older ids are not remapped.
 
-Early load (no flash): inline script in `src/app.html` allowlists theme ids and defaults to `dark-techno`.
+Early load (no flash): inline script in `src/app.html` allowlists theme ids and defaults to `slate`. On `/design` it also allows `techno-light-paper` and `techno-light-signal`. Those sketch ids are not in `THEME_OPTIONS`.
 
-Default dark-techno also targets `:root` in its CSS file so the first paint has tokens before the attribute is set.
+Slate also targets `:root` in its CSS file so the first paint has tokens before the attribute is set.
 
 ## How to add a theme
 
@@ -173,7 +184,7 @@ Brand button text:
 
 Or Tailwind: `bg-primary text-primary-foreground`.
 
-Identity chips (squad tiles, letter avatars): set `--identity` to the member/squad hue and add `identity-fill`. Fill is that hue washed with `--brand` so Midnight/Techno/etc. tint the mark. Glyph is a light mix toward `--brand`, not `--foreground` / `color-scheme`. The silhouette placeholder stays for DMs without a photo; chat/rail/member faces use letters (see [0004](./decisions/0004-identity-avatar-contrast.md)).
+Identity chips (squad tiles, letter avatars): set `--identity` to the member/squad hue and add `identity-fill`. Fill is that hue washed with `--brand` so the active skin tints the mark. Glyph is a light mix toward `--brand`, not `--foreground` / `color-scheme`. The silhouette placeholder stays for DMs without a photo; chat/rail/member faces use letters (see [0004](./decisions/0004-identity-avatar-contrast.md)).
 
 Hover row (not brand):
 
@@ -195,11 +206,11 @@ Technical id:
 
 | Id | Scheme | Notes |
 |----|--------|-------|
-| `techno` | light | Label: Techno Light. Bleached paper, black hairline, inverted channel |
-| `dark-techno` | dark | Label: Techno Dark. Default; warm ink field, cream hairline; also on `:root` |
-| `union` | dark | |
-| `midnight` | dark | |
-| `aztec` | dark | |
+| `slate` | dark | Label: Slate. Default; also on `:root` |
+| `fog` | light | Label: Harbor Fog |
+| `nightwatch` | dark | Label: Night Watch |
+| `trench` | dark | Label: Trench |
+| `brine` | dark | Label: Brine |
 
 ## Related
 

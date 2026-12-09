@@ -11,8 +11,13 @@ export type PendingSensitiveExport =
 export const pendingSensitiveExport = writable<PendingSensitiveExport | null>(null);
 export const requestedSettingsSection = writable<SettingsSectionId | null>(null);
 
+/** Opens Settings scrolled to Security & Backup. Does not start an export. */
+export function openSecurityBackupSection(): void {
+  requestedSettingsSection.set('settings-security-backup');
+  openAccountSettings('security');
+}
+
 export function openSecurityBackupExport(target: PendingSensitiveExport): void {
   pendingSensitiveExport.set(target);
-  requestedSettingsSection.set('settings-security-backup');
-  openAccountSettings();
+  openSecurityBackupSection();
 }

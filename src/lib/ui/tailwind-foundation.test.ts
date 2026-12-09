@@ -22,11 +22,11 @@ describe('tailwind foundation', () => {
 		expect(appCss).toContain("@import 'tailwindcss/utilities.css' layer(utilities)");
 	});
 
-	it('binds dark variant to data-theme palettes excluding techno', () => {
+	it('binds dark variant to data-theme palettes excluding fog', () => {
 		expect(appCss).toContain('@custom-variant dark');
-		expect(appCss).toContain('[data-theme="dark-techno"]');
-		expect(appCss).toContain('[data-theme="union"]');
-		expect(appCss).not.toMatch(/\[data-theme="techno"\]/);
+		expect(appCss).toContain('[data-theme="slate"]');
+		expect(appCss).toContain('[data-theme="brine"]');
+		expect(appCss).not.toMatch(/\[data-theme="fog"\]/);
 	});
 
 	it('uses app-shell on main instead of tailwind container', () => {

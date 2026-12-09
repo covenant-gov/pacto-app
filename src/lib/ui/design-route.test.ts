@@ -37,7 +37,7 @@ describe('applyDesignPreviewThemeFromSession', () => {
 	});
 
 	it('sets data-theme from sessionStorage without touching localStorage', () => {
-		const session = new Map<string, string>([[DESIGN_PREVIEW_THEME_KEY, 'union']]);
+		const session = new Map<string, string>([[DESIGN_PREVIEW_THEME_KEY, 'slate']]);
 		const local = new Map<string, string>([['pacto_theme', 'midnight']]);
 		vi.stubGlobal('sessionStorage', {
 			getItem: (key: string) => session.get(key) ?? null,
@@ -50,7 +50,7 @@ describe('applyDesignPreviewThemeFromSession', () => {
 
 		applyDesignPreviewThemeFromSession();
 
-		expect(document.documentElement.getAttribute('data-theme')).toBe('union');
+		expect(document.documentElement.getAttribute('data-theme')).toBe('slate');
 		expect(local.get('pacto_theme')).toBe('midnight');
 	});
 });

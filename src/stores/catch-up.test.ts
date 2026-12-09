@@ -23,6 +23,7 @@ import {
   hydrateCatchUpCount,
   groupCatchUpEntriesBySquad,
   markAllCatchUpRead,
+  catchUpDrawerOpen,
   resetCatchUpStore,
   resolveOneCatchUpEntry,
   setCatchUpFilter,
@@ -139,11 +140,13 @@ describe('catch-up store', () => {
   it('resetCatchUpStore clears entries, count, error, and filter', async () => {
     catchUpEntries.set([entry()]);
     catchUpCount.set(9);
+    catchUpDrawerOpen.set(true);
     catchUpError.set('failed');
     catchUpFilter.set({ kind: 'mention' });
     resetCatchUpStore();
     expect(get(catchUpEntries)).toEqual([]);
     expect(get(catchUpCount)).toBe(0);
+    expect(get(catchUpDrawerOpen)).toBe(false);
     expect(get(catchUpError)).toBe('');
     expect(get(catchUpFilter)).toEqual({});
   });

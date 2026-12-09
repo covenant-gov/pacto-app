@@ -15,7 +15,9 @@
   import MessengerNavbar from '../../components/dm/MessengerNavbar.svelte';
   import MessengerChatView from '../../components/dm/MessengerChatView.svelte';
   import DmThread from '../../components/dm/DmThread.svelte';
+  import CatchUpDrawer from '../../components/layout/CatchUpDrawer.svelte';
   import CatchUpView from '../../components/catch-up/CatchUpView.svelte';
+  import CommandPaletteHost from '../../components/command-palette/CommandPaletteHost.svelte';
   import DmWalletAside from '../../components/dm/DmWalletAside.svelte';
   import Toast from '../../components/ui/Toast.svelte';
   import OnChainActivityChip from '../../components/ui/OnChainActivityChip.svelte';
@@ -912,6 +914,7 @@
 </script>
 
 <div class="page">
+  <CommandPaletteHost />
   <header class="top-navbar-slot">
     <TopNavbar />
   </header>
@@ -921,6 +924,8 @@
     <div class="content-wrap">
       {#if $activeView === 'profile'}
         <AccountProfileView />
+      {:else if $activeView === 'catch-up'}
+        <CatchUpView />
       {:else if $activeView === 'settings'}
         <AccountSettingsView />
       {:else if $activeTopNavTab === 'commons'}
@@ -996,8 +1001,6 @@
             {/if}
           </div>
         </div>
-      {:else if $activeTopNavTab === 'catchup'}
-        <CatchUpView />
       {:else}
         <div class="parent-area">
           <ParentNavbar />
@@ -1073,6 +1076,7 @@
   {/if}
   <UpdateAvailableModal />
   <PostUpdateNotes />
+  <CatchUpDrawer />
 </div>
 
 <style>

@@ -1,0 +1,62 @@
+/* Trench — deep water field, mint brand. Typography: app.css. */
+[data-theme="trench"] {
+  color-scheme: dark;
+
+  --bg-page: #06181b;
+  --bg-panel: #0a2024;
+  --bg-elevated: #0f2a2f;
+  --bg-hover: #14353b;
+
+  --text-primary: #eaf7f6;
+  --text-secondary: #bbd8d6;
+  --text-muted: #88b0ad;
+
+  --border: #17383e;
+  --border-subtle: #123037;
+
+  --brand: #2de1c2;
+  --brand-hover: #5ce8d0;
+  --on-brand: #04201b;
+  --brand-soft: rgba(45, 225, 194, 0.13);
+  --brand-line: rgba(45, 225, 194, 0.34);
+  --danger: #ff7a7a;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --success-soft: rgba(74, 222, 128, 0.13);
+  --warning-soft: rgba(251, 191, 36, 0.12);
+  --danger-soft: rgba(255, 122, 122, 0.13);
+  --notif: #ff7a7a;
+  --on-notif: #04201b;
+  --on-success: #062016;
+  --shell-rail-bg: #030f11;
+  --user-strip-bg: #030f11;
+  --gov-avatar-bg: #12352a;
+  --role-quartermaster: #bbd8d6;
+  --role-community-manager: #eaf7f6;
+  --mention-accent: #7fefdb;
+  --danger-muted-fg: #fecaca;
+  --art-ink: #030f11;
+  --art-paper: #cfe7e4;
+  --art-accent: #2de1c2;
+
+  --code-bg: var(--bg-elevated);
+  --code-border: var(--border-subtle);
+  --blockquote-border: var(--brand);
+  --spoiler-bg: var(--text-primary);
+  --reply-border: var(--brand);
+
+  --icon-dropdown-filter: brightness(0) invert(1);
+
+  --channel-active-bg: #0a2024;
+  --channel-active-fg: #eaf7f6;
+  --dither-fill: color-mix(in oklch, var(--brand) 48%, var(--bg-panel));
+
+  --commons-tile-scrim-top: rgba(0, 0, 0, 0.28);
+  --commons-tile-scrim-mid: rgba(0, 0, 0, 0.42);
+  --commons-tile-scrim-bottom: rgba(0, 0, 0, 0.68);
+  --commons-tile-veil: transparent;
+  --commons-tile-art-filter: none;
+  --commons-tile-text: #fff;
+  --commons-tile-title-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+  --commons-tile-desc-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}

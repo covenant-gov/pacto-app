@@ -11,6 +11,9 @@ import { setCurrentNpubForPersistence } from '../../stores/persistence-context';
 import {
   activeTopNavTab,
   DEFAULT_TOP_NAV_TAB,
+  accountDestination,
+  profileWalletFocusNonce,
+  resetProfileWalletFocusConsumption,
   activeView,
   activeSquadId,
   activeChannelId,
@@ -355,6 +358,9 @@ export function clearAccountState(npub?: string): void {
   activeTopNavTab.set(DEFAULT_TOP_NAV_TAB);
   activeDmTab.set('friends');
   activeView.set('hub');
+  accountDestination.set(null);
+  profileWalletFocusNonce.set(0);
+  resetProfileWalletFocusConsumption();
   squadGovernanceChannelMode.set('status');
   settingsChannelMode.set('you');
   squadToolsChannelMode.set('polls');

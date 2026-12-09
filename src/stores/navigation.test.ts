@@ -1,8 +1,15 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { get } from 'svelte/store';
+import { catchUpDrawerOpen } from './catch-up';
 import {
   activeTopNavTab,
   DEFAULT_TOP_NAV_TAB,
+  TOP_NAV_SPACES,
+  accountDestination,
+  openAccountWallet,
+  profileWalletFocusNonce,
+  consumeProfileWalletFocus,
+  resetProfileWalletFocusConsumption,
   activeSquadId,
   activeChannelId,
   activeHubChannelName,
@@ -25,9 +32,9 @@ import {
   focusProfileUsername,
   consumeProfileUsernameFocus,
   resetProfileUsernameFocusConsumption,
-  isAccountChromeView,
   openAccountProfile,
   openAccountSettings,
+  openCatchUpFullView,
   showMembersPanel,
   lastOpenedSquadId,
   lastOpenedChannelId,
@@ -73,6 +80,9 @@ describe('navigation', () => {
 
   afterEach(() => {
     activeTopNavTab.set(DEFAULT_TOP_NAV_TAB);
+    accountDestination.set(null);
+    profileWalletFocusNonce.set(0);
+    resetProfileWalletFocusConsumption();
     activeSquadId.set(null);
     activeChannelId.set(null);
     activeHubChannelName.set(null);
@@ -101,6 +111,8 @@ describe('navigation', () => {
   });
 
   it('has expected initial values', () => {
+    expect(TOP_NAV_SPACES).toEqual(['dms', 'squads', 'commons']);
+    expect(TOP_NAV_SPACES).not.toContain('catchup');
     expect(get(activeTopNavTab)).toBe('squads');
     expect(get(activeSquadId)).toBeNull();
     expect(get(activeChannelId)).toBeNull();
@@ -267,26 +279,34 @@ describe('navigation', () => {
     expect(get(governanceProcessNonceByParentId)).toEqual({ p1: 2 });
   });
 
-  it('treats profile and settings as account chrome views', () => {
-    expect(isAccountChromeView('hub')).toBe(false);
-    expect(isAccountChromeView('profile')).toBe(true);
-    expect(isAccountChromeView('settings')).toBe(true);
-  });
-
   it('openAccountProfile and openAccountSettings clear hub selection', () => {
     activeView.set('hub');
     activeChannelId.set('some-channel');
     activeHubChannelName.set('general');
     openAccountProfile();
     expect(get(activeView)).toBe('profile');
+    expect(get(accountDestination)).toBe('profile');
     expect(get(activeChannelId)).toBeNull();
     expect(get(activeHubChannelName)).toBeNull();
     activeChannelId.set('other');
     activeHubChannelName.set('tools');
     openAccountSettings();
+    expect(get(accountDestination)).toBe('settings');
     expect(get(activeView)).toBe('settings');
     expect(get(activeChannelId)).toBeNull();
     expect(get(activeHubChannelName)).toBeNull();
+  });
+
+  it('openAccountWallet records the wallet destination and bumps the focus nonce', () => {
+    openAccountWallet();
+    expect(get(activeView)).toBe('profile');
+    expect(get(accountDestination)).toBe('wallet');
+    expect(get(profileWalletFocusNonce)).toBe(1);
+    expect(consumeProfileWalletFocus()).toBe(true);
+    expect(consumeProfileWalletFocus()).toBe(false);
+    openAccountSettings('security');
+    expect(get(activeView)).toBe('settings');
+    expect(get(accountDestination)).toBe('security');
   });
 
   it('focusProfileUsername opens profile and bumps the username focus nonce', () => {
@@ -301,6 +321,15 @@ describe('navigation', () => {
     expect(get(profileUsernameFocusNonce)).toBe(1);
     focusProfileUsername();
     expect(get(profileUsernameFocusNonce)).toBe(2);
+  });
+
+  it('openCatchUpFullView closes the drawer and is not a top-nav space', () => {
+    catchUpDrawerOpen.set(true);
+    activeView.set('hub');
+    openCatchUpFullView();
+    expect(get(catchUpDrawerOpen)).toBe(false);
+    expect(get(activeView)).toBe('catch-up');
+    expect(TOP_NAV_SPACES).not.toContain('catchup');
   });
 
   it('consumeProfileUsernameFocus only returns true once per bump', () => {

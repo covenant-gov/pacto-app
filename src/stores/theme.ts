@@ -10,22 +10,22 @@ import { get, writable } from 'svelte/store';
  * 6. Window chrome follows `--bg-elevated` via `syncWindowChrome` (macOS titlebar tint)
  */
 export const THEME_OPTIONS = [
-  { value: 'techno', labelKey: 'settings.theme.techno' },
-  { value: 'dark-techno', labelKey: 'settings.theme.darkTechno' },
-  { value: 'union', labelKey: 'settings.theme.union' },
-  { value: 'midnight', labelKey: 'settings.theme.midnight' },
-  { value: 'aztec', labelKey: 'settings.theme.aztec' },
+  { value: 'slate', labelKey: 'settings.theme.slate' },
+  { value: 'fog', labelKey: 'settings.theme.fog' },
+  { value: 'nightwatch', labelKey: 'settings.theme.nightWatch' },
+  { value: 'trench', labelKey: 'settings.theme.trench' },
+  { value: 'brine', labelKey: 'settings.theme.brine' },
 ] as const;
 
 export type Theme = (typeof THEME_OPTIONS)[number]['value'];
 
-export const DEFAULT_THEME: Theme = 'dark-techno';
+export const DEFAULT_THEME: Theme = 'slate';
 
-/** Matches dark-techno `--bg-elevated` and tauri.conf window backgroundColor. */
-export const DEFAULT_WINDOW_BG = '#242019';
+/** Matches slate `--bg-elevated` and tauri.conf window backgroundColor. */
+export const DEFAULT_WINDOW_BG = '#2a3038';
 
-/** These ids use `color-scheme: dark`. */
-export const DARK_THEME_IDS = ['dark-techno', 'aztec', 'midnight', 'union'] as const;
+/** These ids use `color-scheme: dark`. Harbor Fog (`fog`) is the light skin. */
+export const DARK_THEME_IDS = ['slate', 'nightwatch', 'trench', 'brine'] as const;
 
 export type DarkTheme = (typeof DARK_THEME_IDS)[number];
 

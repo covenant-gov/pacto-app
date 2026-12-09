@@ -1,69 +1,77 @@
 @import 'tailwindcss/theme.css' layer(theme);
 @import 'tailwindcss/utilities.css' layer(utilities);
 @import 'tw-animate-css';
-@import './styles/themes/dark-techno.css';
-@import './styles/themes/aztec.css';
-@import './styles/themes/midnight.css';
-@import './styles/themes/techno.css';
-@import './styles/themes/union.css';
+@import './styles/themes/slate.css';
+@import './styles/themes/fog.css';
+@import './styles/themes/nightwatch.css';
+@import './styles/themes/trench.css';
+@import './styles/themes/brine.css';
 @import './styles/modal-buttons.css';
 @import './styles/form-controls.css';
 
-@custom-variant dark (&:is([data-theme="dark-techno"] *, [data-theme="dark-techno"], [data-theme="aztec"] *, [data-theme="aztec"], [data-theme="midnight"] *, [data-theme="midnight"], [data-theme="union"] *, [data-theme="union"]));
+@custom-variant dark (&:is([data-theme="slate"] *, [data-theme="slate"], [data-theme="nightwatch"] *, [data-theme="nightwatch"], [data-theme="trench"] *, [data-theme="trench"], [data-theme="brine"] *, [data-theme="brine"]));
 
 @font-face {
-  font-family: 'Instrument Sans';
+  font-family: 'Manrope';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('/fonts/instrument-sans-400.woff2') format('woff2');
+  src: url('/fonts/manrope-400.woff2') format('woff2');
 }
 
 @font-face {
-  font-family: 'Instrument Sans';
+  font-family: 'Manrope';
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url('/fonts/instrument-sans-500.woff2') format('woff2');
+  src: url('/fonts/manrope-500.woff2') format('woff2');
 }
 
 @font-face {
-  font-family: 'Instrument Sans';
+  font-family: 'Manrope';
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url('/fonts/instrument-sans-600.woff2') format('woff2');
+  src: url('/fonts/manrope-600.woff2') format('woff2');
 }
 
 @font-face {
-  font-family: 'Instrument Sans';
+  font-family: 'Manrope';
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url('/fonts/instrument-sans-700.woff2') format('woff2');
+  src: url('/fonts/manrope-700.woff2') format('woff2');
 }
 
 @font-face {
-  font-family: 'JetBrains Mono';
+  font-family: 'Manrope';
+  font-style: normal;
+  font-weight: 800;
+  font-display: swap;
+  src: url('/fonts/manrope-800.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'DM Mono';
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('/fonts/jetbrains-mono-400.woff2') format('woff2');
+  src: url('/fonts/dm-mono-400.woff2') format('woff2');
 }
 
 @font-face {
-  font-family: 'JetBrains Mono';
+  font-family: 'DM Mono';
   font-style: normal;
   font-weight: 500;
   font-display: swap;
-  src: url('/fonts/jetbrains-mono-500.woff2') format('woff2');
+  src: url('/fonts/dm-mono-500.woff2') format('woff2');
 }
 
 /* Typography shared by every theme. Colors stay per-[data-theme].
  * Prefer --font-mono-family for technical mono. Some local ui-monospace stacks remain. */
 :root {
-  --font-ui: 'Instrument Sans', -apple-system, 'Segoe UI', ui-sans-serif, system-ui, sans-serif;
-  --font-mono-family: 'JetBrains Mono', ui-monospace, 'SF Mono', 'Cascadia Code', Consolas, monospace;
+  --font-ui: 'Manrope', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono-family: 'DM Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
 
   font-family: var(--font-ui);
   font-size: 16px;
@@ -147,8 +155,8 @@
   --font-sans: var(--font-ui);
   --font-mono: var(--font-mono-family);
   --font-weight-bold: 700;
-  --font-weight-extrabold: 700;
-  --font-weight-black: 700;
+  --font-weight-extrabold: 800;
+  --font-weight-black: 800;
 }
 
 :is(h1, h2, h3, h4, h5, h6) {

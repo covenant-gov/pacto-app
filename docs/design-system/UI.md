@@ -164,7 +164,7 @@ Normative cookbook (where UI belongs, primitive table, modal exceptions, lint): 
 - MUST: New `.svelte` files use runes (`$props`, `$state`, `$derived`). No `export let`, `on:`, or slots in new files.
 - MUST: Leave `src/stores/*` on `svelte/store`. Read with `$store` from components.
 - MUST: Icons from `@lucide/svelte` (consistent stroke). NEVER add Phosphor or Radix React icon packages.
-- MUST: UI font Instrument Sans; technical mono JetBrains Mono via `--font-mono-family`.
+- MUST: UI font Manrope; technical mono DM Mono via `--font-mono-family`.
 - SHOULD: Check `package.json` before adding a dependency.
 - MUST: Loading, empty, and error states on new interactive surfaces.
 - SHOULD: Light press feedback on primary controls (`translate` / `scale` on transform only).

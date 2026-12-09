@@ -6,7 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Pacto</title>
     <style>
-      html, body { background-color: #242019; }
+      html, body { background-color: #2a3038; }
     </style>
     <script>
       (function() {
@@ -17,13 +17,14 @@
             ? sessionStorage.getItem('pacto_design_theme')
             : localStorage.getItem('pacto_theme');
           if (
-            t !== 'aztec' &&
-            t !== 'midnight' &&
-            t !== 'techno' &&
-            t !== 'dark-techno' &&
-            t !== 'union'
+            t !== 'slate' &&
+            t !== 'fog' &&
+            t !== 'nightwatch' &&
+            t !== 'trench' &&
+            t !== 'brine' &&
+            !(onDesign && (t === 'techno-light-paper' || t === 'techno-light-signal'))
           ) {
-            t = 'dark-techno';
+            t = 'slate';
           }
           document.documentElement.setAttribute('data-theme', t);
         } catch (e) {}

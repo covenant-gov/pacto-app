@@ -1,0 +1,62 @@
+/* Night Watch — near-black field, amber brand. Typography: app.css. */
+[data-theme="nightwatch"] {
+  color-scheme: dark;
+
+  --bg-page: #0e1418;
+  --bg-panel: #141b20;
+  --bg-elevated: #1b242a;
+  --bg-hover: #222d34;
+
+  --text-primary: #eef3f5;
+  --text-secondary: #c3ced3;
+  --text-muted: #93a2a9;
+
+  --border: #263038;
+  --border-subtle: #1e272e;
+
+  --brand: #f2b45e;
+  --brand-hover: #f7c87e;
+  --on-brand: #1a1206;
+  --brand-soft: rgba(242, 180, 94, 0.13);
+  --brand-line: rgba(242, 180, 94, 0.34);
+  --danger: #ff7a7a;
+  --success: #4ade80;
+  --warning: #fbbf24;
+  --success-soft: rgba(74, 222, 128, 0.13);
+  --warning-soft: rgba(251, 191, 36, 0.12);
+  --danger-soft: rgba(255, 122, 122, 0.13);
+  --notif: #ff7a7a;
+  --on-notif: #1a1206;
+  --on-success: #062016;
+  --shell-rail-bg: #0a0e10;
+  --user-strip-bg: #0a0e10;
+  --gov-avatar-bg: #12352a;
+  --role-quartermaster: #c3ced3;
+  --role-community-manager: #eef3f5;
+  --mention-accent: #f7c87e;
+  --danger-muted-fg: #fecaca;
+  --art-ink: #0a0e10;
+  --art-paper: #dce6e8;
+  --art-accent: #f2b45e;
+
+  --code-bg: var(--bg-elevated);
+  --code-border: var(--border-subtle);
+  --blockquote-border: var(--brand);
+  --spoiler-bg: var(--text-primary);
+  --reply-border: var(--brand);
+
+  --icon-dropdown-filter: brightness(0) invert(1);
+
+  --channel-active-bg: #141b20;
+  --channel-active-fg: #eef3f5;
+  --dither-fill: color-mix(in oklch, var(--brand) 48%, var(--bg-panel));
+
+  --commons-tile-scrim-top: rgba(0, 0, 0, 0.28);
+  --commons-tile-scrim-mid: rgba(0, 0, 0, 0.42);
+  --commons-tile-scrim-bottom: rgba(0, 0, 0, 0.68);
+  --commons-tile-veil: transparent;
+  --commons-tile-art-filter: none;
+  --commons-tile-text: #fff;
+  --commons-tile-title-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+  --commons-tile-desc-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
