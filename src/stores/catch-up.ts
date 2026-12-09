@@ -37,6 +37,16 @@ export function closeCatchUpDrawer(): void {
   catchUpDrawerOpen.set(false);
 }
 
+/** Bell button, so closing the drawer can return focus when the opener unmounted. */
+export const catchUpBellButton = writable<HTMLButtonElement | null>(null);
+
+export function focusCatchUpBell(): void {
+  queueMicrotask(() => {
+    const el = get(catchUpBellButton);
+    if (el && document.contains(el)) el.focus();
+  });
+}
+
 export const catchUpLoading = writable<boolean>(false);
 export const catchUpError = writable<string>('');
 export const catchUpFilter = writable<CatchUpFilter>({});

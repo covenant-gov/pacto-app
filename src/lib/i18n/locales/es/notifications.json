@@ -46,5 +46,9 @@
 	"notifications.catchup.openAria": "Abrir",
 	"notifications.catchup.resolveAria": "Descartar",
 	"notifications.catchup.resolveError": "No se pudo descartar ese elemento.",
-	"notifications.catchup.markAllError": "No se pudo marcar todo como leído."
+	"notifications.catchup.markAllError": "No se pudo marcar todo como leído.",
+	"notifications.catchup.openFullView": "Abrir vista completa",
+	"notifications.catchup.actionSuccess": "Hecho.",
+	"notifications.catchup.actionUnavailable": "Esa acción no está disponible ahora.",
+	"notifications.catchup.action.mintHat": "Acuñar hat"
 }

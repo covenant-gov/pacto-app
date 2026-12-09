@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { get } from 'svelte/store';
+import { catchUpDrawerOpen } from './catch-up';
 import {
   activeTopNavTab,
   DEFAULT_TOP_NAV_TAB,
@@ -33,6 +34,7 @@ import {
   resetProfileUsernameFocusConsumption,
   openAccountProfile,
   openAccountSettings,
+  openCatchUpFullView,
   showMembersPanel,
   lastOpenedSquadId,
   lastOpenedChannelId,
@@ -319,6 +321,15 @@ describe('navigation', () => {
     expect(get(profileUsernameFocusNonce)).toBe(1);
     focusProfileUsername();
     expect(get(profileUsernameFocusNonce)).toBe(2);
+  });
+
+  it('openCatchUpFullView closes the drawer and is not a top-nav space', () => {
+    catchUpDrawerOpen.set(true);
+    activeView.set('hub');
+    openCatchUpFullView();
+    expect(get(catchUpDrawerOpen)).toBe(false);
+    expect(get(activeView)).toBe('catch-up');
+    expect(TOP_NAV_SPACES).not.toContain('catchup');
   });
 
   it('consumeProfileUsernameFocus only returns true once per bump', () => {

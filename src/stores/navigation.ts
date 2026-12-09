@@ -1,6 +1,7 @@
 import { get, writable } from 'svelte/store';
 import { SETTINGS_CHANNEL_ID } from '../lib/squad/hub-channel-names';
 import type { SquadNetworkSlot } from '../lib/squad/squad-network';
+import { closeCatchUpDrawer, focusCatchUpBell } from './catch-up';
 import { persistenceKey } from './persistence-context';
 
 export type TopNavTab = 'commons' | 'dms' | 'squads';
@@ -14,7 +15,7 @@ export const activeChannelId = writable<string | null>(null);
 /** Disambiguates the selected hub row when multiple channels share one MLS group id. */
 export const activeHubChannelName = writable<string | null>(null);
 
-export type ViewType = 'hub' | 'profile' | 'settings';
+export type ViewType = 'hub' | 'profile' | 'settings' | 'catch-up';
 export const activeView = writable<ViewType>('hub');
 
 /** Which account surface the avatar menu opened. Wallet stays on the profile page. */
@@ -61,6 +62,14 @@ export function openAccountSettings(destination: 'settings' | 'security' = 'sett
   clearHubSelectionForAccountView();
   accountDestination.set(destination);
   activeView.set('settings');
+}
+
+/** Full Catch up list in the main pane. Not a top-nav space. */
+export function openCatchUpFullView() {
+  closeCatchUpDrawer();
+  accountDestination.set(null);
+  activeView.set('catch-up');
+  focusCatchUpBell();
 }
 
 /** #governance segmented mode; unknown persisted values reset to `status`. */

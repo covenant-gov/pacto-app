@@ -16,6 +16,7 @@
   import MessengerChatView from '../../components/dm/MessengerChatView.svelte';
   import DmThread from '../../components/dm/DmThread.svelte';
   import CatchUpDrawer from '../../components/layout/CatchUpDrawer.svelte';
+  import CatchUpView from '../../components/catch-up/CatchUpView.svelte';
   import CommandPaletteHost from '../../components/command-palette/CommandPaletteHost.svelte';
   import DmWalletAside from '../../components/dm/DmWalletAside.svelte';
   import Toast from '../../components/ui/Toast.svelte';
@@ -923,6 +924,8 @@
     <div class="content-wrap">
       {#if $activeView === 'profile'}
         <AccountProfileView />
+      {:else if $activeView === 'catch-up'}
+        <CatchUpView />
       {:else if $activeView === 'settings'}
         <AccountSettingsView />
       {:else if $activeTopNavTab === 'commons'}

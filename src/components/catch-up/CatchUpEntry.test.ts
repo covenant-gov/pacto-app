@@ -5,6 +5,9 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 const acceptStagedChannelWelcome = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const acceptOfferedWelcome = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const resolveOneCatchUpEntry = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+const treasuryAuthorityCrewVote = vi.hoisted(() => vi.fn().mockResolvedValue({ txHash: '0x1' }));
+const getSquadCapabilities = vi.hoisted(() => vi.fn());
+const showToast = vi.hoisted(() => vi.fn());
 
 vi.mock('../../lib/invites/accept-invite', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../lib/invites/accept-invite')>();
@@ -32,9 +35,32 @@ vi.mock('../../stores/events-navigation', () => ({
   focusSquadEventSeries: vi.fn(),
 }));
 
+vi.mock('../../stores/toast', () => ({
+  showToast: (...args: unknown[]) => showToast(...args),
+}));
+
+vi.mock('../../stores/backup-verification', () => ({
+  requireBackupVerified: () => true,
+}));
+
+vi.mock('../../lib/governance/api/treasury', () => ({
+  treasuryAuthorityCrewVote: (...args: unknown[]) => treasuryAuthorityCrewVote(...args),
+  treasuryAuthorityCaptainVote: vi.fn(),
+  treasuryAuthorityExecute: vi.fn(),
+  listTreasuryProposals: vi.fn(),
+}));
+
+vi.mock('../../lib/governance/api/squad-admin', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../lib/governance/api/squad-admin')>();
+  return {
+    ...actual,
+    getSquadCapabilities: (...args: unknown[]) => getSquadCapabilities(...args),
+  };
+});
+
 import CatchUpEntry from './CatchUpEntry.svelte';
 import { pendingMlsWelcomes } from '../../stores/mls-chat';
-import { squads, type Squad } from '../../stores/squads';
+import { squadInfraByParentId, squads, type Squad } from '../../stores/squads';
 import { backendDmMessages } from '../../stores/dm';
 import type { CatchUpEntry as CatchUpEntryType } from '../../lib/api/catch-up';
 import { formatEventTimestampMs } from '../../lib/squad/squad-event-display';
@@ -64,6 +90,35 @@ describe('CatchUpEntry', () => {
     acceptStagedChannelWelcome.mockReset().mockResolvedValue(undefined);
     acceptOfferedWelcome.mockReset().mockResolvedValue(undefined);
     resolveOneCatchUpEntry.mockReset().mockResolvedValue(undefined);
+    treasuryAuthorityCrewVote.mockReset().mockResolvedValue({ txHash: '0x1' });
+    showToast.mockReset();
+    getSquadCapabilities.mockReset().mockResolvedValue({
+      rosterAddress: '0x1111111111111111111111111111111111111111',
+      wearsCaptain: false,
+      wearsCrew: true,
+      captainIsSafe: false,
+      roleLabel: 'Crew',
+      squadAdminFull: false,
+      squadAdminPaused: false,
+      capabilities: { crewVote: { allowed: true, reason: '' } },
+    });
+    squadInfraByParentId.set({
+      'squad-1': [
+        {
+          id: 'infra',
+          parentId: 'squad-1',
+          infraType: 'pacto_gov',
+          chain: 'sepolia',
+          canonicalRef: 'ref',
+          providerPayload: JSON.stringify({
+            treasuryAuthority: '0xabc',
+            safe: '0xsafe',
+          }),
+          createdAtMs: 0,
+          updatedAtMs: 0,
+        },
+      ],
+    });
   });
 
   afterEach(() => {
@@ -74,6 +129,7 @@ describe('CatchUpEntry', () => {
     backendDmMessages.set({});
     resetPendingOpenChannelJoins();
     setCurrentNpubForPersistence(null);
+    squadInfraByParentId.set({});
   });
 
   it('disables Accept when no matching pending welcome exists for the entry chatId', () => {
@@ -142,5 +198,53 @@ describe('CatchUpEntry', () => {
       });
     });
     expect(acceptOfferedWelcome).not.toHaveBeenCalled();
+  });
+
+  it('votes yea on a treasury prompt and clears the row', async () => {
+    render(CatchUpEntry, {
+      props: {
+        entry: {
+          id: 'row-1',
+          kind: 'action_prompt',
+          chatId: 'grp-ann',
+          sourceEventId: 'gov-vote:treasury:squad-1:7',
+          createdAt: 0,
+          resolvedAt: null,
+        },
+      },
+    });
+    await fireEvent.click(screen.getByRole('button', { name: 'Vote yea' }));
+    await vi.waitFor(() => {
+      expect(treasuryAuthorityCrewVote).toHaveBeenCalledWith(
+        expect.objectContaining({
+          parentId: 'squad-1',
+          proposalId: '7',
+          support: true,
+          treasuryAuthority: '0xabc',
+        }),
+      );
+    });
+    expect(resolveOneCatchUpEntry).toHaveBeenCalledWith('gov-vote:treasury:squad-1:7');
+  });
+
+  it('keeps the row when a treasury vote fails', async () => {
+    treasuryAuthorityCrewVote.mockRejectedValueOnce(new Error('nope'));
+    render(CatchUpEntry, {
+      props: {
+        entry: {
+          id: 'row-1',
+          kind: 'action_prompt',
+          chatId: 'grp-ann',
+          sourceEventId: 'gov-vote:treasury:squad-1:7',
+          createdAt: 0,
+          resolvedAt: null,
+        },
+      },
+    });
+    await fireEvent.click(screen.getByRole('button', { name: 'Vote yea' }));
+    await vi.waitFor(() => {
+      expect(showToast).toHaveBeenCalledWith('nope');
+    });
+    expect(resolveOneCatchUpEntry).not.toHaveBeenCalled();
   });
 });

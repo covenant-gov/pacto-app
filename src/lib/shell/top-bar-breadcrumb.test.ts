@@ -16,6 +16,7 @@ const labels: TopBarBreadcrumbLabels = {
   dms: 'DMs',
   squads: 'Squads',
   commons: 'Commons',
+  catchUp: 'Catch up',
 };
 
 describe('buildTopBarBreadcrumb', () => {
@@ -102,6 +103,7 @@ describe('buildTopBarBreadcrumb', () => {
       'Account',
       'Security & Backup',
     ]);
+    expect(buildTopBarBreadcrumb({ ...base, view: 'catch-up', destination: null })).toEqual(['Catch up']);
   });
 
   it('keeps the last crumb when the window is narrow', () => {

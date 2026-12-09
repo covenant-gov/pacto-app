@@ -2,7 +2,22 @@
   import Bell from '@lucide/svelte/icons/bell';
   import { t } from 'svelte-i18n';
   import { formatUnreadBadgeCount } from '../../lib/dm/dm-unread';
-  import { catchUpCount, catchUpDrawerOpen, toggleCatchUpDrawer } from '../../stores/catch-up';
+  import {
+    catchUpBellButton,
+    catchUpCount,
+    catchUpDrawerOpen,
+    toggleCatchUpDrawer,
+  } from '../../stores/catch-up';
+
+  let buttonEl = $state<HTMLButtonElement | null>(null);
+
+  $effect(() => {
+    const el = buttonEl;
+    catchUpBellButton.set(el);
+    return () => {
+      catchUpBellButton.update((current) => (current === el ? null : current));
+    };
+  });
 
   const label = $derived(
     $catchUpCount > 0
@@ -20,6 +35,8 @@
   aria-label={label}
   title={$t('nav.topNavbar.tabs.catchup')}
   aria-expanded={$catchUpDrawerOpen}
+  aria-controls="catch-up-drawer"
+  bind:this={buttonEl}
   onclick={() => toggleCatchUpDrawer()}
 >
   <Bell size={18} aria-hidden="true" />

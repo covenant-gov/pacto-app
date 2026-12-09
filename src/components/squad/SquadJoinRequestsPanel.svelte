@@ -16,7 +16,7 @@
     markJoinRequestRespondInFlight,
     respondToMlsJoinRequest,
   } from '../../lib/squad/squad-join-mls';
-  import { admitMemberToSquad, type AdmitMemberResult } from '../../lib/parent/admit-member';
+  import { acceptJoinRequest } from '../../lib/squad/accept-join-request';
   import { muteJoinRequester } from '../../lib/squad/squad-join-spam';
   import { getJoinInboxState, type JoinInboxState } from '../../lib/squad/join-inbox';
   import {
@@ -41,12 +41,7 @@
     revokeOutboundInviteAnnounce,
     type PendingOutboundInviteDto,
   } from '../../lib/squad/squad-outbound-invite';
-  import {
-    enqueuePendingAdmit,
-    listPendingAdmitForParent,
-    pendingAdmitQueue,
-    clearPendingAdmitForMember,
-  } from '../../lib/parent/pending-admit';
+  import { listPendingAdmitForParent, pendingAdmitQueue } from '../../lib/parent/pending-admit';
   import type { Squad } from '../../stores/squads';
   import RefreshIconButton from '../ui/RefreshIconButton.svelte';
 
@@ -165,82 +160,24 @@
 
   async function handleAccept(request: CommonsJoinRequestDto) {
     if (!canAct || anyRespondInFlight || isJoinRequestRespondInFlight(request.eventId)) return;
-
-    markJoinRequestRespondInFlight(request.eventId);
-    try {
-      // Admit first so Welcome is in flight before the requester is told "accepted".
-      enqueuePendingAdmit({
-        kind: 'join',
-        parentId: squad.id,
-        memberNpub: request.requesterNpub,
-        requestId: request.eventId,
-      });
-
-      let admitResult: AdmitMemberResult;
-      try {
-        admitResult = await admitMemberToSquad({
-          parent: squad,
-          memberNpub: request.requesterNpub,
-        });
-      } catch (e) {
-        const lastError = e instanceof Error ? e.message : String(e);
-        enqueuePendingAdmit({
-          kind: 'join',
-          parentId: squad.id,
-          memberNpub: request.requesterNpub,
-          requestId: request.eventId,
-          lastError,
-          lastAttemptAt: Date.now(),
-        });
-        admitResult = {
-          ok: false,
-          announcementsOk: false,
-          openChannelsInvited: 0,
-          error: lastError,
-        };
-      }
-
-      if (admitResult.ok) {
-        clearPendingAdmitForMember(squad.id, request.requesterNpub);
-      } else if (admitResult.error) {
-        enqueuePendingAdmit({
-          kind: 'join',
-          parentId: squad.id,
-          memberNpub: request.requesterNpub,
-          requestId: request.eventId,
-          lastError: admitResult.error,
-          lastAttemptAt: Date.now(),
-        });
-      }
-
-      const respondResult = await respondToMlsJoinRequest({
-        requestId: request.eventId,
-        squadId: request.squadId,
-        status: 'accepted',
-        callerOwnsInFlight: true,
-      });
-      if (!respondResult.ok) {
-        if (respondResult.error) showToast(respondResult.error);
-        return;
-      }
-
-      removePendingJoinRequest(squad.id, request.eventId);
-      if (admitResult.ok) {
-        const name = resolveShownName({
-          npub: request.requesterNpub,
-          profile: $profiles[request.requesterNpub] ?? null,
-          chain: {
-            selfNpub: $currentUser?.npub,
-            usernameState: $usernameState,
-            peerClaims: $peerUsernameClaims,
-          },
-        }).name;
-        showToast(tFn('squad.joinRequests.joinToast', { values: { name } }));
-      } else {
-        showToast(tFn('squad.joinRequests.approvedPendingToast'));
-      }
-    } finally {
-      clearJoinRequestRespondInFlight(request.eventId);
+    const result = await acceptJoinRequest(squad, request);
+    if (!result.ok) {
+      if (result.error) showToast(result.error);
+      return;
+    }
+    if (result.admitted) {
+      const name = resolveShownName({
+        npub: result.requesterNpub,
+        profile: $profiles[result.requesterNpub] ?? null,
+        chain: {
+          selfNpub: $currentUser?.npub,
+          usernameState: $usernameState,
+          peerClaims: $peerUsernameClaims,
+        },
+      }).name;
+      showToast(tFn('squad.joinRequests.joinToast', { values: { name } }));
+    } else {
+      showToast(tFn('squad.joinRequests.approvedPendingToast'));
     }
   }
 
