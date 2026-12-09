@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { buildPaletteSections, type PaletteIndexInput, type PaletteLabels } from './items';
+import {
+  buildPaletteSections,
+  catchUpPaletteHint,
+  type PaletteIndexInput,
+  type PaletteLabels,
+} from './items';
 
 const labels: PaletteLabels = {
   groups: { recent: 'Recent', jump: 'Jump to', actions: 'Actions', inbox: 'Inbox' },
@@ -9,7 +14,7 @@ const labels: PaletteLabels = {
   settings: 'Settings',
   appearance: 'Appearance',
   newMessage: 'New message',
-  newSquad: 'New or join squad',
+  newSquad: 'Organize Squad',
   requests: 'Requests',
   pending: 'Pending',
   catchUp: 'Catch up',
@@ -91,5 +96,22 @@ describe('buildPaletteSections', () => {
       input({ catchUp: [{ id: 'row-1', label: 'Mention', chatId: 'npub1' }] }),
     );
     expect(labelsIn('inbox', loaded)).toEqual(['Requests', 'Pending', 'Catch up', 'Mention']);
+    const mention = loaded
+      .find((section) => section.id === 'inbox')
+      ?.items.find((item) => item.label === 'Mention');
+    expect(mention?.hint).toBeUndefined();
+  });
+});
+
+describe('catchUpPaletteHint', () => {
+  const squads = [
+    { id: 's1', name: 'Alpha', channels: [{ groupId: 'g1', name: 'general' }] },
+  ];
+
+  it('uses a peer name, a squad channel, or nothing', () => {
+    expect(catchUpPaletteHint('npub1', [{ npub: 'npub1', name: 'Ada' }], squads)).toBe('Ada');
+    expect(catchUpPaletteHint('s1', [], squads)).toBe('Alpha');
+    expect(catchUpPaletteHint('g1', [], squads)).toBe('Alpha · #general');
+    expect(catchUpPaletteHint('missing', [{ npub: 'npub1', name: 'Ada' }], squads)).toBeUndefined();
   });
 });

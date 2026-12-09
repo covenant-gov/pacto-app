@@ -13,6 +13,8 @@ export function bindFocusTrap(root: HTMLElement): () => void {
 
   function onKey(e: KeyboardEvent) {
     if (e.key !== 'Tab') return;
+    const active = document.activeElement;
+    if (!(active instanceof Node) || !root.contains(active)) return;
     const nodes = focusableElements(root);
     if (nodes.length === 0) {
       e.preventDefault();
@@ -20,9 +22,8 @@ export function bindFocusTrap(root: HTMLElement): () => void {
     }
     const first = nodes[0];
     const last = nodes[nodes.length - 1];
-    const active = document.activeElement;
     if (e.shiftKey) {
-      if (active === first || active === root || !root.contains(active)) {
+      if (active === first || active === root) {
         e.preventDefault();
         last?.focus();
       }

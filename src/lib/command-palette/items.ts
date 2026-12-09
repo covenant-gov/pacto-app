@@ -56,8 +56,35 @@ export type PaletteIndexInput = {
   recentDmNpubs: readonly string[];
   recentSquadId: string | null;
   recentChannelId: string | null;
-  catchUp: readonly { id: string; label: string; chatId: string }[];
+  catchUp: readonly { id: string; label: string; chatId: string; hint?: string }[];
 };
+
+/** Inbox row subtitle from a loaded DM or squad channel. Unknown ids stay blank. */
+export function catchUpPaletteHint(
+  chatId: string,
+  dms: readonly { npub: string; name: string }[],
+  squads: readonly {
+    id: string;
+    name: string;
+    channels: readonly { groupId: string; name: string }[];
+  }[],
+): string | undefined {
+  const id = chatId.trim();
+  if (!id) return undefined;
+  const dm = dms.find((row) => row.npub === id);
+  const dmName = dm?.name.trim();
+  if (dmName) return dmName;
+  for (const squad of squads) {
+    if (squad.id === id) return squad.name.trim() || undefined;
+    const channel = squad.channels.find((row) => row.groupId === id);
+    if (!channel) continue;
+    const squadName = squad.name.trim();
+    const channelName = channel.name.trim();
+    if (squadName && channelName) return `${squadName} · #${channelName}`;
+    return channelName || squadName || undefined;
+  }
+  return undefined;
+}
 
 const PREFIX = 300;
 const SUBSTRING = 200;
@@ -149,7 +176,7 @@ function catalog(input: PaletteIndexInput): PaletteItem[] {
       id: `catch-up-entry:${entry.id}`,
       group: 'inbox',
       label: entry.label,
-      hint: entry.chatId,
+      hint: entry.hint,
       action: { type: 'catch-up-entry', chatId: entry.chatId },
     });
   }

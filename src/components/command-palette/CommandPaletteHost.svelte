@@ -5,7 +5,7 @@
   import CommandPalette from './CommandPalette.svelte';
   import ShortcutSheet from './ShortcutSheet.svelte';
   import { lockFromShortcut, moveConversation, runPaletteCommand } from '../../lib/command-palette/actions';
-  import { buildPaletteSections, type PaletteLabels } from '../../lib/command-palette/items';
+  import { buildPaletteSections, catchUpPaletteHint, type PaletteLabels } from '../../lib/command-palette/items';
   import { isEditableTarget, matchPaletteShortcut } from '../../lib/command-palette/shortcuts';
   import { selectTopNavSpace } from '../../lib/shell/select-top-nav-space';
   import { closeCommandPalette, commandPaletteOpen, requestCommandPalette } from '../../lib/shell/command-palette';
@@ -98,6 +98,15 @@
         id: entry.id,
         chatId: entry.chatId,
         label: $t(`commandPalette.kind.${entry.kind}`),
+        hint: catchUpPaletteHint(
+          entry.chatId,
+          dms,
+          ordered.map((squad) => ({
+            id: squad.id,
+            name: squad.name,
+            channels: squad.channels,
+          })),
+        ),
       })),
     }),
   );

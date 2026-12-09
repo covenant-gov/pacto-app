@@ -2,7 +2,7 @@
   import { t, locale } from 'svelte-i18n';
   import { eventTimeFormat } from '../../stores/event-time-format';
   import type { CatchUpEntry } from '../../lib/api/catch-up';
-  import { resolveOneCatchUpEntry } from '../../stores/catch-up';
+  import { closeCatchUpDrawer, resolveOneCatchUpEntry } from '../../stores/catch-up';
   import {
     classifyCatchUpInlineActions,
     type CatchUpInlineButton,
@@ -99,6 +99,7 @@
 
   function open() {
     if (!target) return;
+    closeCatchUpDrawer();
     if (target.kind === 'dm-requests') {
       activeTopNavTab.set('dms');
       activeDmTab.set('requests');
@@ -173,11 +174,12 @@
     if (actingKey) return;
     actingKey = button.key;
     try {
-      const result = await runCatchUpInlineAction(button.action);
+      const result = await runCatchUpInlineAction(button.action, entry.sourceEventId);
       if (!result.ok) {
         toastOutcome(result.toastKey, result.toastValues, result.message);
         return;
       }
+      if (result.deferred) return;
       toastOutcome(result.toastKey, result.toastValues, result.message);
       await resolve();
     } catch (e) {
