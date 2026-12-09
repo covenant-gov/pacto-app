@@ -372,17 +372,16 @@
     </div>
   {:else if mode === 'share'}
     <div class="wallet-bar-section wallet-bar-share">
-      <h3 class="wallet-bar-section-title">{$t('wallet.addressSharedTitle')}</h3>
+      <div class="wallet-bar-section-head">
+        <h3 class="wallet-bar-section-title">{$t('wallet.addressSharedTitle')}</h3>
+        <InfoTip text={$t('wallet.shareAddressTip')} ariaLabel={$t('wallet.shareAddressTip')} />
+      </div>
       {#if viewedAddress}
         <p class="wallet-bar-share-label">{$t('wallet.yourAddress')}</p>
         <CopyableKeyPill value={viewedAddress} ariaLabel={$t('wallet.copyAddressToClipboard')} />
       {:else}
         <p class="wallet-bar-placeholder">{$t('wallet.addOrSelectWallet')}</p>
       {/if}
-      <div class="wallet-bar-tips">
-        <InfoTip text={$t('wallet.shareDoesNotMoveFunds')} ariaLabel={$t('wallet.shareDoesNotMoveFunds')} />
-        <InfoTip text={$t('wallet.onlyThisAccountShared')} ariaLabel={$t('wallet.onlyThisAccountShared')} />
-      </div>
       <button type="button" class="wallet-bar-btn wallet-bar-btn-primary" onclick={closeMoneyForm}>
         {$t('wallet.done')}
       </button>
@@ -449,7 +448,7 @@
         >
           {peerInfoRequestInFlight ? $t('wallet.sending') : $t('wallet.shareMyAddress')}
         </button>
-        <InfoTip text={$t('wallet.shareDoesNotMoveFunds')} ariaLabel={$t('wallet.shareDoesNotMoveFunds')} />
+        <InfoTip text={$t('wallet.shareAddressTip')} ariaLabel={$t('wallet.shareAddressTip')} />
       </div>
     </div>
 
@@ -503,6 +502,7 @@
   .wallet-bar-header {
     display: flex;
     align-items: center;
+    gap: 0.35em;
     padding: 14px 16px 0;
     flex-shrink: 0;
   }
@@ -556,11 +556,6 @@
     margin: 0;
     font-size: 0.8125rem;
     color: var(--text-secondary);
-  }
-
-  .wallet-bar-tips {
-    display: flex;
-    gap: 8px;
   }
 
   .wallet-bar-share .wallet-bar-btn {
