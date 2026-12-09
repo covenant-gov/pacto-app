@@ -32,6 +32,8 @@
 	"nav.topNavbar.torStatus.dataTransferred": "Data transferred",
 	"nav.topNavbar.torStatus.avgLatency": "Avg. connect latency",
 	"nav.topNavbar.torStatus.enabledFor": "Enabled for",
+	"nav.navbar.home": "Home",
+	"nav.navbar.wordmark": "Pacto",
 	"nav.navbar.dmTabs.pinned": "Pinned",
 	"nav.navbar.dmTabs.friends": "Friends",
 	"nav.navbar.dmTabs.requests": "Requests",

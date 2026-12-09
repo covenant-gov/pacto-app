@@ -31,7 +31,6 @@ import {
   focusProfileUsername,
   consumeProfileUsernameFocus,
   resetProfileUsernameFocusConsumption,
-  isAccountChromeView,
   openAccountProfile,
   openAccountSettings,
   showMembersPanel,
@@ -276,12 +275,6 @@ describe('navigation', () => {
     bumpGovernanceProcessNonce('');
     bumpGovernanceProcessNonce('   ');
     expect(get(governanceProcessNonceByParentId)).toEqual({ p1: 2 });
-  });
-
-  it('treats profile and settings as account chrome views', () => {
-    expect(isAccountChromeView('hub')).toBe(false);
-    expect(isAccountChromeView('profile')).toBe(true);
-    expect(isAccountChromeView('settings')).toBe(true);
   });
 
   it('openAccountProfile and openAccountSettings clear hub selection', () => {

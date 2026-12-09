@@ -32,6 +32,8 @@
 	"nav.topNavbar.torStatus.dataTransferred": "Datos transferidos",
 	"nav.topNavbar.torStatus.avgLatency": "Latencia media de conexión",
 	"nav.topNavbar.torStatus.enabledFor": "Activo desde hace",
+	"nav.navbar.home": "Inicio",
+	"nav.navbar.wordmark": "Pacto",
 	"nav.navbar.dmTabs.pinned": "Fijados",
 	"nav.navbar.dmTabs.friends": "Amigos",
 	"nav.navbar.dmTabs.requests": "Solicitudes",

@@ -29,15 +29,15 @@ src/stores/app.ts                 thin re-export barrel (navigation, dm, squads,
 
 The top bar is 44px: icon spaces (**DMs**, **Squads**, **Commons**), breadcrumb, Wargame chip when the open squad channel is `__gov_practice__`, a search button, the Catch up bell, Tor, and the avatar menu. Catch up is a right drawer, not a tab. ⌘1 / ⌘2 / ⌘3 (Ctrl on Windows and Linux) switch spaces from anywhere in the signed-in app, including the composer. Shortcuts and last-channel memory live in `src/lib/shell/`.
 
-The avatar menu opens Profile, Wallet (profile page, scrolled to the wallet column), Security & Backup (Settings section, no export), Settings, Appearance (cycles the theme), and Lock. Wallet is not its own page.
+The avatar menu opens Profile, Wallet (profile page, scrolled to the wallet column), Security & Backup (Settings section, no export), Settings, Appearance (cycles the theme), and Lock. Wallet is not its own page. Settings and Lock open from that profile control.
 
-Bottom of the left rail: **Add** → **Settings** → **Lock**. Settings and Lock stay on the rail until that rail step removes them.
+The left rail is the same in every space, including DMs, Commons, Profile, and Settings: a `Pacto` wordmark, the ordered squad avatars, and one `+` that opens Organize Squad. A squad reads as current only on the Squads hub. Unread and wargame ticks sit on the avatar. DM buckets (Pinned, Friends, Requests, Pending, Search) and new-chat live in the DM sidebar header. Commons broadcast stays in the Commons view.
 
-| `activeView` | Page | Hides DM/squad rail |
-|--------------|------|---------------------|
-| `profile` | `AccountProfileView` — identity + NFT beside wallet / EVM / gas at wide widths | yes |
-| `settings` | `AccountSettingsView` — Nostr, EVM infra, backup, danger | yes |
-| `hub` | Commons / DMs / Squads as selected by the top tab | no |
+| `activeView` | Page |
+|--------------|------|
+| `profile` | `AccountProfileView` — identity + NFT beside wallet / EVM / gas at wide widths |
+| `settings` | `AccountSettingsView` — Nostr, EVM infra, backup, danger |
+| `hub` | Commons / DMs / Squads as selected by the top tab |
 
 Openers: `openAccountProfile()`, `openAccountWallet()`, `openAccountSettings()`, `openSecurityBackupSection()`, `lockAppSession()`, `focusProfileUsername()` (Profile → username block). See [`docs/wallet/SETTINGS_LAYOUT.md`](../wallet/SETTINGS_LAYOUT.md).
 

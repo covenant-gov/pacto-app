@@ -1,6 +1,6 @@
 # Profile vs Settings
 
-Profile opens from the top bar. Settings opens from the left rail. **Profile** (`activeView === 'profile'`) is identity plus a light personal wallet. **Settings** (`activeView === 'settings'`) is infra: relays, chains, RPC, Security & Backup, and danger.
+Profile and Settings both open from the top-bar avatar menu. **Profile** (`activeView === 'profile'`) is identity plus a light personal wallet. **Settings** (`activeView === 'settings'`) is infra: relays, chains, RPC, Security & Backup, and danger.
 
 The DM **WalletBar** stays peer-context send. It is not this page.
 

@@ -24,6 +24,13 @@
   import { peerUsernameClaims } from '../../stores/peer-username';
   import { usernameState } from '../../stores/username';
   import userPlaceholder from '../../icons/user-placeholder.svg';
+  import pinIcon from '../../icons/pin.svg';
+  import friendsIcon from '../../icons/friends.svg';
+  import requestsIcon from '../../icons/requests.svg';
+  import pendingIcon from '../../icons/pending.svg';
+  import searchIcon from '../../icons/search.svg';
+  import plusCircleIcon from '../../icons/plus-circle.svg';
+  import { activeView, composingNewChat, dmTabHasUnread } from '../../stores/app';
   import { get } from 'svelte/store';
   import { t } from 'svelte-i18n';
   import PendingWelcomeRequests from './PendingWelcomeRequests.svelte';
@@ -79,6 +86,32 @@
     $activeDmId = npub;
   }
 
+  const dmBuckets: { tab: DmTab; icon: string }[] = [
+    { tab: 'pinned', icon: pinIcon },
+    { tab: 'friends', icon: friendsIcon },
+    { tab: 'requests', icon: requestsIcon },
+    { tab: 'pending', icon: pendingIcon },
+    { tab: 'search', icon: searchIcon },
+  ];
+
+  function selectDmTab(tab: DmTab) {
+    $activeDmTab = tab;
+    $activeView = 'hub';
+    $composingNewChat = false;
+  }
+
+  function startNewChat() {
+    $composingNewChat = true;
+    $activeView = 'hub';
+    $activeDmTab = 'pending';
+    $activeDmId = null;
+  }
+
+  function bucketHasUnread(tab: DmTab): boolean {
+    if (tab === 'search') return false;
+    return $dmTabHasUnread[tab];
+  }
+
   let width = $state(240);
   let isResizing = false;
   const minWidth = 180;
@@ -106,7 +139,36 @@
 
 <div class="messenger-navbar" style="width: {width}px;">
   <div class="messenger-header">
-    <h2 class="messenger-title">{title}</h2>
+    <div class="messenger-header-row">
+      <h2 class="messenger-title">{title}</h2>
+      <button
+        type="button"
+        class="dm-compose"
+        aria-label={$t('nav.navbar.addButton.dms')}
+        onclick={startNewChat}
+      >
+        <img src={plusCircleIcon} alt="" />
+      </button>
+    </div>
+    <div class="dm-buckets" role="tablist" aria-label={$t('nav.topNavbar.tabs.dms')}>
+      {#each dmBuckets as bucket (bucket.tab)}
+        <button
+          type="button"
+          class="dm-bucket"
+          class:active={$activeDmTab === bucket.tab}
+          role="tab"
+          aria-selected={$activeDmTab === bucket.tab}
+          aria-label={$t(`nav.navbar.dmTabs.${bucket.tab}`)}
+          title={$t(`nav.navbar.dmTabs.${bucket.tab}`)}
+          onclick={() => selectDmTab(bucket.tab)}
+        >
+          <img src={bucket.icon} alt="" />
+          {#if bucketHasUnread(bucket.tab)}
+            <span class="dm-bucket-dot" aria-hidden="true"></span>
+          {/if}
+        </button>
+      {/each}
+    </div>
   </div>
 
   {#if $activeDmTab === 'search'}
@@ -208,15 +270,80 @@
   }
 
   .messenger-header {
-    height: 48px;
-    padding: 0 16px;
+    padding: 8px 12px 10px;
     display: flex;
-    align-items: center;
+    flex-direction: column;
+    gap: 8px;
     border-bottom: 1px solid var(--border-subtle);
     box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
   }
 
+  .messenger-header-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 32px;
+  }
+
+  .dm-compose,
+  .dm-bucket {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .dm-compose img,
+  .dm-bucket img {
+    width: 18px;
+    height: 18px;
+    filter: var(--icon-dropdown-filter);
+  }
+
+  .dm-compose:hover,
+  .dm-bucket:hover,
+  .dm-bucket.active {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+
+  .dm-bucket.active img {
+    filter: none;
+  }
+
+  .dm-compose:focus-visible,
+  .dm-bucket:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  .dm-buckets {
+    display: flex;
+    gap: 4px;
+  }
+
+  .dm-bucket-dot {
+    position: absolute;
+    top: 4px;
+    right: 4px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--brand);
+  }
+
   .messenger-title {
+    flex: 1;
+    min-width: 0;
     font-size: 1rem;
     font-weight: 600;
     color: var(--text-primary);

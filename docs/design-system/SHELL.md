@@ -10,7 +10,7 @@ Visual model (Discord-style):
 
 | Region | Role |
 |--------|------|
-| **Rail** | Narrow squad / top-level identity switcher |
+| **Rail** | Squad avatars only, under a wordmark, in every space |
 | **Sidebar** | Channels, DMs, or section nav for the active context |
 | **Main** | Primary content (chat, dashboard, settings) |
 | **Aside** | Optional detail (members, wallet, inspectors) |
@@ -31,7 +31,7 @@ Reusable shell breakpoints (`matchMedia`):
 
 Production DMs (still on `AuthenticatedApp`, not `AppShell`) follow the same **1180** cut for the wallet aside: above 1180px it is a resizable column with a minimum thread width; at `max-width: 1180px` it is a right overlay drawer over the thread (`DmWalletAside`). `WalletBar` stays mounted across that switch. Squad members stay a 240px column in this release.
 
-The rail stays in the grid at every width. Only channel and member regions move into drawers. Identity row is a muted shelf (`bg-muted` / `--bg-panel`); thread is page fill (`bg-background` / `--bg-page`); no hairline under the 44px top bar or the 48px hub bars. The thread’s top-left uses `rounded-tl-lg` so the muted panel wraps the canvas at `--radius`.
+The rail row is squad avatars only, and it stays in the grid at every width. Only channel and member regions move into drawers. Identity row is a muted shelf (`bg-muted` / `--bg-panel`); thread is page fill (`bg-background` / `--bg-page`); no hairline under the 44px top bar or the 48px hub bars. The thread’s top-left uses `rounded-tl-lg` so the muted panel wraps the canvas at `--radius`.
 
 Drawers:
 

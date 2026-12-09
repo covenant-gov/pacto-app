@@ -7,14 +7,7 @@
   import SquadCommonsVisibilityFields from '../squad/SquadCommonsVisibilityFields.svelte';
   import { resolveSquadCommonsOnCreate, validatePublicSquadTags } from '../../lib/squad/squad-commons-fields';
   import type { SquadVisibility } from '../../stores/squads';
-  import settingsIcon from '../../icons/settings.svg';
   import plusCircleIcon from '../../icons/plus-circle.svg';
-  import lockIcon from '../../icons/locked.svg';
-  import friendsIcon from '../../icons/friends.svg';
-  import requestsIcon from '../../icons/requests.svg';
-  import pendingIcon from '../../icons/pending.svg';
-  import pinIcon from '../../icons/pin.svg';
-  import searchIcon from '../../icons/search.svg';
   import { get } from 'svelte/store';
   import { t } from 'svelte-i18n';
   import { onDestroy } from 'svelte';
@@ -24,37 +17,29 @@
     activeChannelId,
     activeHubChannelName,
     activeView,
-    isAccountChromeView,
-    openAccountSettings,
     activeTopNavTab,
-    activeDmTab,
-    activeDmId,
     squadNavOrder,
-    composingNewChat,
+    lastChannelBySquadId,
+    unreadCountsByChat,
     dmList,
     pinnedList,
-    dmTabHasUnread,
     addParentCreatingAnnouncements,
     removeParentCreatingAnnouncements,
     parentCreateErrorById,
     parentPendingCreateMembers,
     parentPendingCreateOptions,
     ANNOUNCEMENTS_CHANNEL_NAME,
-    type TopNavTab,
-    type DmTab,
     type Squad,
   } from '../../stores/app';
   import { currentUser } from '../../stores/auth-session';
   import { createDefaultParentChannels } from '../../lib/parent-navbar';
   import { activateSquadHub } from '../../lib/squad-hub-nav';
+  import { squadHasRailUnread, squadRailIsCurrent, squadShowsWargameTick } from '../../lib/squad/rail-indicators';
+  import { unseenDocCardCountByParentId } from '../../stores/docs-hub-alerts';
+  import { unseenEventCardCountByParentId } from '../../stores/events-hub-alerts';
+  import { unseenPollCreateCountByParentId } from '../../stores/polls-hub-alerts';
   import { pendingReadyToast } from '../../stores/toast';
   import { schedulePublicSquadCreateBroadcast } from '../../lib/commons/squad-create-broadcast';
-  import {
-    commonsUserHasActiveBroadcast,
-    openCommonsBroadcastModal,
-    syncCommonsUserActiveBroadcast,
-  } from '../../stores/commons-ui';
-  import { lockAppSession, lockAppSessionBusy } from '../../lib/app/lock-app-session';
   import { getInvokeErrorMessage, friendlyMessage } from '../../lib/utils/tauri-errors';
   import { requireBackupVerified } from '../../stores/backup-verification';
   import { persistCreatedSquad } from '../../lib/squad/squad-catalog';
@@ -250,55 +235,24 @@
     squadDragMoved = false;
   }
 
-  function selectDmTab(tab: DmTab) {
-    $activeDmTab = tab;
-    $activeView = 'hub';
-    $composingNewChat = false;
+  function goHome() {
+    activeView.set('hub');
+    activeTopNavTab.set('squads');
   }
 
-  function startNewChat() {
-    $composingNewChat = true;
-    $activeView = 'hub';
-    $activeDmTab = 'pending';
-    $activeDmId = null;
+  function squadTooltip(squad: Squad): string {
+    const wargame = squadShowsWargameTick({
+      squadId: squad.id,
+      activeSquadId: $activeSquadId,
+      activeChannelId: $activeChannelId,
+      lastChannelBySquadId: $lastChannelBySquadId,
+    });
+    if (!wargame) return squad.name;
+    return `${squad.name} · ${$t('governance.stack.wargame')}`;
   }
 
-  function openSettings() {
-    openAccountSettings();
-  }
-
-  function lockApp() {
-    void lockAppSession();
-  }
-
-  const addButtonLabelKeys: Record<TopNavTab, string> = {
-    commons: 'nav.navbar.addButton.commons',
-    dms: 'nav.navbar.addButton.dms',
-    squads: 'nav.navbar.addButton.squads',
-  };
-  let showAddButton = $derived(
-    $activeTopNavTab === 'commons' || $activeTopNavTab === 'dms' || $activeTopNavTab === 'squads'
-  );
-  let addButtonLabel = $derived(showAddButton ? $t(addButtonLabelKeys[$activeTopNavTab]) : '');
   let maxSquadNameLength = $derived($appConfig.squadNameMaxLength);
-
-  let commonsStartBroadcastDisabled = $derived(
-    $activeTopNavTab === 'commons' && $commonsUserHasActiveBroadcast
-  );
-  let commonsAddButtonLabel = $derived(
-    commonsStartBroadcastDisabled ? $t('nav.navbar.addButton.broadcastActive') : addButtonLabel
-  );
-
-  let commonsActiveBroadcastSyncKey = $state('');
-  let commonsBroadcastNpub = $derived($activeTopNavTab === 'commons' ? ($currentUser?.npub ?? '') : '');
-  $effect(() => {
-    const npub = commonsBroadcastNpub;
-    if (npub && npub !== commonsActiveBroadcastSyncKey) {
-      commonsActiveBroadcastSyncKey = npub;
-      void syncCommonsUserActiveBroadcast(npub);
-    }
-    if (!npub) commonsActiveBroadcastSyncKey = '';
-  });
+  let organizeAddLabel = $derived($t('nav.navbar.addButton.squads'));
 
   let showOrganizeSquadModal = $state(false);
   let organizeSquadName = $state('');
@@ -326,15 +280,6 @@
 
   function closeOrganizeSquadModal() {
     showOrganizeSquadModal = false;
-  }
-
-  function handleBottomAddClick() {
-    if ($activeTopNavTab === 'dms') startNewChat();
-    else if ($activeTopNavTab === 'commons') {
-      if ($commonsUserHasActiveBroadcast) return;
-      $activeView = 'hub';
-      openCommonsBroadcastModal();
-    } else handleAddAction();
   }
 
   function toggleOrganizeMember(npub: string) {
@@ -500,10 +445,6 @@
     });
   }
 
-  function handleAddAction() {
-    if ($activeTopNavTab === 'squads') openOrganizeSquadModal();
-  }
-
   let canCreateSquad = $derived(
     organizeSquadName.trim().length > 0 &&
     organizeSquadMembers.length > 0 &&
@@ -522,15 +463,6 @@
   let organizeCreate = $derived($t('nav.navbar.organizeSquad.create'));
   let organizeCreateAria = $derived($t('nav.navbar.organizeSquad.createAria'));
 
-  let pinnedTabLabel = $derived($t('nav.navbar.dmTabs.pinned'));
-  let friendsTabLabel = $derived($t('nav.navbar.dmTabs.friends'));
-  let requestsTabLabel = $derived($t('nav.navbar.dmTabs.requests'));
-  let pendingTabLabel = $derived($t('nav.navbar.dmTabs.pending'));
-  let searchTabLabel = $derived($t('nav.navbar.dmTabs.search'));
-  let settingsTabLabel = $derived($t('nav.navbar.settings'));
-  let lockTabLabel = $derived($t('nav.navbar.lock'));
-  let accountChrome = $derived(isAccountChromeView($activeView));
-
   $effect(() => {
     if ($squadRecreateRequest) {
       const prefill = $squadRecreateRequest;
@@ -543,117 +475,63 @@
 </script>
 
 <div class="navbar">
-  {#if !accountChrome && $activeTopNavTab !== 'commons'}
-  <div
-    class="tab-list"
-    class:squad-rail-dragging={squadDragFromId != null}
-  >
-    {#if $activeTopNavTab === 'dms'}
-      <div
-        onclick={() => selectDmTab('pinned')}
-        onkeydown={(e) => e.key === 'Enter' && selectDmTab('pinned')}
-        role="button"
-        tabindex="0"
-      >
-        <Tab label={pinnedTabLabel} icon={pinIcon} active={$activeView === 'hub' && $activeDmTab === 'pinned'} hasUnreadDot={$dmTabHasUnread.pinned} />
-      </div>
-      <div
-        onclick={() => selectDmTab('friends')}
-        onkeydown={(e) => e.key === 'Enter' && selectDmTab('friends')}
-        role="button"
-        tabindex="0"
-      >
-        <Tab label={friendsTabLabel} icon={friendsIcon} active={$activeView === 'hub' && $activeDmTab === 'friends'} hasUnreadDot={$dmTabHasUnread.friends} />
-      </div>
-      <div
-        onclick={() => selectDmTab('requests')}
-        onkeydown={(e) => e.key === 'Enter' && selectDmTab('requests')}
-        role="button"
-        tabindex="0"
-      >
-        <Tab label={requestsTabLabel} icon={requestsIcon} active={$activeView === 'hub' && $activeDmTab === 'requests'} hasUnreadDot={$dmTabHasUnread.requests} />
-      </div>
-      <div
-        onclick={() => selectDmTab('pending')}
-        onkeydown={(e) => e.key === 'Enter' && selectDmTab('pending')}
-        role="button"
-        tabindex="0"
-      >
-        <Tab label={pendingTabLabel} icon={pendingIcon} active={$activeView === 'hub' && $activeDmTab === 'pending'} hasUnreadDot={$dmTabHasUnread.pending} />
-      </div>
-      <div
-        onclick={() => selectDmTab('search')}
-        onkeydown={(e) => e.key === 'Enter' && selectDmTab('search')}
-        role="button"
-        tabindex="0"
-      >
-        <Tab label={searchTabLabel} icon={searchIcon} active={$activeView === 'hub' && $activeDmTab === 'search'} />
-      </div>
-    {:else if $activeTopNavTab === 'squads'}
-      <div
-        class="squad-rail"
-        role="list"
-        bind:this={squadRailEl}
-      >
-        {#each orderedSquads as squad, index (squad.id)}
-          <div
-            class="squad-nav-item"
-            class:is-dragging={squadDragFromId === squad.id}
-            class:drop-gap-before={squadDropGapIndex === index && squadDragFromId != null}
-            role="button"
-            onpointerdown={(e) => onSquadPointerDown(e, squad.id)}
-            onclick={() => selectSquad(squad.id)}
-            onkeydown={(e) => e.key === 'Enter' && selectSquad(squad.id)}
-            tabindex="0"
-          >
-            <Tab
-              label={squad.name}
-              image={squad.iconUrl ?? ''}
-              active={$activeView === 'hub' && $activeSquadId === squad.id}
-            />
-          </div>
-        {/each}
-        {#if squadDragFromId != null && squadDropGapIndex === orderedSquads.length}
-          <div class="squad-drop-gap-end" aria-hidden="true"></div>
-        {/if}
-      </div>
-    {/if}
+  <button type="button" class="rail-wordmark" aria-label={$t('nav.navbar.home')} onclick={goHome}>
+    {$t('nav.navbar.wordmark')}
+  </button>
+  <div class="tab-list" class:squad-rail-dragging={squadDragFromId != null}>
+    <div class="squad-rail" role="list" bind:this={squadRailEl}>
+      {#each orderedSquads as squad, index (squad.id)}
+        <div
+          class="squad-nav-item"
+          class:is-dragging={squadDragFromId === squad.id}
+          class:drop-gap-before={squadDropGapIndex === index && squadDragFromId != null}
+          role="button"
+          onpointerdown={(e) => onSquadPointerDown(e, squad.id)}
+          onclick={() => selectSquad(squad.id)}
+          onkeydown={(e) => e.key === 'Enter' && selectSquad(squad.id)}
+          tabindex="0"
+        >
+          <Tab
+            label={squadTooltip(squad)}
+            image={squad.iconUrl ?? ''}
+            active={squadRailIsCurrent({
+              activeView: $activeView,
+              activeTopNavTab: $activeTopNavTab,
+              activeSquadId: $activeSquadId,
+              squadId: squad.id,
+            })}
+            hasUnreadDot={squadHasRailUnread({
+              squadId: squad.id,
+              channels: squad.channels,
+              unreadByChat: $unreadCountsByChat,
+              unseenPolls: $unseenPollCreateCountByParentId,
+              unseenEvents: $unseenEventCardCountByParentId,
+              unseenDocs: $unseenDocCardCountByParentId,
+            })}
+          />
+          {#if squadShowsWargameTick({
+            squadId: squad.id,
+            activeSquadId: $activeSquadId,
+            activeChannelId: $activeChannelId,
+            lastChannelBySquadId: $lastChannelBySquadId,
+          })}
+            <span class="squad-wargame-tick" aria-hidden="true"></span>
+          {/if}
+        </div>
+      {/each}
+      {#if squadDragFromId != null && squadDropGapIndex === orderedSquads.length}
+        <div class="squad-drop-gap-end" aria-hidden="true"></div>
+      {/if}
+    </div>
   </div>
-  {/if}
-  {#if accountChrome || $activeTopNavTab === 'commons'}
-  <div class="navbar-spacer" aria-hidden="true"></div>
-  {/if}
   <div class="tab-list bottom">
-    {#if showAddButton && addButtonLabel}
-      <div
-        class="navbar-add-wrap"
-        class:is-disabled={commonsStartBroadcastDisabled}
-        onclick={handleBottomAddClick}
-        onkeydown={(e) =>
-          !commonsStartBroadcastDisabled && e.key === 'Enter' && handleBottomAddClick()}
-        role="button"
-        tabindex={commonsStartBroadcastDisabled ? -1 : 0}
-        aria-disabled={commonsStartBroadcastDisabled}
-      >
-        <Tab label={commonsAddButtonLabel} icon={plusCircleIcon} active={false} />
-      </div>
-    {/if}
     <div
-      onclick={openSettings}
-      onkeydown={(e) => e.key === 'Enter' && openSettings()}
+      onclick={openOrganizeSquadModal}
+      onkeydown={(e) => e.key === 'Enter' && openOrganizeSquadModal()}
       role="button"
       tabindex="0"
     >
-      <Tab label={settingsTabLabel} icon={settingsIcon} active={$activeView === 'settings'} />
-    </div>
-    <div
-      onclick={lockApp}
-      onkeydown={(e) => e.key === 'Enter' && lockApp()}
-      role="button"
-      tabindex={$lockAppSessionBusy ? -1 : 0}
-      aria-disabled={$lockAppSessionBusy}
-    >
-      <Tab label={lockTabLabel} icon={lockIcon} active={false} />
+      <Tab label={organizeAddLabel} icon={plusCircleIcon} active={false} />
     </div>
   </div>
 </div>
@@ -754,10 +632,10 @@
   .navbar {
     width: 64px;
     height: 100%;
-    background-color: var(--bg-panel);
+    background-color: var(--shell-rail-bg);
     display: flex;
     flex-direction: column;
-    padding-top: 12px;
+    padding-top: 8px;
     padding-bottom: 12px;
     box-sizing: border-box;
     min-height: 0;
@@ -779,15 +657,44 @@
     padding-bottom: 8px;
   }
 
-  .navbar-add-wrap.is-disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-    pointer-events: none;
+  .rail-wordmark {
+    flex: 0 0 auto;
+    align-self: center;
+    width: 44px;
+    height: 44px;
+    margin: 0 0 4px;
+    padding: 0;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    cursor: pointer;
   }
 
-  .navbar-spacer {
-    flex: 1;
-    min-height: 0;
+  .rail-wordmark:hover {
+    background: var(--bg-hover);
+  }
+
+  .rail-wordmark:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  .squad-wargame-tick {
+    position: absolute;
+    left: 6px;
+    bottom: 6px;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: var(--warning);
+    box-shadow: 0 0 0 2px var(--shell-rail-bg);
+    pointer-events: none;
+    z-index: 2;
   }
 
   .organize-modal-subtitle {

@@ -39,11 +39,6 @@ export function resetProfileWalletFocusConsumption(): void {
   lastConsumedProfileWalletFocusNonce = 0;
 }
 
-/** Profile and Settings hide the DM/squad list. */
-export function isAccountChromeView(view: ViewType): boolean {
-  return view === 'profile' || view === 'settings';
-}
-
 function clearHubSelectionForAccountView() {
   activeChannelId.set(null);
   activeHubChannelName.set(null);
