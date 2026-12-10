@@ -21,7 +21,7 @@
     saveCommonsBundle,
     setCommonsTagMuted,
   } from '../../lib/commons/commons-lists';
-  import { commonsBundleFilterRequest } from '../../stores/commons-ui';
+  import { openCommonsArea } from '../../lib/commons/open-commons-area';
 
   const hiddenBroadcasts = $derived.by(() => {
     $commonsHiddenRevision;
@@ -87,7 +87,7 @@
   }
 
   function openBundle(tags: string[]) {
-    commonsBundleFilterRequest.set({ tags });
+    openCommonsArea('broadcasts', { tags, tagMatch: 'or' });
   }
 </script>
 

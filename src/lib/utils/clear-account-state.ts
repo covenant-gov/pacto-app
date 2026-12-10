@@ -128,6 +128,7 @@ import { recentEmojisStore } from '../../stores/emojis';
 import { PACTO_COMMONS_BROADCASTS_PREFIX } from '../commons/local-broadcast-state';
 import { PACTO_COMMONS_JOIN_REQUESTS_PREFIX, resetCommonsJoinRequestRevision } from '../commons/commons-join-request';
 import { PACTO_COMMONS_MY_REGION_PREFIX, commonsMyRegion } from '../../stores/commons-my-region';
+import { resetCommonsArea } from '../../stores/commons-ui';
 import { resetJoinRequestRespondInFlight } from '../squad/squad-join-mls';
 import { resetWalletPeerInfoRequestInFlight } from '../wallet/wallet-peer-exchange';
 import { resetJoinInboxHolderActionInFlight } from '../squad/join-inbox';
@@ -279,6 +280,7 @@ export function clearAccountState(npub?: string): void {
   resetCommonsPrefetchSession();
   resetCommonsJoinRequestRevision();
   commonsMyRegion.set(null);
+  resetCommonsArea();
   resetJoinRequestRespondInFlight();
   resetWalletPeerInfoRequestInFlight();
   resetJoinInboxHolderActionInFlight();

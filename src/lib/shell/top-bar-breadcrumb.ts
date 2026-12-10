@@ -25,6 +25,8 @@ export type TopBarBreadcrumbInput = {
   channelLabel: string | null;
   modeLabel: string | null;
   peerLabel: string | null;
+  /** Commons sub-area label when not on the explorer home. */
+  commonsAreaLabel?: string | null;
   /** Accepted so callers can pass Wargame state without it becoming a crumb. */
   wargame?: boolean;
 };
@@ -62,7 +64,10 @@ export function buildTopBarBreadcrumb(input: TopBarBreadcrumbInput): string[] {
     const peer = input.peerLabel?.trim();
     return peer ? [input.labels.dms, peer] : [input.labels.dms];
   }
-  if (input.tab === 'commons') return [input.labels.commons];
+  if (input.tab === 'commons') {
+    const area = input.commonsAreaLabel?.trim();
+    return area ? [input.labels.commons, area] : [input.labels.commons];
+  }
   const crumbs: string[] = [];
   crumbs.push(input.squadName?.trim() || input.labels.squads);
   const channel = input.channelLabel?.trim();

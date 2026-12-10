@@ -31,6 +31,8 @@
   import { profiles } from '../../stores/profiles';
   import { squads } from '../../stores/squads';
   import { usernameState } from '../../stores/username';
+  import { commonsArea } from '../../stores/commons-ui';
+  import { openCommonsArea } from '../../lib/commons/open-commons-area';
 
   const narrow = new MediaQuery(SHELL_NARROW_QUERY);
 
@@ -99,6 +101,13 @@
     }),
   );
 
+  const commonsAreaLabel = $derived.by(() => {
+    if ($activeView !== 'hub' || $activeTopNavTab !== 'commons') return null;
+    const area = $commonsArea;
+    if (area === 'explorer') return null;
+    return $t(`commons.areas.${area}`);
+  });
+
   const crumbs = $derived(
     visibleTopBarCrumbs(
       buildTopBarBreadcrumb({
@@ -120,10 +129,18 @@
         channelLabel,
         modeLabel,
         peerLabel,
+        commonsAreaLabel,
         wargame,
       }),
       narrow.current,
     ),
+  );
+
+  const commonsAreaBack = $derived(
+    $activeView === 'hub' &&
+      $activeTopNavTab === 'commons' &&
+      $commonsArea !== 'explorer' &&
+      crumbs.length > 1
   );
 </script>
 
@@ -135,6 +152,10 @@
       {/if}
       {#if index === 0 && crumbs.length > 1 && $activeView === 'settings' && $accountDestination === 'security'}
         <button type="button" class="crumb crumb-link" onclick={() => openAccountSettings()}>
+          {crumb}
+        </button>
+      {:else if index === 0 && commonsAreaBack}
+        <button type="button" class="crumb crumb-link" onclick={() => openCommonsArea('explorer')}>
           {crumb}
         </button>
       {:else}

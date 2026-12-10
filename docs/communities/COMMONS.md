@@ -1,6 +1,6 @@
 # Commons — public discovery
 
-**Commons** is the leftmost top-nav mode (**Commons | DMs | Squads**). It shows **time-bounded public broadcasts** from users and from **squads with Commons on** (including squad-pairs), filterable by hashtags and optional coarse **regions**.
+**Commons** is the leftmost top-nav mode (**Commons | DMs | Squads**). Opening Commons lands on a **featured mosaic explorer** that routes into areas: **Broadcasts**, **Events**, **Map**, and **Newcomers**. Broadcasts is the live discovery feed (time-bounded public posts from users and from **squads with Commons on**, filterable by hashtags and optional coarse **regions**). Events, Map, and Newcomers are placeholder shells until their follow-up issues ship.
 
 Broadcasts are **public Nostr events** — not MLS, not Gift Wrap. Anyone on the Commons relay set can read tag text and messages. The **squad itself stays private** (encrypted MLS); the broadcast is only a discovery mirror. Squad identity on cards uses the stable **announcements MLS `groupId`** ([`DESIGN.md`](./DESIGN.md)).
 
@@ -25,12 +25,19 @@ Wire/storage may still use `visibility: 'public' | 'private'` for Commons eligib
 
 ## User flows
 
-### Discover
+### Explorer home
 
-1. Open **Commons**.
-2. **Passive browse:** scroll the featured topic **tiles**; click one to expand its tags. **Focused search:** open **Browse tags** (genre-style dropdown) to drill groups → tags — this hides the tiles. Featured topics live in `src/lib/commons/featured-topics.json` (not a relay registry); any normalized tag is valid.
+1. Open **Commons** (⌘3) → **featured mosaic** (not the Broadcasts feed).
+2. Mosaic tiles: featured broadcast (followed tags / my region, else newest), events, map preview, newcomers, squads recruiting. Empty tiles stay honest (no fake activity).
+3. Topic chips open **Broadcasts** with that category. Tile clicks open the matching area. Breadcrumb **Commons › Area**; first crumb returns to the explorer. Re-selecting the Commons top-nav tab resets to the explorer.
+4. Events / Map / Newcomers show a coming-soon shell until their area issues land.
+
+### Broadcasts (Discover feed)
+
+1. Open **Broadcasts** from the mosaic (or Settings bundle / topic chip).
+2. **Passive browse:** featured topic **tiles**; click one to expand its tags. **Focused search:** open **Browse tags** to drill groups → tags — this hides the tiles. Featured topics live in `src/lib/commons/featured-topics.json` (not a relay registry); any normalized tag is valid.
 3. Refine with **Show: all / squads / users**, **Audience: all / new / active**, and an optional **Region** picker. **Categories** resets tags and switches back to the default tile view; selected tags can also be removed individually.
-   - **Combine logic:** **Category** tile search = **ANY** of the group slug plus its leaf tags (one category chip in the filter bar). **Tags** menu search = **AND** of up to `commonsMaxTags` chosen tags (each shown as a chip). Opening a **bundle** uses **OR** of its tags. Show, Audience, and Region are **AND** on top of either mode. **All** on a switch means no constraint. Picking tags clears an active category; opening **Tags** clears category. **Categories** resets everything. Region stays until cleared.
+   - **Combine logic:** **Category** tile search = **ANY** of the group slug plus its leaf tags (one category chip in the filter bar). **Tags** menu search = **AND** of up to `commonsMaxTags` chosen tags (each shown as a chip). Opening a **bundle** uses **OR** of its tags and deep-links into Broadcasts. Show, Audience, and Region are **AND** on top of either mode. **All** on a switch means no constraint. Picking tags clears an active category; opening **Tags** clears category. **Categories** resets everything. Region stays until cleared.
 4. Cards show name, tags, message, time until expiry.
 5. **Message** (user) → opens DM with that npub.
 6. **Request to join** (squad) → sends a structured DM to the **Join inbox** npub (card `authorNpub`). Holders fan out into MLS `#join-requests` (see [`JOIN_INBOX.md`](./JOIN_INBOX.md)).
@@ -210,8 +217,10 @@ Cleared on logout via `clearAccountState`, except `pacto_commons_broadcasted_<np
 | Squad auto-broadcast on create | `src/lib/commons/squad-create-broadcast.ts` |
 | Squad re-broadcast | `src/lib/commons/squad-broadcast.ts`, `BroadcastSquadModal.svelte` |
 | User broadcast | `src/lib/commons/user-broadcast.ts`, `UserCommonsBroadcastPanel.svelte`, `PersonalBroadcastModal.svelte` |
-| Feed UI | `CommonsView.svelte`, `CommonsTopFilters.svelte`, `CommonsBroadcastCard.svelte`, `CommonsRegionPicker.svelte` |
-| Tag browse / search | `CommonsTagBrowser.svelte` (passive tiles), `CommonsTagMenu.svelte` (shared genre dropdown), `CommonsTagPicker.svelte` (searchable picker wrapping the menu, used in the broadcast composer) |
+| Explorer + areas | `CommonsView.svelte` (router), `CommonsExplorerMosaic.svelte`, `CommonsBroadcastsArea.svelte`, `CommonsComingSoonArea.svelte`; area state in `stores/commons-ui.ts` + `open-commons-area.ts` |
+| Feed UI | `CommonsBroadcastsArea.svelte`, `CommonsTopFilters.svelte`, `CommonsBroadcastCard.svelte`, `CommonsRegionPicker.svelte` |
+| Featured pick | `commons-featured.ts` (followed tags + region, else newest) |
+| Tag browse / search | `CommonsTagBrowser.svelte` (passive tiles in Broadcasts), `CommonsTagMenu.svelte` (shared genre dropdown), `CommonsTagPicker.svelte` (searchable picker wrapping the menu, used in the broadcast composer) |
 | Follow / mute / bundles | `src-tauri/src/commons_lists.rs`, `src/lib/api/commons-lists.ts`, `src/lib/commons/commons-lists.ts`, Settings → Commons |
 | Local trending | `src-tauri/src/commons_trending.rs` |
 | Personal panel | `CommonsPersonalPanel.svelte` |
