@@ -14,6 +14,14 @@ pub struct Chat {
     pub created_at: u64,
     pub metadata: ChatMetadata,
     pub notification_level: NotificationLevel,
+    /// Plain preview or a token (`photo`, `file`, `gif`, `wallet`). Empty means none.
+    #[serde(default)]
+    pub last_message_preview: Option<String>,
+    /// Unix milliseconds of the message the preview came from.
+    #[serde(default)]
+    pub last_message_at: Option<u64>,
+    #[serde(default)]
+    pub last_message_from_me: Option<bool>,
     /// Typing participants for group chats (npub -> expires_at timestamp)
     /// Memory-only, never persisted to disk
     #[serde(skip)]
@@ -34,6 +42,9 @@ impl Chat {
                 .as_secs(),
             metadata: ChatMetadata::new(),
             notification_level: NotificationLevel::default(),
+            last_message_preview: None,
+            last_message_at: None,
+            last_message_from_me: None,
             typing_participants: HashMap::new(),
         }
     }

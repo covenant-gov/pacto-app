@@ -155,7 +155,10 @@ pub fn upsert_dm_accepted_request_conn(
     Ok(())
 }
 
-pub fn dm_request_accepted_conn(conn: &rusqlite::Connection, peer_npub: &str) -> Result<bool, String> {
+pub fn dm_request_accepted_conn(
+    conn: &rusqlite::Connection,
+    peer_npub: &str,
+) -> Result<bool, String> {
     let exists: i32 = conn
         .query_row(
             "SELECT EXISTS(SELECT 1 FROM dm_accepted_requests WHERE peer_npub = ?1)",

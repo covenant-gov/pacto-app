@@ -101,8 +101,18 @@ export async function acceptDmRequests(npubs: readonly string[]): Promise<void> 
   const cleaned = [...new Set(npubs.map((n) => n.trim()).filter(Boolean))];
   if (cleaned.length === 0) return;
   await acceptDmRequest(cleaned);
+  const chats = get(dmChatsByNpub);
   for (const npub of cleaned) {
-    setDmChatState(npub, { hasFromMe: true });
+    const cur = chats[npub];
+    const promote =
+      cur && !cur.hasFromMe && cur.requestPreview && !cur.lastMessagePreview
+        ? {
+            lastMessagePreview: cur.requestPreview,
+            lastMessageFromMe: false,
+            requestPreview: null,
+          }
+        : {};
+    setDmChatState(npub, { hasFromMe: true, ...promote });
   }
   dmRequestMetaByNpub.update((m) => {
     let changed = false;
@@ -174,6 +184,10 @@ export interface DmEntry {
   npub: string;
   name?: string;
   avatar?: string;
+  lastMessagePreview?: string | null;
+  lastMessageAt?: number | null;
+  lastMessageFromMe?: boolean;
+  requestPreview?: string | null;
 }
 
 export interface DmChatState {
@@ -183,6 +197,12 @@ export interface DmChatState {
   hasFromMe: boolean;
   hasFromThem: boolean;
   lastAt: number;
+  /** Friend, pinned, and pending rows. Null when the chat is still a request. */
+  lastMessagePreview?: string | null;
+  lastMessageAt?: number | null;
+  lastMessageFromMe?: boolean;
+  /** Safe first line for an unaccepted request. Not the latest message. */
+  requestPreview?: string | null;
 }
 
 export const dmChatsByNpub = writable<Record<string, DmChatState>>({});
@@ -191,7 +211,15 @@ function toDmEntries(map: Record<string, DmChatState>, filter: (c: DmChatState) 
   return Object.values(map)
     .filter(filter)
     .sort((a, b) => b.lastAt - a.lastAt)
-    .map((c) => ({ npub: c.npub, name: c.name, avatar: c.avatar }));
+    .map((c) => ({
+      npub: c.npub,
+      name: c.name,
+      avatar: c.avatar,
+      lastMessagePreview: c.lastMessagePreview ?? null,
+      lastMessageAt: c.lastMessageAt ?? null,
+      lastMessageFromMe: c.lastMessageFromMe ?? false,
+      requestPreview: c.requestPreview ?? null,
+    }));
 }
 
 export const dmList = derived(
@@ -400,6 +428,18 @@ export function setDmChatState(
       hasFromMe: update.hasFromMe ?? cur?.hasFromMe ?? false,
       hasFromThem: update.hasFromThem ?? cur?.hasFromThem ?? false,
       lastAt: update.lastAt ?? cur?.lastAt ?? 0,
+      lastMessagePreview:
+        update.lastMessagePreview !== undefined
+          ? update.lastMessagePreview
+          : cur?.lastMessagePreview ?? null,
+      lastMessageAt:
+        update.lastMessageAt !== undefined ? update.lastMessageAt : cur?.lastMessageAt ?? null,
+      lastMessageFromMe:
+        update.lastMessageFromMe !== undefined
+          ? update.lastMessageFromMe
+          : cur?.lastMessageFromMe ?? false,
+      requestPreview:
+        update.requestPreview !== undefined ? update.requestPreview : cur?.requestPreview ?? null,
     };
     return { ...m, [npub]: next };
   });

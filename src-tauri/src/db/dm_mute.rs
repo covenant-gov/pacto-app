@@ -55,10 +55,15 @@ pub fn get_dm_chat_mute_conn(
     let mut rows = stmt
         .query(rusqlite::params![chat_id.trim()])
         .map_err(|e| format!("Failed to query dm_chat_mutes: {e}"))?;
-    match rows.next().map_err(|e| format!("Failed to read dm_chat_mutes: {e}"))? {
-        Some(row) => Ok(Some(row.get::<_, Option<i64>>(0).map_err(|e| {
-            format!("Failed to decode muted_until: {e}")
-        })?)),
+    match rows
+        .next()
+        .map_err(|e| format!("Failed to read dm_chat_mutes: {e}"))?
+    {
+        Some(row) => {
+            Ok(Some(row.get::<_, Option<i64>>(0).map_err(|e| {
+                format!("Failed to decode muted_until: {e}")
+            })?))
+        }
         None => Ok(None),
     }
 }
@@ -122,11 +127,7 @@ pub fn list_dm_chat_mutes<R: Runtime>(handle: &AppHandle<R>) -> Result<Vec<DmCha
     result
 }
 
-pub fn chat_mute_active<R: Runtime>(
-    handle: &AppHandle<R>,
-    chat_id: &str,
-    now_secs: i64,
-) -> bool {
+pub fn chat_mute_active<R: Runtime>(handle: &AppHandle<R>, chat_id: &str, now_secs: i64) -> bool {
     let Ok(conn) = crate::account_manager::get_db_connection(handle) else {
         return false;
     };

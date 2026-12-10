@@ -51,7 +51,16 @@ pub fn accept_dm_request<R: Runtime>(
     handle: AppHandle<R>,
     npubs: Vec<String>,
 ) -> Result<(), String> {
-    db::accept_dm_requests(&handle, &npubs)
+    db::accept_dm_requests(&handle, &npubs)?;
+    let refresh = handle.clone();
+    tauri::async_runtime::spawn(async move {
+        for npub in npubs {
+            if let Err(e) = db::recompute_dm_row_preview(&refresh, &npub).await {
+                eprintln!("[DM] row preview accept: {}", e);
+            }
+        }
+    });
+    Ok(())
 }
 
 #[tauri::command]

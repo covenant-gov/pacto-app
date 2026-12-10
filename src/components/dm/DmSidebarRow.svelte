@@ -1,9 +1,17 @@
 <script lang="ts">
-  import { t } from 'svelte-i18n';
+  import { locale, t } from 'svelte-i18n';
   import Pin from '@lucide/svelte/icons/pin';
   import VerifiedName from '../profile/VerifiedName.svelte';
   import { formatUnreadBadgeCount } from '../../lib/dm/dm-unread';
+  import {
+    dmRowNow,
+    dmRowPreviewLabel,
+    dmRowTimeMs,
+    ensureDmRowClock,
+    formatDmRowTime,
+  } from '../../lib/dm/dm-row-preview';
   import { getProfileAvatarSrc } from '../../lib/utils/profile';
+  import { dmChatsByNpub } from '../../stores/dm';
   import { profiles } from '../../stores/profiles';
   import { unreadCountsByChat, type DmSidebarCategory } from '../../stores/app';
   import userPlaceholder from '../../icons/user-placeholder.svg';
@@ -34,6 +42,26 @@
 
   let avatarSrc = $derived(getProfileAvatarSrc($profiles[npub]));
   let unread = $derived($unreadCountsByChat[npub] ?? 0);
+  let chat = $derived($dmChatsByNpub[npub]);
+  let request = $derived(!!chat && !chat.hasFromMe && chat.hasFromThem);
+  let previewRaw = $derived(request ? chat?.requestPreview ?? '' : chat?.lastMessagePreview ?? '');
+  let previewText = $derived(previewRaw ? dmRowPreviewLabel(previewRaw, (key) => $t(key)) : '');
+  let timeLabel = $derived.by(() => {
+    if (request || !previewRaw || chat?.lastMessageAt == null) return '';
+    const bucket = formatDmRowTime(chat.lastMessageAt, $dmRowNow, $locale ?? 'en');
+    if (bucket.kind === 'now') return $t('messaging.dm.row.now');
+    if (bucket.kind === 'minutes') return $t('messaging.dm.row.minutes', { values: { count: bucket.count } });
+    if (bucket.kind === 'hours') return $t('messaging.dm.row.hours', { values: { count: bucket.count } });
+    if (bucket.kind === 'yesterday') return $t('messaging.dm.row.yesterday');
+    return bucket.text;
+  });
+  let timeStamp = $derived(
+    chat?.lastMessageAt != null ? new Date(dmRowTimeMs(chat.lastMessageAt)).toISOString() : undefined,
+  );
+
+  $effect(() => {
+    ensureDmRowClock();
+  });
 </script>
 
 <button
@@ -63,10 +91,22 @@
   </span>
   <span class="dm-name-block">
     <span class="dm-name"><VerifiedName {npub} /></span>
+    {#if previewText}
+      <span class="dm-preview">
+        {#if !request && chat?.lastMessageFromMe}
+          {$t('messaging.dm.row.youPrefix', { values: { preview: previewText } })}
+        {:else}
+          {previewText}
+        {/if}
+      </span>
+    {/if}
     {#if category}
       <span class="dm-category">{$t(`messaging.dm.navbar.${category}`)}</span>
     {/if}
   </span>
+  {#if timeLabel}
+    <time class="dm-time" datetime={timeStamp}>{timeLabel}</time>
+  {/if}
   {#if pinned}
     <span class="dm-pin-mark" aria-label={$t('messaging.dm.navbar.pinnedMarkAria')}>
       <Pin size={12} aria-hidden="true" />
@@ -153,6 +193,23 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .dm-preview {
+    width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    color: var(--text-muted);
+  }
+
+  .dm-time {
+    flex-shrink: 0;
+    font-size: 0.75rem;
+    line-height: 1.2;
+    color: var(--text-muted);
   }
 
   .dm-pin-mark {

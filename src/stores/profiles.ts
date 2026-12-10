@@ -31,6 +31,9 @@ type InitFinishedPayload = {
     messages?: Array<{ at: number; mine?: boolean }>;
     last_read?: string;
     created_at?: number;
+    last_message_preview?: string | null;
+    last_message_at?: number | null;
+    last_message_from_me?: boolean | null;
   }>;
   dm_flags?: Record<string, { has_from_me?: boolean; has_from_them?: boolean }>;
   dm_request_meta?: Array<{
@@ -115,13 +118,21 @@ const INIT_LISTENER_KEY = '__pacto_init_finished_unlisten';
           const hasFromThem = flags ? flags.has_from_them ?? false : ms.some((m: { mine?: boolean }) => m.mine === false);
           const lastAt = ms.length > 0 ? Math.max(...ms.map((m: { at?: number }) => m.at ?? 0)) : (c.created_at ?? 0);
           const profile = profilesMap[id];
+          const storedPreview = typeof c.last_message_preview === 'string' ? c.last_message_preview.trim() : '';
+          const preview = storedPreview.length > 0 ? storedPreview : null;
+          const previewAt = typeof c.last_message_at === 'number' ? c.last_message_at : null;
+          const request = !hasFromMe && hasFromThem;
           map[id] = {
             npub: id,
             name: getProfileDisplayName(profile ?? undefined),
             avatar: profile?.avatar_cached || profile?.avatar,
             hasFromMe,
             hasFromThem,
-            lastAt,
+            lastAt: !request && previewAt != null && previewAt > lastAt ? previewAt : lastAt,
+            lastMessagePreview: request ? null : preview,
+            lastMessageAt: previewAt,
+            lastMessageFromMe: request ? false : !!c.last_message_from_me,
+            requestPreview: request ? preview : null,
           };
         }
         dmChatsByNpub.set(map);

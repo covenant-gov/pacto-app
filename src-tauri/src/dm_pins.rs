@@ -63,10 +63,7 @@ fn pins_filter(author: PublicKey) -> Filter {
     Filter::new()
         .author(author)
         .kind(Kind::ApplicationSpecificData)
-        .custom_tag(
-            SingleLetterTag::lowercase(Alphabet::D),
-            DM_PINS_D_TAG,
-        )
+        .custom_tag(SingleLetterTag::lowercase(Alphabet::D), DM_PINS_D_TAG)
         .limit(20)
 }
 

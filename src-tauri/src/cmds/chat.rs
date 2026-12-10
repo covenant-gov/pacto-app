@@ -1174,6 +1174,13 @@ pub(crate) async fn fetch_messages<R: Runtime>(
                     .unwrap();
             }
 
+            let preview_handle = handle.clone();
+            tokio::spawn(async move {
+                if let Err(e) = db::backfill_dm_row_previews(&preview_handle).await {
+                    eprintln!("[DM] row preview backfill: {}", e);
+                }
+            });
+
             // ALWAYS begin with an initial sync of at least the last 2 days
             let now = Timestamp::now();
 

@@ -58,6 +58,7 @@ mod notification;
 mod catch_up;
 
 mod dm_request;
+mod dm_row_preview;
 
 mod profile;
 pub use profile::{Profile, Status};

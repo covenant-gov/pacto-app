@@ -139,16 +139,16 @@ pub(crate) use mls::{clear_discarded_giftwraps_conn, persist_legacy_group_admins
 
 #[allow(unused_imports)]
 pub use messaging::{
-    build_file_hash_index, check_and_vacuum_if_needed, delete_chat,
+    backfill_dm_row_previews, build_file_hash_index, check_and_vacuum_if_needed, delete_chat,
     dm_created_at_at_or_before_cutoff, edit_is_authorized_before_save, ensure_public_channel_chat,
     event_exists, get_all_chats, get_chat_last_messages, get_chat_message_count,
     get_chat_messages_paginated, get_dm_deletion_cutoff, get_dm_sent_received, get_events,
     get_message_views, get_messages_around_id, get_related_events, load_recent_wrapper_ids,
-    message_exists_in_db, populate_reply_context, record_discarded_giftwrap,
-    repair_legacy_hex_reaction_npubs, save_chat, save_chat_messages, save_event,
-    save_link_preview_metadata, save_message, save_reaction_event, saved_edit_is_authorized,
-    set_attachment_downloaded, update_wrapper_event_id, upsert_dm_deletion_cutoff, vacuum_database,
-    wrapper_event_exists, AttachmentRef, SlimChatDB,
+    message_exists_in_db, populate_reply_context, recompute_dm_row_preview,
+    record_discarded_giftwrap, repair_legacy_hex_reaction_npubs, save_chat, save_chat_messages,
+    save_event, save_link_preview_metadata, save_message, save_reaction_event,
+    saved_edit_is_authorized, set_attachment_downloaded, update_wrapper_event_id,
+    upsert_dm_deletion_cutoff, vacuum_database, wrapper_event_exists, AttachmentRef, SlimChatDB,
 };
 
 pub use dm_mute::{
