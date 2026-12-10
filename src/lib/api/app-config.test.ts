@@ -16,6 +16,7 @@ describe('app-config command wrappers', () => {
       squadNameMaxLength: 50,
       channelNameMaxLength: 50,
       commonsMaxTags: 3,
+      commonsMaxSquadSlots: 3,
       deploySafeMaxSigners: 10,
       roleLabelMaxLength: 32,
       walletAccountLabelMaxLength: 64,

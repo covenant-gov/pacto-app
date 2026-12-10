@@ -68,6 +68,8 @@ pub use chat::{Chat, ChatMetadata, ChatType, NotificationLevel};
 mod dashboard_poll;
 
 mod commons;
+#[cfg(test)]
+mod commons_local_relay;
 mod join_inbox;
 mod public_channel;
 
@@ -1466,6 +1468,7 @@ pub fn run() {
             squad_event_reminders::set_squad_event_reminder_prefs,
             squad_event_reminders::resolve_squad_event_reminder_catch_up,
             commons::commons_publish_broadcast,
+            commons::commons_update_broadcast,
             commons::commons_list_cached_broadcasts,
             commons::commons_fetch_broadcasts,
             commons::commons_get_local_active,

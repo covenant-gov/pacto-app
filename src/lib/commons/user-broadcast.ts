@@ -2,6 +2,7 @@ import {
   cancelCommonsBroadcast,
   getLocalActiveCommonsBroadcast,
   publishCommonsBroadcast,
+  updateCommonsBroadcast,
 } from '../api/commons';
 import { getInvokeErrorMessage } from '../utils/tauri-errors';
 import type { CommonsBroadcastAudience, CommonsBroadcastDurationHours, CommonsBroadcastLocalState } from './types';
@@ -69,24 +70,22 @@ export async function publishUserCommonsBroadcast(input: {
   }
 
   const active = await fetchActiveUserCommonsBroadcast(input.npub);
-  if (active) {
-    return { ok: false, error: get(t)('commons.errors.personalBroadcastStillActive') };
-  }
-
-  // Audience is implicit: first broadcast ever is a new user (+ reserved `#new`
-  // tag); any later broadcast is an active user.
   const firstEver = !hasEverBroadcast(input.npub);
   const audience = commonsAudienceForFirstBroadcast(firstEver);
-  const tags = firstEver ? [...input.tags, COMMONS_NEW_TAG] : input.tags;
+  const tags = firstEver && !active ? [...input.tags, COMMONS_NEW_TAG] : input.tags;
 
   try {
-    const dto = await publishCommonsBroadcast({
-      subject: 'user',
+    const payload = {
+      subject: 'user' as const,
       message,
       durationHours: input.durationHours,
       tags,
       audience,
-    });
+      slot: 'user',
+    };
+    const dto = active
+      ? await updateCommonsBroadcast(payload)
+      : await publishCommonsBroadcast(payload);
     recordCommonsBroadcastLocalState(dto);
     markHasEverBroadcast(input.npub);
     return { ok: true };

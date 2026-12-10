@@ -1,4 +1,5 @@
 import type { CommonsBroadcastDto } from './types';
+import { commonsSlotOf } from './types';
 import { findCommonsTagCategory, commonsCategoryTagSlugs } from './tag-catalog';
 
 export type CommonsSubjectFilter = 'both' | 'squads' | 'users';
@@ -34,7 +35,7 @@ export function isCommonsBroadcastActive(
 export function dedupeCommonsBroadcasts(broadcasts: CommonsBroadcastDto[]): CommonsBroadcastDto[] {
   const byKey = new Map<string, CommonsBroadcastDto>();
   for (const broadcast of broadcasts) {
-    const key = `${broadcast.authorNpub}:${broadcast.subject}:${broadcast.subjectId}`;
+    const key = `${broadcast.authorNpub}:${broadcast.subject}:${broadcast.subjectId}:${commonsSlotOf(broadcast)}`;
     const existing = byKey.get(key);
     if (!existing || broadcast.createdAt > existing.createdAt) {
       byKey.set(key, broadcast);

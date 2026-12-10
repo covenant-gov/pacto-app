@@ -4,6 +4,7 @@ import {
   cancelCommonsBroadcast,
   getLocalActiveCommonsBroadcast,
   publishCommonsBroadcast,
+  updateCommonsBroadcast,
 } from '../api/commons';
 import { getInvokeErrorMessage } from '../utils/tauri-errors';
 import type { CommonsBroadcastDurationHours, CommonsBroadcastLocalState } from './types';
@@ -112,10 +113,7 @@ export async function publishSquadCommonsBroadcast(
   }
 
   const active = await fetchActiveSquadCommonsBroadcast(squad.id);
-  if (active) {
-    if (options.skipIfActive) return { ok: true, skipped: true };
-    return { ok: false, error: tFn('commons.errors.broadcastStillActive') };
-  }
+  if (active && options.skipIfActive) return { ok: true, skipped: true };
 
   const normalized = normalizeSquadBroadcastTags(options.tags ?? squad.commonsTags ?? []);
   if (!normalized) {
@@ -124,18 +122,22 @@ export async function publishSquadCommonsBroadcast(
   const tags = [...normalized, ...(options.extraTags ?? [])];
 
   try {
-    const dto = await publishCommonsBroadcast({
-      subject: 'squad',
+    const payload = {
+      subject: 'squad' as const,
       message,
       durationHours: options.durationHours,
       tags,
+      slot: active?.slot ?? 'general',
       squad: {
         id: squad.id,
         name: squad.name,
         kind: squad.kind,
         iconUrl: squad.iconUrl,
       },
-    });
+    };
+    const dto = active
+      ? await updateCommonsBroadcast(payload)
+      : await publishCommonsBroadcast(payload);
     recordCommonsBroadcastLocalState(dto);
     return { ok: true };
   } catch (e: unknown) {

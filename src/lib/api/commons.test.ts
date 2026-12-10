@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { invoke } from '@tauri-apps/api/core';
 import {
   publishCommonsBroadcast,
+  updateCommonsBroadcast,
   fetchCommonsBroadcasts,
   fetchCommonsBroadcastsCached,
   getLocalActiveCommonsBroadcast,
@@ -50,12 +51,25 @@ describe('commons broadcast command wrappers', () => {
     expect(mockedInvoke).toHaveBeenCalledWith('commons_list_cached_broadcasts', { limit: 10 });
   });
 
+  it('updateCommonsBroadcast sends commons_update_broadcast with input', async () => {
+    const input = {
+      subject: 'user' as const,
+      message: 'hello',
+      durationHours: 24 as const,
+      tags: ['neo'],
+    };
+    mockedInvoke.mockResolvedValueOnce(input as unknown as CommonsBroadcastDto);
+    await updateCommonsBroadcast(input);
+    expect(mockedInvoke).toHaveBeenCalledWith('commons_update_broadcast', { input });
+  });
+
   it('getLocalActiveCommonsBroadcast sends commons_get_local_active with subject and subjectId', async () => {
     mockedInvoke.mockResolvedValueOnce(null);
     const result = await getLocalActiveCommonsBroadcast('squad', 's1');
     expect(mockedInvoke).toHaveBeenCalledWith('commons_get_local_active', {
       subject: 'squad',
       subjectId: 's1',
+      slot: null,
     });
     expect(result).toBeNull();
   });
@@ -66,6 +80,7 @@ describe('commons broadcast command wrappers', () => {
     expect(mockedInvoke).toHaveBeenCalledWith('commons_cancel_broadcast', {
       subject: 'user',
       subjectId: 'u1',
+      slot: null,
     });
   });
 });

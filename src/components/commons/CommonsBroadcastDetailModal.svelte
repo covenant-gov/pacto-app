@@ -137,6 +137,13 @@
   <p class="commons-detail-subtitle">{subtitle}</p>
   <h2 id="commons-broadcast-detail-title" class="commons-detail-title">{title}</h2>
   <p id="commons-broadcast-detail-message" class="commons-detail-message">{broadcast.message}</p>
+  {#if (broadcast.relaysTotal ?? 0) > 0}
+    <p class="commons-detail-relays">
+      {$t('commons.broadcast.publishedToRelays', {
+        values: { accepted: broadcast.relaysAccepted ?? 0, total: broadcast.relaysTotal },
+      })}
+    </p>
+  {/if}
 
   {#if broadcast.tags.length > 0}
     <ul class="commons-detail-tags" role="list">
@@ -257,6 +264,12 @@
     word-break: break-word;
     max-height: 45vh;
     overflow-y: auto;
+  }
+
+  .commons-detail-relays {
+    margin: 8px 0 0;
+    font-size: 0.75rem;
+    color: var(--text-muted);
   }
 
   .commons-detail-tags {

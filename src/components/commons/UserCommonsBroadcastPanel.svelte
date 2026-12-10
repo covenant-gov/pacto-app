@@ -17,6 +17,8 @@
   import type { CommonsBroadcastLocalState } from '../../lib/commons/types';
   import { commonsUserHasActiveBroadcast } from '../../stores/commons-ui';
   import { confirmKeyedLinkWarning, needsKeyedLinkWarning } from '../../lib/docs/keyed-link-warning';
+  import CommonsPublicWarning from './CommonsPublicWarning.svelte';
+  import EditIconButton from '../ui/EditIconButton.svelte';
 
   interface Props {
     userNpub: string;
@@ -35,17 +37,26 @@
   let activeBroadcast: CommonsBroadcastLocalState | null = $state(null);
   let cooldownLabel = $state('');
   let keyedLinkWarningOpen = $state(false);
+  let editing = $state(false);
   let cooldownTimer: ReturnType<typeof setInterval> | null = null;
 
   const tFn = get(t);
 
-  const onCooldown = $derived(!!activeBroadcast);
+  const onCooldown = $derived(!!activeBroadcast && !editing);
   const canSubmit = $derived(
-    !onCooldown &&
     message.trim().length > 0 &&
     tags.length >= 1 &&
-    !publishing
+    !publishing &&
+    (!activeBroadcast || editing)
   );
+
+  function startEdit() {
+    if (!activeBroadcast) return;
+    tags = activeBroadcast.tags.filter((tag) => tag !== 'new');
+    message = activeBroadcast.message;
+    durationHours = activeBroadcast.durationHours;
+    editing = true;
+  }
 
   function updateCooldownLabel() {
     if (!activeBroadcast) {
@@ -107,6 +118,7 @@
       showToast(tFn('commons.broadcast.publishToast'));
       message = '';
       tags = [];
+      editing = false;
       commonsUserHasActiveBroadcast.set(true);
       await loadActiveBroadcast();
       onPublished();
@@ -117,15 +129,23 @@
 </script>
 
 <form class="user-broadcast-panel" onsubmit={(e) => { e.preventDefault(); handleSubmit(); }}>
+  <CommonsPublicWarning />
   <span class="broadcast-label">{$t('commons.broadcast.tagsLabelPersonal')}</span>
   <CommonsTagPicker bind:selected={tags} disabled={onCooldown || publishing} />
 
   {#if loadingActive}
     <p class="broadcast-muted">{$t('commons.broadcast.checkingActive')}</p>
-  {:else if onCooldown && activeBroadcast}
-    <p class="broadcast-cooldown" role="status">
-      {$t('commons.broadcast.cooldownStatus', { values: { cooldownLabel } })}
-    </p>
+  {:else if activeBroadcast && !editing}
+    <div class="broadcast-live-head">
+      <p class="broadcast-cooldown" role="status">
+        {$t('commons.broadcast.cooldownStatus', { values: { cooldownLabel } })}
+      </p>
+      <EditIconButton
+        ariaLabel={$t('commons.broadcast.editAria')}
+        title={$t('commons.broadcast.editAria')}
+        onclick={startEdit}
+      />
+    </div>
     <p class="broadcast-muted broadcast-cooldown-detail">
       “{activeBroadcast.message}” · {formatCommonsBroadcastDuration(activeBroadcast.durationHours)}
       {#if activeBroadcast.audience}
@@ -156,7 +176,7 @@
               name="user-commons-duration"
               value={opt.hours}
               bind:group={durationHours}
-              disabled={onCooldown || publishing}
+              disabled={onCooldown || publishing || editing}
             />
             <span>{$t(opt.label, { values: { hours: opt.hours } })}</span>
           </label>
@@ -181,7 +201,7 @@
   {:else}
     <div class="broadcast-actions">
       <button type="submit" class="broadcast-btn-submit" disabled={!canSubmit}>
-        {publishing ? $t('commons.broadcast.publishing') : onCooldown ? $t('commons.broadcast.onCooldown') : $t('commons.broadcast.broadcast')}
+        {publishing ? $t('commons.broadcast.publishing') : editing ? $t('commons.broadcast.save') : onCooldown ? $t('commons.broadcast.onCooldown') : $t('commons.broadcast.broadcast')}
       </button>
     </div>
   {/if}
@@ -190,6 +210,13 @@
 <style>
   .user-broadcast-panel {
     margin: 0;
+  }
+
+  .broadcast-live-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
   }
 
   .broadcast-keyed-warning {

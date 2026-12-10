@@ -55,7 +55,12 @@ Two live subscription paths (see also the long comment block near **`list_group_
 Debug builds resolve the trusted relay set at runtime (production default, or a
 `PACTO_TRUSTED_RELAYS` override) through **`trusted_relays::trusted_relays()`**
 in `src-tauri/src/trusted_relays.rs`; nothing outside that module can see the
-raw list. When changing relay behavior, grep for `trusted_relays::`, `add_relay`,
+raw list. **Commons** reads and writes **`trusted ∪ public`** via
+`trusted_relays::commons_relays()`. The public half is Damus / Primal / nos.lol
+(`COMMONS_PUBLIC_RELAYS` in `app_config.rs`). A debug `PACTO_TRUSTED_RELAYS`
+override **omits** that public list so sandbox traffic never hits those hosts;
+`PACTO_COMMONS_PUBLIC_RELAYS` (debug only) can then point at a local relay.
+When changing relay behavior, grep for `trusted_relays::`, `add_relay`,
 and subscription filters. The local dev stack's relay is `wss://localhost:7001`
 (Caddy TLS). Reaching it takes two things, and a missing either looks the same:
 the local CA installed in the OS trust store (`mkcert -install`, or

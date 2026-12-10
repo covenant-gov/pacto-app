@@ -106,14 +106,10 @@ pub(crate) async fn notifs() -> Result<bool, String> {
     // Live MLS group wrappers (Kind::MlsGroupMessage). Broad subscribe; we'll filter by membership in handler.
     let mls_msg_filter = Filter::new().kind(Kind::MlsGroupMessage).limit(0);
 
-    // Live Commons discovery broadcasts (public, no membership filtering needed).
-    let commons_broadcast_filter = Filter::new()
-        .kind(Kind::ApplicationSpecificData)
-        .custom_tag(
-            SingleLetterTag::lowercase(Alphabet::D),
-            crate::commons::COMMONS_BROADCAST_D_TAG,
-        )
-        .limit(0);
+    // Live Commons discovery: labeled 30790 / kind 1 / kind 5, plus legacy 30078.
+    crate::commons::ensure_commons_relays_in_pool(&client).await;
+    let commons_label_filter = crate::commons::commons_live_label_filter();
+    let commons_legacy_filter = crate::commons::commons_legacy_live_filter();
 
     // Subscribe to all three filters
     let gift_sub_id = match client.subscribe(giftwrap_filter, None).await {
@@ -130,7 +126,21 @@ pub(crate) async fn notifs() -> Result<bool, String> {
             return Err(e.to_string());
         }
     };
-    let commons_sub_id = match client.subscribe(commons_broadcast_filter, None).await {
+    let commons_urls = crate::trusted_relays::commons_relays();
+    let commons_sub_id = match client
+        .subscribe_to(commons_urls.clone(), commons_label_filter, None)
+        .await
+    {
+        Ok(id) => id.val,
+        Err(e) => {
+            release_notifs_loop(generation);
+            return Err(e.to_string());
+        }
+    };
+    let commons_legacy_sub_id = match client
+        .subscribe_to(commons_urls, commons_legacy_filter, None)
+        .await
+    {
         Ok(id) => id.val,
         Err(e) => {
             release_notifs_loop(generation);
@@ -872,7 +882,9 @@ pub(crate) async fn notifs() -> Result<bool, String> {
                             crate::cmds::chat::schedule_debounced_unread_recompute(handle.clone());
                         }
                     }
-                } else if subscription_id == commons_sub_id {
+                } else if subscription_id == commons_sub_id
+                    || subscription_id == commons_legacy_sub_id
+                {
                     crate::commons::ingest_live_broadcast_event(&event).await;
                 } else if crate::public_channel::is_live_subscription(&subscription_id) {
                     crate::public_channel::ingest_live_message(&event).await;

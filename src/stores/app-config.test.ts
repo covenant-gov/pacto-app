@@ -85,6 +85,7 @@ describe('app-config store', () => {
       squadNameMaxLength: 50,
       channelNameMaxLength: 35,
       commonsMaxTags: 3,
+      commonsMaxSquadSlots: 3,
       deploySafeMaxSigners: 10,
       roleLabelMaxLength: 32,
       walletAccountLabelMaxLength: 64,

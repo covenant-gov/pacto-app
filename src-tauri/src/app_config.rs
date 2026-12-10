@@ -21,6 +21,16 @@ pub const CHANNEL_NAME_MAX_LENGTH: usize = 35;
 /// Maximum number of author-selectable Commons tags on a squad or broadcast.
 pub const COMMONS_MAX_TAGS: usize = 3;
 
+/// Maximum named-plus-general Commons slots per squad inbox key.
+pub const COMMONS_MAX_SQUAD_SLOTS: usize = 3;
+
+/// Public relays that also carry Commons broadcasts (unioned with trusted).
+pub const COMMONS_PUBLIC_RELAYS: &[&str] = &[
+    "wss://relay.damus.io",
+    "wss://relay.primal.net",
+    "wss://nos.lol",
+];
+
 /// Maximum number of owners/signers on a Safe deployed through the treasury flow.
 pub const DEPLOY_SAFE_MAX_SIGNERS: usize = 10;
 
@@ -70,6 +80,7 @@ pub struct AppConfig {
     pub squad_name_max_length: usize,
     pub channel_name_max_length: usize,
     pub commons_max_tags: usize,
+    pub commons_max_squad_slots: usize,
     pub deploy_safe_max_signers: usize,
     pub role_label_max_length: usize,
     pub wallet_account_label_max_length: usize,
@@ -85,6 +96,7 @@ pub fn default_app_config() -> AppConfig {
         squad_name_max_length: SQUAD_NAME_MAX_LENGTH,
         channel_name_max_length: CHANNEL_NAME_MAX_LENGTH,
         commons_max_tags: COMMONS_MAX_TAGS,
+        commons_max_squad_slots: COMMONS_MAX_SQUAD_SLOTS,
         deploy_safe_max_signers: DEPLOY_SAFE_MAX_SIGNERS,
         role_label_max_length: ROLE_LABEL_MAX_LENGTH,
         wallet_account_label_max_length: WALLET_ACCOUNT_LABEL_MAX_LENGTH,

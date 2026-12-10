@@ -1,5 +1,5 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
-import { getLocalActiveCommonsBroadcast, publishCommonsBroadcast } from '../api/commons';
+import { getLocalActiveCommonsBroadcast, publishCommonsBroadcast, updateCommonsBroadcast } from '../api/commons';
 import { setCurrentNpubForPersistence } from '../../stores/persistence-context';
 import {
   fetchActiveSquadCommonsBroadcast,
@@ -169,15 +169,18 @@ describe('publishSquadCommonsBroadcast', () => {
     expect(result).toEqual({ ok: false, error: 'Message is required.' });
   });
 
-  it('rejects while an active broadcast is still cached', async () => {
+  it('edits in place while an active broadcast is still cached', async () => {
     recordCommonsBroadcastLocalState(makeDto());
+    vi.mocked(updateCommonsBroadcast).mockResolvedValueOnce(makeDto({ message: 'hello' }));
 
     const result = await publishSquadCommonsBroadcast(makeSquad(), {
       message: 'hello',
       durationHours: 24,
     });
 
-    expect(result).toEqual({ ok: false, error: 'A broadcast is still active for this squad.' });
+    expect(result).toEqual({ ok: true });
+    expect(publishCommonsBroadcast).not.toHaveBeenCalled();
+    expect(updateCommonsBroadcast).toHaveBeenCalled();
   });
 
   it('skips publishing when skipIfActive is set', async () => {
@@ -213,6 +216,7 @@ describe('publishSquadCommonsBroadcast', () => {
       message: 'hello',
       durationHours: 72,
       tags: ['neo', 'builders', 'community', 'new'],
+      slot: 'general',
       squad: {
         id: squadId,
         name: 'Neo Builders',

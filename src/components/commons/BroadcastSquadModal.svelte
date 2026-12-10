@@ -20,6 +20,8 @@
   } from '../../lib/commons/broadcast-duration';
   import { currentUser } from '../../stores/auth-session';
   import CommonsTagPicker from './CommonsTagPicker.svelte';
+  import CommonsPublicWarning from './CommonsPublicWarning.svelte';
+  import EditIconButton from '../ui/EditIconButton.svelte';
   import { confirmKeyedLinkWarning, needsKeyedLinkWarning } from '../../lib/docs/keyed-link-warning';
 
   interface Props {
@@ -48,18 +50,27 @@
   let activeBroadcast: CommonsBroadcastLocalState | null = $state(null);
   let cooldownLabel = $state('');
   let keyedLinkWarningOpen = $state(false);
+  let editing = $state(false);
   let cooldownTimer: ReturnType<typeof setInterval> | null = null;
 
-  const hasActiveBroadcast = $derived(!!activeBroadcast);
+  const hasActiveBroadcast = $derived(!!activeBroadcast && !editing);
   const roleAllowed = $derived(broadcastAllowed && canBroadcastSquad({ userNpub: $currentUser?.npub, squad }));
   const canSubmit = $derived(
     roleAllowed &&
-    !hasActiveBroadcast &&
     message.trim().length > 0 &&
     tags.length === 3 &&
     !publishing &&
-    !cancelling
+    !cancelling &&
+    (!activeBroadcast || editing)
   );
+
+  function startEdit() {
+    if (!activeBroadcast) return;
+    tags = activeBroadcast.tags.filter((tag) => tag !== 'new');
+    message = activeBroadcast.message;
+    durationHours = activeBroadcast.durationHours;
+    editing = true;
+  }
   const busy = $derived(publishing || cancelling);
 
   function updateCooldownLabel() {
@@ -160,6 +171,7 @@
   dismissible={!busy}
 >
   <h2 id="broadcast-squad-title">{$t('commons.broadcast.squadTitle')}</h2>
+  <CommonsPublicWarning squad />
 
   {#if loadingActive}
     <p class="broadcast-muted">{$t('commons.broadcast.checkingActive')}</p>
@@ -168,12 +180,19 @@
       {$t('commons.broadcast.liveLead', { values: { squadName: squad.name } })}
     </p>
     <div class="broadcast-live-card" role="status">
-      <p class="broadcast-live-duration">
-        {formatCommonsBroadcastDuration(activeBroadcast.durationHours)}
-        {#if cooldownLabel}
-          · {cooldownLabel} {$t('commons.broadcast.remaining')}
-        {/if}
-      </p>
+      <div class="broadcast-live-head">
+        <p class="broadcast-live-duration">
+          {formatCommonsBroadcastDuration(activeBroadcast.durationHours)}
+          {#if cooldownLabel}
+            · {cooldownLabel} {$t('commons.broadcast.remaining')}
+          {/if}
+        </p>
+        <EditIconButton
+          ariaLabel={$t('commons.broadcast.editAria')}
+          title={$t('commons.broadcast.editAria')}
+          onclick={startEdit}
+        />
+      </div>
       <p class="broadcast-live-message">“{activeBroadcast.message}”</p>
       {#if activeBroadcast.tags.length > 0}
         <ul class="broadcast-live-tags" role="list">
@@ -235,7 +254,7 @@
                   name="squad-broadcast-duration"
                   value={opt.hours}
                   bind:group={durationHours}
-                  disabled={busy}
+                  disabled={busy || editing}
                 />
                 <span>{$t(opt.label, { values: { hours: opt.hours } })}</span>
               </label>
@@ -261,7 +280,7 @@
         <div class="broadcast-actions">
           <button type="button" class="broadcast-btn-cancel" onclick={onClose} disabled={busy}>{$t('commons.broadcast.cancel')}</button>
           <button type="submit" class="broadcast-btn-submit" disabled={!canSubmit}>
-            {publishing ? $t('commons.broadcast.publishing') : $t('commons.broadcast.broadcast')}
+            {publishing ? $t('commons.broadcast.publishing') : editing ? $t('commons.broadcast.save') : $t('commons.broadcast.broadcast')}
           </button>
         </div>
       {/if}
@@ -311,6 +330,13 @@
     background: var(--bg-panel);
     padding: 14px 16px;
     margin-bottom: 20px;
+  }
+
+  .broadcast-live-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
   }
 
   .broadcast-live-duration {

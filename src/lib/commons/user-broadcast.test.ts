@@ -3,6 +3,7 @@ import {
   cancelCommonsBroadcast,
   getLocalActiveCommonsBroadcast,
   publishCommonsBroadcast,
+  updateCommonsBroadcast,
 } from '../api/commons';
 import { getInvokeErrorMessage } from '../utils/tauri-errors';
 import { setCurrentNpubForPersistence } from '../../stores/persistence-context';
@@ -195,8 +196,9 @@ describe('publishUserCommonsBroadcast', () => {
     expect(result).toEqual({ ok: false, error: 'Add at least one tag.' });
   });
 
-  it('blocks while an active broadcast is still cached', async () => {
+  it('edits in place while an active broadcast is still cached', async () => {
     recordCommonsBroadcastLocalState(makeDto());
+    vi.mocked(updateCommonsBroadcast).mockResolvedValueOnce(makeDto({ message: 'hello' }));
 
     const result = await publishUserCommonsBroadcast({
       npub,
@@ -205,11 +207,16 @@ describe('publishUserCommonsBroadcast', () => {
       tags: ['neo'],
     });
 
-    expect(result).toEqual({
-      ok: false,
-      error: 'A broadcast is still active. Wait until it expires.',
-    });
+    expect(result).toEqual({ ok: true });
     expect(publishCommonsBroadcast).not.toHaveBeenCalled();
+    expect(updateCommonsBroadcast).toHaveBeenCalledWith({
+      subject: 'user',
+      message: 'hello',
+      durationHours: 24,
+      tags: ['neo'],
+      audience: 'new_user',
+      slot: 'user',
+    });
   });
 
   it('publishes a first-ever broadcast as a new user with the #new tag', async () => {
@@ -231,6 +238,7 @@ describe('publishUserCommonsBroadcast', () => {
       durationHours: 24,
       tags: ['neo', COMMONS_NEW_TAG],
       audience: 'new_user',
+      slot: 'user',
     });
     expect(localStorage.getItem(`${PACTO_COMMONS_BROADCASTED_PREFIX}_${npub}`)).toBe('1');
     expect(getActiveCommonsBroadcastLocalState('user', npub, nowSecs)).toEqual(
@@ -258,6 +266,7 @@ describe('publishUserCommonsBroadcast', () => {
       durationHours: 48,
       tags: ['neo'],
       audience: 'active_user',
+      slot: 'user',
     });
     expect(localStorage.getItem(`${PACTO_COMMONS_BROADCASTS_PREFIX}_${npub}`)).toBeTruthy();
   });

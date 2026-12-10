@@ -152,6 +152,7 @@ describe('publishPublicSquadCreateBroadcast', () => {
       message: 'New squad: Neo Builders',
       durationHours: 72,
       tags: ['neo', 'builders', 'community', COMMONS_NEW_TAG],
+      slot: 'general',
       squad: {
         id: squadId,
         name: 'Neo Builders',

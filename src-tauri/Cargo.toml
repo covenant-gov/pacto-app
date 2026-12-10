@@ -203,6 +203,7 @@ tauri-plugin-mcp-bridge = "0.12"
 
 [dev-dependencies]
 tauri = { version = "2.9.1", features = ["test"] }
+nostr-relay-builder = "0.44.1"
 # default-features = false + aws_lc_rs: rcgen's defaults enable `ring` explicitly,
 # which this crate does not otherwise depend on for crypto.
 rcgen = { version = "0.14", default-features = false, features = ["aws_lc_rs"] }

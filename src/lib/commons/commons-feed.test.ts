@@ -148,6 +148,31 @@ describe('sortCommonsBroadcasts', () => {
 });
 
 describe('prepareCommonsFeed', () => {
+  it('keeps distinct slots for the same squad author', () => {
+    const list = prepareCommonsFeed(
+      [
+        row({
+          eventId: 'g',
+          subject: 'squad',
+          subjectId: 'gid',
+          slot: 'general',
+          authorNpub: 'npub1squad',
+          createdAt: 1,
+        }),
+        row({
+          eventId: 'r',
+          subject: 'squad',
+          subjectId: 'gid',
+          slot: 'recruiting',
+          authorNpub: 'npub1squad',
+          createdAt: 2,
+        }),
+      ],
+      DEFAULT_COMMONS_FEED_FILTERS
+    );
+    expect(list.map((b) => b.eventId).sort()).toEqual(['g', 'r']);
+  });
+
   it('dedupes by author subject keeping newest', () => {
     const list = prepareCommonsFeed(
       [
