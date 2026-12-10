@@ -3,6 +3,7 @@
   import { t } from 'svelte-i18n';
   import CommonsBroadcastsArea from './CommonsBroadcastsArea.svelte';
   import CommonsComingSoonArea from './CommonsComingSoonArea.svelte';
+  import CommonsEventsArea from './CommonsEventsArea.svelte';
   import CommonsExplorerMosaic from './CommonsExplorerMosaic.svelte';
   import CommonsMapArea from './CommonsMapArea.svelte';
   import type { CommonsBroadcastDto } from '../../lib/commons/types';
@@ -12,6 +13,10 @@
     getLastCommonsLiveChangeAt,
     refreshCommonsBroadcasts,
   } from '../../lib/commons/commons-prefetch';
+  import {
+    getLastCommonsEventsLiveChangeAt,
+    refreshCommonsPublicEvents,
+  } from '../../lib/commons/commons-events-prefetch';
   import { activeTopNavTab } from '../../stores/navigation';
   import { commonsArea } from '../../stores/commons-ui';
   import { profiles, loadProfile } from '../../stores/profiles';
@@ -25,7 +30,10 @@
   let showNewBroadcastsPill = $state(false);
 
   async function loadFeed(options: { silent?: boolean } = {}) {
-    await refreshCommonsBroadcasts(options);
+    await Promise.all([
+      refreshCommonsBroadcasts(options),
+      refreshCommonsPublicEvents(options),
+    ]);
   }
 
   function prefetchAuthorProfiles(list: CommonsBroadcastDto[]) {
@@ -59,7 +67,8 @@
   function startPolling() {
     stopPolling();
     pollTimer = setInterval(() => {
-      if (Date.now() - getLastCommonsLiveChangeAt() < COMMONS_FEED_REFRESH_MS) return;
+      const last = Math.max(getLastCommonsLiveChangeAt(), getLastCommonsEventsLiveChangeAt());
+      if (Date.now() - last < COMMONS_FEED_REFRESH_MS) return;
       void loadFeed({ silent: true });
     }, COMMONS_FEED_REFRESH_MS);
   }
@@ -131,6 +140,8 @@
         onRefresh={() => loadFeed()}
         onFeedChanged={() => loadFeed({ silent: true })}
       />
+    {:else if $commonsArea === 'events'}
+      <CommonsEventsArea onRefresh={() => loadFeed()} />
     {:else if $commonsArea === 'map'}
       <CommonsMapArea onRefresh={() => loadFeed()} />
     {:else}

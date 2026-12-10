@@ -56,6 +56,7 @@
 	"events.create.error.endBeforeStart": "The end must be after the start.",
 	"events.create.error.zoneInvalid": "Choose a time zone.",
 	"events.create.error.placeRequired": "Add a meeting link or an address.",
+	"events.create.error.publicRegionRequired": "Choose a city or region for the public Commons copy.",
 	"events.create.error.placeBoth": "Use a link or an address, not both.",
 	"events.create.error.linkInvalid": "The meeting link must start with https:// or http://.",
 	"events.detail.ariaLabel": "Event details",

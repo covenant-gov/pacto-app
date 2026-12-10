@@ -44,6 +44,13 @@
   } from '../../lib/squad/squad-event-form';
   import { formatEventCivil, formatEventDuration, viewerTimeZone } from '../../lib/squad/squad-event-display';
   import { squadRecordErrorMessage } from '../../lib/squad/squad-record-errors';
+  import { syncCommonsPublicEvent } from '../../lib/commons/publish-public-from-squad-event';
+  import { getCommonsPublicEventForMls } from '../../lib/api/commons-events';
+  import { getJoinInboxState } from '../../lib/squad/join-inbox';
+  import CommonsRegionPicker from '../commons/CommonsRegionPicker.svelte';
+  import CommonsTagPicker from '../commons/CommonsTagPicker.svelte';
+  import InfoTip from '../ui/InfoTip.svelte';
+  import { getInvokeErrorMessage } from '../../lib/utils/tauri-errors';
 
   interface Props {
     open: boolean;
@@ -54,6 +61,7 @@
   }
 
   let { open, mlsGroupId, parentId, editing = null, onclose }: Props = $props();
+  const squadMeta = $derived($squads.find((s) => s.id === parentId));
 
   const tFn = get(t);
   const titleId = 'create-event-title';
@@ -103,10 +111,32 @@
   const zoneOptions = $derived(timeZoneOptions([viewerZone, values.startTzid]));
   const isEdit = $derived(editing != null);
   const draftKey = $derived(JSON.stringify([$currentUser?.npub ?? '', parentId, editing?.id ?? 'new']));
+  let canMakePublic = $state(false);
+
+  $effect(() => {
+    const squad = squadMeta;
+    const weekly = values.weekly;
+    if (!open || !squad || squad.visibility !== 'public' || weekly) {
+      canMakePublic = false;
+      return;
+    }
+    let stale = false;
+    void getJoinInboxState(squad.id)
+      .then((state) => {
+        if (!stale) canMakePublic = !!(state?.iAmHolder && state?.hasLocalSecret);
+      })
+      .catch(() => {
+        if (!stale) canMakePublic = false;
+      });
+    return () => {
+      stale = true;
+    };
+  });
 
   $effect(() => {
     if (!open) return;
     const key = draftKey;
+    const editId = editing?.id ?? null;
     untrack(() => {
       values = editing
         ? formValuesFromEvent(editing)
@@ -121,6 +151,22 @@
       saving = pendingDrafts.has(key);
       ownRequest = null;
     });
+    if (!editId) return;
+    let stale = false;
+    void getCommonsPublicEventForMls(mlsGroupId, editId)
+      .then((row) => {
+        if (stale || !row || row.cancelled) return;
+        values = {
+          ...values,
+          makePublic: true,
+          publicRegionCode: row.regionCode,
+          publicTags: [...row.tags],
+        };
+      })
+      .catch(() => {});
+    return () => {
+      stale = true;
+    };
   });
 
   $effect(() => {
@@ -258,6 +304,27 @@
         await sendSquadEventSeries(submission.params);
       } else {
         await sendSquadEventCreate(submission.params);
+      }
+      if (submittedValues.makePublic && submission.op !== 'series') {
+        const mlsEventId =
+          submission.op === 'update'
+            ? submission.params.eventId
+            : submission.params.eventId;
+        try {
+          await syncCommonsPublicEvent({
+            values: submittedValues,
+            squadId: pid,
+            squadName: squadMeta?.name ?? pid,
+            squadIconUrl: squadMeta?.iconUrl ?? null,
+            mlsGroupId: gid,
+            mlsEventId,
+            isUpdate: submission.op === 'update',
+          });
+        } catch (pubErr) {
+          showToast(
+            getInvokeErrorMessage(pubErr, tFn('commons.errors.publicEventPublishFailed'))
+          );
+        }
       }
       if (squadEventDraftIds(key) !== ids) return;
       pendingDrafts.delete(key);
@@ -419,9 +486,42 @@
       {/if}
       <p class="field-hint">{$t('events.create.placePrivacyHint')}</p>
 
+      {#if !values.weekly && (canMakePublic || values.makePublic)}
+        <label class="field-check">
+          <input
+            type="checkbox"
+            bind:checked={values.makePublic}
+            disabled={saving || (!canMakePublic && !values.makePublic)}
+          />
+          {$t('commons.publicEvent.makePublic')}
+          <InfoTip
+            text={$t('commons.publicEvent.warning')}
+            ariaLabel={$t('commons.publicEvent.warningAria')}
+          />
+        </label>
+        {#if values.makePublic}
+          {#if values.place === 'offline'}
+            <span class="field-label">{$t('commons.publicEvent.regionLabel')}</span>
+            <CommonsRegionPicker bind:value={values.publicRegionCode} disabled={saving} />
+            {#if formError === 'publicRegionRequired'}
+              <p class="create-event-error">{$t('events.create.error.publicRegionRequired')}</p>
+            {/if}
+          {/if}
+          <span class="field-label">{$t('commons.publicEvent.tagsLabel')}</span>
+          <CommonsTagPicker bind:selected={values.publicTags} disabled={saving} />
+        {/if}
+      {/if}
+
       {#if !isEdit}
         <label class="field-check">
-          <input type="checkbox" bind:checked={values.weekly} disabled={saving} />
+          <input
+            type="checkbox"
+            bind:checked={values.weekly}
+            disabled={saving}
+            onchange={() => {
+              if (values.weekly) values.makePublic = false;
+            }}
+          />
           {$t('events.create.weeklyLabel')}
         </label>
         {#if values.weekly}

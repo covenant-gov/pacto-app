@@ -122,6 +122,7 @@ import {
 } from '../squad/pending-open-channel-joins';
 import { stopJoinInboxHolderSync } from '../squad/join-inbox-holder-sync';
 import { resetCommonsPrefetchSession } from '../commons/commons-prefetch';
+import { resetCommonsPublicEventsState } from '../commons/commons-events-prefetch';
 import { resetDashboardPrefetchSession } from '../app/dashboard-parent-prefetch';
 import { INVITE_DECISION_SCOPED_PREFIXES } from '../../stores/invite-decisions';
 import { recentEmojisStore } from '../../stores/emojis';
@@ -278,6 +279,7 @@ export function clearAccountState(npub?: string): void {
   resetRelayedWalletTxKeys();
   resetDashboardPrefetchSession();
   resetCommonsPrefetchSession();
+  resetCommonsPublicEventsState();
   resetCommonsJoinRequestRevision();
   commonsMyRegion.set(null);
   resetCommonsArea();

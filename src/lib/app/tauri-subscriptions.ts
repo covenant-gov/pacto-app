@@ -10,6 +10,7 @@ import {
 import { listRelays, type RelayStatus } from '../api/relays';
 import { parseWalletTxAnnouncement, walletTxAnnouncementHash } from '../wallet/dm-messages';
 import { applyLiveCommonsChange } from '../commons/commons-prefetch';
+import { applyLiveCommonsEventsChange } from '../commons/commons-events-prefetch';
 import { onMlsStructuredMessage } from './mls-structured-refresh';
 import { isHistoryRequestContent } from '../mls/channel-history-backfill';
 import {
@@ -477,6 +478,7 @@ export function subscribeAppEvents(handlers: AppEventHandlers): () => void {
   });
 
   register(unsubs, 'commons_broadcasts_changed', () => applyLiveCommonsChange());
+  register(unsubs, 'commons_events_changed', () => applyLiveCommonsEventsChange());
 
   register(unsubs, SQUAD_EVENT_REMINDER_DUE, (event) => {
     showSquadEventReminderToast(event.payload as SquadEventReminderDue);

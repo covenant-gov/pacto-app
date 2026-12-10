@@ -8,6 +8,8 @@
   } from '../../lib/commons/commons-featured';
   import { openCommonsArea } from '../../lib/commons/open-commons-area';
   import { commonsBroadcasts, commonsFeedSyncing } from '../../lib/commons/commons-prefetch';
+  import { commonsPublicEvents } from '../../lib/commons/commons-events-prefetch';
+  import { upcomingCommonsPublicEvents } from '../../lib/commons/commons-events-feed';
   import { commonsLists } from '../../lib/commons/commons-lists';
   import { truncateCommonsMessage } from '../../lib/commons/message-preview';
   import {
@@ -40,6 +42,7 @@
     })
   );
   const recruiting = $derived(pickRecruitingSquadBroadcasts($commonsBroadcasts, 3));
+  const upcomingEvents = $derived(upcomingCommonsPublicEvents($commonsPublicEvents, 2));
 </script>
 
 <header class="explorer-header">
@@ -94,7 +97,17 @@
     onclick={() => openCommonsArea('events')}
   >
     <span class="explorer-tile-kicker">{$t('commons.areas.events')}</span>
-    <p class="explorer-empty">{$t('commons.explorer.eventsEmpty')}</p>
+    {#if upcomingEvents.length === 0}
+      <p class="explorer-empty">{$t('commons.explorer.eventsEmpty')}</p>
+    {:else}
+      <ul class="explorer-recruiting-list" role="list">
+        {#each upcomingEvents as event (event.eventId)}
+          <li class="explorer-recruiting-item">
+            <span class="explorer-recruiting-name">{event.title}</span>
+          </li>
+        {/each}
+      </ul>
+    {/if}
     <span class="explorer-cta">{$t('commons.explorer.openArea')}</span>
   </button>
 

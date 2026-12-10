@@ -68,6 +68,7 @@ pub use chat::{Chat, ChatMetadata, ChatType, NotificationLevel};
 mod dashboard_poll;
 
 mod commons;
+mod commons_events;
 mod commons_regions;
 mod commons_trending;
 mod commons_lists;
@@ -1486,6 +1487,16 @@ pub fn run() {
             commons_lists::commons_follow_bundle,
             commons::commons_get_local_active,
             commons::commons_cancel_broadcast,
+            commons_events::commons_publish_public_event,
+            commons_events::commons_update_public_event,
+            commons_events::commons_cancel_public_event,
+            commons_events::commons_list_cached_public_events,
+            commons_events::commons_fetch_public_events,
+            commons_events::commons_publish_public_event_rsvp,
+            commons_events::commons_record_public_event_rsvp,
+            commons_events::commons_list_public_event_rsvps,
+            commons_events::commons_approve_public_event_rsvp,
+            commons_events::commons_get_public_event_for_mls,
             public_channel::create_public_channel,
             public_channel::send_public_channel_message,
             public_channel::watch_public_channels,

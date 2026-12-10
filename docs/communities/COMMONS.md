@@ -1,6 +1,6 @@
 # Commons — public discovery
 
-**Commons** is the leftmost top-nav mode (**Commons | DMs | Squads**). Opening Commons lands on a **featured mosaic explorer** that routes into areas: **Broadcasts**, **Events**, **Map**, and **Newcomers**. **Broadcasts** is the **Live Square** discovery feed (time-bounded public posts from users and from **squads with Commons on**, filterable by hashtags and optional coarse **regions**). **Map** is an offline regional basemap with opt-in activity circles. Events and Newcomers are placeholder shells until their follow-up issues ship.
+**Commons** is the leftmost top-nav mode (**Commons | DMs | Squads**). Opening Commons lands on a **featured mosaic explorer** that routes into areas: **Broadcasts**, **Events**, **Map**, and **Newcomers**. **Broadcasts** is the **Live Square** discovery feed (time-bounded public posts from users and from **squads with Commons on**, filterable by hashtags and optional coarse **regions**). **Events** lists optional public **NIP-52** calendar copies of squad events (Join inbox–signed; street address redacted). **Map** is an offline regional basemap with opt-in activity circles. Newcomers remains a placeholder until its follow-up issue ships.
 
 Broadcasts are **public Nostr events** — not MLS, not Gift Wrap. Anyone on the Commons relay set can read tag text and messages. The **squad itself stays private** (encrypted MLS); the broadcast is only a discovery mirror. Squad identity on cards uses the stable **announcements MLS `groupId`** ([`DESIGN.md`](./DESIGN.md)).
 
@@ -31,7 +31,7 @@ Wire/storage may still use `visibility: 'public' | 'private'` for Commons eligib
 1. Open **Commons** (⌘3) → **featured mosaic** (not the Broadcasts feed).
 2. Mosaic tiles: featured broadcast (followed tags / my region, else newest), events, map preview, newcomers, squads recruiting. Empty tiles stay honest (no fake activity).
 3. Topic chips open **Broadcasts** with that category. Tile clicks open the matching area. Breadcrumb **Commons › Area**; first crumb returns to the explorer. Re-selecting the Commons top-nav tab resets to the explorer.
-4. Events / Newcomers show a coming-soon shell until their area issues land. **Map** opens the regional map (world → country → subdivision → metro).
+4. **Events** opens the city/online public calendar. Newcomers stays coming-soon. **Map** opens the regional map (world → country → subdivision → metro).
 
 ### Map (regional)
 
@@ -44,7 +44,7 @@ Wire/storage may still use `visibility: 'public' | 'private'` for Commons eligib
 
 1. Open **Broadcasts** from the mosaic (or Settings bundle / topic chip).
 2. **Layout:** left rail (**Your broadcast** + **Heating up** trending tags from local SQLite) and main column (**Here now** status rings + **All / New here / Squads** filters + card list).
-3. **Here now** shows distinct live authors (active, non-cancelled broadcasts only). Remaining TTL drives the ring. When fewer than **4** distinct people are live, the row pads with other still-active broadcasts (newest first). Upcoming events are **not** faked here — that waits on the events area.
+3. **Here now** shows distinct live authors (active, non-cancelled broadcasts only). Remaining TTL drives the ring. When fewer than **4** distinct people are live, the row pads with other still-active broadcasts (newest first). Public calendar events are **never** padded into Here now.
 4. Heating-up chips and explorer deep-links apply tag/category/region filters as removable chips. Category tile search = **ANY** of the group slug plus leaves; tag chips = **AND** (bundles use **OR**).
 5. Cards show name, tags, message, time until expiry. Recruiting slots label as **Recruiting**.
 6. **Message** (user) → opens DM with that npub (block list honored).
@@ -188,6 +188,24 @@ NIP-51 **private** lists (NIP-44 to self; no plaintext `t` on the event): kind *
 
 Squad cards send a **NIP-17 DM to the Join inbox** (`pacto.squad.join_inbox_dm.v1`). Holders unwrap with the Join inbox key and fan out into MLS `#join-requests` — see [`JOIN_INBOX.md`](./JOIN_INBOX.md). Client-side rate limit: 24 h per squad target.
 
+### Public events (NIP-52)
+
+Optional **Make public** on a single squad event (not weekly series) publishes a real calendar event on `trusted_relays::commons_relays()`, signed by the **Join inbox** (same identity as squad broadcasts / kind 0). MLS kind **30078** stays the member source of truth.
+
+| Concern | Behavior |
+|---------|----------|
+| **Kinds** | Timed `31923`, all-day `31922` |
+| **Addressable `d`** | `pacto-commons/event/{announcementsGroupId}/{eventId}` — edit/cancel republish the same coordinate |
+| **Labels** | `["L","pacto.commons"]` + `["l","event","pacto.commons"]`; optional region ancestry (`attach_region_labels`). **No** `g` geohash, **no** region `t`, **no** member `p` tags |
+| **Address** | Offline public copy never carries MLS street `location` — content/summary use “Address shared after approval”. Online may include the meeting link |
+| **Gate** | Squad **Commons on** + Join inbox holder with local secret + `createEvent`. Disabled for weekly series |
+| **NIP-40** | `expiration` = event end (timed: `endUnix`; all-day: exclusive end date in event tz, else start+1d) |
+| **Cancel** | Same `d` cancelled marker + kind **5** (`e` + `a` + `k`). Relays/other apps may ignore NIP-09 — UI warns permanence |
+| **RSVP** | Kind **31925** (`status` accepted/declined/tentative) with `a` = public coordinate. UI shows **counts only**. Hosts ingest only RSVPs targeting **their** inbox-authored events (24 h cooldown). Offline accepted RSVP also DMs Join inbox with `type: public_event_rsvp` (see [`JOIN_INBOX.md`](./JOIN_INBOX.md)); approve sends street address via NIP-17 to the guest |
+| **Events area** | `CommonsEventsArea`: All / IRL / Online, optional my-region filter, viewer TZ + event tz. Mosaic shows next 1–2 upcoming when present |
+
+Commands: `commons_publish_public_event`, `commons_update_public_event`, `commons_cancel_public_event`, `commons_fetch_public_events`, `commons_list_cached_public_events`, RSVP publish/record/list/approve, `commons_get_public_event_for_mls`. Cache: SQLite `commons_public_events` + `commons_public_event_rsvps`. Live: `commons_events_changed`.
+
 ---
 
 ## Local persistence
@@ -203,6 +221,8 @@ Squad cards send a **NIP-17 DM to the Join inbox** (`pacto.squad.join_inbox_dm.v
 | SQLite `commons_tag_trending` | Local trending `(tag, pubkey)` window |
 | SQLite `commons_nip51_lists` | Cached decrypted follow / mute / bundle items |
 | SQLite `commons_squad_profiles` | Hash of last published squad kind 0 |
+| SQLite `commons_public_events` | Ingested public NIP-52 calendar cache |
+| SQLite `commons_public_event_rsvps` | RSVP rows for owned public events + local RSVP state |
 
 Cleared on logout via `clearAccountState`, except `pacto_commons_broadcasted_<npub>`, which persists so a returning account is not re-flagged as new.
 
@@ -225,7 +245,8 @@ Cleared on logout via `clearAccountState`, except `pacto_commons_broadcasted_<np
 | Squad auto-broadcast on create | `src/lib/commons/squad-create-broadcast.ts` |
 | Squad re-broadcast | `src/lib/commons/squad-broadcast.ts`, `BroadcastSquadModal.svelte` |
 | User broadcast | `src/lib/commons/user-broadcast.ts`, `UserCommonsBroadcastPanel.svelte`, `PersonalBroadcastModal.svelte` |
-| Explorer + areas | `CommonsView.svelte` (router), `CommonsExplorerMosaic.svelte`, `CommonsBroadcastsArea.svelte`, `CommonsMapArea.svelte`, `CommonsComingSoonArea.svelte`; area state in `stores/commons-ui.ts` + `open-commons-area.ts` |
+| Public events (NIP-52) | `src-tauri/src/commons_events.rs`, `src/lib/api/commons-events.ts`, `commons-events-feed.ts`, `commons-events-prefetch.ts`, `publish-public-from-squad-event.ts`, `CommonsEventsArea.svelte`, CreateEventModal Make public, EventDetail host queue |
+| Explorer + areas | `CommonsView.svelte` (router), `CommonsExplorerMosaic.svelte`, `CommonsBroadcastsArea.svelte`, `CommonsEventsArea.svelte`, `CommonsMapArea.svelte`, `CommonsComingSoonArea.svelte`; area state in `stores/commons-ui.ts` + `open-commons-area.ts` |
 | Regional map | `src/lib/commons/map/` (`basemap.ts`, `projection.ts`, `region-counts.ts`), `CommonsWorldMap.svelte`, `CommonsMapRegionList.svelte`; deps `d3-geo`, `topojson-client`, `world-atlas` (Natural Earth 110m, bundled — no runtime tile fetch) |
 | Feed UI | `CommonsBroadcastsArea.svelte`, `CommonsTopFilters.svelte`, `CommonsBroadcastCard.svelte`, `CommonsRegionPicker.svelte` |
 | Featured pick | `commons-featured.ts` (followed tags + region, else newest) |
