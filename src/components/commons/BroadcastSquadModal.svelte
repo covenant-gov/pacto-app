@@ -23,6 +23,7 @@
   import CommonsPublicWarning from './CommonsPublicWarning.svelte';
   import EditIconButton from '../ui/EditIconButton.svelte';
   import { confirmKeyedLinkWarning, needsKeyedLinkWarning } from '../../lib/docs/keyed-link-warning';
+  import { appConfig } from '../../stores/app-config';
 
   interface Props {
     squad: PublicSquadBroadcastTarget;
@@ -58,7 +59,8 @@
   const canSubmit = $derived(
     roleAllowed &&
     message.trim().length > 0 &&
-    tags.length === 3 &&
+    tags.length >= 1 &&
+    tags.length <= $appConfig.commonsMaxTags &&
     !publishing &&
     !cancelling &&
     (!activeBroadcast || editing)

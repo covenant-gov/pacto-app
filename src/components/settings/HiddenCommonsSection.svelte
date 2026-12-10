@@ -10,6 +10,15 @@
     unhideCommonsCategory,
   } from '../../lib/commons/commons-hidden';
   import { getLocalizedTopicGroup } from '../../lib/topics/topics';
+  import CommonsTagPicker from '../commons/CommonsTagPicker.svelte';
+  import MoreActionsMenu from '../ui/MoreActionsMenu.svelte';
+  import {
+    commonsLists,
+    removeCommonsBundle,
+    saveCommonsBundle,
+    setCommonsTagMuted,
+  } from '../../lib/commons/commons-lists';
+  import { commonsBundleFilterRequest } from '../../stores/commons-ui';
 
   const hiddenBroadcasts = $derived.by(() => {
     $commonsHiddenRevision;
@@ -40,6 +49,39 @@
     unhideCommonsCategory(categoryId);
     showToast($t('commons.hiddenSection.unhideToast', { values: { title } }));
   }
+
+  let bundleTitle = $state('');
+  let bundleTags: string[] = $state([]);
+  let editingBundleId = $state<string | null>(null);
+
+  function bundleIdFromTitle(title: string): string {
+    return title
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_]+/g, '_')
+      .replace(/^_+|_+$/g, '')
+      .slice(0, 32);
+  }
+
+  async function handleSaveBundle() {
+    const title = bundleTitle.trim();
+    const id = editingBundleId ?? bundleIdFromTitle(title);
+    if (!title || !id) return;
+    await saveCommonsBundle(id, title, bundleTags);
+    bundleTitle = '';
+    bundleTags = [];
+    editingBundleId = null;
+  }
+
+  function startEditBundle(id: string, title: string, tags: string[]) {
+    editingBundleId = id;
+    bundleTitle = title;
+    bundleTags = [...tags];
+  }
+
+  function openBundle(tags: string[]) {
+    commonsBundleFilterRequest.set({ tags });
+  }
 </script>
 
 <SettingsCollapsibleSection sectionId="settings-commons" title={$t('settings.commonsSettingsTitle')}>
@@ -61,6 +103,82 @@
               >
                 {$t('commons.hiddenSection.unhide')}
               </button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </div>
+
+    <div class="hidden-commons-group">
+      <h3 class="hidden-commons-subheading">{$t('commons.hiddenSection.mutedTitle')}</h3>
+      {#if $commonsLists.mutedTags.length === 0}
+        <p class="hidden-commons-empty">{$t('commons.hiddenSection.emptyMuted')}</p>
+      {:else}
+        <ul class="hidden-commons-list" role="list">
+          {#each $commonsLists.mutedTags as tag (tag)}
+            <li class="hidden-commons-row">
+              <span class="hidden-commons-title">#{tag}</span>
+              <button
+                type="button"
+                class="hidden-commons-unhide"
+                aria-label={$t('commons.hiddenSection.unmuteAria', { values: { tag } })}
+                onclick={() => void setCommonsTagMuted(tag, false)}
+              >
+                {$t('commons.hiddenSection.unmute')}
+              </button>
+            </li>
+          {/each}
+        </ul>
+      {/if}
+    </div>
+
+    <div class="hidden-commons-group">
+      <h3 class="hidden-commons-subheading">{$t('commons.lists.bundlesTitle')}</h3>
+      <label class="hidden-commons-bundle-label" for="commons-bundle-title">{$t('commons.lists.bundleName')}</label>
+      <input
+        id="commons-bundle-title"
+        class="hidden-commons-bundle-input"
+        type="text"
+        bind:value={bundleTitle}
+      />
+      <CommonsTagPicker bind:selected={bundleTags} />
+      <button
+        type="button"
+        class="hidden-commons-unhide"
+        disabled={!bundleTitle.trim() || bundleTags.length === 0}
+        onclick={() => void handleSaveBundle()}
+      >
+        {editingBundleId ? $t('commons.lists.saveBundle') : $t('commons.lists.createBundle')}
+      </button>
+      {#if $commonsLists.bundles.length === 0}
+        <p class="hidden-commons-empty">{$t('commons.lists.emptyBundles')}</p>
+      {:else}
+        <ul class="hidden-commons-list" role="list">
+          {#each $commonsLists.bundles as bundle (bundle.id)}
+            <li class="hidden-commons-row">
+              <button
+                type="button"
+                class="hidden-commons-bundle-open"
+                aria-label={$t('commons.lists.openBundleAria', { values: { title: bundle.title } })}
+                onclick={() => openBundle(bundle.tags)}
+              >
+                {bundle.title}
+              </button>
+              <MoreActionsMenu
+                ariaLabel={$t('commons.lists.bundleActionsAria', { values: { title: bundle.title } })}
+                items={[
+                  {
+                    id: 'rename',
+                    label: $t('commons.lists.renameBundle'),
+                    onSelect: () => startEditBundle(bundle.id, bundle.title, bundle.tags),
+                  },
+                  {
+                    id: 'delete',
+                    label: $t('commons.lists.deleteBundle'),
+                    onSelect: () => void removeCommonsBundle(bundle.id),
+                  },
+                ]}
+              />
             </li>
           {/each}
         </ul>
@@ -178,5 +296,30 @@
   .hidden-commons-unhide:hover {
     color: var(--text-primary);
     border-color: var(--text-muted);
+  }
+
+  .hidden-commons-bundle-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--text-secondary);
+  }
+
+  .hidden-commons-bundle-input {
+    padding: 8px 10px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+  }
+
+  .hidden-commons-bundle-open {
+    border: none;
+    background: transparent;
+    padding: 0;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    cursor: pointer;
+    text-align: left;
   }
 </style>

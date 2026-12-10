@@ -3,9 +3,12 @@
   import { t } from 'svelte-i18n';
   import CommonsTagMenu from './CommonsTagMenu.svelte';
   import TopicChip from './TopicChip.svelte';
-  import { getLocalizedSuggestionTopics, getTopic } from '../../lib/topics/topics';
+  import MoreActionsMenu from '../ui/MoreActionsMenu.svelte';
+  import { getLocalizedSuggestionTopics, getTopic, isHiddenTopicSlug, topicLabel } from '../../lib/topics/topics';
   import { isReservedCommonsTag, normalizeCommonsTag } from '../../lib/commons/tags';
   import { appConfig } from '../../stores/app-config';
+  import { fetchCommonsTrendingTags } from '../../lib/api/commons';
+  import { commonsLists, setCommonsTagFollowed, setCommonsTagMuted } from '../../lib/commons/commons-lists';
 
   interface Props {
     selected?: string[];
@@ -26,13 +29,25 @@
   let categoryBrowse = $state(false);
   let container: HTMLDivElement;
   let blurCloseTimer: ReturnType<typeof setTimeout> | null = null;
+  let trending: string[] = $state([]);
 
   const resolvedMaxTags = $derived(maxTags ?? $appConfig.commonsMaxTags);
   const atMax = $derived(selected.length >= resolvedMaxTags);
   const q = $derived(query.trim().toLowerCase());
   const activeSet = $derived(new Set(selected));
+  const muted = $derived(new Set($commonsLists.mutedTags));
+  const followed = $derived($commonsLists.followedTags);
 
-  const suggestions = $derived(getLocalizedSuggestionTopics($t));
+  const suggestions = $derived.by(() => {
+    const bySlug = new Map(getLocalizedSuggestionTopics($t).map((leaf) => [leaf.slug, leaf]));
+    for (const slug of [...trending, ...followed]) {
+      if (bySlug.has(slug) || muted.has(slug) || isHiddenTopicSlug(slug) || isReservedCommonsTag(slug)) {
+        continue;
+      }
+      bySlug.set(slug, { slug, title: topicLabel(slug, $t) });
+    }
+    return [...bySlug.values()].filter((leaf) => !muted.has(leaf.slug) && !isHiddenTopicSlug(leaf.slug));
+  });
   const flatMatches = $derived(
     suggestions.filter((leaf) => {
       if (!q) return true;
@@ -115,6 +130,13 @@
   }
 
   onMount(() => {
+    void fetchCommonsTrendingTags()
+      .then((rows) => {
+        trending = rows.filter((slug) => !isHiddenTopicSlug(slug) && !muted.has(slug));
+      })
+      .catch(() => {
+        trending = [];
+      });
     function onDocMouseDown(e: MouseEvent) {
       if (categoryBrowse) return;
       if (container && !container.contains(e.target as Node)) {
@@ -137,6 +159,22 @@
       {#each selected as tag (tag)}
         <li>
           <TopicChip slug={tag} />
+          <MoreActionsMenu
+            ariaLabel={$t('commons.lists.tagActionsAria', { values: { tag } })}
+            disabled={disabled}
+            items={[
+              {
+                id: followed.includes(tag) ? 'unfollow' : 'follow',
+                label: followed.includes(tag) ? $t('commons.lists.unfollow') : $t('commons.lists.follow'),
+                onSelect: () => void setCommonsTagFollowed(tag, !followed.includes(tag)),
+              },
+              {
+                id: 'mute',
+                label: $t('commons.lists.mute'),
+                onSelect: () => void setCommonsTagMuted(tag, true),
+              },
+            ]}
+          />
           <button
             type="button"
             class="tag-picker-chip-remove"

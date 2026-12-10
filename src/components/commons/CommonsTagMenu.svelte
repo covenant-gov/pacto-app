@@ -1,6 +1,7 @@
 <script lang="ts">
   import { t } from 'svelte-i18n';
   import { TOPIC_GROUPS, localizeTopicGroup, type TopicGroup } from '../../lib/topics/topics';
+  import { commonsLists } from '../../lib/commons/commons-lists';
 
   interface Props {
     categories?: TopicGroup[];
@@ -23,6 +24,8 @@
   let openIds = $state(new Set<string>());
 
   const activeSet = $derived(new Set(activeTags));
+  const muted = $derived(new Set($commonsLists.mutedTags));
+  const visibleGroups = $derived(categories.filter((g) => !muted.has(g.slug)));
 
   function toggle(id: string) {
     const next = new Set(openIds);
@@ -34,8 +37,9 @@
 
 <div class="commons-menu" class:commons-menu-compact={compact} role="group" aria-label={$t('commons.tagMenu.browseTags')}>
   <ul class="commons-menu-list" role="list">
-    {#each categories as group (group.slug)}
+    {#each visibleGroups as group (group.slug)}
       {@const category = localizeTopicGroup($t, group)}
+      {@const children = category.children.filter((child) => !muted.has(child.slug))}
       {@const open = expandAll || openIds.has(group.slug)}
       <li class="commons-menu-row">
         <button
@@ -50,7 +54,7 @@
         </button>
         {#if open}
           <ul class="commons-menu-children" role="list">
-            {#each category.children as child (child.slug)}
+            {#each children as child (child.slug)}
               {@const count = countsByTag[child.slug] ?? 0}
               <li>
                 <button

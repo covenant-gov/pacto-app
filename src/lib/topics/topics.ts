@@ -1,3 +1,6 @@
+import { get } from 'svelte/store';
+import { locale } from 'svelte-i18n';
+import featuredFile from '../commons/featured-topics.json';
 import { normalizeCommonsTag } from '../commons/tags';
 
 export const TOPIC_ICON_NAMES = [
@@ -31,10 +34,29 @@ export const DEFAULT_TOPIC_ICON: TopicIconName = 'hash';
 export const TOPIC_GROUP_CHILD_MIN = 4;
 export const TOPIC_GROUP_CHILD_MAX = 6;
 
+export interface FeaturedTopicRow {
+  slug: string;
+  names: { en: string; es: string };
+  icon: TopicIconName;
+  group: string;
+}
+
+export interface FeaturedTopicsFile {
+  featured: FeaturedTopicRow[];
+  hidden: string[];
+}
+
+export const FEATURED_TOPICS_FILE = featuredFile as FeaturedTopicsFile;
+export const FEATURED_TOPIC_ROWS: FeaturedTopicRow[] = FEATURED_TOPICS_FILE.featured;
+export const HIDDEN_TOPIC_SLUGS: ReadonlySet<string> = new Set(
+  FEATURED_TOPICS_FILE.hidden.map((slug) => slug.toLowerCase())
+);
+
+const FEATURED_BY_SLUG = new Map(FEATURED_TOPIC_ROWS.map((row) => [row.slug, row]));
+
 export interface Topic {
   slug: string;
-  labelKey: string;
-  descriptionKey?: string;
+  labelKey?: string;
   icon: TopicIconName;
   aliases?: string[];
 }
@@ -57,39 +79,13 @@ export interface LocalizedTopicGroup {
 }
 
 export type TopicTranslator = (key: string) => string;
+export type TopicLocale = 'en' | 'es';
 
-const FEATURED_ICONS: Record<string, TopicIconName> = {
-  ai: 'bot',
-  anarchism: 'flame',
-  build: 'hammer',
-  communism: 'star',
-  crypto: 'bitcoin',
-  cooperatives: 'handshake',
-  culture: 'palette',
-  dao: 'vote',
-  economics: 'chart-line',
-  governance: 'landmark',
-  identity: 'fingerprint',
-  knowledge: 'book-open',
-  libertarianism: 'key-round',
-  local: 'map-pin',
-  privacy: 'eye-off',
-  socialist: 'users',
-  spirituality: 'sparkles',
-  technology: 'cpu',
-  university: 'graduation-cap',
-  unions: 'megaphone',
-};
-
-function group(
-  slug: string,
-  children: string[]
-): TopicGroup {
+function group(slug: string, children: string[]): TopicGroup {
+  const featured = FEATURED_BY_SLUG.get(slug);
   return {
     slug,
-    labelKey: `tags.category.${slug}.title`,
-    descriptionKey: `tags.category.${slug}.description`,
-    icon: FEATURED_ICONS[slug] ?? DEFAULT_TOPIC_ICON,
+    icon: featured?.icon ?? DEFAULT_TOPIC_ICON,
     children,
   };
 }
@@ -144,6 +140,26 @@ for (const topic of [...TOPIC_GROUPS, ...LEAF_TOPICS]) {
   }
 }
 
+export function isHiddenTopicSlug(slug: string): boolean {
+  return HIDDEN_TOPIC_SLUGS.has(slug.toLowerCase());
+}
+
+export function resolveTopicLocale(t?: TopicTranslator): TopicLocale {
+  if (t && t('tags.tag.ai.title') === 'IA') return 'es';
+  try {
+    const loc = String(get(locale) ?? 'en');
+    return loc.startsWith('es') ? 'es' : 'en';
+  } catch {
+    return 'en';
+  }
+}
+
+export function featuredDisplayName(slug: string, loc: TopicLocale = 'en'): string | null {
+  const row = FEATURED_BY_SLUG.get(slug);
+  if (!row) return null;
+  return row.names[loc] || row.names.en;
+}
+
 export function resolveTopicSlug(raw: string): string | null {
   const normalized = normalizeCommonsTag(raw);
   if (!normalized) return null;
@@ -182,8 +198,11 @@ export function topicIcon(slug: string): TopicIconName {
 }
 
 export function topicLabel(slug: string, t: TopicTranslator): string {
-  const topic = getTopic(slug);
-  return topic ? t(topic.labelKey) : slug;
+  const resolved = resolveTopicSlug(slug) ?? slug;
+  const featured = featuredDisplayName(resolved, resolveTopicLocale(t));
+  if (featured) return featured;
+  const topic = LEAVES_BY_SLUG.get(resolved);
+  return topic?.labelKey ? t(topic.labelKey) : slug;
 }
 
 export function topicGroupLiveCount(
@@ -194,10 +213,11 @@ export function topicGroupLiveCount(
 }
 
 export function localizeTopicGroup(t: TopicTranslator, group: TopicGroup): LocalizedTopicGroup {
+  const loc = resolveTopicLocale(t);
   return {
     slug: group.slug,
-    title: t(group.labelKey),
-    description: group.descriptionKey ? t(group.descriptionKey) : '',
+    title: featuredDisplayName(group.slug, loc) ?? group.slug,
+    description: '',
     icon: group.icon,
     children: group.children.map((slug) => ({
       slug,
@@ -217,18 +237,20 @@ export function getLocalizedTopicGroup(t: TopicTranslator, slug: string): Locali
 
 /** Flattened leaf suggestions (catalog titles). Featured slugs keep leaf labels here. */
 export function getLocalizedLeafTopics(t: TopicTranslator): LocalizedLeaf[] {
-  return LEAF_TOPICS.map((leaf) => ({ slug: leaf.slug, title: t(leaf.labelKey) }));
+  return LEAF_TOPICS.map((leaf) => ({ slug: leaf.slug, title: t(leaf.labelKey ?? leaf.slug) }));
 }
 
 /** Leaf tags plus featured-only group slugs for picker suggestions. */
 export function getLocalizedSuggestionTopics(t: TopicTranslator): LocalizedLeaf[] {
+  const loc = resolveTopicLocale(t);
   const bySlug = new Map<string, LocalizedLeaf>();
   for (const leaf of LEAF_TOPICS) {
-    bySlug.set(leaf.slug, { slug: leaf.slug, title: t(leaf.labelKey) });
+    bySlug.set(leaf.slug, { slug: leaf.slug, title: t(leaf.labelKey ?? leaf.slug) });
   }
-  for (const group of TOPIC_GROUPS) {
-    if (!bySlug.has(group.slug)) {
-      bySlug.set(group.slug, { slug: group.slug, title: t(group.labelKey) });
+  for (const row of FEATURED_TOPIC_ROWS) {
+    if (isHiddenTopicSlug(row.slug)) continue;
+    if (!bySlug.has(row.slug)) {
+      bySlug.set(row.slug, { slug: row.slug, title: featuredDisplayName(row.slug, loc) ?? row.slug });
     }
   }
   return [...bySlug.values()];

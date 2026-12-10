@@ -4,6 +4,8 @@ import {
   publishCommonsBroadcast,
   updateCommonsBroadcast,
   fetchCommonsBroadcasts,
+  fetchCommonsBroadcastsByTags,
+  fetchCommonsTrendingTags,
   fetchCommonsBroadcastsCached,
   getLocalActiveCommonsBroadcast,
   cancelCommonsBroadcast,
@@ -37,6 +39,21 @@ describe('commons broadcast command wrappers', () => {
     mockedInvoke.mockResolvedValueOnce([]);
     await fetchCommonsBroadcasts(5);
     expect(mockedInvoke).toHaveBeenCalledWith('commons_fetch_broadcasts', { limit: 5 });
+  });
+
+  it('fetchCommonsBroadcastsByTags sends commons_fetch_broadcasts_by_tags', async () => {
+    mockedInvoke.mockResolvedValueOnce([]);
+    await fetchCommonsBroadcastsByTags(['neo', 'dao'], 8);
+    expect(mockedInvoke).toHaveBeenCalledWith('commons_fetch_broadcasts_by_tags', {
+      tags: ['neo', 'dao'],
+      limit: 8,
+    });
+  });
+
+  it('fetchCommonsTrendingTags sends commons_trending_tags', async () => {
+    mockedInvoke.mockResolvedValueOnce(['neo']);
+    await fetchCommonsTrendingTags();
+    expect(mockedInvoke).toHaveBeenCalledWith('commons_trending_tags');
   });
 
   it('fetchCommonsBroadcasts coerces undefined limit to null', async () => {

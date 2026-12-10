@@ -6,7 +6,7 @@ import { t } from 'svelte-i18n';
 /**
  * Catalog prefs for Commons broadcasting.
  * `visibility: 'public'` means Commons on (wire); the MLS squad stays private.
- * Create-with-Commons-on auto-broadcasts, so callers should pass exactly 3 tags.
+ * Create-with-Commons-on auto-broadcasts, so callers should pass 1–5 tags.
  * Enabling Commons later in settings may omit tags until the first broadcast.
  */
 export function resolveSquadCommonsOnCreate(
@@ -20,7 +20,7 @@ export function resolveSquadCommonsOnCreate(
   return { visibility: 'public', commonsTags };
 }
 
-/** Create flow with Commons on: exactly 3 tags (auto `#new` broadcast). */
+/** Create flow with Commons on: 1–5 tags (auto `#new` broadcast). */
 export function validateCommonsOnCreateTags(tags: string[]): string | null {
   if (!normalizeSquadBroadcastTags(tags)) {
     return get(t)('commons.errors.createTagsRequired');

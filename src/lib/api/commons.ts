@@ -17,6 +17,20 @@ export async function fetchCommonsBroadcasts(limit?: number): Promise<CommonsBro
   return invoke<CommonsBroadcastDto[]>('commons_fetch_broadcasts', { limit: limit ?? null });
 }
 
+export async function fetchCommonsBroadcastsByTags(
+  tags: string[],
+  limit?: number
+): Promise<CommonsBroadcastDto[]> {
+  return invoke<CommonsBroadcastDto[]>('commons_fetch_broadcasts_by_tags', {
+    tags,
+    limit: limit ?? null,
+  });
+}
+
+export async function fetchCommonsTrendingTags(): Promise<string[]> {
+  return invoke<string[]>('commons_trending_tags');
+}
+
 /** Local SQLite cache only — no relay sync; works before Nostr unlock. */
 export async function fetchCommonsBroadcastsCached(limit?: number): Promise<CommonsBroadcastDto[]> {
   return invoke<CommonsBroadcastDto[]>('commons_list_cached_broadcasts', { limit: limit ?? null });

@@ -8,6 +8,7 @@
   } from '../../lib/topics/topics';
   import HideIconButton from '../ui/HideIconButton.svelte';
   import TopicArt from './TopicArt.svelte';
+  import { commonsLists } from '../../lib/commons/commons-lists';
 
   interface Props {
     categories?: TopicGroup[];
@@ -25,11 +26,13 @@
     onHideCategory,
   }: Props = $props();
 
+  const muted = $derived(new Set($commonsLists.mutedTags));
+  const visible = $derived(categories.filter((g) => !muted.has(g.slug)));
 </script>
 
 <div class="commons-browser">
   <ul class="commons-browser-grid" role="list">
-    {#each categories as group (group.slug)}
+    {#each visible as group (group.slug)}
       {@const category = localizeTopicGroup($t, group)}
       {@const count = topicGroupLiveCount(group, countsByTag)}
       {@const isActive = activeCategoryId === group.slug}

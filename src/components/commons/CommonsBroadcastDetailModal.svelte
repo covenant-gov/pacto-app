@@ -19,6 +19,7 @@
   import TopicArt from './TopicArt.svelte';
   import TopicChip from './TopicChip.svelte';
   import HideIconButton from '../ui/HideIconButton.svelte';
+  import { commonsLists } from '../../lib/commons/commons-lists';
 
   interface Props {
     broadcast: CommonsBroadcastDto;
@@ -31,6 +32,9 @@
 
   let messageBusy = $state(false);
   let actionError = $state('');
+  const visibleTags = $derived(
+    broadcast.tags.filter((tag) => tag !== 'new' && !$commonsLists.mutedTags.includes(tag))
+  );
 
   function formatExpiry(expiresAt: number): string {
     const ms = expiresAt * 1000 - Date.now();
@@ -145,9 +149,9 @@
     </p>
   {/if}
 
-  {#if broadcast.tags.length > 0}
+  {#if visibleTags.length > 0}
     <ul class="commons-detail-tags" role="list">
-      {#each broadcast.tags as tag (tag)}
+      {#each visibleTags as tag (tag)}
         <li><TopicChip slug={tag} /></li>
       {/each}
     </ul>

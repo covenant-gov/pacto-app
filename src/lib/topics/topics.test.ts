@@ -1,12 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { isReservedCommonsTag, normalizeCommonsTag } from '../commons/tags';
+import featuredFile from '../commons/featured-topics.json';
 import enTags from '../i18n/locales/en/tags.json';
 import {
   DEFAULT_TOPIC_ICON,
+  FEATURED_TOPIC_ROWS,
+  HIDDEN_TOPIC_SLUGS,
   LEAF_TOPICS,
   TOPIC_GROUPS,
   TOPIC_GROUP_CHILD_MAX,
   TOPIC_GROUP_CHILD_MIN,
+  featuredDisplayName,
   filterVisibleTopicGroups,
   getLocalizedSuggestionTopics,
   getLocalizedTopicGroups,
@@ -65,7 +69,8 @@ describe('topic lookup', () => {
   it('returns featured topic for a group slug', () => {
     const topic = getTopic('ai');
     expect(topic?.icon).toBe('bot');
-    expect(topic?.labelKey).toBe('tags.category.ai.title');
+    expect(featuredDisplayName('ai', 'en')).toBe('AI');
+    expect(featuredDisplayName('ai', 'es')).toBe('Inteligencia artificial');
   });
 
   it('returns hash icon for a non-featured leaf', () => {
@@ -95,6 +100,21 @@ describe('filterVisibleTopicGroups', () => {
 
   it('returns the same list when nothing is hidden', () => {
     expect(filterVisibleTopicGroups(TOPIC_GROUPS, new Set())).toEqual(TOPIC_GROUPS);
+  });
+});
+
+describe('featured-topics.json', () => {
+  it('loads locally with en/es names and valid slugs', () => {
+    expect(featuredFile.featured).toHaveLength(20);
+    expect(FEATURED_TOPIC_ROWS).toHaveLength(20);
+    expect(Array.isArray(featuredFile.hidden)).toBe(true);
+    expect(HIDDEN_TOPIC_SLUGS.size).toBe(featuredFile.hidden.length);
+    for (const row of FEATURED_TOPIC_ROWS) {
+      expect(normalizeCommonsTag(row.slug), row.slug).toBe(row.slug);
+      expect(row.names.en.length).toBeGreaterThan(0);
+      expect(row.names.es.length).toBeGreaterThan(0);
+      expect(row.group).toBe(row.slug);
+    }
   });
 });
 

@@ -24,6 +24,7 @@
     truncateCommonsMessage,
   } from '../../lib/commons/message-preview';
   import CommonsBroadcastDetailModal from './CommonsBroadcastDetailModal.svelte';
+  import { commonsLists } from '../../lib/commons/commons-lists';
 
   interface Props {
     broadcast: CommonsBroadcastDto;
@@ -51,6 +52,10 @@
     const d = Math.floor(h / 24);
     return tFn('commons.duration.daysLeft', { values: { days: d } });
   }
+
+  const visibleTags = $derived(
+    broadcast.tags.filter((tag) => tag !== 'new' && !$commonsLists.mutedTags.includes(tag))
+  );
 
   const presentation = $derived.by(() => {
     $commonsJoinRequestRevision;
@@ -177,9 +182,9 @@
       </span>
     </p>
 
-    {#if broadcast.tags.length > 0}
+    {#if visibleTags.length > 0}
       <ul class="commons-tile-tags" role="list">
-        {#each broadcast.tags as tag (tag)}
+        {#each visibleTags as tag (tag)}
           <li><TopicChip slug={tag} /></li>
         {/each}
       </ul>

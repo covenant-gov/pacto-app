@@ -25,8 +25,10 @@
     commonsFeedError,
     commonsFeedSyncing,
     getLastCommonsLiveChangeAt,
+    mergeCommonsBroadcastsByTags,
     refreshCommonsBroadcasts,
   } from '../../lib/commons/commons-prefetch';
+  import { commonsLists } from '../../lib/commons/commons-lists';
   import {
     TOPIC_GROUPS,
     filterVisibleTopicGroups,
@@ -42,13 +44,16 @@
   import { activeTopNavTab } from '../../stores/navigation';
   import {
     commonsBroadcastModalClosedNonce,
+    commonsBundleFilterRequest,
     openCommonsBroadcastModal,
   } from '../../stores/commons-ui';
   import { profiles, loadProfile } from '../../stores/profiles';
   import { profileNeedsRelayHydration } from '../../lib/utils/profile';
   import { get } from 'svelte/store';
+  import { appConfig } from '../../stores/app-config';
 
   let filterTags: string[] = $state([...DEFAULT_COMMONS_FEED_FILTERS.tags]);
+  let tagMatch: 'and' | 'or' = $state('and');
   let filterCategoryId: string | null = $state(DEFAULT_COMMONS_FEED_FILTERS.categoryId);
   let focusedCategoryId: string | null = $state(null);
   let browseMode: CommonsBrowseMode = $state('categories');
@@ -65,7 +70,14 @@
   let scrollEl: HTMLDivElement | undefined;
   let showNewBroadcastsPill = $state(false);
 
-  const feedFilters = $derived({ tags: filterTags, categoryId: filterCategoryId, subjectFilter, audienceFilter });
+  const feedFilters = $derived({
+    tags: filterTags,
+    tagMatch,
+    categoryId: filterCategoryId,
+    subjectFilter,
+    audienceFilter,
+  });
+  const mutedTags = $derived(new Set($commonsLists.mutedTags));
   const hiddenBroadcastIds = $derived.by(() => {
     $commonsHiddenRevision;
     return getHiddenCommonsBroadcastIds();
@@ -75,12 +87,15 @@
     return new Set(getHiddenCommonsCategoryIds());
   });
   const visibleCategories = $derived(filterVisibleTopicGroups(TOPIC_GROUPS, hiddenCategoryIds));
-  const filteredBroadcasts = $derived(prepareCommonsFeed($commonsBroadcasts, feedFilters, hiddenBroadcastIds));
+  const filteredBroadcasts = $derived(
+    prepareCommonsFeed($commonsBroadcasts, feedFilters, hiddenBroadcastIds, mutedTags)
+  );
   const latestBroadcasts = $derived(
     prepareCommonsFeed(
       $commonsBroadcasts,
       { tags: [], categoryId: null, subjectFilter, audienceFilter },
-      hiddenBroadcastIds
+      hiddenBroadcastIds,
+      mutedTags
     )
   );
   const hasTagFilters = $derived(
@@ -147,6 +162,23 @@
     prefetchAuthorProfiles($commonsBroadcasts);
   });
 
+  $effect(() => {
+    if (filterTags.length === 0) return;
+    void mergeCommonsBroadcastsByTags(filterTags);
+  });
+
+  $effect(() => {
+    const request = $commonsBundleFilterRequest;
+    if (!request || request.tags.length === 0) return;
+    commonsBundleFilterRequest.set(null);
+    browseMode = 'categories';
+    focusedCategoryId = null;
+    filterCategoryId = null;
+    tagMenuOpen = false;
+    tagMatch = 'or';
+    filterTags = [...request.tags];
+  });
+
   /** Category tile: ANY of all tags in the category; opens focused drill-down. */
   function selectCategory(categoryId: string) {
     browseMode = 'categories';
@@ -154,12 +186,14 @@
     focusedCategoryId = categoryId;
     filterCategoryId = categoryId;
     filterTags = [];
+    tagMatch = 'and';
   }
 
   function clearCategoryFocus() {
     focusedCategoryId = null;
     filterCategoryId = null;
     filterTags = [];
+    tagMatch = 'and';
   }
 
   /** Tag pick inside focused category drill-down (AND up to 3, same category only). */
@@ -169,6 +203,7 @@
     if (filterCategoryId != null) {
       filterCategoryId = null;
       filterTags = [tag];
+      tagMatch = 'and';
       return;
     }
 
@@ -180,7 +215,8 @@
       return;
     }
 
-    if (filterTags.length >= 3) return;
+    if (filterTags.length >= $appConfig.commonsMaxTags) return;
+    tagMatch = 'and';
     filterTags = [...filterTags, tag];
   }
 
@@ -200,7 +236,8 @@
       filterTags = filterTags.filter((t) => t !== tag);
       return;
     }
-    if (filterTags.length >= 3) return;
+    if (filterTags.length >= $appConfig.commonsMaxTags) return;
+    tagMatch = 'and';
     filterTags = [...filterTags, tag];
   }
 

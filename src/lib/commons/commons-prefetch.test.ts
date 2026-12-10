@@ -16,6 +16,12 @@ import type { CommonsBroadcastDto } from './types';
 vi.mock('../api/commons', () => ({
   fetchCommonsBroadcasts: vi.fn(),
   fetchCommonsBroadcastsCached: vi.fn(),
+  fetchCommonsBroadcastsByTags: vi.fn(),
+}));
+
+vi.mock('./commons-lists', () => ({
+  hydrateCommonsLists: vi.fn().mockResolvedValue(undefined),
+  resetCommonsLists: vi.fn(),
 }));
 
 vi.mock('../utils/tauri-errors', () => ({

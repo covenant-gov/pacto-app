@@ -19,7 +19,7 @@ pub const SQUAD_NAME_MAX_LENGTH: usize = 50;
 pub const CHANNEL_NAME_MAX_LENGTH: usize = 35;
 
 /// Maximum number of author-selectable Commons tags on a squad or broadcast.
-pub const COMMONS_MAX_TAGS: usize = 3;
+pub const COMMONS_MAX_TAGS: usize = 5;
 
 /// Maximum named-plus-general Commons slots per squad inbox key.
 pub const COMMONS_MAX_SQUAD_SLOTS: usize = 3;

@@ -55,6 +55,30 @@ describe('filterCommonsBroadcasts', () => {
     expect(squads.map((b) => b.eventId)).toEqual(['s']);
   });
 
+  it('matches any selected tag when tagMatch is or', () => {
+    const list = filterCommonsBroadcasts(
+      [
+        row({ eventId: 'a', tags: ['neo', 'dao'] }),
+        row({ eventId: 'b', tags: ['neo'] }),
+        row({ eventId: 'c', tags: ['art'] }),
+      ],
+      { ...DEFAULT_COMMONS_FEED_FILTERS, tags: ['neo', 'dao'], tagMatch: 'or' },
+      now
+    );
+    expect(list.map((b) => b.eventId).sort()).toEqual(['a', 'b']);
+  });
+
+  it('hides broadcasts that include a muted tag', () => {
+    const list = filterCommonsBroadcasts(
+      [row({ eventId: 'a', tags: ['neo'] }), row({ eventId: 'b', tags: ['dao'] })],
+      DEFAULT_COMMONS_FEED_FILTERS,
+      now,
+      new Set(),
+      new Set(['neo'])
+    );
+    expect(list.map((b) => b.eventId)).toEqual(['b']);
+  });
+
   it('requires every selected tag (AND)', () => {
     const list = filterCommonsBroadcasts(
       [

@@ -8,8 +8,9 @@ export type CommonsAudienceFilter = 'any' | 'new_user' | 'active_user';
 export type CommonsBrowseMode = 'categories' | 'latest';
 
 export interface CommonsFeedFilters {
-  /** Focused search: broadcast must include every tag (max 3 in UI). */
+  /** Focused search: AND by default; bundle open uses OR. */
   tags: string[];
+  tagMatch?: 'and' | 'or';
   /** Category browse: broadcast must include any tag in the category. Mutually exclusive with `tags`. */
   categoryId: string | null;
   subjectFilter: CommonsSubjectFilter;
@@ -18,6 +19,7 @@ export interface CommonsFeedFilters {
 
 export const DEFAULT_COMMONS_FEED_FILTERS: CommonsFeedFilters = {
   tags: [],
+  tagMatch: 'and',
   categoryId: null,
   subjectFilter: 'both',
   audienceFilter: 'any',
@@ -68,13 +70,16 @@ function matchesAudienceFilter(
 function matchesTagFilter(
   broadcast: CommonsBroadcastDto,
   tags: string[],
-  categoryId: string | null
+  categoryId: string | null,
+  tagMatch: 'and' | 'or' = 'and'
 ): boolean {
   const eventTags = new Set(broadcast.tags.map((t) => t.toLowerCase()));
 
-  // Focused tag chips: every selected tag must be present.
   if (tags.length > 0) {
-    return tags.map((t) => t.toLowerCase()).every((t) => eventTags.has(t));
+    const wanted = tags.map((t) => t.toLowerCase());
+    return tagMatch === 'or'
+      ? wanted.some((t) => eventTags.has(t))
+      : wanted.every((t) => eventTags.has(t));
   }
 
   // Category tile search: any group slug or leaf tag qualifies.
@@ -92,22 +97,32 @@ export function filterCommonsBroadcasts(
   broadcasts: CommonsBroadcastDto[],
   filters: CommonsFeedFilters,
   nowSecs = Math.floor(Date.now() / 1000),
-  hiddenEventIds: ReadonlySet<string> = new Set()
+  hiddenEventIds: ReadonlySet<string> = new Set(),
+  mutedTags: ReadonlySet<string> = new Set()
 ): CommonsBroadcastDto[] {
+  const muted = new Set([...mutedTags].map((t) => t.toLowerCase()));
   return broadcasts
     .filter((b) => isCommonsBroadcastActive(b, nowSecs))
     .filter((b) => matchesSubjectFilter(b, filters.subjectFilter))
     .filter((b) => matchesAudienceFilter(b, filters.audienceFilter))
-    .filter((b) => matchesTagFilter(b, filters.tags, filters.categoryId))
-    .filter((b) => !hiddenEventIds.has(b.eventId));
+    .filter((b) => matchesTagFilter(b, filters.tags, filters.categoryId, filters.tagMatch ?? 'and'))
+    .filter((b) => !hiddenEventIds.has(b.eventId))
+    .filter((b) => !b.tags.some((t) => muted.has(t.toLowerCase())));
 }
 
 export function prepareCommonsFeed(
   broadcasts: CommonsBroadcastDto[],
   filters: CommonsFeedFilters,
-  hiddenEventIds: ReadonlySet<string> = new Set()
+  hiddenEventIds: ReadonlySet<string> = new Set(),
+  mutedTags: ReadonlySet<string> = new Set()
 ): CommonsBroadcastDto[] {
   return sortCommonsBroadcasts(
-    filterCommonsBroadcasts(dedupeCommonsBroadcasts(broadcasts), filters, undefined, hiddenEventIds)
+    filterCommonsBroadcasts(
+      dedupeCommonsBroadcasts(broadcasts),
+      filters,
+      undefined,
+      hiddenEventIds,
+      mutedTags
+    )
   );
 }

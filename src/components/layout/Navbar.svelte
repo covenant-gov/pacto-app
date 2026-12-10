@@ -448,7 +448,8 @@
   let canCreateSquad = $derived(
     organizeSquadName.trim().length > 0 &&
     organizeSquadMembers.length > 0 &&
-    (organizeSquadVisibility !== 'public' || organizeSquadTags.length === 3)
+    (organizeSquadVisibility !== 'public' ||
+      (organizeSquadTags.length >= 1 && organizeSquadTags.length <= $appConfig.commonsMaxTags))
   );
   let organizeMemberList = $derived([...$pinnedList, ...$dmList]);
 

@@ -100,13 +100,7 @@ fn normalize_visibility(raw: Option<&str>) -> Result<String, String> {
 }
 
 fn normalize_commons_tag(raw: &str) -> Option<String> {
-    let t = raw.trim().trim_start_matches('#').to_ascii_lowercase();
-    if t.is_empty() || t.len() > 32 {
-        return None;
-    }
-    if !t.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
-        return None;
-    }
+    let t = crate::commons::normalize_commons_tag(raw)?;
     if t == "new" {
         return None;
     }
@@ -780,12 +774,34 @@ mod tests {
         assert_eq!(normalize_commons_tags(None, VIS_PUBLIC).unwrap(), None);
         assert_eq!(normalize_commons_tags(Some(&[]), VIS_PUBLIC).unwrap(), None);
         assert!(normalize_commons_tags(Some(&["new".to_string()]), VIS_PUBLIC).is_err());
+        assert_eq!(
+            normalize_commons_tags(
+                Some(&[
+                    "a".to_string(),
+                    "b".to_string(),
+                    "c".to_string(),
+                    "d".to_string(),
+                    "e".to_string()
+                ]),
+                VIS_PUBLIC
+            )
+            .unwrap(),
+            Some(vec![
+                "a".to_string(),
+                "b".to_string(),
+                "c".to_string(),
+                "d".to_string(),
+                "e".to_string()
+            ])
+        );
         assert!(normalize_commons_tags(
             Some(&[
                 "a".to_string(),
                 "b".to_string(),
                 "c".to_string(),
-                "d".to_string()
+                "d".to_string(),
+                "e".to_string(),
+                "f".to_string()
             ]),
             VIS_PUBLIC
         )

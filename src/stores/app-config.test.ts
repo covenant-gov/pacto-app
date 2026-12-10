@@ -84,7 +84,7 @@ describe('app-config store', () => {
     expect(DEFAULT_APP_CONFIG).toEqual({
       squadNameMaxLength: 50,
       channelNameMaxLength: 35,
-      commonsMaxTags: 3,
+      commonsMaxTags: 5,
       commonsMaxSquadSlots: 3,
       deploySafeMaxSigners: 10,
       roleLabelMaxLength: 32,

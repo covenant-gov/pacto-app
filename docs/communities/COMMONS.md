@@ -13,7 +13,7 @@ Wire/storage may still use `visibility: 'public' | 'private'` for Commons eligib
 | Rule | Behavior |
 |------|----------|
 | **Commons off** (default) | No Commons broadcasts; squad remains invite-only MLS. |
-| **Commons on** | Squad may publish a public discovery card. **Exactly 3 tags** are required **while broadcasting**; a later broadcast may use different tags. Create-with-Commons-on auto-publishes a **72 h** `#new` broadcast (needs 3 tags at create). Re-broadcast from settings / modal (24 / 48 / 72 h) without `#new`. |
+| **Commons on** | Squad may publish a public discovery card. **1–5 tags** are required **while broadcasting**; a later broadcast may use different tags. Create-with-Commons-on auto-publishes a **72 h** `#new` broadcast (needs 1–5 tags at create). Re-broadcast from settings / modal (24 / 48 / 72 h) without `#new`. |
 | **User visibility** | No separate setting — **broadcasting is the public signal**. A user is discoverable only while they have an active broadcast. |
 | **New vs active (implicit)** | A user's audience is derived, never chosen. The **first user broadcast ever** is shown as **new user** and carries the reserved **`#new`** tag; every later broadcast is **active user** with no `#new`. Tracked coarsely per npub (cancelling the first broadcast does not reset it). Newly created squads with Commons on always broadcast `#new` at create. The reserved `#new` tag cannot be self-selected. |
 | **Slots / cooldown** | One personal slot (`user`) per account. Each squad has a **general** slot plus named slots, **at most 3** (`COMMONS_MAX_SQUAD_SLOTS`). Publishing into an occupied slot is an **in-place edit** (same `d`, expiry unchanged). |
@@ -28,9 +28,9 @@ Wire/storage may still use `visibility: 'public' | 'private'` for Commons eligib
 ### Discover
 
 1. Open **Commons**.
-2. **Passive browse:** scroll the featured topic **tiles**; click one to expand its tags. **Focused search:** open **Browse tags** (genre-style dropdown) to drill groups → tags — this hides the tiles. Featured topics are suggestions; any normalized tag is valid.
+2. **Passive browse:** scroll the featured topic **tiles**; click one to expand its tags. **Focused search:** open **Browse tags** (genre-style dropdown) to drill groups → tags — this hides the tiles. Featured topics live in `src/lib/commons/featured-topics.json` (not a relay registry); any normalized tag is valid.
 3. Refine with **Show: all / squads / users** and **Audience: all / new / active** segmented switches. **Categories** resets tags and switches back to the default tile view; selected tags can also be removed individually.
-   - **Combine logic:** **Category** tile search = **ANY** of the group slug plus its leaf tags (one category chip in the filter bar; no 3-tag cap). **Tags** menu search = **AND** of up to 3 chosen tags (each shown as a chip). Show and Audience are **AND** on top of either mode. **All** on a switch means no constraint. Picking tags clears an active category; opening **Tags** clears category. **Categories** resets everything.
+   - **Combine logic:** **Category** tile search = **ANY** of the group slug plus its leaf tags (one category chip in the filter bar). **Tags** menu search = **AND** of up to `commonsMaxTags` chosen tags (each shown as a chip). Opening a **bundle** uses **OR** of its tags. Show and Audience are **AND** on top of either mode. **All** on a switch means no constraint. Picking tags clears an active category; opening **Tags** clears category. **Categories** resets everything.
 4. Cards show name, tags, message, time until expiry.
 5. **Message** (user) → opens DM with that npub.
 6. **Request to join** (squad) → sends a structured DM to the **Join inbox** npub (card `authorNpub`). Holders fan out into MLS `#join-requests` (see [`JOIN_INBOX.md`](./JOIN_INBOX.md)).
@@ -39,13 +39,13 @@ Wire/storage may still use `visibility: 'public' | 'private'` for Commons eligib
 
 Squad discovery cards are **authored by the Join inbox identity** (same UX as messaging a user from their card: DM the author). Only holders with a local secret can publish.
 
-- **Create with Commons on** → automatic **72 h `#new`** broadcast (exactly **3** tags from create form + reserved `#new`), signed by the Join inbox after `initJoinInbox`.
-- **`#settings` → About → Commons on → broadcast** → duration + message modal; pick **exactly 3** tags (may differ from a prior broadcast; no `#new`). Occupied slot → edit.
+- **Create with Commons on** → automatic **72 h `#new`** broadcast (**1–5** tags from create form + reserved `#new`), signed by the Join inbox after `initJoinInbox`.
+- **`#settings` → About → Commons on → broadcast** → duration + message modal; pick **1–5** tags (may differ from a prior broadcast; no `#new`). Occupied slot → edit.
 - Cooldown copy when a broadcast is still active.
 
 ### Publish — user
 
-- **Commons → + Broadcast** (personal panel) → broadcast modal (tags, duration, message). No audience choice. `CommonsTagPicker` suggests featured and leaf topics; typing a valid unused slug (ASCII `[a-z0-9_]{1,32}`, not reserved `#new`) adds it.
+- **Commons → + Broadcast** (personal panel) → broadcast modal (tags, duration, message). No audience choice. `CommonsTagPicker` suggests featured ∪ local trending ∪ followed tags; typing a valid unused slug adds it. Reserved `#new` is rejected.
 - No visibility toggle: broadcasting makes the user discoverable for the broadcast's TTL.
 - The **first broadcast ever** is auto-classified as a new user and tagged `#new`; later broadcasts are active users.
 
@@ -134,7 +134,7 @@ Discovery tiles keep `squadIconUrl` from **publish time**. Changing the squad PF
 
 | Rule | Detail |
 |------|--------|
-| Tags | 1–3; `^[a-z0-9_]{1,32}$` after lowercasing and stripping `#` |
+| Tags | 1–5 author tags. `normalizeCommonsTag`: trim, strip leading `#`, Unicode NFKC + lowercase, 1–32 scalars, letters/digits/`_` only, reject mixed letter scripts. No tag registry. |
 | TTL | `durationHours ∈ {24, 48, 72, 168, 336, 720}` (168 = 7 d, 336 = 14 d, 720 = 30 d) |
 | Expiry | `expiresAt ≈ created_at + durationHours × 3600` (±60 s); reject `expires_at > created_at + 720 h` |
 | Squad id | Must match `d` grammar and payload; stable announcements group id |
@@ -149,8 +149,13 @@ Lookback `COMMONS_FETCH_LOOKBACK_SECS` = 720 h. Queries on the Commons relay set
 2. `{kinds:[1], "#L":["pacto.commons"]}` — fallback
 3. `{kinds:[5], "#L":["pacto.commons"]}` — hide `e`/`a` when pubkey matches
 4. Legacy `{kinds:[30078], "#d":["pacto_commons_broadcast"]}` — **read-only, one release** (`// REMOVE-AFTER-NEXT-RELEASE`); dual-read `expiration` else `exp`
+5. On tag-chip / bundle focus: same `#L` filters **plus** `#t` (`commons_fetch_broadcasts_by_tags`) so a rare tag is findable from another client. Client-side AND/OR in `commons-feed.ts` still applies.
 
 Dedupe `(pubkey, d)` newest wins; readers keep at most 3 squad slots / 1 user slot.
+
+Local **trending** (not DVM): SQLite `(tag, pubkey)` window of 7 days, ≥ 3 distinct pubkeys, cap 10, LRU 500 tags. Hidden JSON slugs and reserved `#new` are excluded.
+
+NIP-51 **private** lists (NIP-44 to self; no plaintext `t` on the event): kind **10015** follow, **10000** mute, **30015** bundles (`d` + public `title`). Loaded on unlock and cached in SQLite.
 
 ### Join request (not Commons feed)
 
@@ -167,6 +172,8 @@ Squad cards send a **NIP-17 DM to the Join inbox** (`pacto.squad.join_inbox_dm.v
 | `pacto_commons_broadcasts_<npub>` | Own active broadcasts keyed by slot (cooldown UX) |
 | `pacto_commons_join_requests_<npub>` | Join-request rate limit |
 | SQLite `commons_broadcasts` | Ingested feed cache (`kind`, `slot`, `note_event_id`, `source` = `structured` \| `note` \| `legacy`) |
+| SQLite `commons_tag_trending` | Local trending `(tag, pubkey)` window |
+| SQLite `commons_nip51_lists` | Cached decrypted follow / mute / bundle items |
 | SQLite `commons_squad_profiles` | Hash of last published squad kind 0 |
 
 Cleared on logout via `clearAccountState`, except `pacto_commons_broadcasted_<npub>`, which persists so a returning account is not re-flagged as new.
@@ -178,19 +185,21 @@ Cleared on logout via `clearAccountState`, except `pacto_commons_broadcasted_<np
 | Layer | Location |
 |-------|----------|
 | Wire + publish/fetch | `src-tauri/src/commons.rs` |
-| Tauri commands | `commons_publish_broadcast`, `commons_update_broadcast`, `commons_fetch_broadcasts`, `commons_get_local_active`, `commons_cancel_broadcast` |
+| Tauri commands | `commons_publish_broadcast`, `commons_update_broadcast`, `commons_fetch_broadcasts`, `commons_fetch_broadcasts_by_tags`, `commons_trending_tags`, `commons_get_local_active`, `commons_cancel_broadcast`, `commons_lists_*`, `commons_follow_tag`, `commons_mute_tag`, `commons_bundle_*` |
 | Frontend API | `src/lib/api/commons.ts` |
 | Types | `src/lib/commons/types.ts` |
 | Feed filter/sort/dedupe | `src/lib/commons/commons-feed.ts` |
 | Tag normalization + reserved tags | `src/lib/commons/tags.ts` |
 | First-broadcast tracking (new vs active) | `src/lib/commons/first-broadcast.ts` |
-| Featured topics + grouping | `src/lib/topics/topics.ts` |
+| Featured topics + grouping | `src/lib/commons/featured-topics.json`, `src/lib/topics/topics.ts` |
 | Topic dither / icon mapping | `src/lib/commons/topic-visual.ts` |
 | Squad auto-broadcast on create | `src/lib/commons/squad-create-broadcast.ts` |
 | Squad re-broadcast | `src/lib/commons/squad-broadcast.ts`, `BroadcastSquadModal.svelte` |
 | User broadcast | `src/lib/commons/user-broadcast.ts`, `UserCommonsBroadcastPanel.svelte`, `PersonalBroadcastModal.svelte` |
 | Feed UI | `CommonsView.svelte`, `CommonsTopFilters.svelte`, `CommonsBroadcastCard.svelte` |
 | Tag browse / search | `CommonsTagBrowser.svelte` (passive tiles), `CommonsTagMenu.svelte` (shared genre dropdown), `CommonsTagPicker.svelte` (searchable picker wrapping the menu, used in the broadcast composer) |
+| Follow / mute / bundles | `src-tauri/src/commons_lists.rs`, `src/lib/api/commons-lists.ts`, `src/lib/commons/commons-lists.ts`, Settings → Commons |
+| Local trending | `src-tauri/src/commons_trending.rs` |
 | Personal panel | `CommonsPersonalPanel.svelte` |
 | Card actions | `src/lib/commons/commons-card-actions.ts` |
 | Join request (rate limit + CTA gate) | `src/lib/commons/commons-join-request.ts`; private Join inbox DM + MLS — [`JOIN_INBOX.md`](./JOIN_INBOX.md) |

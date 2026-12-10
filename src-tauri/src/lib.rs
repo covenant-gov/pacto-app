@@ -68,6 +68,8 @@ pub use chat::{Chat, ChatMetadata, ChatType, NotificationLevel};
 mod dashboard_poll;
 
 mod commons;
+mod commons_trending;
+mod commons_lists;
 #[cfg(test)]
 mod commons_local_relay;
 mod join_inbox;
@@ -1471,6 +1473,15 @@ pub fn run() {
             commons::commons_update_broadcast,
             commons::commons_list_cached_broadcasts,
             commons::commons_fetch_broadcasts,
+            commons::commons_fetch_broadcasts_by_tags,
+            commons::commons_trending_tags,
+            commons_lists::commons_lists_cached,
+            commons_lists::commons_lists_sync,
+            commons_lists::commons_follow_tag,
+            commons_lists::commons_mute_tag,
+            commons_lists::commons_bundle_upsert,
+            commons_lists::commons_bundle_delete,
+            commons_lists::commons_follow_bundle,
             commons::commons_get_local_active,
             commons::commons_cancel_broadcast,
             public_channel::create_public_channel,

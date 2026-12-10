@@ -1,0 +1,185 @@
+{
+  "featured": [
+    {
+      "slug": "ai",
+      "names": {
+        "en": "AI",
+        "es": "Inteligencia artificial"
+      },
+      "icon": "bot",
+      "group": "ai"
+    },
+    {
+      "slug": "anarchism",
+      "names": {
+        "en": "ANARCHISM",
+        "es": "Anarquismo"
+      },
+      "icon": "flame",
+      "group": "anarchism"
+    },
+    {
+      "slug": "build",
+      "names": {
+        "en": "BUILD",
+        "es": "Desarrollo"
+      },
+      "icon": "hammer",
+      "group": "build"
+    },
+    {
+      "slug": "communism",
+      "names": {
+        "en": "COMMUNISM",
+        "es": "Comunismo"
+      },
+      "icon": "star",
+      "group": "communism"
+    },
+    {
+      "slug": "crypto",
+      "names": {
+        "en": "CRYPTO",
+        "es": "Cripto"
+      },
+      "icon": "bitcoin",
+      "group": "crypto"
+    },
+    {
+      "slug": "cooperatives",
+      "names": {
+        "en": "COOPERATIVES",
+        "es": "Cooperativas"
+      },
+      "icon": "handshake",
+      "group": "cooperatives"
+    },
+    {
+      "slug": "culture",
+      "names": {
+        "en": "CULTURE",
+        "es": "Cultura"
+      },
+      "icon": "palette",
+      "group": "culture"
+    },
+    {
+      "slug": "dao",
+      "names": {
+        "en": "DAO",
+        "es": "DAO"
+      },
+      "icon": "vote",
+      "group": "dao"
+    },
+    {
+      "slug": "economics",
+      "names": {
+        "en": "ECONOMICS",
+        "es": "Economía"
+      },
+      "icon": "chart-line",
+      "group": "economics"
+    },
+    {
+      "slug": "governance",
+      "names": {
+        "en": "GOVERNANCE",
+        "es": "Gobernanza"
+      },
+      "icon": "landmark",
+      "group": "governance"
+    },
+    {
+      "slug": "identity",
+      "names": {
+        "en": "IDENTITY",
+        "es": "Identidad"
+      },
+      "icon": "fingerprint",
+      "group": "identity"
+    },
+    {
+      "slug": "knowledge",
+      "names": {
+        "en": "KNOWLEDGE",
+        "es": "Conocimiento"
+      },
+      "icon": "book-open",
+      "group": "knowledge"
+    },
+    {
+      "slug": "libertarianism",
+      "names": {
+        "en": "LIBERTARIANISM",
+        "es": "Libertarismo"
+      },
+      "icon": "key-round",
+      "group": "libertarianism"
+    },
+    {
+      "slug": "local",
+      "names": {
+        "en": "LOCAL",
+        "es": "Local"
+      },
+      "icon": "map-pin",
+      "group": "local"
+    },
+    {
+      "slug": "privacy",
+      "names": {
+        "en": "PRIVACY",
+        "es": "Privacidad"
+      },
+      "icon": "eye-off",
+      "group": "privacy"
+    },
+    {
+      "slug": "socialist",
+      "names": {
+        "en": "SOCIALISM",
+        "es": "Socialismo"
+      },
+      "icon": "users",
+      "group": "socialist"
+    },
+    {
+      "slug": "spirituality",
+      "names": {
+        "en": "SPIRITUALITY",
+        "es": "Espiritualidad"
+      },
+      "icon": "sparkles",
+      "group": "spirituality"
+    },
+    {
+      "slug": "technology",
+      "names": {
+        "en": "TECHNOLOGY",
+        "es": "Tecnología"
+      },
+      "icon": "cpu",
+      "group": "technology"
+    },
+    {
+      "slug": "university",
+      "names": {
+        "en": "UNIVERSITY",
+        "es": "Universidad"
+      },
+      "icon": "graduation-cap",
+      "group": "university"
+    },
+    {
+      "slug": "unions",
+      "names": {
+        "en": "UNIONS",
+        "es": "Sindicatos"
+      },
+      "icon": "megaphone",
+      "group": "unions"
+    }
+  ],
+  "hidden": []
+}

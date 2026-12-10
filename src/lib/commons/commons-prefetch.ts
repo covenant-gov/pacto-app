@@ -3,7 +3,13 @@
  */
 
 import { get, writable } from 'svelte/store';
-import { fetchCommonsBroadcasts, fetchCommonsBroadcastsCached } from '../api/commons';
+import {
+  fetchCommonsBroadcasts,
+  fetchCommonsBroadcastsByTags,
+  fetchCommonsBroadcastsCached,
+} from '../api/commons';
+import { hydrateCommonsLists, resetCommonsLists } from './commons-lists';
+import { dedupeCommonsBroadcasts } from './commons-feed';
 import { getInvokeErrorMessage } from '../utils/tauri-errors';
 import type { CommonsBroadcastDto } from './types';
 import { t } from 'svelte-i18n';
@@ -23,6 +29,7 @@ export function resetCommonsPrefetchSession(): void {
   commonsBroadcasts.set([]);
   commonsFeedError.set(null);
   commonsFeedSyncing.set(false);
+  resetCommonsLists();
   clearTimeout(liveChangeDebounceTimer);
   liveChangeDebounceTimer = undefined;
   lastLiveChangeAt = 0;
@@ -44,6 +51,17 @@ export function scheduleCommonsStartupPrefetch(): void {
   if (prefetchStarted) return;
   prefetchStarted = true;
   void prefetchCachedBroadcasts();
+  void hydrateCommonsLists();
+}
+
+export async function mergeCommonsBroadcastsByTags(tags: string[]): Promise<void> {
+  if (tags.length === 0) return;
+  try {
+    const rows = await fetchCommonsBroadcastsByTags(tags, 100);
+    commonsBroadcasts.update((current) => dedupeCommonsBroadcasts([...rows, ...current]));
+  } catch {
+    // Keep the cached feed if the tagged fetch fails.
+  }
 }
 
 export async function refreshCommonsBroadcasts(

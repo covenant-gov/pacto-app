@@ -8,6 +8,8 @@ use sha2::{Digest, Sha256};
 use std::collections::HashMap;
 use std::time::Duration;
 use tauri::{AppHandle, Emitter, Runtime};
+use unicode_normalization::UnicodeNormalization;
+use unicode_script::{Script, UnicodeScript};
 
 use crate::get_nostr_client;
 use crate::nostr_tags;
@@ -151,15 +153,42 @@ pub(crate) struct ParsedSlot {
     legacy: bool,
 }
 
+fn is_tag_char(c: char) -> bool {
+    c == '_' || c.is_alphabetic() || c.is_ascii_digit()
+}
+
+fn has_mixed_letter_scripts(s: &str) -> bool {
+    let mut found: Option<Script> = None;
+    for c in s.chars() {
+        if !c.is_alphabetic() {
+            continue;
+        }
+        let script = c.script();
+        if script == Script::Common || script == Script::Inherited {
+            continue;
+        }
+        match found {
+            None => found = Some(script),
+            Some(prev) if prev != script => return true,
+            _ => {}
+        }
+    }
+    false
+}
+
 pub fn normalize_commons_tag(raw: &str) -> Option<String> {
-    let t = raw.trim().trim_start_matches('#').to_lowercase();
-    if t.is_empty() || t.len() > 32 {
+    let stripped = raw.trim().trim_start_matches('#');
+    if stripped.is_empty() {
         return None;
     }
-    if !t
-        .chars()
-        .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_')
-    {
+    let t: String = stripped.nfkc().flat_map(char::to_lowercase).collect();
+    if t.is_empty() || t.chars().count() > 32 {
+        return None;
+    }
+    if !t.chars().all(is_tag_char) {
+        return None;
+    }
+    if has_mixed_letter_scripts(&t) {
         return None;
     }
     Some(t)
@@ -201,7 +230,7 @@ fn valid_audience(a: &str) -> bool {
     a == "new_user" || a == "active_user"
 }
 
-fn unix_now_secs() -> i64 {
+pub(crate) fn unix_now_secs() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap_or_default()
@@ -437,6 +466,18 @@ pub fn commons_legacy_live_filter() -> Filter {
 
 pub fn commons_structured_fetch_filter(since_secs: i64, limit: usize) -> Filter {
     commons_label_filter([commons_kind()])
+        .since(Timestamp::from(since_secs as u64))
+        .limit(limit)
+}
+
+pub fn commons_tag_fetch_filter(
+    kinds: impl IntoIterator<Item = Kind>,
+    since_secs: i64,
+    limit: usize,
+    tags: &[String],
+) -> Filter {
+    commons_label_filter(kinds)
+        .hashtags(tags.iter().cloned())
         .since(Timestamp::from(since_secs as u64))
         .limit(limit)
 }
@@ -944,6 +985,12 @@ pub(crate) fn ingest_broadcast_event_into(
         return Ok(None);
     };
     upsert_broadcast_row(conn, event, &parsed)?;
+    crate::commons_trending::record_trending_tags(
+        conn,
+        &event.pubkey.to_hex(),
+        event.created_at.as_secs() as i64,
+        &parsed.wire.tags,
+    );
     prune_expired_broadcasts(conn)?;
     Ok(Some((parsed.wire, parsed.author_npub)))
 }
@@ -1162,6 +1209,37 @@ async fn sync_broadcasts_from_relays(limit: u32) -> Result<u32, String> {
     ingested += ingest_collected(&conn, &notes);
     let _ = ingest_collected(&conn, &deletions);
     ingested += ingest_collected(&conn, &legacy);
+    crate::account_manager::return_db_connection(conn);
+    Ok(ingested)
+}
+
+async fn sync_broadcasts_by_tags(tags: &[String], limit: u32) -> Result<u32, String> {
+    let client = get_nostr_client().map_err(|_| "Nostr client not initialized".to_string())?;
+    ensure_commons_relays_in_pool(&client).await;
+    let urls = crate::trusted_relays::commons_relays();
+    let since = unix_now_secs().saturating_sub(COMMONS_FETCH_LOOKBACK_SECS as i64);
+    let structured = collect_filter_events(
+        &client,
+        &urls,
+        commons_tag_fetch_filter([commons_kind()], since, limit as usize, tags),
+    )
+    .await
+    .unwrap_or_default();
+    let notes = collect_filter_events(
+        &client,
+        &urls,
+        commons_tag_fetch_filter([Kind::TextNote], since, limit as usize, tags),
+    )
+    .await
+    .unwrap_or_default();
+    let handle = crate::TAURI_APP
+        .get()
+        .ok_or_else(|| "App handle not initialized".to_string())?;
+    let conn = crate::account_manager::get_db_connection(handle)?;
+    ensure_commons_broadcasts_table(&conn)?;
+    prune_expired_broadcasts(&conn)?;
+    let mut ingested = ingest_collected(&conn, &structured);
+    ingested += ingest_collected(&conn, &notes);
     crate::account_manager::return_db_connection(conn);
     Ok(ingested)
 }
@@ -1659,6 +1737,38 @@ pub async fn commons_fetch_broadcasts(
 }
 
 #[tauri::command]
+pub async fn commons_fetch_broadcasts_by_tags(
+    tags: Vec<String>,
+    limit: Option<u32>,
+) -> Result<Vec<CommonsBroadcastDto>, String> {
+    let mut normalized = Vec::new();
+    for raw in tags {
+        if let Some(t) = normalize_commons_tag(&raw) {
+            if t != "new" && !normalized.contains(&t) {
+                normalized.push(t);
+            }
+        }
+    }
+    if normalized.is_empty() {
+        return commons_list_cached_broadcasts(limit).await;
+    }
+    let limit = limit.unwrap_or(100).clamp(1, 500);
+    let _ = sync_broadcasts_by_tags(&normalized, limit).await?;
+    commons_list_cached_broadcasts(Some(limit)).await
+}
+
+#[tauri::command]
+pub fn commons_trending_tags() -> Result<Vec<String>, String> {
+    let handle = crate::TAURI_APP
+        .get()
+        .ok_or_else(|| "App handle not initialized".to_string())?;
+    let conn = crate::account_manager::get_db_connection(handle)?;
+    let out = crate::commons_trending::list_trending_tags(&conn, unix_now_secs());
+    crate::account_manager::return_db_connection(conn);
+    out
+}
+
+#[tauri::command]
 pub async fn commons_get_local_active<R: Runtime>(
     handle: AppHandle<R>,
     subject: String,
@@ -1958,6 +2068,23 @@ mod tests {
     }
 
     #[test]
+    fn tag_fetch_filter_includes_l_and_t() {
+        let f = commons_tag_fetch_filter(
+            [commons_kind()],
+            1_700_000_000,
+            50,
+            &["neo".into(), "dao".into()],
+        );
+        let json = serde_json::to_value(&f).unwrap();
+        assert_eq!(json["#L"], serde_json::json!(["pacto.commons"]));
+        let t_tags = json["#t"].as_array().expect("#t");
+        assert_eq!(t_tags.len(), 2);
+        assert!(t_tags.contains(&serde_json::json!("neo")));
+        assert!(t_tags.contains(&serde_json::json!("dao")));
+        assert_eq!(json["kinds"], serde_json::json!([30790]));
+    }
+
+    #[test]
     fn cancel_builder_lists_both_targets() {
         let keys = Keys::generate();
         let note_id = EventId::all_zeros();
@@ -2246,8 +2373,48 @@ mod tests {
     }
 
     #[test]
-    fn normalize_tag_strips_hash_and_lowercases() {
-        assert_eq!(normalize_commons_tag("#Neo").as_deref(), Some("neo"));
-        assert!(normalize_commons_tag("bad-hyphen").is_none());
+    fn normalize_tag_matches_shared_vectors() {
+        let raw = include_str!("../../src/lib/commons/tag-normalize-vectors.json");
+        let rows: Vec<serde_json::Value> = serde_json::from_str(raw).unwrap();
+        for row in rows {
+            let input = row["input"].as_str().unwrap();
+            let expected = row["output"].as_str();
+            assert_eq!(
+                normalize_commons_tag(input).as_deref(),
+                expected,
+                "input={input:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn author_tags_accept_one_and_five_reject_zero_and_six() {
+        assert!(normalize_commons_tags(&[]).is_err());
+        assert!(normalize_commons_tags(&["neo".into()]).is_ok());
+        assert_eq!(
+            normalize_commons_tags(&[
+                "a".into(),
+                "b".into(),
+                "c".into(),
+                "d".into(),
+                "e".into()
+            ])
+            .unwrap()
+            .len(),
+            5
+        );
+        assert!(normalize_commons_tags(&[
+            "a".into(),
+            "b".into(),
+            "c".into(),
+            "d".into(),
+            "e".into(),
+            "f".into()
+        ])
+        .is_err());
+        assert_eq!(
+            normalize_commons_tags(&["neo".into(), "dao".into()]).unwrap(),
+            vec!["neo".to_string(), "dao".to_string()]
+        );
     }
 }

@@ -47,7 +47,7 @@
       !!selectedPartnerSquadId &&
       candidates.length > 0 &&
       !creating &&
-      (visibility !== 'public' || tags.length === maxCommonsTags)
+      (visibility !== 'public' || (tags.length >= 1 && tags.length <= maxCommonsTags))
   );
 
   $effect(() => {

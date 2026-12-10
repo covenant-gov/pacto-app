@@ -19,6 +19,9 @@ export async function syncCommonsUserActiveBroadcast(npub: string | undefined): 
   commonsUserHasActiveBroadcast.set(!!active);
 }
 
+/** Apply an OR tag filter (bundle open) in Commons. */
+export const commonsBundleFilterRequest = writable<{ tags: string[] } | null>(null);
+
 export function openCommonsBroadcastModal(): void {
   if (get(commonsUserHasActiveBroadcast)) return;
   commonsBroadcastModalOpen.set(true);

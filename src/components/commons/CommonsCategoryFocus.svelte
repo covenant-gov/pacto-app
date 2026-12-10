@@ -3,6 +3,7 @@
   import { getTopicGroup, localizeTopicGroup } from '../../lib/topics/topics';
   import TopicArt from './TopicArt.svelte';
   import TopicChip from './TopicChip.svelte';
+  import { commonsLists } from '../../lib/commons/commons-lists';
 
   interface Props {
     categoryId: string;
@@ -27,6 +28,9 @@
     return group ? localizeTopicGroup($t, group) : null;
   });
   const activeSet = $derived(new Set(activeTags));
+  const visibleChildren = $derived(
+    (localizedCategory?.children ?? []).filter((child) => !$commonsLists.mutedTags.includes(child.slug))
+  );
 </script>
 
 {#if localizedCategory}
@@ -43,7 +47,7 @@
     </div>
 
     <ul class="commons-category-focus-tags" role="list">
-      {#each localizedCategory.children as child (child.slug)}
+      {#each visibleChildren as child (child.slug)}
         {@const count = countsByTag[child.slug] ?? 0}
         {@const isActive = !categoryAllMode && activeSet.has(child.slug)}
         <li>
