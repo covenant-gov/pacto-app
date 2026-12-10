@@ -52,6 +52,7 @@ import {
   typingByChat,
   dmSendError,
   deletingDmNpubs,
+  dmChatsHydrated,
 } from '../../stores/dm';
 import { resetDmMutes } from '../../stores/dm-mutes';
 import { resetWalletPeerInfoMutes } from '../../stores/wallet-peer-info-mute';
@@ -73,6 +74,7 @@ import {
 } from '../../stores/invite-decisions';
 import {
   squads,
+  squadsCatalogHydrated,
   treasurySafesByParentId,
   squadInfraByParentId,
   squadMemberEvmByParentId,
@@ -130,11 +132,14 @@ import {
 } from '../squad/pending-open-channel-joins';
 import { stopJoinInboxHolderSync } from '../squad/join-inbox-holder-sync';
 import { resetCommonsPrefetchSession } from '../commons/commons-prefetch';
+import { resetCommonsPublicEventsState } from '../commons/commons-events-prefetch';
 import { resetDashboardPrefetchSession } from '../app/dashboard-parent-prefetch';
 import { INVITE_DECISION_SCOPED_PREFIXES } from '../../stores/invite-decisions';
 import { recentEmojisStore } from '../../stores/emojis';
 import { PACTO_COMMONS_BROADCASTS_PREFIX } from '../commons/local-broadcast-state';
 import { PACTO_COMMONS_JOIN_REQUESTS_PREFIX, resetCommonsJoinRequestRevision } from '../commons/commons-join-request';
+import { PACTO_COMMONS_MY_REGION_PREFIX, commonsMyRegion } from '../../stores/commons-my-region';
+import { resetCommonsArea } from '../../stores/commons-ui';
 import { resetJoinRequestRespondInFlight } from '../squad/squad-join-mls';
 import { resetWalletPeerInfoRequestInFlight } from '../wallet/wallet-peer-exchange';
 import { resetJoinInboxHolderActionInFlight } from '../squad/join-inbox';
@@ -219,6 +224,7 @@ const SCOPED_KEY_PREFIXES = [
   'pacto_wallet_tx_request_accepted',
   PACTO_COMMONS_BROADCASTS_PREFIX,
   PACTO_COMMONS_JOIN_REQUESTS_PREFIX,
+  PACTO_COMMONS_MY_REGION_PREFIX,
   PACTO_SQUAD_JOIN_MUTED_PREFIX,
   'pacto_local_dev_defaults_applied_v1',
   ...INVITE_DECISION_SCOPED_PREFIXES,
@@ -284,7 +290,10 @@ export function clearAccountState(npub?: string): void {
   resetRelayedWalletTxKeys();
   resetDashboardPrefetchSession();
   resetCommonsPrefetchSession();
+  resetCommonsPublicEventsState();
   resetCommonsJoinRequestRevision();
+  commonsMyRegion.set(null);
+  resetCommonsArea();
   resetJoinRequestRespondInFlight();
   resetWalletPeerInfoRequestInFlight();
   resetJoinInboxHolderActionInFlight();
@@ -320,6 +329,7 @@ export function clearAccountState(npub?: string): void {
   dashboardPollReplicaNonceByParentId.set({});
   safeStateByTreasuryId.set({});
   squads.set([]);
+  squadsCatalogHydrated.set(false);
   profiles.set({});
   pinnedDmNpubs.set(new Set());
   resetDmPinSyncCursor();
@@ -330,6 +340,7 @@ export function clearAccountState(npub?: string): void {
   resetDmMutes();
   resetWalletPeerInfoMutes();
   dmChatsByNpub.set({});
+  dmChatsHydrated.set(false);
   deletingDmNpubs.set(new Set());
   activeDmId.set(null);
   lastOpenedDmByTab.set({

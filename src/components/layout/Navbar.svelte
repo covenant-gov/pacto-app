@@ -261,6 +261,7 @@
   let organizeSquadError = $state('');
   let organizeSquadVisibility = $state<SquadVisibility>('private');
   let organizeSquadTags: string[] = $state([]);
+  let organizeSquadRegion: string | null = $state(null);
   let organizeSquadTagError = $state('');
   let commonsFields: SquadCommonsVisibilityFields | undefined = $state();
 
@@ -273,6 +274,7 @@
     organizeSquadError = '';
     organizeSquadVisibility = 'private';
     organizeSquadTags = [];
+    organizeSquadRegion = null;
     organizeSquadTagError = '';
     commonsFields?.resetCommonsFields();
     setTimeout(() => document.getElementById('squad-name')?.focus(), 0);
@@ -297,6 +299,7 @@
       iconUrl?: string;
       visibility?: SquadVisibility;
       commonsTags?: string[];
+      regionCode?: string;
     } = {}
   ) {
     const now = Date.now();
@@ -310,6 +313,7 @@
       kind: 'squad',
       visibility,
       commonsTags: visibility === 'public' ? options.commonsTags : undefined,
+      regionCode: visibility === 'public' ? options.regionCode : undefined,
       createdAt: now,
       updatedAt: now,
     };
@@ -338,6 +342,7 @@
           kind: 'squad',
           visibility,
           commonsTags: visibility === 'public' ? options.commonsTags : undefined,
+          regionCode: visibility === 'public' ? options.regionCode : undefined,
           createdAt: squad.createdAt,
           updatedAt: Date.now(),
         };
@@ -389,6 +394,7 @@
             iconUrl: s.iconUrl,
             visibility: s.visibility,
             commonsTags: s.commonsTags,
+            regionCode: s.regionCode,
           };
         });
       } catch (e) {
@@ -430,9 +436,9 @@
         return;
       }
     }
-    let commons: { visibility: SquadVisibility; commonsTags?: string[] };
+    let commons: { visibility: SquadVisibility; commonsTags?: string[]; regionCode?: string };
     try {
-      commons = resolveSquadCommonsOnCreate(organizeSquadVisibility, organizeSquadTags);
+      commons = resolveSquadCommonsOnCreate(organizeSquadVisibility, organizeSquadTags, organizeSquadRegion);
     } catch (e) {
       organizeSquadTagError = e instanceof Error ? e.message : translate('nav.navbar.organizeSquad.invalidTags');
       return;
@@ -442,13 +448,15 @@
       iconUrl: organizeSquadIconUrl.trim() || undefined,
       visibility: commons.visibility,
       commonsTags: commons.commonsTags,
+      regionCode: commons.regionCode,
     });
   }
 
   let canCreateSquad = $derived(
     organizeSquadName.trim().length > 0 &&
     organizeSquadMembers.length > 0 &&
-    (organizeSquadVisibility !== 'public' || organizeSquadTags.length === 3)
+    (organizeSquadVisibility !== 'public' ||
+      (organizeSquadTags.length >= 1 && organizeSquadTags.length <= $appConfig.commonsMaxTags))
   );
   let organizeMemberList = $derived([...$pinnedList, ...$dmList]);
 
@@ -610,6 +618,7 @@
         bind:this={commonsFields}
         bind:visibility={organizeSquadVisibility}
         bind:tags={organizeSquadTags}
+        bind:regionCode={organizeSquadRegion}
         bind:tagError={organizeSquadTagError}
         fieldsetName="organize-squad-visibility"
       />

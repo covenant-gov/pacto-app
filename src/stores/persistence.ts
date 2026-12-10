@@ -10,6 +10,7 @@ import { safeStateByTreasuryId } from './safe';
 import { loadDeferredSquadRosterKeyParentIds } from '../lib/squad/squad-roster-key-choice';
 import { getInviteDecisionLoadEntries } from './invite-decisions';
 import { setCurrentNpubForPersistence, persistenceKey } from './persistence-context';
+import './commons-my-region';
 import { loadPendingSquadAdmissions } from './pending-squad-admission';
 import { loadPendingWelcomeFinalizations } from './pending-welcome-finalization';
 import {

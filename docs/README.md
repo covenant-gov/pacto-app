@@ -26,6 +26,7 @@ These docs are **tracked in git** and are the primary map for humans and coding 
 | **[mls/](./mls/)** | MDK engine, storage split, invites, eviction & leave |
 | **[storage-layout/](./storage-layout/)** | SQLite schema, paths, logout, local message encryption |
 | **[communities/DESIGN.md](./communities/DESIGN.md)** | **Squads & in-app Networks**: shared MLS model, stable ids, invites, persistence |
+| **[communities/COMMONS.md](./communities/COMMONS.md)** | **Commons broadcasts**: kind 1 + kind 30790, public relays, slots, NIP-40 / NIP-09 |
 | **[communities/JOIN_INBOX.md](./communities/JOIN_INBOX.md)** | Join inbox wire (`join_requests` virtual bucket) |
 | **[communities/SQUAD_CONTENT_POLICY.md](./communities/SQUAD_CONTENT_POLICY.md)** | Superseded. Event/doc create/add is SquadAdmin `createEvent` / `addDoc` |
 | **[design-system/](./design-system/)** | **UI design system**: theming tokens, shell regions, MUST/SHOULD/NEVER, decisions ([README](./design-system/README.md)) |

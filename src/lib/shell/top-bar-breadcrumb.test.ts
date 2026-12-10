@@ -52,6 +52,34 @@ describe('buildTopBarBreadcrumb', () => {
     expect(crumbs).not.toContain('Wargame');
   });
 
+  it('names a Commons area when not on the explorer', () => {
+    expect(
+      buildTopBarBreadcrumb({
+        view: 'hub',
+        destination: null,
+        tab: 'commons',
+        labels,
+        squadName: null,
+        channelLabel: null,
+        modeLabel: null,
+        peerLabel: null,
+      }),
+    ).toEqual(['Commons']);
+    expect(
+      buildTopBarBreadcrumb({
+        view: 'hub',
+        destination: null,
+        tab: 'commons',
+        labels,
+        squadName: null,
+        channelLabel: null,
+        modeLabel: null,
+        peerLabel: null,
+        commonsAreaLabel: 'Broadcasts',
+      }),
+    ).toEqual(['Commons', 'Broadcasts']);
+  });
+
   it('names a DM with and without a peer', () => {
     expect(
       buildTopBarBreadcrumb({

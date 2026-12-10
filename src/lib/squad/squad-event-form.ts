@@ -24,6 +24,10 @@ export interface SquadEventFormValues {
   weekly: boolean;
   occurrenceCount: number;
   excludedWeeks: number[];
+  /** Publish a public NIP-52 copy to Commons (single events only). */
+  makePublic: boolean;
+  publicRegionCode: string | null;
+  publicTags: string[];
 }
 
 export type SquadEventFormError =
@@ -37,7 +41,8 @@ export type SquadEventFormError =
   | 'linkInvalid'
   | 'startPast'
   | 'countInvalid'
-  | 'noOccurrences';
+  | 'noOccurrences'
+  | 'publicRegionRequired';
 
 type ChannelRow = { name: string; groupId: string; order?: number };
 
@@ -220,6 +225,14 @@ export function synchronizeSquadEventStart(values: SquadEventFormValues, nextSta
 }
 
 export function validateSquadEventForm(values: SquadEventFormValues, options: SquadEventValidationOptions = {}): SquadEventFormError | null {
+  if (
+    values.makePublic &&
+    !values.weekly &&
+    values.place === 'offline' &&
+    !values.publicRegionCode?.trim()
+  ) {
+    return 'publicRegionRequired';
+  }
   if (!values.title.trim()) return 'titleRequired';
   const scheduleError = validateSquadEventSchedule(values, options);
   if (scheduleError) return scheduleError;
@@ -355,6 +368,9 @@ export function emptySquadEventFormValues(viewerZone: string, channelId: string 
     weekly: false,
     occurrenceCount: WEEKLY_SERIES_COUNT,
     excludedWeeks: [],
+    makePublic: false,
+    publicRegionCode: null,
+    publicTags: [],
   };
 }
 
@@ -385,6 +401,9 @@ export function formValuesFromEvent(event: SquadEventDto): SquadEventFormValues 
     weekly: false,
     occurrenceCount: WEEKLY_SERIES_COUNT,
     excludedWeeks: [],
+    makePublic: false,
+    publicRegionCode: null,
+    publicTags: [],
   };
 }
 

@@ -1,23 +1,44 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { get } from 'svelte/store';
-import { fetchCommonsBroadcasts, fetchCommonsBroadcastsCached } from '../api/commons';
+import {
+  fetchCommonsBroadcasts,
+  fetchCommonsBroadcastsByRegion,
+  fetchCommonsBroadcastsCached,
+} from '../api/commons';
 import {
   applyLiveCommonsChange,
   commonsBroadcasts,
   commonsFeedError,
   commonsFeedSyncing,
   getLastCommonsLiveChangeAt,
+  mergeCommonsBroadcastsByRegion,
   refreshCommonsBroadcasts,
   resetCommonsPrefetchSession,
   scheduleCommonsStartupPrefetch,
-  preloadCommonsTagArt,
 } from './commons-prefetch';
 import type { CommonsBroadcastDto } from './types';
 
 vi.mock('../api/commons', () => ({
   fetchCommonsBroadcasts: vi.fn(),
   fetchCommonsBroadcastsCached: vi.fn(),
+  fetchCommonsBroadcastsByTags: vi.fn(),
+  fetchCommonsBroadcastsByRegion: vi.fn(),
 }));
+
+vi.mock('./commons-lists', async () => {
+  const { writable } = await import('svelte/store');
+  return {
+    hydrateCommonsLists: vi.fn().mockResolvedValue(undefined),
+    resetCommonsLists: vi.fn(),
+    commonsLists: writable({
+      followedTags: [],
+      followedBundles: [],
+      mutedTags: [],
+      bundles: [],
+      followedRegions: [],
+    }),
+  };
+});
 
 vi.mock('../utils/tauri-errors', () => ({
   getInvokeErrorMessage: vi.fn((e: unknown, fallback: string) =>
@@ -26,18 +47,12 @@ vi.mock('../utils/tauri-errors', () => ({
 }));
 
 describe('commons-prefetch', () => {
-  const ImageMock = vi.fn(function () {
-    return { src: '' };
-  });
-
   beforeEach(() => {
-    vi.stubGlobal('Image', ImageMock);
     resetCommonsPrefetchSession();
     vi.clearAllMocks();
   });
 
   afterEach(() => {
-    vi.unstubAllGlobals();
     resetCommonsPrefetchSession();
   });
 
@@ -95,16 +110,24 @@ describe('commons-prefetch', () => {
     scheduleCommonsStartupPrefetch();
 
     await vi.waitFor(() => expect(fetchCommonsBroadcastsCached).toHaveBeenCalledTimes(1));
-    expect(ImageMock).not.toHaveBeenCalled();
   });
 
-  it('preloadCommonsTagArt warms category images once', () => {
-    preloadCommonsTagArt();
-    const firstCallCount = ImageMock.mock.calls.length;
-    expect(firstCallCount).toBeGreaterThan(0);
+  it('mergeCommonsBroadcastsByRegion merges rows from the region fetch', async () => {
+    const existing = [makeDto()];
+    commonsBroadcasts.set(existing);
+    const extra: CommonsBroadcastDto = {
+      ...makeDto(),
+      eventId: 'evt-region',
+      authorNpub: 'npub1region',
+      subjectId: 'npub1region',
+      regionCode: 'us-ca',
+    };
+    vi.mocked(fetchCommonsBroadcastsByRegion).mockResolvedValue([extra]);
 
-    preloadCommonsTagArt();
-    expect(ImageMock.mock.calls.length).toBe(firstCallCount);
+    await mergeCommonsBroadcastsByRegion('us-ca');
+
+    expect(fetchCommonsBroadcastsByRegion).toHaveBeenCalledWith('us-ca', 100);
+    expect(get(commonsBroadcasts).map((b) => b.eventId).sort()).toEqual(['evt-region', 'evt1']);
   });
 
   it('refreshCommonsBroadcasts loads rows into the store', async () => {

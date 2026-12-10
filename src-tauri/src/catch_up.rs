@@ -1161,6 +1161,7 @@ mod tests {
             paired_squads: None,
             visibility: "private".to_string(),
             commons_tags: None,
+            region_code: None,
             created_at_ms: 0,
             updated_at_ms: 0,
         }

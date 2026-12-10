@@ -14,9 +14,12 @@
   import { usernameState } from '../../stores/username';
   import { commonsJoinRequestRevision } from '../../lib/commons/commons-join-request';
   import { hideCommonsBroadcast } from '../../lib/commons/commons-hidden';
-  import { commonsTagGradient } from '../../lib/commons/tag-catalog';
+  import { topicCoverSlug } from '../../lib/commons/topic-visual';
   import SquadAvatar from '../squad/SquadAvatar.svelte';
+  import TopicArt from './TopicArt.svelte';
+  import TopicChip from './TopicChip.svelte';
   import HideIconButton from '../ui/HideIconButton.svelte';
+  import { commonsLists } from '../../lib/commons/commons-lists';
 
   interface Props {
     broadcast: CommonsBroadcastDto;
@@ -29,6 +32,9 @@
 
   let messageBusy = $state(false);
   let actionError = $state('');
+  const visibleTags = $derived(
+    broadcast.tags.filter((tag) => tag !== 'new' && !$commonsLists.mutedTags.includes(tag))
+  );
 
   function formatExpiry(expiresAt: number): string {
     const ms = expiresAt * 1000 - Date.now();
@@ -65,6 +71,7 @@
   const subtitle = $derived(presentation.subtitle);
   const coverImage = $derived(presentation.coverImage);
   const coverSeed = $derived(presentation.coverSeed);
+  const coverSlug = $derived(topicCoverSlug(broadcast.tags, coverSeed));
   const squadLabel = $derived(presentation.squadLabel);
   const joinBlockReason = $derived(presentation.joinBlockReason);
   const joinInFlight = $derived(presentation.joinInFlight);
@@ -112,16 +119,13 @@
   {onClose}
   contentClass="commons-detail-modal"
 >
-  <div
-    class="commons-detail-cover"
-    style={isSquad || coverImage ? '' : `background-image: ${commonsTagGradient(coverSeed)}`}
-  >
+  <div class="commons-detail-cover">
     {#if isSquad}
       <SquadAvatar variant="cover" src={broadcast.squadIconUrl} name={title} seed={coverSeed} />
     {:else if coverImage}
       <img class="commons-detail-img" src={coverImage} alt="" decoding="async" />
     {:else}
-      <span class="commons-detail-initial" aria-hidden="true">{(title || '?').charAt(0).toUpperCase()}</span>
+      <TopicArt variant="cover" slug={coverSlug} />
     {/if}
     <div class="commons-detail-hide-wrap">
       <HideIconButton
@@ -137,11 +141,18 @@
   <p class="commons-detail-subtitle">{subtitle}</p>
   <h2 id="commons-broadcast-detail-title" class="commons-detail-title">{title}</h2>
   <p id="commons-broadcast-detail-message" class="commons-detail-message">{broadcast.message}</p>
+  {#if (broadcast.relaysTotal ?? 0) > 0}
+    <p class="commons-detail-relays">
+      {$t('commons.broadcast.publishedToRelays', {
+        values: { accepted: broadcast.relaysAccepted ?? 0, total: broadcast.relaysTotal },
+      })}
+    </p>
+  {/if}
 
-  {#if broadcast.tags.length > 0}
+  {#if visibleTags.length > 0}
     <ul class="commons-detail-tags" role="list">
-      {#each broadcast.tags as tag (tag)}
-        <li>#{tag}</li>
+      {#each visibleTags as tag (tag)}
+        <li><TopicChip slug={tag} /></li>
       {/each}
     </ul>
   {/if}
@@ -205,13 +216,6 @@
     object-fit: cover;
   }
 
-  .commons-detail-initial {
-    font-size: 3rem;
-    font-weight: 700;
-    color: rgba(255, 255, 255, 0.92);
-    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4);
-  }
-
   .commons-detail-expiry {
     position: absolute;
     bottom: 10px;
@@ -259,6 +263,12 @@
     overflow-y: auto;
   }
 
+  .commons-detail-relays {
+    margin: 8px 0 0;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
   .commons-detail-tags {
     list-style: none;
     margin: 16px 0 0;
@@ -269,13 +279,7 @@
   }
 
   .commons-detail-tags li {
-    font-size: 0.75rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    padding: 4px 10px;
-    border: 1px solid var(--border-subtle);
-    color: var(--text-secondary);
-    text-transform: uppercase;
+    display: inline-flex;
   }
 
   .commons-detail-actions {

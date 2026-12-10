@@ -56,6 +56,7 @@
 	"events.create.error.endBeforeStart": "El final debe ser después del inicio.",
 	"events.create.error.zoneInvalid": "Elige una zona horaria.",
 	"events.create.error.placeRequired": "Añade un enlace de reunión o una dirección.",
+	"events.create.error.publicRegionRequired": "Elige una ciudad o región para la copia pública de Commons.",
 	"events.create.error.placeBoth": "Usa un enlace o una dirección, no ambos.",
 	"events.create.error.linkInvalid": "El enlace de la reunión debe empezar con https:// o http://.",
 	"events.detail.ariaLabel": "Detalles del evento",

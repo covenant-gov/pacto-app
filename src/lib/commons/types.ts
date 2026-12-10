@@ -19,7 +19,11 @@ export interface CommonsPublishBroadcastInput {
   tags: string[];
   audience?: CommonsBroadcastAudience | null;
   squad?: CommonsSquadPublishInput;
+  slot?: string;
+  regionCode?: string | null;
 }
+
+export type CommonsBroadcastSource = 'structured' | 'note' | 'legacy';
 
 export interface CommonsBroadcastDto {
   eventId: string;
@@ -36,6 +40,21 @@ export interface CommonsBroadcastDto {
   squadKind?: 'squad' | 'squad-pair';
   squadIconUrl?: string;
   createdAt: number;
+  slot?: string;
+  dTag?: string;
+  source?: CommonsBroadcastSource;
+  noteEventId?: string;
+  kind?: number;
+  relaysAccepted?: number;
+  relaysTotal?: number;
+  regionCode?: string | null;
+}
+
+export function commonsSlotOf(
+  broadcast: Pick<CommonsBroadcastDto, 'subject' | 'slot'>
+): string {
+  if (broadcast.slot) return broadcast.slot;
+  return broadcast.subject === 'user' ? 'user' : 'general';
 }
 
 /** Client-side mirror of our own active broadcasts for cooldown UX. */
@@ -48,6 +67,8 @@ export interface CommonsBroadcastLocalState {
   tags: string[];
   message: string;
   audience?: CommonsBroadcastAudience;
+  slot?: string;
+  regionCode?: string | null;
 }
 
 export type CommonsJoinRequestStatus = 'pending' | 'accepted' | 'rejected';

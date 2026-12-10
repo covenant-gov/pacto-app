@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { commonsTagGradient } from '../../lib/commons/tag-catalog';
+  import TopicArt from '../commons/TopicArt.svelte';
 
   let {
     src = null,
@@ -29,14 +29,10 @@
   });
 
   const boxStyle = $derived.by(() => {
-    const parts: string[] = [];
     if (variant === 'circle' && !fill) {
-      parts.push(`width:${size}px`, `height:${size}px`);
+      return `width:${size}px;height:${size}px`;
     }
-    if (!displaySrc) {
-      parts.push(`background-image:${commonsTagGradient(gradientSeed)}`);
-    }
-    return parts.join(';');
+    return '';
   });
 </script>
 
@@ -44,6 +40,7 @@
   {#if displaySrc}
     <img src={displaySrc} alt="" loading="lazy" decoding="async" onerror={() => (broken = true)} />
   {:else}
+    <TopicArt variant="avatar" slug={gradientSeed} />
     <span aria-hidden="true">{letter}</span>
   {/if}
 </div>
@@ -55,8 +52,6 @@
     overflow: hidden;
     border-radius: 50%;
     background-color: var(--bg-elevated);
-    background-size: cover;
-    background-position: center;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -83,9 +78,10 @@
   }
 
   .squad-avatar span {
+    position: relative;
+    z-index: 1;
     font-weight: 700;
-    color: rgba(255, 255, 255, 0.92);
-    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+    color: var(--text-primary);
     font-size: 1.25rem;
   }
 

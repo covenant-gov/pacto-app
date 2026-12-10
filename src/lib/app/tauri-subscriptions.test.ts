@@ -70,6 +70,7 @@ const mocks = vi.hoisted(() => {
     refreshMlsStoreResetState: vi.fn(),
     handleJoinInboxResponseDm: vi.fn(),
     applyLiveCommonsChange: vi.fn(),
+    applyLiveCommonsEventsChange: vi.fn(),
     parseSquadRejoinRequest: vi.fn(),
     handleSquadRejoinRequest: vi.fn(),
     noteRejoinChannelDm: vi.fn(),
@@ -225,6 +226,11 @@ vi.mock('../commons/commons-prefetch', () => ({
     mocks.mockFunctions.applyLiveCommonsChange(...args),
 }));
 
+vi.mock('../commons/commons-events-prefetch', () => ({
+  applyLiveCommonsEventsChange: (...args: unknown[]) =>
+    mocks.mockFunctions.applyLiveCommonsEventsChange(...args),
+}));
+
 const catchUpMocks = vi.hoisted(() => ({ hydrateCatchUp: vi.fn(() => Promise.resolve()) }));
 vi.mock('../../stores/catch-up', () => ({
   hydrateCatchUp: catchUpMocks.hydrateCatchUp,
@@ -328,6 +334,7 @@ describe('subscribeAppEvents', () => {
       'dashboard_poll_replica_updated',
       'squad_doc_replica_updated',
       'commons_broadcasts_changed',
+      'commons_events_changed',
       'migration_complete',
       'session_locked',
       'history_import_ids',
@@ -395,6 +402,12 @@ describe('subscribeAppEvents', () => {
       cancelled: false,
     });
     expect(mocks.mockFunctions.applyLiveCommonsChange).toHaveBeenCalledTimes(1);
+  });
+
+  it('calls applyLiveCommonsEventsChange on commons_events_changed event', () => {
+    unsubscribe = subscribeAppEvents(handlers);
+    emit('commons_events_changed', null);
+    expect(mocks.mockFunctions.applyLiveCommonsEventsChange).toHaveBeenCalledTimes(1);
   });
 
   it('re-hydrates Catch up on catch_up_changed', () => {

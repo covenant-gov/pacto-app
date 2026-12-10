@@ -1160,6 +1160,9 @@ struct JoinInboxJoinDmWire {
     squad_id: String,
     squad_name: String,
     broadcast_event_id: String,
+    /// `public_event_rsvp` → approval queue, not MLS join-requests.
+    #[serde(default, rename = "type")]
+    dm_type: Option<String>,
 }
 
 fn parse_join_dm_content(content: &str) -> Option<JoinInboxJoinDmWire> {
@@ -1175,6 +1178,13 @@ fn parse_join_dm_content(content: &str) -> Option<JoinInboxJoinDmWire> {
         return None;
     }
     Some(wire)
+}
+
+fn is_public_event_rsvp_dm(wire: &JoinInboxJoinDmWire) -> bool {
+    wire.dm_type
+        .as_deref()
+        .map(|s| s.trim() == "public_event_rsvp")
+        .unwrap_or(false)
 }
 
 #[tauri::command]
@@ -1229,6 +1239,21 @@ pub async fn join_inbox_sync_join_dms<R: Runtime>(
             Err(_) => continue,
         };
         if requester_npub == inbox_npub {
+            continue;
+        }
+        // Public-event RSVP DMs feed the host approval queue, not MLS join-requests.
+        if is_public_event_rsvp_dm(&wire) {
+            if let Ok(conn) = crate::account_manager::get_db_connection(&handle) {
+                let _ = crate::commons_events::upsert_owned_rsvp(
+                    &conn,
+                    wire.broadcast_event_id.trim(),
+                    &requester_npub,
+                    &unwrapped.sender.to_hex(),
+                    "accepted",
+                    unix_now_secs(),
+                );
+                crate::account_manager::return_db_connection(conn);
+            }
             continue;
         }
         let request_id = wire.request_id.trim().to_string();

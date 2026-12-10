@@ -71,6 +71,12 @@ pub use chat::{Chat, ChatMetadata, ChatType, NotificationLevel};
 mod dashboard_poll;
 
 mod commons;
+mod commons_events;
+mod commons_regions;
+mod commons_trending;
+mod commons_lists;
+#[cfg(test)]
+mod commons_local_relay;
 mod dm_pins;
 mod join_inbox;
 mod public_channel;
@@ -1482,10 +1488,33 @@ pub fn run() {
             squad_event_reminders::set_squad_event_reminder_prefs,
             squad_event_reminders::resolve_squad_event_reminder_catch_up,
             commons::commons_publish_broadcast,
+            commons::commons_update_broadcast,
             commons::commons_list_cached_broadcasts,
             commons::commons_fetch_broadcasts,
+            commons::commons_fetch_broadcasts_by_tags,
+            commons::commons_fetch_broadcasts_by_region,
+            commons::commons_trending_tags,
+            commons_lists::commons_lists_cached,
+            commons_lists::commons_lists_sync,
+            commons_lists::commons_follow_tag,
+            commons_lists::commons_mute_tag,
+            commons_lists::commons_bundle_upsert,
+            commons_lists::commons_bundle_delete,
+            commons_lists::commons_follow_bundle,
+            commons_lists::commons_follow_region,
             commons::commons_get_local_active,
             commons::commons_cancel_broadcast,
+            commons_events::commons_publish_public_event,
+            commons_events::commons_update_public_event,
+            commons_events::commons_cancel_public_event,
+            commons_events::commons_list_cached_public_events,
+            commons_events::commons_fetch_public_events,
+            commons_events::commons_publish_public_event_rsvp,
+            commons_events::commons_record_public_event_rsvp,
+            commons_events::commons_list_public_event_rsvps,
+            commons_events::commons_approve_public_event_rsvp,
+            commons_events::commons_public_event_member_address,
+            commons_events::commons_get_public_event_for_mls,
             dm_pins::publish_dm_pins,
             dm_pins::fetch_dm_pins,
             public_channel::create_public_channel,

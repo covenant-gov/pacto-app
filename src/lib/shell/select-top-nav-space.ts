@@ -1,5 +1,6 @@
 import { get } from 'svelte/store';
 import { closeCatchUpDrawer } from '../../stores/catch-up';
+import { resetCommonsArea } from '../../stores/commons-ui';
 import {
   accountDestination,
   activeChannelId,
@@ -49,4 +50,5 @@ export function selectTopNavSpace(id: TopNavTab): void {
   activeView.set('hub');
   accountDestination.set(null);
   closeCatchUpDrawer();
+  if (id === 'commons') resetCommonsArea();
 }

@@ -55,6 +55,30 @@ describe('filterCommonsBroadcasts', () => {
     expect(squads.map((b) => b.eventId)).toEqual(['s']);
   });
 
+  it('matches any selected tag when tagMatch is or', () => {
+    const list = filterCommonsBroadcasts(
+      [
+        row({ eventId: 'a', tags: ['neo', 'dao'] }),
+        row({ eventId: 'b', tags: ['neo'] }),
+        row({ eventId: 'c', tags: ['art'] }),
+      ],
+      { ...DEFAULT_COMMONS_FEED_FILTERS, tags: ['neo', 'dao'], tagMatch: 'or' },
+      now
+    );
+    expect(list.map((b) => b.eventId).sort()).toEqual(['a', 'b']);
+  });
+
+  it('hides broadcasts that include a muted tag', () => {
+    const list = filterCommonsBroadcasts(
+      [row({ eventId: 'a', tags: ['neo'] }), row({ eventId: 'b', tags: ['dao'] })],
+      DEFAULT_COMMONS_FEED_FILTERS,
+      now,
+      new Set(),
+      new Set(['neo'])
+    );
+    expect(list.map((b) => b.eventId)).toEqual(['b']);
+  });
+
   it('requires every selected tag (AND)', () => {
     const list = filterCommonsBroadcasts(
       [
@@ -105,6 +129,31 @@ describe('filterCommonsBroadcasts', () => {
     expect(list.map((b) => b.eventId).sort()).toEqual(['lib', 'right']);
   });
 
+  it('matches a featured group slug on its own tile', () => {
+    const list = filterCommonsBroadcasts(
+      [
+        row({ eventId: 'featured', tags: ['anarchism'] }),
+        row({ eventId: 'leaf', tags: ['black_block'] }),
+        row({ eventId: 'other', tags: ['dao'] }),
+      ],
+      { ...DEFAULT_COMMONS_FEED_FILTERS, categoryId: 'anarchism' },
+      now
+    );
+    expect(list.map((b) => b.eventId).sort()).toEqual(['featured', 'leaf']);
+  });
+
+  it('keeps custom tags in AND filters', () => {
+    const list = filterCommonsBroadcasts(
+      [
+        row({ eventId: 'hit', tags: ['tenantunion', 'housing_coop'] }),
+        row({ eventId: 'miss', tags: ['housing_coop'] }),
+      ],
+      { ...DEFAULT_COMMONS_FEED_FILTERS, tags: ['tenantunion'] },
+      now
+    );
+    expect(list.map((b) => b.eventId)).toEqual(['hit']);
+  });
+
   it('prefers focused tags over category when both are set', () => {
     const list = filterCommonsBroadcasts(
       [
@@ -115,6 +164,33 @@ describe('filterCommonsBroadcasts', () => {
       now
     );
     expect(list.map((b) => b.eventId)).toEqual(['both']);
+  });
+
+  it('matches region ancestry and drops other regions', () => {
+    const list = filterCommonsBroadcasts(
+      [
+        row({ eventId: 'bay', regionCode: 'us-ca-bayarea' }),
+        row({ eventId: 'ca', regionCode: 'us-ca' }),
+        row({ eventId: 'ny', regionCode: 'us-ny-newyork' }),
+        row({ eventId: 'none' }),
+      ],
+      { ...DEFAULT_COMMONS_FEED_FILTERS, regionCode: 'us-ca' },
+      now
+    );
+    expect(list.map((b) => b.eventId).sort()).toEqual(['bay', 'ca']);
+  });
+
+  it('combines tags AND region', () => {
+    const list = filterCommonsBroadcasts(
+      [
+        row({ eventId: 'hit', tags: ['neo'], regionCode: 'us-ca-bayarea' }),
+        row({ eventId: 'wrong-tag', tags: ['dao'], regionCode: 'us-ca-bayarea' }),
+        row({ eventId: 'wrong-region', tags: ['neo'], regionCode: 'us-ny-newyork' }),
+      ],
+      { ...DEFAULT_COMMONS_FEED_FILTERS, tags: ['neo'], regionCode: 'us-ca' },
+      now
+    );
+    expect(list.map((b) => b.eventId)).toEqual(['hit']);
   });
 
   it('combines tags AND subject AND audience', () => {
@@ -148,6 +224,31 @@ describe('sortCommonsBroadcasts', () => {
 });
 
 describe('prepareCommonsFeed', () => {
+  it('keeps distinct slots for the same squad author', () => {
+    const list = prepareCommonsFeed(
+      [
+        row({
+          eventId: 'g',
+          subject: 'squad',
+          subjectId: 'gid',
+          slot: 'general',
+          authorNpub: 'npub1squad',
+          createdAt: 1,
+        }),
+        row({
+          eventId: 'r',
+          subject: 'squad',
+          subjectId: 'gid',
+          slot: 'recruiting',
+          authorNpub: 'npub1squad',
+          createdAt: 2,
+        }),
+      ],
+      DEFAULT_COMMONS_FEED_FILTERS
+    );
+    expect(list.map((b) => b.eventId).sort()).toEqual(['g', 'r']);
+  });
+
   it('dedupes by author subject keeping newest', () => {
     const list = prepareCommonsFeed(
       [

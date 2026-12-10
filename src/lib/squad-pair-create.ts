@@ -44,6 +44,7 @@ function resolvePublicSquadBroadcastTarget(squadId: string) {
     iconUrl: squad.iconUrl,
     visibility: squad.visibility,
     commonsTags: squad.commonsTags,
+    regionCode: squad.regionCode,
   };
 }
 
@@ -119,6 +120,7 @@ export async function collectInviteNpubsForSquads(
 export interface SquadPairCreateCommons {
   visibility: 'private' | 'public';
   commonsTags?: string[];
+  regionCode?: string;
 }
 
 /**
@@ -167,6 +169,7 @@ export function runSquadPairCreateFlow(
     pairedSquads,
     visibility,
     commonsTags: visibility === 'public' ? commons.commonsTags : undefined,
+    regionCode: visibility === 'public' ? commons.regionCode : undefined,
     createdAt: now,
     updatedAt: now,
   };
@@ -197,6 +200,7 @@ export function runSquadPairCreateFlow(
         pairedSquads: paired,
         visibility,
         commonsTags: visibility === 'public' ? commons.commonsTags : undefined,
+        regionCode: visibility === 'public' ? commons.regionCode : undefined,
         createdAt: squadPair.createdAt,
         updatedAt: Date.now(),
       };

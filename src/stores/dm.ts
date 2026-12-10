@@ -221,6 +221,9 @@ export interface DmChatState {
 
 export const dmChatsByNpub = writable<Record<string, DmChatState>>({});
 
+/** True after `init_finished` has written the chat map. Empty before that is not "no DMs". */
+export const dmChatsHydrated = writable(false);
+
 function toDmEntries(map: Record<string, DmChatState>, filter: (c: DmChatState) => boolean): DmEntry[] {
   return Object.values(map)
     .filter(filter)

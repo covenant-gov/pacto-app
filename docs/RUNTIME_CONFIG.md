@@ -10,7 +10,8 @@ Backend-owned limits and feature flags, fetched by the frontend over Tauri IPC i
 |---|---|---|---|
 | `SQUAD_NAME_MAX_LENGTH` | `squadNameMaxLength` | 50 | `squad_catalog::upsert_squad` |
 | `CHANNEL_NAME_MAX_LENGTH` | `channelNameMaxLength` | 35 | `create_group_chat` (channel creation; squad root always uses the fixed `announcements` name) |
-| `COMMONS_MAX_TAGS` | `commonsMaxTags` | 3 | `commons::normalize_commons_tags`, `squad_catalog::normalize_commons_tags` |
+| `COMMONS_MAX_TAGS` | `commonsMaxTags` | 5 | `commons::normalize_commons_tags`, `squad_catalog::normalize_commons_tags` |
+| `COMMONS_MAX_SQUAD_SLOTS` | `commonsMaxSquadSlots` | 3 | `commons` publish cap / ingest cap |
 | `DEPLOY_SAFE_MAX_SIGNERS` | `deploySafeMaxSigners` | 10 | UI only (Safe contract itself allows more) |
 | `ROLE_LABEL_MAX_LENGTH` | `roleLabelMaxLength` | 32 | legacy app-config mirror; packed privilege names use 28-byte cap in `privilege-role-id` |
 | `WALLET_ACCOUNT_LABEL_MAX_LENGTH` | `walletAccountLabelMaxLength` | 64 | `evm::evm_accounts::add_evm_account` / `update_evm_account` |

@@ -180,6 +180,7 @@
     iconUrl?: string;
     visibility: SquadVisibility;
     commonsTags?: string[];
+    regionCode?: string;
   }) {
     const anchor = pairAnchorSquad;
     if (!anchor || pairCreating) return;
@@ -195,9 +196,13 @@
         return;
       }
     }
-    let commons: { visibility: SquadVisibility; commonsTags?: string[] };
+    let commons: { visibility: SquadVisibility; commonsTags?: string[]; regionCode?: string };
     try {
-      commons = resolveSquadCommonsOnCreate(params.visibility, params.commonsTags ?? []);
+      commons = resolveSquadCommonsOnCreate(
+        params.visibility,
+        params.commonsTags ?? [],
+        params.regionCode
+      );
     } catch (e) {
       pairCreateError = e instanceof Error ? e.message : translate('nav.parentNavbar.pair.invalidTags');
       return;

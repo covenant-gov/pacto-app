@@ -1,21 +1,19 @@
 <script lang="ts">
   import { t } from 'svelte-i18n';
-  import { COMMONS_TAG_TREE, localizeCommonsTagCategory, type CommonsTagCategory } from '../../lib/commons/tag-catalog';
+  import { TOPIC_GROUPS, localizeTopicGroup, type TopicGroup } from '../../lib/topics/topics';
+  import { commonsLists } from '../../lib/commons/commons-lists';
 
   interface Props {
-    categories?: CommonsTagCategory[];
+    categories?: TopicGroup[];
     activeTags?: string[];
-    /** Active broadcast count per leaf tag. */
     countsByTag?: Record<string, number>;
     onToggleTag?: (tag: string) => void;
-    /** Force every category open (e.g. while a text query is filtering). */
     expandAll?: boolean;
-    /** Denser typography for modal / inline pickers. */
     compact?: boolean;
   }
 
   let {
-    categories = COMMONS_TAG_TREE,
+    categories = TOPIC_GROUPS,
     activeTags = [],
     countsByTag = {},
     onToggleTag = () => {},
@@ -23,11 +21,11 @@
     compact = false,
   }: Props = $props();
 
-  const localizedCategories = $derived(categories.map((c) => localizeCommonsTagCategory($t, c)));
-
   let openIds = $state(new Set<string>());
 
   const activeSet = $derived(new Set(activeTags));
+  const muted = $derived(new Set($commonsLists.mutedTags));
+  const visibleGroups = $derived(categories.filter((g) => !muted.has(g.slug)));
 
   function toggle(id: string) {
     const next = new Set(openIds);
@@ -39,30 +37,32 @@
 
 <div class="commons-menu" class:commons-menu-compact={compact} role="group" aria-label={$t('commons.tagMenu.browseTags')}>
   <ul class="commons-menu-list" role="list">
-    {#each localizedCategories as category (category.id)}
-      {@const open = expandAll || openIds.has(category.id)}
+    {#each visibleGroups as group (group.slug)}
+      {@const category = localizeTopicGroup($t, group)}
+      {@const children = category.children.filter((child) => !muted.has(child.slug))}
+      {@const open = expandAll || openIds.has(group.slug)}
       <li class="commons-menu-row">
         <button
           type="button"
           class="commons-menu-cat"
           class:is-open={open}
           aria-expanded={open}
-          onclick={() => toggle(category.id)}
+          onclick={() => toggle(group.slug)}
         >
           <span class="commons-menu-cat-title">{category.title}</span>
           <span class="commons-menu-chevron" aria-hidden="true">{open ? '–' : '+'}</span>
         </button>
         {#if open}
           <ul class="commons-menu-children" role="list">
-            {#each category.children as child (child.tag)}
-              {@const count = countsByTag[child.tag] ?? 0}
+            {#each children as child (child.slug)}
+              {@const count = countsByTag[child.slug] ?? 0}
               <li>
                 <button
                   type="button"
                   class="commons-menu-child"
-                  class:is-active={activeSet.has(child.tag)}
-                  aria-pressed={activeSet.has(child.tag)}
-                  onclick={() => onToggleTag(child.tag)}
+                  class:is-active={activeSet.has(child.slug)}
+                  aria-pressed={activeSet.has(child.slug)}
+                  onclick={() => onToggleTag(child.slug)}
                 >
                   {child.title}{#if count > 0}<span class="commons-menu-child-count">{count}</span>{/if}
                 </button>

@@ -9,6 +9,7 @@ import {
   activeDmId,
   blockedDmNpubs,
   dmChatsByNpub,
+  dmChatsHydrated,
   dmMessagePolicy,
   dmSyncStatus,
   hydrateDmRequestMeta,
@@ -136,6 +137,7 @@ const INIT_LISTENER_KEY = '__pacto_init_finished_unlisten';
           };
         }
         dmChatsByNpub.set(map);
+        dmChatsHydrated.set(true);
         trimPinnedDmNpubsToEligible({ publish: true });
         dmLog('init_finished: dmChatsByNpub set', Object.keys(map).length, 'DMs (Friends/Requests/Pending)');
         console.log('[Squad/Invite] init_finished: dmChatsByNpub keys=', Object.keys(map).map((k) => k.slice(0, 20) + '…'));
