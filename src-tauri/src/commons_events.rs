@@ -5,7 +5,9 @@ use rusqlite::{params, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Runtime};
 
-use crate::commons::{ensure_commons_relays_in_pool, COMMONS_CLIENT_TAG, COMMONS_LABEL};
+use crate::commons::{
+    ensure_commons_relays_in_pool, require_relay_accept, COMMONS_CLIENT_TAG, COMMONS_LABEL,
+};
 use crate::get_nostr_client;
 use crate::nostr_tags;
 
@@ -289,9 +291,8 @@ pub fn public_event_builder(
             .map(str::trim)
             .filter(|s| !s.is_empty())
         {
-            // Public online link is allowed; never put offline street address here.
-            if link_looks_like_street(link) {
-                return Err("online link must not look like a street address".into());
+            if !online_location_ok(link) {
+                return Err("online link must be an http or https URL".into());
             }
             builder = builder.tag(nostr_tags::custom_tag("location", [link]));
         }
@@ -309,16 +310,21 @@ pub fn public_event_builder(
     Ok(builder)
 }
 
-fn link_looks_like_street(s: &str) -> bool {
+fn online_location_ok(s: &str) -> bool {
     let lower = s.to_lowercase();
-    if lower.starts_with("http://") || lower.starts_with("https://") {
-        return false;
+    lower.starts_with("https://") || lower.starts_with("http://")
+}
+
+async fn send_commons_event(client: &Client, event: &Event, what: &str) -> Result<(), String> {
+    ensure_commons_relays_in_pool(client).await;
+    let urls = crate::trusted_relays::commons_relays();
+    match client.send_event_to(urls, event).await {
+        Ok(out) => {
+            crate::cmds::relays::record_send_outcome(event, &out);
+            require_relay_accept(out.success.len(), what)
+        }
+        Err(_) => require_relay_accept(0, what),
     }
-    // Heuristic: reject strings that look like postal addresses when place is online.
-    lower.contains(" street")
-        || lower.contains(" avenue")
-        || lower.contains(" road")
-        || lower.contains(" blvd")
 }
 
 fn cancel_deletion_builder(event_id: EventId, coord: Coordinate, kind: Kind) -> EventBuilder {
@@ -781,11 +787,7 @@ async fn publish_or_update<R: Runtime>(
     let event = crate::nostr_sign::sign_with(builder, &inbox_keys)?;
 
     let client = get_nostr_client().map_err(|_| "Nostr client not initialized".to_string())?;
-    ensure_commons_relays_in_pool(&client).await;
-    let urls = crate::trusted_relays::commons_relays();
-    if let Ok(out) = client.send_event_to(urls, &event).await {
-        crate::cmds::relays::record_send_outcome(&event, &out);
-    }
+    send_commons_event(&client, &event, "public event").await?;
 
     let now = unix_now_secs();
     let region = normalize_optional_region(input.region_code.as_deref())?;
@@ -879,9 +881,7 @@ pub async fn commons_cancel_public_event<R: Runtime>(
     let del = crate::nostr_sign::sign_with(cancel_deletion_builder(event_id, coord, kind), &inbox_keys)?;
 
     let client = get_nostr_client().map_err(|_| "Nostr client not initialized".to_string())?;
-    ensure_commons_relays_in_pool(&client).await;
-    let urls = crate::trusted_relays::commons_relays();
-    let _ = client.send_event_to(urls, &del).await;
+    send_commons_event(&client, &del, "cancellation").await?;
 
     let conn = crate::account_manager::get_db_connection(&handle)?;
     conn.execute(
@@ -986,10 +986,7 @@ pub async fn commons_publish_public_event_rsvp(
         .sign_event_builder(builder)
         .await
         .map_err(|e| e.to_string())?;
-    ensure_commons_relays_in_pool(&client).await;
-    let urls = crate::trusted_relays::commons_relays();
-    let _ = client.send_event_to(urls, &event).await;
-    Ok(())
+    send_commons_event(&client, &event, "rsvp").await
 }
 
 #[tauri::command]
@@ -1226,6 +1223,53 @@ pub struct CommonsApproveRsvpResult {
     pub address: String,
 }
 
+fn public_event_place(
+    conn: &rusqlite::Connection,
+    event_id: &str,
+) -> Result<Option<(String, String, String)>, String> {
+    conn.query_row(
+        "SELECT mls_event_id, place, squad_id FROM commons_public_events WHERE event_id = ?1",
+        params![event_id],
+        |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+    )
+    .optional()
+    .map_err(|e| e.to_string())
+}
+
+fn member_street_address(conn: &rusqlite::Connection, mls_event_id: &str) -> Result<String, String> {
+    conn.query_row(
+        "SELECT location FROM squad_events WHERE id = ?1",
+        params![mls_event_id],
+        |r| r.get::<_, String>(0),
+    )
+    .optional()
+    .map_err(|e| e.to_string())?
+    .filter(|s| !s.trim().is_empty())
+    .ok_or_else(|| "Member address not available".to_string())
+}
+
+#[tauri::command]
+pub async fn commons_public_event_member_address<R: Runtime>(
+    handle: AppHandle<R>,
+    event_id: String,
+) -> Result<String, String> {
+    let conn = crate::account_manager::get_db_connection(&handle)?;
+    ensure_tables(&conn)?;
+    let row = public_event_place(&conn, event_id.trim())?;
+    crate::account_manager::return_db_connection(conn);
+    let Some((mls_event_id, place, squad_id)) = row else {
+        return Err("Public event not found".into());
+    };
+    if place != "offline" {
+        return Err("Member address not available".into());
+    }
+    let _ = crate::join_inbox::inbox_keys_for_holder(&handle, &squad_id).await?;
+    let conn = crate::account_manager::get_db_connection(&handle)?;
+    let address = member_street_address(&conn, &mls_event_id);
+    crate::account_manager::return_db_connection(conn);
+    address
+}
+
 #[tauri::command]
 pub async fn commons_approve_public_event_rsvp<R: Runtime>(
     handle: AppHandle<R>,
@@ -1235,35 +1279,24 @@ pub async fn commons_approve_public_event_rsvp<R: Runtime>(
 ) -> Result<CommonsApproveRsvpResult, String> {
     let conn = crate::account_manager::get_db_connection(&handle)?;
     ensure_tables(&conn)?;
-    let mls: Option<(String, String, String)> = conn
-        .query_row(
-            "SELECT mls_event_id, place, squad_id FROM commons_public_events WHERE event_id = ?1",
-            params![event_id],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
-        )
-        .optional()
-        .map_err(|e| e.to_string())?;
+    let mls = public_event_place(&conn, event_id.trim())?;
+    crate::account_manager::return_db_connection(conn);
     let Some((mls_event_id, place, squad_id)) = mls else {
-        crate::account_manager::return_db_connection(conn);
         return Err("Public event not found".into());
     };
 
-    // Join inbox holder gate.
     let _ = crate::join_inbox::inbox_keys_for_holder(&handle, &squad_id).await?;
 
     let address = if place == "offline" && approve {
-        conn.query_row(
-            "SELECT location FROM squad_events WHERE id = ?1",
-            params![mls_event_id],
-            |r| r.get::<_, String>(0),
-        )
-        .optional()
-        .map_err(|e| e.to_string())?
-        .filter(|s| !s.trim().is_empty())
-        .ok_or_else(|| "Member address not available".to_string())?
+        let conn = crate::account_manager::get_db_connection(&handle)?;
+        let address = member_street_address(&conn, &mls_event_id);
+        crate::account_manager::return_db_connection(conn);
+        address?
     } else {
         String::new()
     };
+
+    let conn = crate::account_manager::get_db_connection(&handle)?;
 
     let approval = if approve { "approved" } else { "rejected" };
     conn.execute(
@@ -1370,6 +1403,15 @@ mod tests {
         let event = crate::nostr_sign::sign_with(builder, &keys).unwrap();
         let loc = nostr_tags::custom_content(&event.tags, "location").unwrap();
         assert_eq!(loc, "https://meet.example/x");
+    }
+
+    #[test]
+    fn online_builder_rejects_non_url() {
+        let mut input = sample_input("online");
+        input.online_link = Some("123 Main St".into());
+        let d = public_event_d_tag(&input.mls_group_id, &input.mls_event_id);
+        let err = public_event_builder(&input, &d, 1_700_003_600, false).unwrap_err();
+        assert!(err.contains("http"));
     }
 
     #[test]

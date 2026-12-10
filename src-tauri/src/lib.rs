@@ -1513,6 +1513,7 @@ pub fn run() {
             commons_events::commons_record_public_event_rsvp,
             commons_events::commons_list_public_event_rsvps,
             commons_events::commons_approve_public_event_rsvp,
+            commons_events::commons_public_event_member_address,
             commons_events::commons_get_public_event_for_mls,
             dm_pins::publish_dm_pins,
             dm_pins::fetch_dm_pins,

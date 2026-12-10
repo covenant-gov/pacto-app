@@ -364,9 +364,9 @@ async fn publish_list_event(event: &Event) -> Result<(), String> {
     match client.send_event_to(urls, event).await {
         Ok(out) => {
             crate::cmds::relays::record_send_outcome(event, &out);
-            Ok(())
+            crate::commons::require_relay_accept(out.success.len(), "list")
         }
-        Err(e) => Err(e.to_string()),
+        Err(_) => crate::commons::require_relay_accept(0, "list"),
     }
 }
 
@@ -431,10 +431,15 @@ fn apply_t_toggle(items: &mut Vec<ListTag>, tag: &str, add: bool) {
 
 async fn replace_simple_list(kind: u16, mutate: impl FnOnce(&mut Vec<ListTag>)) -> Result<CommonsListsState, String> {
     let keys = session_keys()?;
-    let state = with_db(|conn| {
+    let (event, items) = with_db(|conn| {
         let (mut items, _) = read_row(conn, kind, "")?.unwrap_or((vec![], None));
         mutate(&mut items);
         let event = build_list_event(&keys, kind, None, None, &items)?;
+        Ok((event, items))
+    })
+    .await?;
+    publish_list_event(&event).await?;
+    with_db(|conn| {
         cache_row(
             conn,
             kind,
@@ -444,11 +449,9 @@ async fn replace_simple_list(kind: u16, mutate: impl FnOnce(&mut Vec<ListTag>)) 
             &items,
             None,
         )?;
-        Ok((event, lists_state_from_db(conn)?))
+        lists_state_from_db(conn)
     })
-    .await?;
-    let _ = publish_list_event(&state.0).await;
-    Ok(state.1)
+    .await
 }
 
 #[tauri::command]
@@ -548,8 +551,8 @@ pub async fn commons_bundle_upsert(
     let items = t_items(&tags);
     let keys = session_keys()?;
     let event = build_list_event(&keys, KIND_BUNDLE, Some(&id), Some(title), &items)?;
-    let published = event.clone();
-    let state = with_db(|conn| {
+    publish_list_event(&event).await?;
+    with_db(|conn| {
         cache_row(
             conn,
             KIND_BUNDLE,
@@ -561,9 +564,7 @@ pub async fn commons_bundle_upsert(
         )?;
         lists_state_from_db(conn)
     })
-    .await?;
-    let _ = publish_list_event(&published).await;
-    Ok(state)
+    .await
 }
 
 #[tauri::command]
@@ -573,14 +574,12 @@ pub async fn commons_bundle_delete(id: String) -> Result<CommonsListsState, Stri
     }
     let keys = session_keys()?;
     let event = build_list_event(&keys, KIND_BUNDLE, Some(&id), None, &[])?;
-    let published = event.clone();
-    let state = with_db(|conn| {
+    publish_list_event(&event).await?;
+    with_db(|conn| {
         delete_row(conn, KIND_BUNDLE, &id)?;
         lists_state_from_db(conn)
     })
-    .await?;
-    let _ = publish_list_event(&published).await;
-    Ok(state)
+    .await
 }
 
 #[tauri::command]
@@ -601,7 +600,7 @@ pub async fn commons_follow_region(
         }
     }
     let keys = session_keys()?;
-    let (event, state) = with_db(|conn| {
+    let (event, items) = with_db(|conn| {
         let mut items = active_followed_regions(&read_followed_regions(conn)?, now);
         items.retain(|i| i.code != region.code);
         if follow {
@@ -611,17 +610,20 @@ pub async fn commons_follow_region(
             });
         }
         let event = build_followed_regions_event(&keys, &items)?;
+        Ok((event, items))
+    })
+    .await?;
+    publish_list_event(&event).await?;
+    with_db(|conn| {
         cache_followed_regions(
             conn,
             &event.id.to_hex(),
             event.created_at.as_secs() as i64,
             &items,
         )?;
-        Ok((event, lists_state_from_db(conn)?))
+        lists_state_from_db(conn)
     })
-    .await?;
-    let _ = publish_list_event(&event).await;
-    Ok(state)
+    .await
 }
 
 #[tauri::command]

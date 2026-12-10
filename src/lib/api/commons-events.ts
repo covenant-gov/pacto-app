@@ -140,6 +140,10 @@ export async function approveCommonsPublicEventRsvp(params: {
   return invoke<CommonsApproveRsvpResult>('commons_approve_public_event_rsvp', params);
 }
 
+export async function getCommonsPublicEventMemberAddress(eventId: string): Promise<string> {
+  return invoke<string>('commons_public_event_member_address', { eventId });
+}
+
 export async function getCommonsPublicEventForMls(
   mlsGroupId: string,
   mlsEventId: string

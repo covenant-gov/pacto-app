@@ -39,6 +39,7 @@
     approveCommonsPublicEventRsvp,
     cancelCommonsPublicEvent,
     getCommonsPublicEventForMls,
+    getCommonsPublicEventMemberAddress,
     listCommonsPublicEventRsvps,
     type CommonsPublicEventDto,
     type CommonsPublicEventRsvpDto,
@@ -222,17 +223,18 @@
     if (!publicEvent || publicBusy) return;
     publicBusy = true;
     try {
-      const result = await approveCommonsPublicEventRsvp({
+      if (approve && publicEvent.place === 'offline') {
+        const address = await getCommonsPublicEventMemberAddress(publicEvent.eventId);
+        await sendDmMessage(
+          row.requesterNpub,
+          $t('commons.events.addressDm', { values: { address } })
+        );
+      }
+      await approveCommonsPublicEventRsvp({
         eventId: publicEvent.eventId,
         requesterNpub: row.requesterNpub,
         approve,
       });
-      if (approve && result.address.trim()) {
-        await sendDmMessage(
-          result.requesterNpub,
-          $t('commons.events.addressDm', { values: { address: result.address } })
-        );
-      }
       showToast($t(approve ? 'commons.events.approveToast' : 'commons.events.rejectToast'));
       publicRsvps = await listCommonsPublicEventRsvps(publicEvent.eventId);
     } catch (e) {

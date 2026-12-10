@@ -1348,6 +1348,13 @@ fn publish_pair_succeeded(note_ok: bool, structured_ok: bool) -> bool {
     note_ok || structured_ok
 }
 
+pub(crate) fn require_relay_accept(success_len: usize, what: &str) -> Result<(), String> {
+    if success_len == 0 {
+        return Err(format!("No relay accepted the {what}"));
+    }
+    Ok(())
+}
+
 fn schedule_missing_half_retry(client: Client, event: Event, urls: Vec<RelayUrl>) {
     tokio::spawn(async move {
         for delay in RETRY_DELAYS_SECS {
@@ -2452,6 +2459,12 @@ mod tests {
         assert!(publish_pair_succeeded(true, false));
         assert!(publish_pair_succeeded(false, true));
         assert!(!publish_pair_succeeded(false, false));
+    }
+
+    #[test]
+    fn empty_relay_accept_fails_closed() {
+        assert!(require_relay_accept(0, "list").is_err());
+        assert!(require_relay_accept(1, "list").is_ok());
     }
 
     #[test]
