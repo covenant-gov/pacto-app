@@ -7,14 +7,22 @@ import {
 
 export type DmMuteDuration = '1h' | '8h' | '1w' | 'forever';
 
-/** Per-chat mute: missing = not muted; `null` mutedUntil = until unmute. */
-export const dmMutesByChatId = writable<Record<string, number | null>>({});
+export type DmMuteState = {
+  until: number | null;
+  /** Null on rows written before duration was stored. */
+  duration: DmMuteDuration | null;
+};
+
+/** Per-chat mute: missing = not muted. `until: null` is until unmute. */
+export const dmMutesByChatId = writable<Record<string, DmMuteState>>({});
 
 const DURATION_SECS: Record<Exclude<DmMuteDuration, 'forever'>, number> = {
   '1h': 3600,
   '8h': 8 * 3600,
   '1w': 7 * 24 * 3600,
 };
+
+const DURATIONS: readonly DmMuteDuration[] = ['1h', '8h', '1w', 'forever'];
 
 export function muteUntilForDuration(
   duration: DmMuteDuration,
@@ -33,31 +41,33 @@ export function isMuteActive(
   return mutedUntil > nowSecs;
 }
 
+export function parseStoredMuteDuration(value: string | null | undefined): DmMuteDuration | null {
+  if (value && (DURATIONS as readonly string[]).includes(value)) return value as DmMuteDuration;
+  return null;
+}
+
+/** Menu check for an active mute. Uses the stored choice, not remaining time. */
 export function durationMatchingMute(
-  mutedUntil: number | null | undefined,
+  state: DmMuteState | undefined,
   nowSecs = Math.floor(Date.now() / 1000),
 ): DmMuteDuration | null {
-  if (!isMuteActive(mutedUntil, nowSecs)) return null;
-  if (mutedUntil === null || mutedUntil === undefined) return 'forever';
-  const remaining = mutedUntil - nowSecs;
-  // Match the nearest configured duration bucket (±2 minutes).
-  for (const [key, secs] of Object.entries(DURATION_SECS) as [Exclude<DmMuteDuration, 'forever'>, number][]) {
-    if (Math.abs(remaining - secs) <= 120) return key;
-  }
-  return 'forever';
+  if (!state || !isMuteActive(state.until, nowSecs)) return null;
+  if (state.duration) return state.duration;
+  if (state.until === null) return 'forever';
+  return null;
 }
 
 export function hydrateDmMutes(
-  rows: readonly { chatId?: string; mutedUntil?: number | null }[],
+  rows: readonly { chatId?: string; mutedUntil?: number | null; duration?: string | null }[],
 ): void {
   const now = Math.floor(Date.now() / 1000);
-  const next: Record<string, number | null> = {};
+  const next: Record<string, DmMuteState> = {};
   for (const row of rows) {
     const id = row.chatId?.trim();
     if (!id) continue;
     const until = row.mutedUntil === undefined ? null : row.mutedUntil;
     if (!isMuteActive(until, now)) continue;
-    next[id] = until;
+    next[id] = { until, duration: parseStoredMuteDuration(row.duration) };
   }
   dmMutesByChatId.set(next);
 }
@@ -67,8 +77,8 @@ export function pruneExpiredDmMutes(nowSecs = Math.floor(Date.now() / 1000)): st
   dmMutesByChatId.update((m) => {
     let changed = false;
     const next = { ...m };
-    for (const [id, until] of Object.entries(next)) {
-      if (!isMuteActive(until, nowSecs)) {
+    for (const [id, state] of Object.entries(next)) {
+      if (!isMuteActive(state.until, nowSecs)) {
         delete next[id];
         expired.push(id);
         changed = true;
@@ -80,14 +90,14 @@ export function pruneExpiredDmMutes(nowSecs = Math.floor(Date.now() / 1000)): st
 }
 
 export function isDmMuted(chatId: string, nowSecs = Math.floor(Date.now() / 1000)): boolean {
-  return isMuteActive(get(dmMutesByChatId)[chatId], nowSecs);
+  return isMuteActive(get(dmMutesByChatId)[chatId]?.until, nowSecs);
 }
 
 export const dmMutedChatIds = derived(dmMutesByChatId, ($m) => {
   const now = Math.floor(Date.now() / 1000);
   return new Set(
     Object.entries($m)
-      .filter(([, until]) => isMuteActive(until, now))
+      .filter(([, state]) => isMuteActive(state.until, now))
       .map(([id]) => id),
   );
 });
@@ -113,8 +123,8 @@ export async function toggleDmMute(
     return;
   }
   const until = muteUntilForDuration(duration);
-  await setDmChatMute(id, until);
-  dmMutesByChatId.update((m) => ({ ...m, [id]: until }));
+  await setDmChatMute(id, until, duration);
+  dmMutesByChatId.update((m) => ({ ...m, [id]: { until, duration } }));
 }
 
 export async function clearDmMute(chatId: string): Promise<void> {

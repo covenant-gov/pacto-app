@@ -10,27 +10,43 @@ pub fn mute_is_active(muted_until: Option<i64>, now_secs: i64) -> bool {
     }
 }
 
+pub fn parse_dm_mute_duration(value: &str) -> Result<&'static str, String> {
+    match value {
+        "1h" => Ok("1h"),
+        "8h" => Ok("8h"),
+        "1w" => Ok("1w"),
+        "forever" => Ok("forever"),
+        _ => Err(format!("invalid dm mute duration: {value}")),
+    }
+}
+
 #[derive(Serialize, Clone, Debug, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct DmChatMuteRow {
     pub chat_id: String,
     /// Unix seconds, or null for until-unmute.
     pub muted_until: Option<i64>,
+    /// Chosen menu duration. Null on rows written before duration was stored.
+    pub duration: Option<String>,
 }
 
 pub fn set_dm_chat_mute_conn(
     conn: &rusqlite::Connection,
     chat_id: &str,
     muted_until: Option<i64>,
+    duration: &str,
 ) -> Result<(), String> {
     let id = chat_id.trim();
     if id.is_empty() {
         return Err("chat_id required".to_string());
     }
+    let duration = parse_dm_mute_duration(duration)?;
     conn.execute(
-        "INSERT INTO dm_chat_mutes (chat_id, muted_until) VALUES (?1, ?2)
-         ON CONFLICT(chat_id) DO UPDATE SET muted_until = excluded.muted_until",
-        rusqlite::params![id, muted_until],
+        "INSERT INTO dm_chat_mutes (chat_id, muted_until, duration) VALUES (?1, ?2, ?3)
+         ON CONFLICT(chat_id) DO UPDATE SET
+           muted_until = excluded.muted_until,
+           duration = excluded.duration",
+        rusqlite::params![id, muted_until, duration],
     )
     .map_err(|e| format!("Failed to upsert dm_chat_mutes: {e}"))?;
     Ok(())
@@ -70,13 +86,14 @@ pub fn get_dm_chat_mute_conn(
 
 pub fn list_dm_chat_mutes_conn(conn: &rusqlite::Connection) -> Result<Vec<DmChatMuteRow>, String> {
     let mut stmt = conn
-        .prepare("SELECT chat_id, muted_until FROM dm_chat_mutes")
+        .prepare("SELECT chat_id, muted_until, duration FROM dm_chat_mutes")
         .map_err(|e| format!("Failed to list dm_chat_mutes: {e}"))?;
     let rows = stmt
         .query_map([], |row| {
             Ok(DmChatMuteRow {
                 chat_id: row.get(0)?,
                 muted_until: row.get(1)?,
+                duration: row.get(2)?,
             })
         })
         .map_err(|e| format!("Failed to query dm_chat_mutes: {e}"))?;
@@ -106,9 +123,10 @@ pub fn set_dm_chat_mute<R: Runtime>(
     handle: &AppHandle<R>,
     chat_id: &str,
     muted_until: Option<i64>,
+    duration: &str,
 ) -> Result<(), String> {
     let conn = crate::account_manager::get_db_connection(handle)?;
-    let result = set_dm_chat_mute_conn(&conn, chat_id, muted_until);
+    let result = set_dm_chat_mute_conn(&conn, chat_id, muted_until, duration);
     crate::account_manager::return_db_connection(conn);
     result
 }
@@ -158,14 +176,29 @@ mod tests {
     fn set_clear_and_expiry() {
         let conn = in_memory_app_conn();
         let chat = "npub1mutepeerxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
-        set_dm_chat_mute_conn(&conn, chat, Some(2_000)).unwrap();
+        set_dm_chat_mute_conn(&conn, chat, Some(2_000), "1h").unwrap();
         assert!(chat_mute_active_conn(&conn, chat, 1_500).unwrap());
         assert!(!chat_mute_active_conn(&conn, chat, 2_500).unwrap());
         assert!(get_dm_chat_mute_conn(&conn, chat).unwrap().is_none());
 
-        set_dm_chat_mute_conn(&conn, chat, None).unwrap();
+        set_dm_chat_mute_conn(&conn, chat, None, "forever").unwrap();
         assert!(chat_mute_active_conn(&conn, chat, 9_999).unwrap());
         clear_dm_chat_mute_conn(&conn, chat).unwrap();
         assert!(!chat_mute_active_conn(&conn, chat, 9_999).unwrap());
+    }
+
+    #[test]
+    fn stored_duration_is_independent_of_remaining_time() {
+        let conn = in_memory_app_conn();
+        let chat = "npub1mutepeerxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
+        set_dm_chat_mute_conn(&conn, chat, Some(1_800), "1h").unwrap();
+        let row = list_dm_chat_mutes_conn(&conn)
+            .unwrap()
+            .into_iter()
+            .find(|row| row.chat_id == chat)
+            .unwrap();
+        assert_eq!(row.muted_until, Some(1_800));
+        assert_eq!(row.duration.as_deref(), Some("1h"));
+        assert!(set_dm_chat_mute_conn(&conn, chat, Some(1_800), "nope").is_err());
     }
 }

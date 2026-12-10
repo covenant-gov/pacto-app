@@ -8,6 +8,7 @@ import {
   unpinDmNpub,
   canPinDm,
   isMutualDmFriend,
+  lastAppliedDmPinCreatedAt,
   applyRemoteDmPins,
   trimPinnedDmNpubsToEligible,
   parseStoredDmPins,
@@ -559,6 +560,30 @@ describe('dm', () => {
       expect([...get(pinnedDmNpubs)]).toEqual(['a']);
       expect(applyRemoteDmPins(['b'], 11)).toBe(true);
       expect([...get(pinnedDmNpubs)]).toEqual(['b']);
+    });
+
+    it('keeps the cursor until publish resolves and still accepts a newer remote after failure', async () => {
+      seedFriends(['a', 'b']);
+      expect(applyRemoteDmPins(['a'], 100)).toBe(true);
+      expect(lastAppliedDmPinCreatedAt()).toBe(100);
+
+      let rejectPublish: (err: Error) => void = () => {};
+      const pending = new Promise<number>((_resolve, reject) => {
+        rejectPublish = reject;
+      });
+      const { publishDmPins } = await import('../lib/api/dm-pins');
+      vi.mocked(publishDmPins).mockReturnValueOnce(pending);
+
+      expect(pinDmNpub('b')).toEqual({ ok: true });
+      expect(lastAppliedDmPinCreatedAt()).toBe(100);
+      expect(applyRemoteDmPins(['a'], 150)).toBe(false);
+      expect(get(pinnedDmNpubs).has('b')).toBe(true);
+
+      rejectPublish(new Error('offline'));
+      await vi.waitFor(() => {
+        expect(lastAppliedDmPinCreatedAt()).toBe(150);
+      });
+      expect([...get(pinnedDmNpubs)]).toEqual(['a']);
     });
 
     it('parses stored pin arrays and ignores junk', () => {

@@ -2141,7 +2141,8 @@ pub(crate) async fn handle_event(event: Event, is_new: bool) -> bool {
                 if let Some(handle) = TAURI_APP.get() {
                     match db::allow_incoming_dm_for_peer(handle, &contact) {
                         Ok(false) => {
-                            let _ = db::record_discarded_giftwrap(handle, &wrapper_event_id).await;
+                            let _ =
+                                db::record_policy_skipped_giftwrap(handle, &wrapper_event_id).await;
                             {
                                 let mut cache = WRAPPER_ID_CACHE.lock().await;
                                 cache.insert(wrapper_event_id.clone());
@@ -2151,6 +2152,7 @@ pub(crate) async fn handle_event(event: Event, is_new: bool) -> bool {
                         Ok(true) => {}
                         Err(e) => {
                             eprintln!("[DM] message policy check failed: {e}");
+                            return true;
                         }
                     }
                 }

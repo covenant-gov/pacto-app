@@ -55,7 +55,7 @@
     dedupeWalletTxAnnouncements,
     type WalletPeerInfoRequestPayload,
   } from '../../lib/wallet/dm-messages';
-  import { peerInfoGroup } from '../../lib/wallet/dm-wallet-requests';
+  import { canRemindPeerInfo, peerInfoGroup } from '../../lib/wallet/dm-wallet-requests';
   import { getEvmAddress } from '../../lib/api/auth';
   import { scheduleWalletSummaryBackgroundPrefetch } from '../../lib/wallet/wallet-summary-prefetch';
   import { getActiveEvmSignerAddress } from '../../lib/wallet/evm-accounts';
@@ -717,6 +717,22 @@
   }
 
   async function handleRemindWalletPeerInfoRequest(requestId: string) {
+    const peer = get(activeDmId);
+    const messages = peer ? get(backendDmMessages)[peer] ?? [] : [];
+    const group = peer
+      ? peerInfoGroup(messages, 'out', {
+          acceptedMessageIds: get(acceptedWalletPeerInfoRequestMessageIds),
+          declinedMessageIds: get(declinedWalletPeerInfoRequestMessageIds),
+        })
+      : null;
+    if (
+      !group ||
+      group.status !== 'pending' ||
+      group.newestRequestId !== requestId ||
+      !canRemindPeerInfo(messages, group, Date.now())
+    ) {
+      return;
+    }
     const ok = await handleDmSend(formatWalletPeerInfoRemind({ request_id: requestId }));
     if (!ok) showToast($t('wallet.couldNotSendRequestShort'));
     else showToast($t('wallet.remindSent'));

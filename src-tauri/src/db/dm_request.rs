@@ -129,6 +129,18 @@ pub fn insert_dm_request_meta_conn(
     Ok(())
 }
 
+pub fn delete_dm_accepted_request_conn(
+    conn: &rusqlite::Connection,
+    peer_npub: &str,
+) -> Result<(), String> {
+    conn.execute(
+        "DELETE FROM dm_accepted_requests WHERE peer_npub = ?1",
+        rusqlite::params![peer_npub],
+    )
+    .map_err(|e| format!("Failed to delete dm_accepted_requests: {e}"))?;
+    Ok(())
+}
+
 pub fn delete_dm_request_meta_conn(
     conn: &rusqlite::Connection,
     peer_npub: &str,
@@ -262,7 +274,7 @@ fn profile_lacks_public_metadata_conn(
         .optional()
         .map_err(|e| format!("Failed to read profile metadata: {e}"))?;
     Ok(match row {
-        None => true,
+        None => false,
         Some((name, display_name, avatar)) => {
             name.trim().is_empty() && display_name.trim().is_empty() && avatar.trim().is_empty()
         }
@@ -513,6 +525,93 @@ pub fn stale_spam_request_npubs<R: Runtime>(
     result
 }
 
+pub fn record_policy_skipped_giftwrap_conn(
+    conn: &rusqlite::Connection,
+    wrapper_id: &str,
+) -> Result<(), String> {
+    let id = wrapper_id.trim();
+    if id.is_empty() {
+        return Err("wrapper_id required".to_string());
+    }
+    conn.execute(
+        "INSERT OR IGNORE INTO dm_policy_skipped_giftwraps (wrapper_id) VALUES (?1)",
+        rusqlite::params![id],
+    )
+    .map_err(|e| format!("Failed to record policy-skipped giftwrap: {e}"))?;
+    Ok(())
+}
+
+pub fn policy_skipped_giftwrap_conn(
+    conn: &rusqlite::Connection,
+    wrapper_id: &str,
+) -> Result<bool, String> {
+    let exists: i32 = conn
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM dm_policy_skipped_giftwraps WHERE wrapper_id = ?1)",
+            rusqlite::params![wrapper_id],
+            |row| row.get(0),
+        )
+        .map_err(|e| format!("Failed to read policy-skipped giftwrap: {e}"))?;
+    Ok(exists != 0)
+}
+
+/// Remove every policy-skipped wrapper id and return them for a refetch.
+pub fn take_policy_skipped_giftwraps_conn(
+    conn: &rusqlite::Connection,
+) -> Result<Vec<String>, String> {
+    let mut stmt = conn
+        .prepare("SELECT wrapper_id FROM dm_policy_skipped_giftwraps")
+        .map_err(|e| format!("Failed to list policy-skipped giftwraps: {e}"))?;
+    let ids = stmt
+        .query_map([], |row| row.get::<_, String>(0))
+        .map_err(|e| format!("Failed to query policy-skipped giftwraps: {e}"))?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| format!("Failed to collect policy-skipped giftwraps: {e}"))?;
+    drop(stmt);
+    conn.execute("DELETE FROM dm_policy_skipped_giftwraps", [])
+        .map_err(|e| format!("Failed to clear policy-skipped giftwraps: {e}"))?;
+    Ok(ids)
+}
+
+pub fn restore_policy_skipped_giftwraps_conn(
+    conn: &rusqlite::Connection,
+    wrapper_ids: &[String],
+) -> Result<(), String> {
+    for id in wrapper_ids {
+        record_policy_skipped_giftwrap_conn(conn, id)?;
+    }
+    Ok(())
+}
+
+pub async fn record_policy_skipped_giftwrap<R: Runtime>(
+    handle: &AppHandle<R>,
+    wrapper_id: &str,
+) -> Result<(), String> {
+    let conn = crate::account_manager::get_db_connection(handle)?;
+    let result = record_policy_skipped_giftwrap_conn(&conn, wrapper_id);
+    crate::account_manager::return_db_connection(conn);
+    result
+}
+
+pub fn take_policy_skipped_giftwraps<R: Runtime>(
+    handle: &AppHandle<R>,
+) -> Result<Vec<String>, String> {
+    let conn = crate::account_manager::get_db_connection(handle)?;
+    let result = take_policy_skipped_giftwraps_conn(&conn);
+    crate::account_manager::return_db_connection(conn);
+    result
+}
+
+pub fn restore_policy_skipped_giftwraps<R: Runtime>(
+    handle: &AppHandle<R>,
+    wrapper_ids: &[String],
+) -> Result<(), String> {
+    let conn = crate::account_manager::get_db_connection(handle)?;
+    let result = restore_policy_skipped_giftwraps_conn(&conn, wrapper_ids);
+    crate::account_manager::return_db_connection(conn);
+    result
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -647,6 +746,27 @@ mod tests {
     }
 
     #[test]
+    fn missing_profile_is_not_empty() {
+        let conn = in_memory_app_conn();
+        let absent = "npub1noprofilexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
+        let empty = "npub1emptyprofilexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
+        let named = "npub1namedprofilexxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
+        conn.execute(
+            "INSERT INTO profiles (npub) VALUES (?1)",
+            rusqlite::params![empty],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO profiles (npub, name) VALUES (?1, 'Ada')",
+            rusqlite::params![named],
+        )
+        .unwrap();
+        assert!(!profile_lacks_public_metadata_conn(&conn, absent).unwrap());
+        assert!(profile_lacks_public_metadata_conn(&conn, empty).unwrap());
+        assert!(!profile_lacks_public_metadata_conn(&conn, named).unwrap());
+    }
+
+    #[test]
     fn purge_selects_old_spam_only() {
         let conn = in_memory_app_conn();
         let now = 2_000_000_000;
@@ -714,5 +834,29 @@ mod tests {
             super::super::messaging::get_dm_sent_received_conn(&conn, chat_id, peer).unwrap();
         assert!(from_me);
         assert!(from_them);
+
+        delete_chat_conn(&conn, peer).unwrap();
+        assert!(!dm_request_accepted_conn(&conn, peer).unwrap());
+        assert!(messaged_before_conn(&conn, peer).unwrap());
+
+        let again = insert_dm_chat(&conn, peer, 3_000);
+        insert_event(&conn, "in2", again, 3_100, 0, "again");
+        let (from_me, from_them) =
+            super::super::messaging::get_dm_sent_received_conn(&conn, again, peer).unwrap();
+        assert!(!from_me);
+        assert!(from_them);
+    }
+
+    #[test]
+    fn policy_skip_round_trip_clears_until_restored() {
+        let conn = in_memory_app_conn();
+        let id = "aa".repeat(32);
+        record_policy_skipped_giftwrap_conn(&conn, &id).unwrap();
+        assert!(policy_skipped_giftwrap_conn(&conn, &id).unwrap());
+        let taken = take_policy_skipped_giftwraps_conn(&conn).unwrap();
+        assert_eq!(taken, vec![id.clone()]);
+        assert!(!policy_skipped_giftwrap_conn(&conn, &id).unwrap());
+        restore_policy_skipped_giftwraps_conn(&conn, &taken).unwrap();
+        assert!(policy_skipped_giftwrap_conn(&conn, &id).unwrap());
     }
 }

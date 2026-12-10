@@ -219,6 +219,7 @@ pub(crate) fn delete_chat_conn(
     .map_err(|e| format!("Failed to delete chat: {}", e))?;
 
     let _ = super::dm_request::delete_dm_request_meta_conn(conn, chat_identifier);
+    super::dm_request::delete_dm_accepted_request_conn(conn, chat_identifier)?;
 
     {
         let mut cache = CHAT_ID_CACHE.write().unwrap();
@@ -1151,9 +1152,12 @@ pub async fn wrapper_event_exists<R: Runtime>(
         )
         .unwrap_or(false);
 
+    let in_policy_skip =
+        super::dm_request::policy_skipped_giftwrap_conn(&conn, wrapper_event_id).unwrap_or(false);
+
     crate::account_manager::return_db_connection(conn);
 
-    Ok(in_events || in_discarded)
+    Ok(in_events || in_discarded || in_policy_skip)
 }
 
 /// Remember a gift-wrap id we intentionally did not store (e.g. blocked DM peer) so historic sync skips re-decrypt.

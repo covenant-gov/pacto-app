@@ -39,33 +39,47 @@ pinnedDmNpubs.subscribe((set) => {
   }
 });
 
-/** Newest applied pin-event `created_at` (seconds). Local writes bump this so a stale fetch cannot clobber. */
+/** Newest applied pin-event `created_at` (seconds). Advances only after a successful publish. */
 let lastDmPinEventCreatedAt = 0;
+let pinPublishEpoch = 0;
+let pinPublishSettledEpoch = 0;
+let deferredRemotePins: { npubs: readonly string[]; createdAt: number } | null = null;
 
 export function resetDmPinSyncCursor(): void {
   lastDmPinEventCreatedAt = 0;
+  pinPublishEpoch += 1;
+  pinPublishSettledEpoch = pinPublishEpoch;
+  deferredRemotePins = null;
 }
 
 export function lastAppliedDmPinCreatedAt(): number {
   return lastDmPinEventCreatedAt;
 }
 
-function noteLocalDmPinWrite(): void {
-  lastDmPinEventCreatedAt = Math.max(lastDmPinEventCreatedAt, Math.floor(Date.now() / 1000));
+function pinPublishInFlight(): boolean {
+  return pinPublishEpoch !== pinPublishSettledEpoch;
 }
 
 function schedulePublishDmPins(): void {
-  noteLocalDmPinWrite();
   const npubs = [...get(pinnedDmNpubs)];
+  const epoch = ++pinPublishEpoch;
   void import('../lib/api/dm-pins')
     .then((mod) => mod.publishDmPins(npubs))
     .then((createdAt) => {
+      if (epoch !== pinPublishEpoch) return;
       if (typeof createdAt === 'number') {
         lastDmPinEventCreatedAt = Math.max(lastDmPinEventCreatedAt, createdAt);
       }
     })
     .catch(() => {
-      // local-first; relay publish is best-effort
+      // Leave the cursor on the last successful publish.
+    })
+    .finally(() => {
+      if (epoch !== pinPublishEpoch) return;
+      pinPublishSettledEpoch = epoch;
+      const deferred = deferredRemotePins;
+      deferredRemotePins = null;
+      if (deferred) applyRemoteDmPins(deferred.npubs, deferred.createdAt);
     });
 }
 
@@ -359,6 +373,12 @@ export function trimPinnedDmNpubsToEligible(options?: { publish?: boolean }): bo
 
 export function applyRemoteDmPins(npubs: readonly string[], createdAt: number): boolean {
   if (!(createdAt > lastDmPinEventCreatedAt)) return false;
+  if (pinPublishInFlight()) {
+    if (!deferredRemotePins || createdAt >= deferredRemotePins.createdAt) {
+      deferredRemotePins = { npubs, createdAt };
+    }
+    return false;
+  }
   lastDmPinEventCreatedAt = createdAt;
   pinnedDmNpubs.set(new Set(npubs.filter((n) => typeof n === 'string' && n.trim().length > 0)));
   trimPinnedDmNpubsToEligible({ publish: false });

@@ -11,9 +11,9 @@ Thread header kebab (⋯) for a Friends/Pinned/Pending DM: pin, nickname, copy n
 | Control | Store | Effect |
 |---------|-------|--------|
 | **Notifications** (All / Mentions / Nothing) | `chats.notification_level` | Permanent preference for Interrupt routing |
-| **Mute** (1h / 8h / 1w / until unmute) | `dm_chat_mutes.muted_until` | Timed overlay; does **not** rewrite `notification_level` |
+| **Mute** (1h / 8h / 1w / until unmute) | `dm_chat_mutes.muted_until` + `duration` | Timed overlay; does **not** rewrite `notification_level` |
 
-While a mute is active (`muted_until IS NULL` = until unmute, or `muted_until > now`), OS Interrupt banners for that chat are skipped in `notification/emit.rs`. Selecting the same mute duration again clears mute. When mute expires or is cleared, the normal notification-level pill returns; the header shows **Muted** while mute is active.
+While a mute is active (`muted_until IS NULL` = until unmute, or `muted_until > now`), OS Interrupt banners for that chat are skipped in `notification/emit.rs`. The menu check is the stored `duration` for the whole window. Selecting that same duration again clears mute. A row with no `duration` and a timestamp shows no check. When mute expires or is cleared, the normal notification-level pill returns; the header shows **Muted** while mute is active.
 
 ## View profile
 

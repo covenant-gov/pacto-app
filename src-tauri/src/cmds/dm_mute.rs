@@ -8,6 +8,7 @@ use crate::db;
 pub struct DmChatMuteDto {
     pub chat_id: String,
     pub muted_until: Option<i64>,
+    pub duration: Option<String>,
 }
 
 #[tauri::command]
@@ -15,8 +16,9 @@ pub fn set_dm_chat_mute<R: Runtime>(
     handle: AppHandle<R>,
     chat_id: String,
     muted_until: Option<i64>,
+    duration: String,
 ) -> Result<(), String> {
-    db::set_dm_chat_mute(&handle, &chat_id, muted_until)
+    db::set_dm_chat_mute(&handle, &chat_id, muted_until, &duration)
 }
 
 #[tauri::command]
@@ -31,6 +33,7 @@ pub fn list_dm_chat_mutes<R: Runtime>(handle: AppHandle<R>) -> Result<Vec<DmChat
         .map(|row| DmChatMuteDto {
             chat_id: row.chat_id,
             muted_until: row.muted_until,
+            duration: row.duration,
         })
         .collect())
 }

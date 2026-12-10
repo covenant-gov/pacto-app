@@ -20,7 +20,7 @@ This is **not** a DM rumor. Kind **30078** typing indicators still travel inside
 | Content | NIP-44 ciphertext of a JSON array of npubs, encrypted **to the user’s own pubkey** |
 | Relays | Trusted set (`trusted_relays()`) |
 
-Last-write-wins by event `created_at`. The whole list is replaced; devices do not merge pin sets. After decrypt, the app drops non-friends (when chat flags are known) and keeps at most 5 (highest `lastAt` wins).
+Last-write-wins by event `created_at`. The whole list is replaced; devices do not merge pin sets. A failed publish does not advance the cursor, so a strictly newer remote list can still replace the local one. After decrypt, the app drops non-friends (when chat flags are known) and keeps at most 5 (highest `lastAt` wins).
 
 Commands: `publish_dm_pins`, `fetch_dm_pins` (`src-tauri/src/dm_pins.rs`).
 
