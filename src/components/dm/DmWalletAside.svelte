@@ -1,6 +1,5 @@
 <script lang="ts">
   import { tick } from 'svelte';
-  import X from '@lucide/svelte/icons/x';
   import { t } from 'svelte-i18n';
   import WalletBar from '../wallet/WalletBar.svelte';
   import ResizableSidebar from '../ui/ResizableSidebar.svelte';
@@ -164,16 +163,6 @@
       maxWidth={wide ? inlineMaxWidth : DM_WALLET_MAX_PX}
       initialWidth={300}
     >
-      {#if overlay}
-        <button
-          type="button"
-          class="dm-wallet-aside-close"
-          aria-label={$t('messaging.dm.wallet.closeDrawer')}
-          onclick={closeDrawer}
-        >
-          <X class="size-4" aria-hidden="true" />
-        </button>
-      {/if}
       <WalletBar {npub} {postDmPlaintext} />
     </ResizableSidebar>
   </div>
@@ -229,10 +218,6 @@
     display: none;
   }
 
-  .dm-wallet-aside--overlay :global(.wallet-bar-header) {
-    padding-right: 40px;
-  }
-
   .dm-wallet-aside-panel:focus {
     outline: none;
   }
@@ -240,34 +225,6 @@
   .dm-wallet-aside-panel:focus-visible {
     outline: 2px solid var(--brand);
     outline-offset: -2px;
-  }
-
-  .dm-wallet-aside-close {
-    position: absolute;
-    top: 10px;
-    right: 10px;
-    z-index: 2;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 28px;
-    height: 28px;
-    padding: 0;
-    border: none;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--text-secondary);
-    cursor: pointer;
-  }
-
-  .dm-wallet-aside-close:hover {
-    background: var(--bg-hover);
-    color: var(--text-primary);
-  }
-
-  .dm-wallet-aside-close:focus-visible {
-    outline: 2px solid var(--brand);
-    outline-offset: 2px;
   }
 
   @media (prefers-reduced-motion: reduce) {

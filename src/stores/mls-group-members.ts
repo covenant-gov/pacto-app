@@ -1,6 +1,7 @@
 import { get, writable } from 'svelte/store';
 import { getMlsGroupMembers, syncMlsGroupsNow } from '../lib/api/nostr';
 import { isVirtualHubChannelId } from '../lib/squad/hub-channel-names';
+import { scheduleRequestTierClassify } from '../lib/dm/apply-request-tiers';
 
 /** MLS group id → member npubs (shared across hub channels that share one group). */
 export const membersByGroupId = writable<Record<string, string[]>>({});
@@ -35,6 +36,7 @@ function setMembersForGroup(
   adminsByGroupId.update((m) => ({ ...m, [id]: admins }));
   pendingWelcomesByGroupId.update((m) => ({ ...m, [id]: pendingWelcomes }));
   hydratedGroupIds.add(id);
+  scheduleRequestTierClassify();
 }
 
 async function fetchMembersForGroup(groupId: string, syncFirst: boolean): Promise<string[]> {

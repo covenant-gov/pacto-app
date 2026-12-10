@@ -588,4 +588,45 @@ describe('MessageInput', () => {
     });
     expect(observer.unobserve).toHaveBeenCalledWith(tileNode);
   });
+
+  it('shows the send hint and the NIP-17 line outside a squad', () => {
+    render(MessageInput, { props: { channelName: 'dm' } });
+    expect(screen.getByText('Enter to send · Shift+Enter for a new line')).toBeTruthy();
+    expect(screen.getByText('End-to-end encrypted (NIP-17)')).toBeTruthy();
+  });
+
+  it('omits the NIP-17 label when a squad channel is open', () => {
+    render(MessageInput, { props: { channelName: 'eng', squadMlsGroupId: 'group-1' } });
+    expect(screen.getByText('Enter to send · Shift+Enter for a new line')).toBeTruthy();
+    expect(screen.getByText('End-to-end encrypted')).toBeTruthy();
+    expect(screen.queryByText('End-to-end encrypted (NIP-17)')).toBeNull();
+  });
+
+  it('inserts a plain @alias for the DM peer and does not call the mention envelope path', async () => {
+    const onSend = vi.fn();
+    const onSendMentions = vi.fn();
+    const peer = 'npub1peerxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx';
+    render(MessageInput, {
+      props: {
+        channelName: 'dm',
+        dmPeerNpub: peer,
+        squadProfiles: {
+          [peer]: { nickname: 'Alice', name: 'Alice', display_name: 'Alice' } as never,
+        },
+        onSend,
+        onSendMentions,
+      },
+    });
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Mention' }));
+    expect(screen.getByRole('dialog', { name: 'Mention member' })).toBeTruthy();
+    await fireEvent.click(screen.getByRole('option', { name: /Alice/ }));
+
+    const input = screen.getByPlaceholderText('Message #dm') as HTMLTextAreaElement;
+    expect(input.value).toContain('@Alice');
+
+    await fireEvent.click(screen.getByLabelText(/Send message/i));
+    expect(onSend).toHaveBeenCalledWith('@Alice', undefined);
+    expect(onSendMentions).not.toHaveBeenCalled();
+  });
 });

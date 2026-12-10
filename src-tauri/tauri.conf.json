@@ -13,6 +13,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
+        "label": "main",
         "title": "Pacto",
         "minWidth": 400,
         "width": 1000,

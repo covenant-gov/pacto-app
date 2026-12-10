@@ -13,6 +13,7 @@ Construction and inspection of Nostr tags go through `src-tauri/src/nostr_tags.r
 | Path | Wire | Inner (after decrypt / MLS process) |
 |------|------|-------------------------------------|
 | **DM** | **Kind 1059** — Gift Wrap (NIP-59), addressed to the recipient | Rumors: **14** (text), **15** (files), **7** (reactions), **30078** (typing), etc. |
+| **DM pin prefs** | Replaceable **kind 30078**, `d=pacto:dm-pins`, NIP-44 to self | JSON npub list after decrypt — not a DM rumor ([`../messaging/DM_PINS.md`](../messaging/DM_PINS.md)) |
 | **MLS invite** | **Kind 443** (`MlsWelcome`) **inside** a Gift Wrap | Handed to the MLS engine; not processed as a normal DM rumor |
 | **MLS group traffic** | **Kind 444** (`MlsGroupMessage`), **`h` tag** = wire group id | Same rumor kinds as DMs once decrypted by MDK |
 | **Public squad channel** | **Kind 40** create, **Kind 42** message, NIP-10 `e` root = kind 40 id | Plaintext. Ingest drops authors who are not on the local squad roster; stored messages reach the UI on `public_channel_message_new`, not the MLS dispatcher. No member-list event. |

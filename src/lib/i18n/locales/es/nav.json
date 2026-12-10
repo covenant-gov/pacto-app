@@ -7,6 +7,8 @@
 	"nav.topNavbar.tabs.catchup": "Novedades",
 	"nav.topBar.spaceAria": "{label} ({shortcut})",
 	"nav.topBar.spaceUnreadAria": "{label} ({shortcut}), {count} sin leer",
+	"nav.topBar.spaceRequestsAria": "{label} ({shortcut}), solicitudes en espera",
+	"nav.topBar.spaceUnreadRequestsAria": "{label} ({shortcut}), {count} sin leer, solicitudes en espera",
 	"nav.topBar.searchAria": "Buscar ({shortcut})",
 	"nav.topBar.breadcrumbAria": "Ubicación",
 	"nav.topBar.account": "Cuenta",

@@ -3,6 +3,7 @@ import { usernameRecordForNpub } from '../lib/api/username';
 import { chainUsernameFromRecord } from '../lib/username/shown-name';
 import { currentUser } from './auth-session';
 import { ensureOwnUsername, USERNAME_NETWORK } from './username';
+import { scheduleRequestTierClassify } from '../lib/dm/apply-request-tiers';
 
 export type PeerUsernameClaim = {
   /** Null when the npub has no minted username. */
@@ -21,6 +22,7 @@ let generation = 0;
 function remember(npub: string, name: string | null, gen: number): void {
   if (gen !== generation) return;
   peerUsernameClaims.update((rows) => ({ ...rows, [npub]: { name } }));
+  scheduleRequestTierClassify();
 }
 
 function finish(npub: string, gen: number): void {

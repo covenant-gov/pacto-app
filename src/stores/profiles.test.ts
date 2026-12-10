@@ -9,7 +9,7 @@ import {
   isProfileLoading,
   mergeInitProfiles,
 } from './profiles';
-import { dmChatsByNpub, blockedDmNpubs, activeDmId, lastCatchUpSuccess } from './dm';
+import { dmChatsByNpub, blockedDmNpubs, reportedDmNpubs, activeDmId, lastCatchUpSuccess } from './dm';
 import { currentUser } from './auth-session';
 import { fetchNostrProfile, loadNostrProfile, type NostrProfile } from '../lib/api/nostr';
 import { setCurrentNpubForPersistence } from './persistence-context';
@@ -41,6 +41,12 @@ vi.mock('./unread', () => ({
 vi.mock('../lib/squad/squad-catalog-recover', () => ({
   enrichRecoveredSquadNamesFromInvites: vi.fn(async () => {}),
   recoverMissingSquadCatalog: vi.fn(async () => 0),
+}));
+
+vi.mock('../lib/dm/apply-request-tiers', () => ({
+  scheduleRequestTierClassify: vi.fn(),
+  startSpamRequestPurgeJob: vi.fn(),
+  stopSpamRequestPurgeJob: vi.fn(),
 }));
 
 describe('profiles', () => {
@@ -77,6 +83,7 @@ describe('profiles', () => {
     profileLoadingStates.set({});
     dmChatsByNpub.set({});
     blockedDmNpubs.set(new Set());
+    reportedDmNpubs.set(new Set());
     activeDmId.set(null);
     currentUser.set(null);
     setCurrentNpubForPersistence(null);
@@ -326,6 +333,16 @@ describe('profiles', () => {
       });
       expect(get(profiles)[npub]?.display_name).toBe('Alice Updated');
       expect(get(blockedDmNpubs).has(npub)).toBe(true);
+    });
+
+    it('profile_update records a local report without treating it as a network event', () => {
+      profiles.set({ [npub]: baseProfile });
+      const updateHandler = handlers.get('profile_update');
+      updateHandler?.({
+        payload: { id: npub, blocked: true, block_reason: 'reported' },
+      });
+      expect(get(blockedDmNpubs).has(npub)).toBe(true);
+      expect(get(reportedDmNpubs).has(npub)).toBe(true);
     });
 
     it('profile_nick_changed updates the profile and dm chat name', () => {

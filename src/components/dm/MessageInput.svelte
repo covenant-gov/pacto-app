@@ -1,9 +1,13 @@
 <script lang="ts">
   import { tick, onDestroy, onMount } from 'svelte';
-  import smileFaceIcon from '../../icons/smile-face.svg';
-  import attachmentIcon from '../../icons/attachment.svg';
-  import imageIcon from '../../icons/image.svg';
-  import fileIcon from '../../icons/file.svg';
+  import Paperclip from '@lucide/svelte/icons/paperclip';
+  import Smile from '@lucide/svelte/icons/smile';
+  import AtSign from '@lucide/svelte/icons/at-sign';
+  import ImageIcon from '@lucide/svelte/icons/image';
+  import FileIcon from '@lucide/svelte/icons/file';
+  import Camera from '@lucide/svelte/icons/camera';
+  import Send from '@lucide/svelte/icons/send';
+  import ComposerHint from './ComposerHint.svelte';
   import { getEmojiList, recentEmojisStore, addToRecentEmojis, searchEmojis } from '../../stores/emojis';
   import { showToast } from '../../stores/toast';
   import {
@@ -84,6 +88,8 @@
     squadMlsGroupId?: string;
     squadRosterNpubs?: string[];
     squadProfiles?: Record<string, NostrProfile | undefined>;
+    /** DM peer. `@` inserts plain `@alias` text; it does not build a mention envelope. */
+    dmPeerNpub?: string;
     /** Optional: current user's npub; excluded from mention candidates so you cannot @ yourself. */
     currentUserNpub?: string;
     /** Optional: called when user types (e.g. to send typing indicator). */
@@ -109,6 +115,7 @@
     squadMlsGroupId,
     squadRosterNpubs,
     squadProfiles,
+    dmPeerNpub,
     currentUserNpub,
     onTyping,
     disabled = false,
@@ -207,10 +214,13 @@
     for (const m of mentions) set.add(m.npub);
     return set;
   });
+  let mentionRoster = $derived(
+    squadMlsGroupId ? (squadRosterNpubs ?? []) : dmPeerNpub ? [dmPeerNpub] : [],
+  );
   let mentionCandidates = $derived(
-    squadMlsGroupId
-      ? buildMentionCandidates(squadRosterNpubs ?? [], squadProfiles ?? {}, excludedNpubs)
-      : []
+    mentionRoster.length
+      ? buildMentionCandidates(mentionRoster, squadProfiles ?? {}, excludedNpubs)
+      : [],
   );
   let filteredMentions = $derived(filterMentionCandidates(mentionCandidates, mentionQuery));
 
@@ -232,7 +242,7 @@
   }
 
   function openMentionPickerAtCursor() {
-    if (!textareaEl || !squadMlsGroupId) return;
+    if (!textareaEl || mentionCandidates.length === 0) return;
     const trigger = findActiveAtTrigger(messageText, textareaEl.selectionStart ?? messageText.length);
     if (!trigger) {
       closeMentionPicker();
@@ -243,6 +253,27 @@
     mentionStartIndex = trigger.start;
     mentionEndIndex = trigger.end;
     mentionSelectedIndex = 0;
+  }
+
+  async function openMentionFromButton(event: MouseEvent) {
+    event.stopPropagation();
+    if (disabled || isSendingAttachment || mentionCandidates.length === 0 || !textareaEl) return;
+    attachmentMenuOpen = false;
+    emojiPanelOpen = false;
+    emojiSearchQuery = '';
+    const start = textareaEl.selectionStart ?? messageText.length;
+    const end = textareaEl.selectionEnd ?? start;
+    if (!findActiveAtTrigger(messageText, end)) {
+      const before = messageText.slice(0, start);
+      const after = messageText.slice(end);
+      const insert = before.length > 0 && !/\s$/.test(before) ? ' @' : '@';
+      messageText = before + insert + after;
+      const cursor = before.length + insert.length;
+      await tick();
+      textareaEl.setSelectionRange(cursor, cursor);
+    }
+    textareaEl.focus();
+    openMentionPickerAtCursor();
   }
 
   async function selectMention(candidate: MentionCandidate) {
@@ -1061,7 +1092,7 @@
           />
         {:else}
           <div class="attachment-preview-icon" aria-hidden="true">
-            <img src={fileIcon} alt="" width="16" height="16" />
+            <FileIcon size={16} />
           </div>
         {/if}
         <div class="attachment-preview-info">
@@ -1099,7 +1130,7 @@
         title={$t('messaging.messageInput.attachFile')}
         onclick={toggleAttachmentMenu}
       >
-        <img src={attachmentIcon} alt="" width="20" height="20" />
+        <Paperclip size={20} aria-hidden="true" />
       </button>
       {#if attachmentMenuOpen && !disabled}
         <div
@@ -1115,7 +1146,7 @@
             role="menuitem"
             onclick={(e) => pickAttachmentType('media', e)}
           >
-            <img src={imageIcon} alt="" width="20" height="20" />
+            <ImageIcon size={20} aria-hidden="true" />
             <span>{$t('messaging.messageInput.photoOrVideo')}</span>
           </button>
           <button
@@ -1124,7 +1155,7 @@
             role="menuitem"
             onclick={(e) => pickAttachmentType('file', e)}
           >
-            <img src={fileIcon} alt="" width="20" height="20" />
+            <FileIcon size={20} aria-hidden="true" />
             <span>{$t('messaging.messageInput.fileOption')}</span>
           </button>
           {#if !desktopPickerAvailable}
@@ -1134,7 +1165,7 @@
               role="menuitem"
               onclick={(e) => pickAttachmentType('camera', e)}
             >
-              <img src={imageIcon} alt="" width="20" height="20" />
+              <Camera size={20} aria-hidden="true" />
               <span>{$t('messaging.messageInput.takePhoto')}</span>
             </button>
           {/if}
@@ -1150,7 +1181,19 @@
         title={$t('messaging.messageInput.insertEmojiAria')}
         onclick={openEmojiPanel}
       >
-        <img src={smileFaceIcon} alt="" width="20" height="20" />
+        <Smile size={20} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        class="mention-trigger-btn"
+        disabled={disabled || isSendingAttachment || mentionCandidates.length === 0}
+        aria-label={$t('messaging.messageInput.mentionAria')}
+        aria-expanded={mentionPickerOpen}
+        aria-haspopup="dialog"
+        title={$t('messaging.messageInput.mentionAria')}
+        onclick={openMentionFromButton}
+      >
+        <AtSign size={20} aria-hidden="true" />
       </button>
       {#if emojiPanelOpen && !disabled}
         <div
@@ -1337,18 +1380,6 @@
             <button
               type="button"
               class="emoji-panel-tab"
-              class:active={emojiPanelTab === 'gifs'}
-              role="tab"
-              aria-selected={emojiPanelTab === 'gifs'}
-              aria-controls="emoji-panel-body"
-              disabled={disabled || isSendingAttachment}
-              onclick={() => switchEmojiPanelTab('gifs')}
-            >
-              {$t('messaging.messageInput.gifsTab')}
-            </button>
-            <button
-              type="button"
-              class="emoji-panel-tab"
               class:active={emojiPanelTab === 'stickers'}
               role="tab"
               aria-selected={emojiPanelTab === 'stickers'}
@@ -1357,6 +1388,18 @@
               onclick={() => switchEmojiPanelTab('stickers')}
             >
               {$t('messaging.messageInput.stickersTab')}
+            </button>
+            <button
+              type="button"
+              class="emoji-panel-tab"
+              class:active={emojiPanelTab === 'gifs'}
+              role="tab"
+              aria-selected={emojiPanelTab === 'gifs'}
+              aria-controls="emoji-panel-body"
+              disabled={disabled || isSendingAttachment}
+              onclick={() => switchEmojiPanelTab('gifs')}
+            >
+              {$t('messaging.messageInput.gifsTab')}
             </button>
           </div>
         </div>
@@ -1424,11 +1467,10 @@
         aria-label={$t('messaging.messageInput.sendMessage')}
         onclick={handleSubmit}
       >
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-          <path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/>
-        </svg>
+        <Send size={20} aria-hidden="true" />
       </button>
     </div>
+    <ComposerHint nip17={!squadMlsGroupId} />
     <input
       type="file"
       bind:this={fileInput}
@@ -1445,8 +1487,15 @@
 <style>
   .message-input-container {
     padding: 16px;
-    background: var(--border-subtle);
+    background: transparent;
     position: relative;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  form {
+    width: 100%;
+    min-width: 0;
   }
 
   .message-input-container.disabled {
@@ -1460,7 +1509,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(0, 0, 0, 0.55);
+    background: color-mix(in srgb, var(--text-primary) 55%, transparent);
     border: 2px dashed var(--text-primary);
     border-radius: 8px;
     color: var(--text-primary);
@@ -1470,17 +1519,15 @@
     pointer-events: none;
   }
 
-  form {
-    width: 100%;
-  }
-
   .input-wrapper {
     display: flex;
     align-items: center;
     gap: 8px;
+    min-width: 0;
+    max-width: 100%;
     background: var(--bg-hover);
     border-radius: 8px;
-    padding: 0 16px;
+    padding: 0 8px;
     transition: background 0.15s, box-shadow 0.15s;
     position: relative;
   }
@@ -1491,11 +1538,14 @@
   }
 
   .emoji-trigger-btn,
-  .attachment-trigger-btn {
-    flex-shrink: 0;
+  .attachment-trigger-btn,
+  .mention-trigger-btn {
+    flex: none;
+    width: 2rem;
+    height: 2rem;
     background: none;
     border: none;
-    padding: 4px;
+    padding: 0;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -1506,20 +1556,17 @@
   }
 
   .emoji-trigger-btn:hover:not(:disabled),
-  .attachment-trigger-btn:hover:not(:disabled) {
+  .attachment-trigger-btn:hover:not(:disabled),
+  .mention-trigger-btn:hover:not(:disabled) {
     color: var(--text-primary);
-    background: var(--code-border);
+    background: var(--bg-elevated);
   }
 
   .emoji-trigger-btn:disabled,
-  .attachment-trigger-btn:disabled {
+  .attachment-trigger-btn:disabled,
+  .mention-trigger-btn:disabled {
     opacity: 0.5;
     cursor: not-allowed;
-  }
-
-  .emoji-trigger-btn img,
-  .attachment-trigger-btn img {
-    display: block;
   }
 
   .attachment-menu {
@@ -1533,7 +1580,7 @@
     background: var(--bg-elevated);
     border: 1px solid var(--border-subtle);
     border-radius: 12px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--text-primary) 18%, transparent);
     z-index: 100;
   }
 
@@ -1568,12 +1615,12 @@
     left: 0;
     display: flex;
     flex-direction: column;
-    width: 320px;
+    width: min(320px, 100%);
     max-height: 360px;
     background: var(--bg-elevated);
     border: 1px solid var(--border-subtle);
     border-radius: 12px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    box-shadow: 0 4px 16px color-mix(in srgb, var(--text-primary) 18%, transparent);
     z-index: 100;
     overflow: hidden;
   }
@@ -1786,11 +1833,14 @@
   }
 
   .send-button {
+    flex: none;
+    width: 2rem;
+    height: 2rem;
     background: transparent;
     border: none;
     outline: none;
     cursor: pointer;
-    padding: 4px;
+    padding: 0;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1825,7 +1875,7 @@
     background: var(--bg-elevated);
     border: 1px solid var(--border-subtle);
     border-radius: 8px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+    box-shadow: 0 4px 12px color-mix(in srgb, var(--text-primary) 18%, transparent);
     z-index: 1000;
   }
 

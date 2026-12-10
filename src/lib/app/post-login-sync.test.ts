@@ -73,12 +73,20 @@ vi.mock('../utils/dm-debug', () => ({
   dmError: (...args: unknown[]) => dmError(...args),
 }));
 
+const fetchDmPins = vi.fn().mockResolvedValue(null);
+const applyRemoteDmPins = vi.fn();
+
+vi.mock('../api/dm-pins', () => ({
+  fetchDmPins: (...args: unknown[]) => fetchDmPins(...args),
+}));
+
 vi.mock('../../stores/dm', () => ({
   dmSyncStatus: {
     set: (...args: unknown[]) => dmSyncStatusSet(...(args as [string])),
     subscribe: (...args: Parameters<typeof dmSyncStatusStore.subscribe>) =>
       dmSyncStatusStore.subscribe(...args),
   },
+  applyRemoteDmPins: (...args: unknown[]) => applyRemoteDmPins(...args),
 }));
 
 vi.mock('../../stores/profiles', () => ({
@@ -104,6 +112,7 @@ describe('runPostLoginNetworkSync', () => {
     vi.clearAllMocks();
     relayStatusListeners = [];
     startNotifs.mockResolvedValue(true);
+    fetchDmPins.mockResolvedValue(null);
     ownProfileResult.mockResolvedValue({ id: 'npub1test' });
     ownProfileRequested.mockResolvedValue(undefined);
     dmSyncStatusStore.set('idle');
@@ -318,6 +327,34 @@ describe('runPostLoginNetworkSync', () => {
     await flushAsync();
 
     expect(console.error).toHaveBeenCalledWith('fetch_messages failed:', err);
+  });
+
+  it('applies remote dm pins after connect', async () => {
+    apiConnect.mockResolvedValue(undefined);
+    fetchMessages.mockResolvedValue(undefined);
+    refreshProfileNow.mockResolvedValue(undefined);
+    syncMlsGroupsNow.mockResolvedValue(undefined);
+    fetchDmPins.mockResolvedValueOnce({ npubs: ['npub1friend'], createdAt: 42 });
+
+    runPostLoginNetworkSync('npub1test');
+    await flushAsync();
+
+    expect(fetchDmPins).toHaveBeenCalled();
+    expect(applyRemoteDmPins).toHaveBeenCalledWith(['npub1friend'], 42);
+  });
+
+  it('logs fetch_dm_pins rejection', async () => {
+    apiConnect.mockResolvedValue(undefined);
+    fetchMessages.mockResolvedValue(undefined);
+    refreshProfileNow.mockResolvedValue(undefined);
+    syncMlsGroupsNow.mockResolvedValue(undefined);
+    const err = new Error('pins failed');
+    fetchDmPins.mockRejectedValueOnce(err);
+
+    runPostLoginNetworkSync('npub1test');
+    await flushAsync();
+
+    expect(console.error).toHaveBeenCalledWith('fetch_dm_pins failed:', err);
   });
 
   it('logs refreshProfileNow rejection', async () => {

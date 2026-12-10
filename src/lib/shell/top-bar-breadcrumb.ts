@@ -82,3 +82,12 @@ export function visibleTopBarCrumbs(crumbs: readonly string[], narrow: boolean):
   if (narrow && crumbs.length > 1) return [crumbs[crumbs.length - 1] ?? ''];
   return [...crumbs];
 }
+
+/** Drop a lone crumb that only restates the active space tab (icons already name it). */
+export function omitRedundantSpaceCrumb(
+  crumbs: readonly string[],
+  spaceLabel: string,
+): string[] {
+  if (crumbs.length === 1 && crumbs[0] === spaceLabel) return [];
+  return [...crumbs];
+}

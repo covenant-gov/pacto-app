@@ -639,7 +639,7 @@
 
 <style>
   .navbar {
-    width: 64px;
+    width: var(--shell-rail-width, 64px);
     height: 100%;
     background-color: var(--shell-rail-bg);
     display: flex;

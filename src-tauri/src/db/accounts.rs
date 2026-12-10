@@ -22,6 +22,8 @@ pub struct SlimProfile {
     status: Status,
     #[serde(default)]
     blocked: bool,
+    #[serde(default)]
+    block_reason: Option<String>,
     bot: bool,
     avatar_cached: String,
     banner_cached: String,
@@ -44,6 +46,7 @@ impl Default for SlimProfile {
             nip05: String::new(),
             status: Status::new(),
             blocked: false,
+            block_reason: None,
             bot: false,
             avatar_cached: String::new(),
             banner_cached: String::new(),
@@ -67,6 +70,7 @@ impl From<&Profile> for SlimProfile {
             nip05: profile.nip05.clone(),
             status: profile.status.clone(),
             blocked: profile.blocked,
+            block_reason: profile.block_reason.clone(),
             bot: profile.bot,
             avatar_cached: profile.avatar_cached.clone(),
             banner_cached: profile.banner_cached.clone(),
@@ -93,6 +97,7 @@ impl SlimProfile {
             last_updated: 0, // Default value
             mine: false,     // Default value
             blocked: self.blocked,
+            block_reason: self.block_reason.clone(),
             bot: self.bot,
             avatar_cached: self.avatar_cached.clone(),
             banner_cached: self.banner_cached.clone(),
@@ -106,7 +111,7 @@ pub async fn get_all_profiles<R: Runtime>(
 ) -> Result<Vec<SlimProfile>, String> {
     let conn = crate::account_manager::get_db_connection(handle)?;
 
-    let mut stmt = conn.prepare("SELECT npub, name, display_name, nickname, lud06, lud16, banner, avatar, about, website, nip05, status_content, status_url, blocked, bot, avatar_cached, banner_cached FROM profiles")
+    let mut stmt = conn.prepare("SELECT npub, name, display_name, nickname, lud06, lud16, banner, avatar, about, website, nip05, status_content, status_url, blocked, bot, avatar_cached, banner_cached, block_reason FROM profiles")
         .map_err(|e| format!("Failed to prepare statement: {}", e))?;
 
     let profiles = stmt
@@ -150,6 +155,9 @@ pub async fn get_all_profiles<R: Runtime>(
                 bot: row.get::<_, i32>(14)? != 0,
                 avatar_cached: validated_avatar_cached,
                 banner_cached: validated_banner_cached,
+                block_reason: super::dm_request::parse_block_reason(
+                    row.get::<_, Option<String>>(17)?,
+                ),
             })
         })
         .map_err(|e| format!("Failed to query profiles: {}", e))?
@@ -167,8 +175,8 @@ pub async fn set_profile<R: Runtime>(handle: AppHandle<R>, profile: Profile) -> 
     let conn = crate::account_manager::get_db_connection(&handle)?;
 
     conn.execute(
-        "INSERT INTO profiles (npub, name, display_name, nickname, lud06, lud16, banner, avatar, about, website, nip05, status_content, status_url, blocked, bot, avatar_cached, banner_cached)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)
+        "INSERT INTO profiles (npub, name, display_name, nickname, lud06, lud16, banner, avatar, about, website, nip05, status_content, status_url, blocked, bot, avatar_cached, banner_cached, block_reason)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)
          ON CONFLICT(npub) DO UPDATE SET
             name = excluded.name,
             display_name = excluded.display_name,
@@ -185,7 +193,8 @@ pub async fn set_profile<R: Runtime>(handle: AppHandle<R>, profile: Profile) -> 
             blocked = excluded.blocked,
             bot = excluded.bot,
             avatar_cached = excluded.avatar_cached,
-            banner_cached = excluded.banner_cached",
+            banner_cached = excluded.banner_cached,
+            block_reason = excluded.block_reason",
         rusqlite::params![
             profile.id,  // This is the npub
             profile.name,
@@ -204,6 +213,7 @@ pub async fn set_profile<R: Runtime>(handle: AppHandle<R>, profile: Profile) -> 
             profile.bot as i32,
             profile.avatar_cached,
             profile.banner_cached,
+            profile.block_reason,
         ],
     ).map_err(|e| format!("Failed to insert profile: {}", e))?;
 

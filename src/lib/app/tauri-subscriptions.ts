@@ -39,6 +39,7 @@ import {
 import { tryCompleteOpenChannelJoins } from '../squad/open-channel-join';
 import { updateChannelNameIfPlaceholder } from '../squad/squad-catalog';
 import { enrichRecoveredSquadNamesFromInvites } from '../squad/squad-catalog-recover';
+import { dmRowPreviewText } from '../dm/dm-row-preview';
 import { dmLog, dmError } from '../utils/dm-debug';
 import { dropSessionState, initSessionFocusChecks, showMigrationCompleteToast } from '../../stores/auth';
 import { installWakeSyncHandlers } from './wake-sync';
@@ -61,6 +62,7 @@ import {
   type SyncStatus,
 } from '../../stores/app';
 import { mergeUnreadCounts } from '../../stores/unread';
+import { scheduleRequestTierClassify } from '../dm/apply-request-tiers';
 import { applyStickerPacksUpdate } from '../../stores/stickers';
 import type { StickerPack } from '../api/stickers';
 import {
@@ -133,21 +135,80 @@ async function refreshPendingWelcomes(): Promise<void> {
   );
 }
 
-/** Merge Pending/Friends flags from an inbound or outbound DM message. */
+/** Merge Pending/Friends flags and the row preview from one DM message. */
 function mergeDmChatFlagsFromMessage(chatId: string, m: DmMessage): void {
   dmChatsByNpub.update((map: Record<string, DmChatState>) => {
     const cur = map[chatId];
-    return {
-      ...map,
-      [chatId]: {
-        npub: chatId,
-        name: cur?.name,
-        avatar: cur?.avatar,
-        hasFromMe: (cur?.hasFromMe ?? false) || m.mine,
-        hasFromThem: (cur?.hasFromThem ?? false) || !m.mine,
-        lastAt: Math.max(cur?.lastAt ?? 0, m.at),
-      },
+    const hasFromMe = (cur?.hasFromMe ?? false) || !!m.mine;
+    const hasFromThem = (cur?.hasFromThem ?? false) || !m.mine;
+    const request = !hasFromMe && hasFromThem;
+    const next: DmChatState = {
+      npub: chatId,
+      name: cur?.name,
+      avatar: cur?.avatar,
+      hasFromMe,
+      hasFromThem,
+      lastAt: Math.max(cur?.lastAt ?? 0, m.at),
+      lastMessagePreview: cur?.lastMessagePreview ?? null,
+      lastMessageAt: cur?.lastMessageAt ?? null,
+      lastMessageFromMe: cur?.lastMessageFromMe ?? false,
+      requestPreview: cur?.requestPreview ?? null,
     };
+    const preview = dmRowPreviewText(m, request ? 'request' : 'last');
+    if (preview) {
+      if (request) {
+        const currentAt = cur?.requestPreview ? cur.lastMessageAt ?? Number.POSITIVE_INFINITY : Number.POSITIVE_INFINITY;
+        if (!cur?.requestPreview || m.at < currentAt) {
+          next.requestPreview = preview;
+          next.lastMessageAt = m.at;
+          next.lastMessagePreview = null;
+          next.lastMessageFromMe = false;
+        }
+      } else if (m.at >= (cur?.lastMessageAt ?? 0)) {
+        next.lastMessagePreview = preview;
+        next.lastMessageAt = m.at;
+        next.lastMessageFromMe = !!m.mine;
+        next.requestPreview = null;
+        if (m.at > next.lastAt) next.lastAt = m.at;
+      }
+    }
+    return { ...map, [chatId]: next };
+  });
+}
+
+function applyDmRowPreviewBatch(
+  rows: Array<{ npub?: string; preview?: string; at?: number | null; from_me?: boolean; request?: boolean }>,
+): void {
+  dmChatsByNpub.update((map: Record<string, DmChatState>) => {
+    let changed = false;
+    const next = { ...map };
+    for (const row of rows) {
+      const npub = row.npub?.trim();
+      if (!npub || !next[npub]) continue;
+      const cur = next[npub];
+      const preview = row.preview?.trim() || null;
+      if (row.request) {
+        next[npub] = {
+          ...cur,
+          requestPreview: preview,
+          lastMessagePreview: null,
+          lastMessageAt: row.at ?? null,
+          lastMessageFromMe: false,
+        };
+      } else {
+        const at = typeof row.at === 'number' ? row.at : cur.lastAt;
+        next[npub] = {
+          ...cur,
+          requestPreview: null,
+          lastMessagePreview: preview,
+          lastMessageAt: typeof row.at === 'number' ? row.at : null,
+          lastMessageFromMe: !!row.from_me,
+          lastAt: at > cur.lastAt ? at : cur.lastAt,
+        };
+      }
+      changed = true;
+    }
+    return changed ? next : map;
   });
 }
 
@@ -178,6 +239,12 @@ export function subscribeAppEvents(handlers: AppEventHandlers): () => void {
       seedRelayHealth(relays.map((r) => ({ url: r.url, status: r.status, enabled: r.enabled })))
     )
     .catch((e) => dmError('seedRelayHealth: listRelays failed', e));
+
+  register(unsubs, 'dm_row_previews', (event) => {
+    const rows = event.payload;
+    if (!Array.isArray(rows)) return;
+    applyDmRowPreviewBatch(rows);
+  });
 
   register(unsubs, 'message_new', (event) => {
     const { message, chat_id } = event.payload as { message: DmMessage; chat_id: string };
@@ -225,6 +292,7 @@ export function subscribeAppEvents(handlers: AppEventHandlers): () => void {
       return { ...byNpub, [chat_id]: [...withoutDupes, m] };
     });
     mergeDmChatFlagsFromMessage(chat_id, m);
+    scheduleRequestTierClassify();
     const invite = parseSquadInviteMessage(content);
     if (invite?.groupId) {
       if (!m.mine) {
@@ -268,6 +336,7 @@ export function subscribeAppEvents(handlers: AppEventHandlers): () => void {
         };
       });
       mergeDmChatFlagsFromMessage(chat_id, m);
+      scheduleRequestTierClassify();
       if (!m.mine) {
         const invite = parseSquadInviteMessage(m.content ?? '');
         if (invite?.groupId) {

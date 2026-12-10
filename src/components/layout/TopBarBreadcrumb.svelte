@@ -4,6 +4,7 @@
   import { SHELL_NARROW_QUERY } from '../../lib/shell/breakpoints';
   import {
     buildTopBarBreadcrumb,
+    omitRedundantSpaceCrumb,
     showWargameChip,
     visibleTopBarCrumbs,
   } from '../../lib/shell/top-bar-breadcrumb';
@@ -108,31 +109,36 @@
     return $t(`commons.areas.${area}`);
   });
 
+  const spaceLabel = $derived($t(`nav.topNavbar.tabs.${$activeTopNavTab}`));
+
   const crumbs = $derived(
-    visibleTopBarCrumbs(
-      buildTopBarBreadcrumb({
-        view: $activeView,
-        destination: $accountDestination,
-        tab: $activeTopNavTab,
-        labels: {
-          account: $t('nav.topBar.account'),
-          profile: $t('nav.navbar.profile'),
-          wallet: $t('wallet.walletTitle'),
-          settings: $t('nav.navbar.settings'),
-          security: $t('nav.settings.sections.securityBackup'),
-          dms: $t('nav.topNavbar.tabs.dms'),
-          squads: $t('nav.topNavbar.tabs.squads'),
-          commons: $t('nav.topNavbar.tabs.commons'),
-          catchUp: $t('nav.topBar.catchUpAria'),
-        },
-        squadName: $activeTopNavTab === 'squads' ? (squad?.name ?? null) : null,
-        channelLabel,
-        modeLabel,
-        peerLabel,
-        commonsAreaLabel,
-        wargame,
-      }),
-      narrow.current,
+    omitRedundantSpaceCrumb(
+      visibleTopBarCrumbs(
+        buildTopBarBreadcrumb({
+          view: $activeView,
+          destination: $accountDestination,
+          tab: $activeTopNavTab,
+          labels: {
+            account: $t('nav.topBar.account'),
+            profile: $t('nav.navbar.profile'),
+            wallet: $t('wallet.walletTitle'),
+            settings: $t('nav.navbar.settings'),
+            security: $t('nav.settings.sections.securityBackup'),
+            dms: $t('nav.topNavbar.tabs.dms'),
+            squads: $t('nav.topNavbar.tabs.squads'),
+            commons: $t('nav.topNavbar.tabs.commons'),
+            catchUp: $t('nav.topBar.catchUpAria'),
+          },
+          squadName: $activeTopNavTab === 'squads' ? (squad?.name ?? null) : null,
+          channelLabel,
+          modeLabel,
+          peerLabel,
+          commonsAreaLabel,
+          wargame,
+        }),
+        narrow.current,
+      ),
+      spaceLabel,
     ),
   );
 
@@ -145,6 +151,7 @@
 </script>
 
 <div class="trail">
+  {#if crumbs.length > 0}
   <nav class="crumbs" aria-label={$t('nav.topBar.breadcrumbAria')}>
     {#each crumbs as crumb, index (index)}
       {#if index > 0}
@@ -163,6 +170,7 @@
       {/if}
     {/each}
   </nav>
+  {/if}
   {#if wargame}
     <span class="wargame-chip">{$t('governance.stack.wargame')}</span>
   {/if}
