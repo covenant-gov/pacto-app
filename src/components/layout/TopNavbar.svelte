@@ -7,13 +7,7 @@
   import TorStatusIndicator from './TorStatusIndicator.svelte';
   import { t } from 'svelte-i18n';
   import { macOverlayTitleBarActive } from '../../lib/shell/macos-overlay-titlebar';
-
-  const TITLEBAR_NO_DRAG_SELECTOR =
-    'button, a, input, textarea, select, [role="button"], [role="tab"], [contenteditable="true"]';
-
-  function titleBarInteractiveTarget(target: EventTarget | null): boolean {
-    return target instanceof HTMLElement && !!target.closest(TITLEBAR_NO_DRAG_SELECTOR);
-  }
+  import { titleBarInteractiveTarget } from '../../lib/shell/titlebar-drag';
 
   /** Tauri: data-tauri-drag-region does not bubble; grid children cover the bar — use startDragging + app-region. */
   async function handleTitleBarMouseDown(event: MouseEvent) {
