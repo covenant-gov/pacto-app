@@ -595,9 +595,21 @@ impl ChatState {
         counts
     }
 
+    /// Dock/tray total: the per-chat map minus inbound-only request DMs.
+    fn dock_unread_count(&self, counts_by_chat: &std::collections::HashMap<String, u32>) -> u32 {
+        counts_by_chat
+            .iter()
+            .filter(|(id, _)| {
+                self.get_chat(id)
+                    .map(|chat| !chat.is_request_bucket_dm())
+                    .unwrap_or(true)
+            })
+            .map(|(_, n)| n)
+            .sum()
+    }
+
     /// Total unread count across every chat. Kept for test assertions;
-    /// the real dock-badge total is folded independently in
-    /// `update_unread_counter` rather than calling this.
+    /// the dock badge uses `dock_unread_count` instead.
     #[cfg(test)]
     fn count_unread_messages(&self) -> u32 {
         self.unread_counts_by_chat().values().sum()

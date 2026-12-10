@@ -425,6 +425,33 @@ mod unread_count_tests {
 
         assert!(state.unread_counts_by_chat().is_empty());
     }
+
+    #[test]
+    fn dock_total_omits_request_bucket_dms_and_keeps_friends_and_mls() {
+        let mut state = ChatState::new();
+
+        let mut request = Chat::new_dm("npub1stranger".to_string());
+        request.messages.push(unread_message("r1", false));
+        request.messages.push(unread_message("r2", false));
+        state.chats.push(request);
+
+        let mut friend = Chat::new_dm("npub1friend".to_string());
+        friend.messages.push(unread_message("f1", true));
+        friend.messages.push(unread_message("f2", false));
+        friend.messages.push(unread_message("f3", false));
+        state.chats.push(friend);
+
+        let mut group = Chat::new_mls_group("group-abc".to_string(), vec!["npub1a".to_string()]);
+        group.messages.push(unread_message("g1", false));
+        state.chats.push(group);
+
+        let counts = state.unread_counts_by_chat();
+        assert_eq!(counts.get("npub1stranger"), Some(&2));
+        assert_eq!(counts.get("npub1friend"), Some(&2));
+        assert_eq!(counts.get("group-abc"), Some(&1));
+        assert_eq!(state.dock_unread_count(&counts), 3);
+        assert_eq!(state.count_unread_messages(), 5);
+    }
 }
 
 #[cfg(test)]
@@ -3120,7 +3147,7 @@ pub(crate) async fn update_unread_counter<R: Runtime>(handle: AppHandle<R>) -> u
     let (unread_count, counts_by_chat) = {
         let state = STATE.lock().await;
         let counts_by_chat = state.unread_counts_by_chat();
-        let unread_count: u32 = counts_by_chat.values().sum();
+        let unread_count = state.dock_unread_count(&counts_by_chat);
         (unread_count, counts_by_chat)
     };
 

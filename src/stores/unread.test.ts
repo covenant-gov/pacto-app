@@ -7,6 +7,7 @@ vi.mock('../lib/api/notifications', () => ({
 }));
 
 import {
+  dmRequestsDot,
   dmSidebarCategoryForNpub,
   dmSpaceUnreadCount,
   dmTabHasUnread,
@@ -18,7 +19,24 @@ import {
   unreadCountsByChat,
 } from './unread';
 import { blockedDmNpubs, dmChatsByNpub, pinnedDmNpubs } from './dm';
+import { pendingMlsWelcomes } from './mls-chat';
 import { setCurrentNpubForPersistence } from './persistence-context';
+import type { PendingMlsWelcome } from '../lib/api/nostr';
+
+function pendingWelcome(overrides: Partial<PendingMlsWelcome> = {}): PendingMlsWelcome {
+  return {
+    id: 'welcome-1',
+    wrapper_event_id: 'ev-1',
+    nostr_group_id: 'group-1',
+    group_name: 'Alpha',
+    group_description: null,
+    group_admin_pubkeys: [],
+    group_relays: [],
+    welcomer: 'npub1inviter',
+    member_count: 3,
+    ...overrides,
+  };
+}
 
 describe('unread', () => {
   beforeEach(() => {
@@ -32,6 +50,7 @@ describe('unread', () => {
     dmChatsByNpub.set({});
     pinnedDmNpubs.set(new Set());
     blockedDmNpubs.set(new Set());
+    pendingMlsWelcomes.set([]);
     setCurrentNpubForPersistence(null);
     mockGetUnreadCounts.mockReset();
     vi.unstubAllGlobals();
@@ -71,7 +90,7 @@ describe('unread', () => {
     expect(get(unreadCountsByChat)).toEqual({});
   });
 
-  it('computes tab unread flags from backend counts', () => {
+  it('computes tab unread flags from backend counts except Requests', () => {
     dmChatsByNpub.set({
       alice: { npub: 'alice', hasFromMe: true, hasFromThem: true, lastAt: 1 },
       bob: { npub: 'bob', hasFromMe: false, hasFromThem: true, lastAt: 1 },
@@ -84,7 +103,7 @@ describe('unread', () => {
     const flags = get(dmTabHasUnread);
     expect(flags.pinned).toBe(true);
     expect(flags.friends).toBe(true);
-    expect(flags.requests).toBe(true);
+    expect(flags.requests).toBe(false);
     expect(flags.pending).toBe(true);
   });
 
@@ -99,13 +118,38 @@ describe('unread', () => {
     expect(get(dmTabHasUnread).friends).toBe(false);
   });
 
-  it('sums DM unread and ignores MLS group ids', () => {
+  it('sums pinned and friends unread and ignores MLS, requests, and pending', () => {
     dmChatsByNpub.set({
-      alice: { npub: 'alice', hasFromMe: true, hasFromThem: true, lastAt: 2 },
-      bob: { npub: 'bob', hasFromMe: true, hasFromThem: false, lastAt: 1 },
+      alice: { npub: 'alice', hasFromMe: true, hasFromThem: true, lastAt: 3 },
+      bob: { npub: 'bob', hasFromMe: true, hasFromThem: false, lastAt: 2 },
+      carol: { npub: 'carol', hasFromMe: false, hasFromThem: true, lastAt: 1 },
+      dave: { npub: 'dave', hasFromMe: true, hasFromThem: true, lastAt: 4 },
     });
-    unreadCountsByChat.set({ alice: 2, bob: 3, 'mls-group-1': 9 });
-    expect(get(dmSpaceUnreadCount)).toBe(5);
+    pinnedDmNpubs.set(new Set(['alice']));
+    unreadCountsByChat.set({ alice: 2, bob: 3, carol: 4, dave: 1, 'mls-group-1': 9 });
+    expect(get(dmSpaceUnreadCount)).toBe(3);
+  });
+
+  it('does not count a stranger request toward the DM space badge', () => {
+    dmChatsByNpub.set({
+      stranger: { npub: 'stranger', hasFromMe: false, hasFromThem: true, lastAt: 1 },
+    });
+    unreadCountsByChat.set({ stranger: 7 });
+    expect(get(dmSpaceUnreadCount)).toBe(0);
+    expect(get(dmTabHasUnread).requests).toBe(false);
+  });
+
+  it('shows the muted requests dot only while a squad invite is waiting', () => {
+    expect(get(dmRequestsDot)).toBe(false);
+    expect(get(dmTabHasUnread).requests).toBe(false);
+
+    pendingMlsWelcomes.set([pendingWelcome()]);
+    expect(get(dmRequestsDot)).toBe(true);
+    expect(get(dmTabHasUnread).requests).toBe(true);
+
+    pendingMlsWelcomes.set([]);
+    expect(get(dmRequestsDot)).toBe(false);
+    expect(get(dmTabHasUnread).requests).toBe(false);
   });
 
   it('re-exports dmSidebarCategoryForNpub', () => {

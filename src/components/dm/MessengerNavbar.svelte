@@ -164,7 +164,11 @@
         >
           <img src={bucket.icon} alt="" />
           {#if bucketHasUnread(bucket.tab)}
-            <span class="dm-bucket-dot" aria-hidden="true"></span>
+            <span
+              class="dm-bucket-dot"
+              class:muted={bucket.tab === 'requests'}
+              aria-hidden="true"
+            ></span>
           {/if}
         </button>
       {/each}
@@ -339,6 +343,10 @@
     height: 6px;
     border-radius: 50%;
     background: var(--brand);
+  }
+
+  .dm-bucket-dot.muted {
+    background: var(--text-muted);
   }
 
   .messenger-title {

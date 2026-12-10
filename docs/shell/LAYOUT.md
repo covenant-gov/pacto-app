@@ -33,6 +33,8 @@ The avatar menu opens Profile, Wallet, Security & Backup, Settings, Appearance (
 
 The left rail is the same in every space, including DMs, Commons, Profile, and Settings: a `Pacto` wordmark, the ordered squad avatars, and one `+` that opens Organize Squad. A squad reads as current only on the Squads hub. Unread and wargame ticks sit on the avatar. DM buckets (Pinned, Friends, Requests, Pending, Search) and new-chat live in the DM sidebar header. Commons broadcast stays in the Commons view.
 
+**DMs badges.** The top-bar DMs count is unread on Pinned + Friends only (`dmSpaceUnreadCount`). A muted `--text-muted` dot (`dmRequestsDot`) means a squad invite (MLS welcome) is waiting; Known-tier message requests join that signal later via request-trust. Unknown and likely-spam requests never badge. The Requests sidebar tab uses the same muted dot, not a stranger unread count. The OS dock/tray count excludes request-bucket DMs and still includes Friends/Pinned DMs and MLS.
+
 | `activeView` | Page |
 |--------------|------|
 | `profile` | `AccountProfileView` — identity + NFT beside wallet / EVM / gas at wide widths |

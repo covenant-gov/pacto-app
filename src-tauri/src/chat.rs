@@ -184,6 +184,16 @@ impl Chat {
             && self.participants.contains(&npub.to_string())
     }
 
+    /// Inbound-only DM (Requests). Dock and space badges omit these.
+    pub fn is_request_bucket_dm(&self) -> bool {
+        if !matches!(self.chat_type, ChatType::DirectMessage) {
+            return false;
+        }
+        let has_from_me = self.messages.iter().any(|m| m.mine);
+        let has_from_them = self.messages.iter().any(|m| !m.mine);
+        !has_from_me && has_from_them
+    }
+
     /// Check if this is an MLS group
     pub fn is_mls_group(&self) -> bool {
         matches!(self.chat_type, ChatType::MlsGroup)

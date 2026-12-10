@@ -1,12 +1,12 @@
 import { derived, get, writable } from 'svelte/store';
 import { getUnreadCounts } from '../lib/api/notifications';
 import { sumUnreadForChats } from '../lib/dm/dm-unread';
+import { offeredWelcomeList } from '../lib/invites/pending-welcomes-store';
 import {
   dmList,
   dmSidebarCategoryForNpub,
   pendingList,
   pinnedList,
-  requestsList,
 } from './dm';
 
 export { dmSidebarCategoryForNpub };
@@ -47,25 +47,29 @@ export function resetUnreadStore(): void {
 /** True while the open thread's message scroller is pinned to the bottom. */
 export const dmThreadScrolledToBottom = writable(false);
 
-/** DM space badge: sum of unread on DM npubs only (MLS group ids are not in these lists). */
+/** DM space count: pinned + friends only. Requests and pending never increment it. */
 export const dmSpaceUnreadCount = derived(
-  [unreadCountsByChat, pinnedList, dmList, requestsList, pendingList],
-  ([$counts, $pinned, $friends, $requests, $pending]) =>
+  [unreadCountsByChat, pinnedList, dmList],
+  ([$counts, $pinned, $friends]) =>
     sumUnreadForChats($counts, [
       ...$pinned.map((e) => e.npub),
       ...$friends.map((e) => e.npub),
-      ...$requests.map((e) => e.npub),
-      ...$pending.map((e) => e.npub),
     ]),
 );
 
-/** Tab dot: set when any chat in that tab's membership has a nonzero backend count. */
+/** Muted requests/invites dot. Known-tier message requests join this via request-trust. */
+export const dmRequestsDot = derived(
+  offeredWelcomeList,
+  ($welcomes) => $welcomes.length > 0,
+);
+
+/** Tab dots: counts for pinned/friends/pending; Requests follows the muted invites signal. */
 export const dmTabHasUnread = derived(
-  [unreadCountsByChat, pinnedList, dmList, requestsList, pendingList],
-  ([$counts, $pinned, $friends, $requests, $pending]) => ({
+  [unreadCountsByChat, pinnedList, dmList, pendingList, dmRequestsDot],
+  ([$counts, $pinned, $friends, $pending, $requestsDot]) => ({
     pinned: $pinned.some((e) => ($counts[e.npub] ?? 0) > 0),
     friends: $friends.some((e) => ($counts[e.npub] ?? 0) > 0),
-    requests: $requests.some((e) => ($counts[e.npub] ?? 0) > 0),
+    requests: $requestsDot,
     pending: $pending.some((e) => ($counts[e.npub] ?? 0) > 0),
   }),
 );
