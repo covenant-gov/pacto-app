@@ -8,9 +8,10 @@ import { listen, type UnlistenFn } from '../api';
 import { connect as apiConnect } from '../api/auth';
 import { monitorRelayConnections, type RelayStatus } from '../api/relays';
 import { fetchMessages, refreshProfileNow, startNotifs, syncMlsGroupsNow } from '../api/nostr';
+import { fetchDmPins } from '../api/dm-pins';
 import { reloadOpenChannelHistoryIfVisible } from '../mls/open-channel-history';
 import { dmLog } from '../utils/dm-debug';
-import { dmSyncStatus } from '../../stores/dm';
+import { applyRemoteDmPins, dmSyncStatus } from '../../stores/dm';
 import { startProfileLoad } from '../../stores/profiles';
 import { scheduleCommonsStartupPrefetch } from '../commons/commons-prefetch';
 import { checkForUpdates } from '../updater/update-check';
@@ -70,6 +71,11 @@ export function runPostLoginNetworkSync(npub: string): void {
 
     dmLog('post-login: fetchMessages(true)');
     fetchMessages(true).catch((e) => console.error('fetch_messages failed:', e));
+    fetchDmPins()
+      .then((remote) => {
+        if (remote) applyRemoteDmPins(remote.npubs, remote.createdAt);
+      })
+      .catch((e) => console.error('fetch_dm_pins failed:', e));
 
     await ownProfileLoad;
 

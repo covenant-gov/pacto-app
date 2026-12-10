@@ -34,6 +34,8 @@
     activeDmTab,
     lastOpenedDmByTab,
     pinnedDmNpubs,
+    blockedDmNpubs,
+    dmChatsByNpub,
     deletingDmNpubs,
     dmSendError,
     typingByChat,
@@ -45,13 +47,25 @@
     appendDmThreadAnnouncement,
     reciprocatedWalletPeerInfoRequestIds,
   } from '../../stores/app';
-  import { dmSyncStatusEffective } from '../../stores/dm';
+  import Pin from '@lucide/svelte/icons/pin';
+  import {
+    dmSyncStatusEffective,
+    pinDmNpub,
+    unpinDmNpub,
+  } from '../../stores/dm';
+  import {
+    dmMutedChatIds,
+    pruneExpiredDmMutes,
+  } from '../../stores/dm-mutes';
+  import { expandDmSidebarSection } from '../../lib/dm/dm-sidebar-sections';
   import SyncStatusIndicator from './SyncStatusIndicator.svelte';
-  import NotificationLevelMenu from '../ui/NotificationLevelMenu.svelte';
+  import DmThreadOptionsMenu from './DmThreadOptionsMenu.svelte';
+  import DmPeerProfileModal from './DmPeerProfileModal.svelte';
   import Modal from '../ui/Modal.svelte';
   import NotificationLevelIndicator from '../ui/NotificationLevelIndicator.svelte';
   import { currentUser } from '../../stores/auth-session';
   import { showToast } from '../../stores/toast';
+  import { copyTextToClipboard } from '../../lib/utils/clipboard-copy';
   import { get } from 'svelte/store';
   import { t } from 'svelte-i18n';
 
@@ -102,6 +116,9 @@
       msg: DmMessage,
       payload: WalletPeerInfoRequestPayload
     ) => void | Promise<void>;
+    onCancelWalletPeerInfoRequest?: (requestId: string) => void | Promise<void>;
+    onRemindWalletPeerInfoRequest?: (requestId: string) => void | Promise<void>;
+    onCancelWalletTxRequest?: (requestId: string) => void | Promise<void>;
     acceptingWalletPeerInfoRequestId?: string | null;
     onOpenInviterChat?: (inviterNpub: string) => void;
     /** Called when the user scrolls to the bottom — marks messages read up to `messageId`. */
@@ -131,6 +148,9 @@
     showWalletButton = false,
     onAcceptWalletPeerInfoRequest = () => {},
     onDeclineWalletPeerInfoRequest = () => {},
+    onCancelWalletPeerInfoRequest = () => {},
+    onRemindWalletPeerInfoRequest = () => {},
+    onCancelWalletTxRequest = () => {},
     acceptingWalletPeerInfoRequestId = null,
     onOpenInviterChat,
     onMarkReadUpTo = () => {},
@@ -451,6 +471,7 @@
 
   let menuOpen = $state(false);
   let deleteConfirmOpen = $state(false);
+  let peerProfileOpen = $state(false);
   let showNicknameEdit = $state(false);
   let nicknameEditValue = $state('');
   let nicknameSaving = $state(false);
@@ -458,6 +479,22 @@
 
   /** `request_id`s tied by a `wallet_tx_announcement` in this thread (on-chain completion). */
   let fulfilledWalletRequestIds = $derived(getFulfilledWalletRequestIdsFromMessages(messages));
+
+  let isPinned = $derived($pinnedDmNpubs.has(npub));
+  let isMuted = $derived($dmMutedChatIds.has(npub));
+  let pinMenuVisible = $derived(
+    showPinOption &&
+      !!$dmChatsByNpub[npub]?.hasFromMe &&
+      !!$dmChatsByNpub[npub]?.hasFromThem &&
+      !$blockedDmNpubs.has(npub)
+  );
+
+  $effect(() => {
+    npub;
+    pruneExpiredDmMutes();
+    const id = setInterval(() => pruneExpiredDmMutes(), 30_000);
+    return () => clearInterval(id);
+  });
 
   function openNicknameEdit() {
     menuOpen = false;
@@ -467,19 +504,18 @@
   }
 
   function pinDm() {
-    pinnedDmNpubs.update((s) => {
-      if (s.has(npub)) return s;
-      const next = new Set(s);
-      next.add(npub);
-      return next;
-    });
-    lastOpenedDmByTab.update((byTab: Record<DmTab, string | null>) => ({ ...byTab, pinned: npub }));
-    activeDmTab.set('pinned');
-    menuOpen = false;
+    const result = pinDmNpub(npub);
+    if (!result.ok) return;
+    lastOpenedDmByTab.update((byTab: Record<DmTab, string | null>) => ({ ...byTab, friends: npub }));
+    activeDmTab.set('friends');
+    expandDmSidebarSection('pinned');
+  }
+
+  function unpinDm() {
+    unpinDmNpub(npub);
   }
 
   async function toggleBlockUser() {
-    menuOpen = false;
     const peerLabel = contactDisplayName;
     try {
       const nowBlocked = await toggleDmBlock(npub);
@@ -500,14 +536,9 @@
     }
   }
 
-  function unpinDm() {
-    pinnedDmNpubs.update((s) => {
-      if (!s.has(npub)) return s;
-      const next = new Set(s);
-      next.delete(npub);
-      return next;
-    });
-    menuOpen = false;
+  async function copyHeaderNpub() {
+    const ok = await copyTextToClipboard(npub);
+    showToast(ok ? tFn('messaging.message.copied') : tFn('messaging.dm.thread.copyNpubFailed'));
   }
 
   function cancelNicknameEdit() {
@@ -529,13 +560,6 @@
     }
   }
 </script>
-
-<svelte:window
-  onclick={(e) => {
-    const t = e.target as HTMLElement | null;
-    if (menuOpen && t && !t.closest('.dm-thread-header-actions')) menuOpen = false;
-  }}
-/>
 
 <div class="dm-thread">
   <div class="dm-thread-header">
@@ -576,62 +600,41 @@
                 {contactDisplayName}
               {/if}
             </h3>
+            {#if isPinned}
+              <span class="dm-thread-pin-mark" aria-label={$t('messaging.dm.thread.pinnedAria')}>
+                <Pin size={14} aria-hidden="true" />
+              </span>
+            {/if}
             <SyncStatusIndicator status={$dmSyncStatusEffective} />
             {#if showOptionsMenu}
-              <NotificationLevelIndicator chatId={npub} onOpen={() => (menuOpen = true)} />
-              <div class="dm-thread-header-actions">
+              {#if isMuted}
                 <button
                   type="button"
-                  class="dm-thread-dropdown-trigger"
-                  title={$t('messaging.dm.thread.optionsTitle')}
-                  onclick={() => (menuOpen = !menuOpen)}
-                  aria-haspopup="true"
-                  aria-expanded={menuOpen}
+                  class="dm-thread-muted-pill"
+                  title={$t('messaging.dm.thread.mutedPillTitle')}
+                  aria-label={$t('messaging.dm.thread.mutedPillAria')}
+                  onclick={() => (menuOpen = true)}
                 >
-                  <span class="dm-thread-chevron" aria-hidden="true">
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
-                      <path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                    </svg>
-                  </span>
+                  {$t('messaging.dm.thread.mutedPill')}
                 </button>
-                {#if menuOpen}
-                  <div class="dm-thread-dropdown" role="menu">
-                    <button type="button" class="dm-thread-dropdown-item" role="menuitem" onclick={openNicknameEdit}>
-                      {$t('messaging.dm.thread.setNickname')}
-                    </button>
-                    <button type="button" class="dm-thread-dropdown-item" role="menuitem" onclick={toggleBlockUser}>
-                      {$profiles[npub]?.blocked ? $t('messaging.dm.thread.unblockUser') : $t('messaging.dm.thread.blockUser')}
-                    </button>
-                    {#if showPinOption}
-                      {#if $pinnedDmNpubs.has(npub)}
-                        <button type="button" class="dm-thread-dropdown-item" role="menuitem" onclick={unpinDm}>
-                          {$t('messaging.dm.thread.unpinDm')}
-                        </button>
-                      {:else}
-                        <button type="button" class="dm-thread-dropdown-item" role="menuitem" onclick={pinDm}>
-                          {$t('messaging.dm.thread.pinDm')}
-                        </button>
-                      {/if}
-                    {/if}
-                    <NotificationLevelMenu chatId={npub} onSelect={() => (menuOpen = false)} />
-                    {#if onDeleteChat}
-                      <button
-                        type="button"
-                        class="dm-thread-dropdown-item dm-thread-dropdown-item-danger"
-                        role="menuitem"
-                        disabled={chatDeleting}
-                        onclick={() => {
-                          if (chatDeleting) return;
-                          menuOpen = false;
-                          deleteConfirmOpen = true;
-                        }}
-                      >
-                        {$t('messaging.dm.thread.deleteChat')}
-                      </button>
-                    {/if}
-                  </div>
-                {/if}
-              </div>
+              {:else}
+                <NotificationLevelIndicator chatId={npub} onOpen={() => (menuOpen = true)} />
+              {/if}
+              <DmThreadOptionsMenu
+                {npub}
+                bind:open={menuOpen}
+                {pinMenuVisible}
+                {isPinned}
+                {showWalletButton}
+                {chatDeleting}
+                canDelete={!!onDeleteChat}
+                onSetNickname={openNicknameEdit}
+                onPin={pinDm}
+                onUnpin={unpinDm}
+                onViewProfile={() => (peerProfileOpen = true)}
+                onBlock={toggleBlockUser}
+                onDelete={() => (deleteConfirmOpen = true)}
+              />
             {/if}
           </div>
           {#if showWalletButton}
@@ -669,7 +672,7 @@
             type="button"
             class="dm-thread-copy-btn"
             title={$t('messaging.dm.thread.copyNpub')}
-            onclick={() => navigator.clipboard?.writeText(npub)}
+            onclick={copyHeaderNpub}
           >
             <span class="dm-thread-copy-icon" aria-hidden="true">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" focusable="false">
@@ -720,6 +723,9 @@
             {onDeclineChannelInSquad}
             {onAcceptWalletPeerInfoRequest}
             {onDeclineWalletPeerInfoRequest}
+            {onCancelWalletPeerInfoRequest}
+            {onRemindWalletPeerInfoRequest}
+            {onCancelWalletTxRequest}
             {onOpenInviterChat}
             compact={shouldStackWithPrevious(messages[i - 1], msg)}
             {onReply}
@@ -764,11 +770,17 @@
     onSendFile={handleSendFile}
     onSendGif={handleSendGif}
     onTyping={onTyping}
+    dmPeerNpub={npub}
+    squadProfiles={$profiles}
     repliedTo={replyToMessageId ?? undefined}
     repliedToPreview={replyPreview}
     onCancelReply={cancelReply}
   />
 </div>
+
+{#if peerProfileOpen}
+  <DmPeerProfileModal {npub} onClose={() => (peerProfileOpen = false)} />
+{/if}
 
 {#if deleteConfirmOpen}
   <Modal
@@ -877,9 +889,25 @@
     min-width: 0;
   }
 
-  .dm-thread-header-actions {
-    position: relative;
+  .dm-thread-muted-pill {
     flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    border: 1px solid var(--border);
+    background: var(--bg-hover);
+    color: var(--text-muted);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    line-height: 1.4;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .dm-thread-muted-pill:hover {
+    color: var(--text-secondary);
+    border-color: var(--text-muted);
   }
 
   .dm-thread-wallet-btn {
@@ -938,79 +966,11 @@
     display: block;
   }
 
-  .dm-thread-dropdown-trigger {
-    padding: 4px 6px;
-    background: transparent;
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    cursor: pointer;
-    outline: none;
+  .dm-thread-pin-mark {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
     color: var(--text-muted);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .dm-thread-dropdown-trigger:hover {
-    color: var(--text-primary);
-    border-color: var(--brand);
-  }
-
-  .dm-thread-chevron {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    color: inherit;
-  }
-
-  .dm-thread-chevron svg {
-    width: 16px;
-    height: 16px;
-    display: block;
-  }
-
-  .dm-thread-dropdown {
-    position: absolute;
-    top: 100%;
-    right: 0;
-    margin-top: 4px;
-    min-width: 140px;
-    background: var(--bg-elevated);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-    z-index: 50;
-    padding: 4px 0;
-  }
-
-  .dm-thread-dropdown-item {
-    display: block;
-    width: 100%;
-    padding: 8px 12px;
-    border: none;
-    background: none;
-    color: var(--text-secondary);
-    font-size: 0.875rem;
-    text-align: left;
-    cursor: pointer;
-  }
-
-  .dm-thread-dropdown-item:hover {
-    background: var(--bg-hover);
-  }
-
-  .dm-thread-dropdown-item:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
-
-  .dm-thread-dropdown-item-danger {
-    color: var(--danger);
-  }
-
-  .dm-thread-dropdown-item-danger:hover:not(:disabled) {
-    background: rgba(237, 66, 69, 0.15);
-    color: var(--danger);
   }
 
   .dm-thread-nickname-edit {

@@ -14,6 +14,14 @@ pub struct Chat {
     pub created_at: u64,
     pub metadata: ChatMetadata,
     pub notification_level: NotificationLevel,
+    /// Plain preview or a token (`photo`, `file`, `gif`, `wallet`). Empty means none.
+    #[serde(default)]
+    pub last_message_preview: Option<String>,
+    /// Unix milliseconds of the message the preview came from.
+    #[serde(default)]
+    pub last_message_at: Option<u64>,
+    #[serde(default)]
+    pub last_message_from_me: Option<bool>,
     /// Typing participants for group chats (npub -> expires_at timestamp)
     /// Memory-only, never persisted to disk
     #[serde(skip)]
@@ -34,6 +42,9 @@ impl Chat {
                 .as_secs(),
             metadata: ChatMetadata::new(),
             notification_level: NotificationLevel::default(),
+            last_message_preview: None,
+            last_message_at: None,
+            last_message_from_me: None,
             typing_participants: HashMap::new(),
         }
     }
@@ -182,6 +193,16 @@ impl Chat {
     pub fn is_dm_with(&self, npub: &str) -> bool {
         matches!(self.chat_type, ChatType::DirectMessage)
             && self.participants.contains(&npub.to_string())
+    }
+
+    /// Inbound-only DM (Requests). Dock and space badges omit these.
+    pub fn is_request_bucket_dm(&self) -> bool {
+        if !matches!(self.chat_type, ChatType::DirectMessage) {
+            return false;
+        }
+        let has_from_me = self.messages.iter().any(|m| m.mine);
+        let has_from_them = self.messages.iter().any(|m| !m.mine);
+        !has_from_me && has_from_them
     }
 
     /// Check if this is an MLS group

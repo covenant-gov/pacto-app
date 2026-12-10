@@ -17,7 +17,7 @@ import {
 } from '../../stores/pending-welcome-finalization';
 import { resolveOneCatchUpEntry } from '../../stores/catch-up';
 import { dmError } from '../utils/dm-debug';
-import { sameMlsGroupId } from './accept-invite';
+import { sameMlsGroupId } from './declined-welcomes';
 import {
   offeredWelcomeFromFinalization,
   offeredWelcomes,

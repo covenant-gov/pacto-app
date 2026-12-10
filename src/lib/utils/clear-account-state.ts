@@ -29,8 +29,12 @@ import {
 } from '../../stores/navigation';
 import {
   pinnedDmNpubs,
+  resetDmPinSyncCursor,
   blockedDmNpubs,
+  reportedDmNpubs,
   dmChatsByNpub,
+  dmRequestMetaByNpub,
+  dmMessagePolicy,
   activeDmId,
   lastOpenedDmByTab,
   dmWalletPeerExchangeTick,
@@ -49,6 +53,8 @@ import {
   dmSendError,
   deletingDmNpubs,
 } from '../../stores/dm';
+import { resetDmMutes } from '../../stores/dm-mutes';
+import { resetWalletPeerInfoMutes } from '../../stores/wallet-peer-info-mute';
 import {
   dmThreadScrolledToBottom,
   resetUnreadStore,
@@ -88,6 +94,8 @@ import { clearDashboardFetchMetaStores } from '../dashboard/dashboard-fetch-meta
 import { clearGovernanceSnapshotCacheStore } from '../dashboard/governance-snapshot-cache';
 import { clearSettingsChainCacheStore, SETTINGS_CHAIN_CACHE_PREFIX } from '../dashboard/settings-chain-cache';
 import { TREASURY_SAFES_CACHE_PREFIX } from '../dashboard/treasury-safes-cache';
+import { stopSpamRequestPurgeJob } from '../dm/apply-request-tiers';
+import { resetDmSidebarSections } from '../dm/dm-sidebar-sections';
 import { resetPeerUsernames } from '../../stores/peer-username';
 import { resetUsernameState } from '../../stores/username';
 import { SQUAD_INFRA_CACHE_PREFIX } from '../dashboard/squad-infra-cache';
@@ -257,6 +265,7 @@ function clearAccountLocalStorage(npub?: string): void {
 export function clearAccountState(npub?: string): void {
   resetUsernameState();
   resetPeerUsernames();
+  stopSpamRequestPurgeJob();
   setCurrentNpubForPersistence(null);
   stripTrackingMarkersEnabled.set(true);
   startupCheckEnabled.set(true);
@@ -313,7 +322,13 @@ export function clearAccountState(npub?: string): void {
   squads.set([]);
   profiles.set({});
   pinnedDmNpubs.set(new Set());
+  resetDmPinSyncCursor();
   blockedDmNpubs.set(new Set());
+  reportedDmNpubs.set(new Set());
+  dmRequestMetaByNpub.set({});
+  dmMessagePolicy.set('everyone');
+  resetDmMutes();
+  resetWalletPeerInfoMutes();
   dmChatsByNpub.set({});
   deletingDmNpubs.set(new Set());
   activeDmId.set(null);
@@ -321,9 +336,8 @@ export function clearAccountState(npub?: string): void {
     friends: null,
     requests: null,
     pending: null,
-    search: null,
-    pinned: null,
   });
+  resetDmSidebarSections();
   lastOpenedSquadId.set(null);
   lastOpenedChannelId.set(null);
   lastChannelBySquadId.set({});

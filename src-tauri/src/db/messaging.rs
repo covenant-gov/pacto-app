@@ -1,7 +1,7 @@
 use rusqlite::OptionalExtension;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
-use tauri::{AppHandle, Runtime};
+use tauri::{AppHandle, Emitter, Runtime};
 
 use super::ids::{
     get_chat_id_by_identifier, get_or_create_chat_id, get_or_create_user_id,
@@ -24,6 +24,9 @@ pub struct SlimChatDB {
     pub created_at: u64,
     pub metadata: crate::ChatMetadata,
     pub notification_level: NotificationLevel,
+    pub last_message_preview: Option<String>,
+    pub last_message_at: Option<u64>,
+    pub last_message_from_me: Option<bool>,
 }
 
 impl From<&Chat> for SlimChatDB {
@@ -36,6 +39,9 @@ impl From<&Chat> for SlimChatDB {
             created_at: chat.created_at(),
             metadata: chat.metadata().clone(),
             notification_level: chat.notification_level(),
+            last_message_preview: chat.last_message_preview.clone(),
+            last_message_at: chat.last_message_at,
+            last_message_from_me: chat.last_message_from_me,
         }
     }
 }
@@ -52,6 +58,9 @@ impl SlimChatDB {
         chat.created_at = self.created_at;
         chat.metadata = self.metadata.clone();
         chat.notification_level = self.notification_level;
+        chat.last_message_preview = self.last_message_preview.clone();
+        chat.last_message_at = self.last_message_at;
+        chat.last_message_from_me = self.last_message_from_me;
         chat
     }
 }
@@ -60,7 +69,7 @@ impl SlimChatDB {
 pub async fn get_all_chats<R: Runtime>(handle: &AppHandle<R>) -> Result<Vec<SlimChatDB>, String> {
     let conn = crate::account_manager::get_db_connection(handle)?;
 
-    let mut stmt = conn.prepare("SELECT chat_identifier, chat_type, participants, last_read, created_at, metadata, notification_level FROM chats ORDER BY created_at DESC")
+    let mut stmt = conn.prepare("SELECT chat_identifier, chat_type, participants, last_read, created_at, metadata, notification_level, last_message_preview, last_message_at, last_message_from_me FROM chats ORDER BY created_at DESC")
         .map_err(|e| format!("Failed to prepare statement: {}", e))?;
 
     let rows = stmt
@@ -84,6 +93,9 @@ pub async fn get_all_chats<R: Runtime>(handle: &AppHandle<R>) -> Result<Vec<Slim
                 created_at: row.get::<_, i64>(4)? as u64,
                 metadata,
                 notification_level: NotificationLevel::from_db_str(&row.get::<_, String>(6)?),
+                last_message_preview: row.get::<_, Option<String>>(7)?,
+                last_message_at: row.get::<_, Option<i64>>(8)?.map(|at| at as u64),
+                last_message_from_me: row.get::<_, Option<i64>>(9)?.map(|flag| flag != 0),
             })
         })
         .map_err(|e| format!("Failed to query chats: {}", e))?;
@@ -206,6 +218,9 @@ pub(crate) fn delete_chat_conn(
     )
     .map_err(|e| format!("Failed to delete chat: {}", e))?;
 
+    let _ = super::dm_request::delete_dm_request_meta_conn(conn, chat_identifier);
+    super::dm_request::delete_dm_accepted_request_conn(conn, chat_identifier)?;
+
     {
         let mut cache = CHAT_ID_CACHE.write().unwrap();
         cache.remove(chat_identifier);
@@ -317,6 +332,16 @@ pub async fn save_message<R: Runtime>(
     // Save to events table (flat event architecture)
     let event = message_to_stored_event(message, chat_int_id, user_int_id);
     save_event(&handle, &event).await?;
+    if event.kind == event_kind::PRIVATE_DIRECT_MESSAGE || event.kind == event_kind::FILE_ATTACHMENT
+    {
+        let _ = super::dm_request::touch_dm_request_after_save(
+            &handle,
+            chat_id,
+            message.mine,
+            event.created_at as i64,
+        );
+        note_saved_dm_preview(&handle, chat_id, message).await;
+    }
 
     // Also save any reactions as separate kind=7 events
     for reaction in &message.reactions {
@@ -744,24 +769,267 @@ pub async fn get_chat_last_messages<R: Runtime>(
 /// For DM chats: whether there is at least one message from us and one from them.
 /// Used by init_finished so the frontend can show Friends vs Requests vs Pending correctly
 /// even when only the last message is loaded for preview.
+pub fn get_dm_sent_received_conn(
+    conn: &rusqlite::Connection,
+    chat_int_id: i64,
+    chat_identifier: &str,
+) -> Result<(bool, bool), String> {
+    let has_from_me: i32 = conn
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM events WHERE chat_id = ?1 AND kind IN (14, 15) AND mine = 1)",
+            rusqlite::params![chat_int_id],
+            |row| row.get(0),
+        )
+        .map_err(|e| format!("get_dm_sent_received (from_me): {}", e))?;
+    let has_from_them: i32 = conn
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM events WHERE chat_id = ?1 AND kind IN (14, 15) AND mine = 0)",
+            rusqlite::params![chat_int_id],
+            |row| row.get(0),
+        )
+        .map_err(|e| format!("get_dm_sent_received (from_them): {}", e))?;
+    let accepted = super::dm_request::dm_request_accepted_conn(conn, chat_identifier)?;
+    Ok((has_from_me != 0 || accepted, has_from_them != 0))
+}
+
 pub fn get_dm_sent_received<R: Runtime>(
     handle: &AppHandle<R>,
     chat_identifier: &str,
 ) -> Result<(bool, bool), String> {
     let chat_int_id = get_chat_id_by_identifier(handle, chat_identifier)?;
     let conn = crate::account_manager::get_db_connection(handle)?;
-    let has_from_me: i32 = conn.query_row(
-        "SELECT EXISTS(SELECT 1 FROM events WHERE chat_id = ?1 AND kind IN (14, 15) AND mine = 1)",
-        rusqlite::params![chat_int_id],
-        |row| row.get(0),
-    ).map_err(|e| format!("get_dm_sent_received (from_me): {}", e))?;
-    let has_from_them: i32 = conn.query_row(
-        "SELECT EXISTS(SELECT 1 FROM events WHERE chat_id = ?1 AND kind IN (14, 15) AND mine = 0)",
-        rusqlite::params![chat_int_id],
-        |row| row.get(0),
-    ).map_err(|e| format!("get_dm_sent_received (from_them): {}", e))?;
+    let result = get_dm_sent_received_conn(&conn, chat_int_id, chat_identifier);
     crate::account_manager::return_db_connection(conn);
-    Ok((has_from_me != 0, has_from_them != 0))
+    result
+}
+
+#[derive(serde::Serialize, Clone, Debug)]
+pub struct DmRowPreviewEvent {
+    pub npub: String,
+    pub preview: String,
+    pub at: Option<u64>,
+    pub from_me: bool,
+    pub request: bool,
+}
+
+#[derive(Clone, Copy)]
+enum PreviewAssign {
+    Force,
+    IfNull,
+    IfNewer,
+    IfOlder,
+}
+
+fn count_preview_events_conn(
+    conn: &rusqlite::Connection,
+    chat_int_id: i64,
+) -> Result<usize, String> {
+    let count: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM events WHERE chat_id = ?1 AND kind IN (14, 15)",
+            rusqlite::params![chat_int_id],
+            |row| row.get(0),
+        )
+        .map_err(|e| format!("count preview events: {}", e))?;
+    Ok(count as usize)
+}
+
+fn assign_dm_row_preview_conn(
+    conn: &rusqlite::Connection,
+    chat_identifier: &str,
+    preview: &str,
+    at_ms: Option<i64>,
+    from_me: Option<bool>,
+    mode: PreviewAssign,
+) -> Result<bool, String> {
+    let predicate = match mode {
+        PreviewAssign::Force => "",
+        PreviewAssign::IfNull => " AND last_message_preview IS NULL",
+        PreviewAssign::IfNewer => " AND (last_message_at IS NULL OR last_message_at <= ?5)",
+        PreviewAssign::IfOlder => {
+            " AND (last_message_preview IS NULL OR last_message_at IS NULL OR last_message_at > ?5)"
+        }
+    };
+    let sql = format!(
+        "UPDATE chats SET last_message_preview = ?1, last_message_at = ?2, last_message_from_me = ?3 WHERE chat_identifier = ?4{predicate}"
+    );
+    let from_me_flag = from_me.map(|mine| if mine { 1 } else { 0 });
+    let changed = if matches!(mode, PreviewAssign::IfNewer | PreviewAssign::IfOlder) {
+        conn.execute(
+            &sql,
+            rusqlite::params![preview, at_ms, from_me_flag, chat_identifier, at_ms],
+        )
+    } else {
+        conn.execute(
+            &sql,
+            rusqlite::params![preview, at_ms, from_me_flag, chat_identifier],
+        )
+    }
+    .map_err(|e| format!("assign dm row preview: {}", e))?;
+    Ok(changed > 0)
+}
+
+fn list_dm_chats_missing_preview_conn(conn: &rusqlite::Connection) -> Result<Vec<String>, String> {
+    let mut stmt = conn
+        .prepare(
+            "SELECT chat_identifier FROM chats WHERE chat_identifier LIKE 'npub1%' AND last_message_preview IS NULL",
+        )
+        .map_err(|e| format!("list missing previews: {}", e))?;
+    let rows = stmt
+        .query_map([], |row| row.get::<_, String>(0))
+        .map_err(|e| format!("list missing previews: {}", e))?;
+    rows.collect::<Result<Vec<_>, _>>()
+        .map_err(|e| format!("list missing previews: {}", e))
+}
+
+async fn preview_candidates<R: Runtime>(
+    handle: &AppHandle<R>,
+    chat_identifier: &str,
+    role: crate::dm_row_preview::DmPreviewRole,
+) -> Result<Vec<crate::dm_row_preview::DmPreviewCandidate>, String> {
+    let chat_int_id = get_chat_id_by_identifier(handle, chat_identifier)?;
+    let (limit, offset) = match role {
+        crate::dm_row_preview::DmPreviewRole::Last => (16usize, 0usize),
+        crate::dm_row_preview::DmPreviewRole::RequestFirst => {
+            let conn = crate::account_manager::get_db_connection(handle)?;
+            let count = count_preview_events_conn(&conn, chat_int_id);
+            crate::account_manager::return_db_connection(conn);
+            let count = count?;
+            let limit = 16usize;
+            (limit, count.saturating_sub(limit))
+        }
+    };
+    let messages = get_message_views(handle, chat_int_id, limit, offset, None).await?;
+    Ok(messages
+        .iter()
+        .map(crate::dm_row_preview::candidate_from_message)
+        .collect())
+}
+
+async fn write_dm_row_preview<R: Runtime>(
+    handle: &AppHandle<R>,
+    chat_identifier: &str,
+    mode: PreviewAssign,
+) -> Result<Option<DmRowPreviewEvent>, String> {
+    if !chat_identifier.starts_with("npub1") {
+        return Ok(None);
+    }
+    let (has_from_me, has_from_them) = get_dm_sent_received(handle, chat_identifier)?;
+    let request = !has_from_me && has_from_them;
+    let role = if request {
+        crate::dm_row_preview::DmPreviewRole::RequestFirst
+    } else {
+        crate::dm_row_preview::DmPreviewRole::Last
+    };
+    let candidates = preview_candidates(handle, chat_identifier, role).await?;
+    let picked = crate::dm_row_preview::pick_dm_row_preview(&candidates, role);
+    let preview = picked
+        .as_ref()
+        .map(|row| row.preview.as_str())
+        .unwrap_or("");
+    let at_ms = picked.as_ref().map(|row| row.at_ms as i64);
+    let from_me = picked.as_ref().map(|row| row.from_me);
+    let conn = crate::account_manager::get_db_connection(handle)?;
+    let wrote = assign_dm_row_preview_conn(&conn, chat_identifier, preview, at_ms, from_me, mode);
+    crate::account_manager::return_db_connection(conn);
+    if !wrote? {
+        return Ok(None);
+    }
+    Ok(Some(DmRowPreviewEvent {
+        npub: chat_identifier.to_string(),
+        preview: preview.to_string(),
+        at: picked.as_ref().map(|row| row.at_ms),
+        from_me: from_me.unwrap_or(false),
+        request,
+    }))
+}
+
+pub async fn recompute_dm_row_preview<R: Runtime>(
+    handle: &AppHandle<R>,
+    chat_identifier: &str,
+) -> Result<(), String> {
+    if let Some(event) = write_dm_row_preview(handle, chat_identifier, PreviewAssign::Force).await?
+    {
+        let _ = handle.emit("dm_row_previews", &vec![event]);
+    }
+    Ok(())
+}
+
+pub async fn backfill_dm_row_previews<R: Runtime>(handle: &AppHandle<R>) -> Result<(), String> {
+    let ids = {
+        let conn = crate::account_manager::get_db_connection(handle)?;
+        let ids = list_dm_chats_missing_preview_conn(&conn);
+        crate::account_manager::return_db_connection(conn);
+        ids?
+    };
+    let mut batch = Vec::new();
+    for id in ids {
+        match write_dm_row_preview(handle, &id, PreviewAssign::IfNull).await {
+            Ok(Some(event)) => batch.push(event),
+            Ok(None) => {}
+            Err(e) => eprintln!("[DM] row preview backfill {}: {}", id, e),
+        }
+    }
+    if !batch.is_empty() {
+        let _ = handle.emit("dm_row_previews", &batch);
+    }
+    Ok(())
+}
+
+async fn note_saved_dm_preview<R: Runtime>(
+    handle: &AppHandle<R>,
+    chat_identifier: &str,
+    message: &Message,
+) {
+    if !chat_identifier.starts_with("npub1") {
+        return;
+    }
+    let kind = message
+        .rumor_kind
+        .unwrap_or(if message.attachments.is_empty() {
+            14
+        } else {
+            15
+        });
+    if kind != 14 && kind != 15 {
+        return;
+    }
+    let (has_from_me, has_from_them) =
+        get_dm_sent_received(handle, chat_identifier).unwrap_or((message.mine, !message.mine));
+    let request = !has_from_me && has_from_them;
+    let role = if request {
+        crate::dm_row_preview::DmPreviewRole::RequestFirst
+    } else {
+        crate::dm_row_preview::DmPreviewRole::Last
+    };
+    let candidate = crate::dm_row_preview::candidate_from_message(message);
+    let Some(picked) = crate::dm_row_preview::pick_dm_row_preview(&[candidate], role) else {
+        return;
+    };
+    let mode = if request {
+        PreviewAssign::IfOlder
+    } else {
+        PreviewAssign::IfNewer
+    };
+    let conn = match crate::account_manager::get_db_connection(handle) {
+        Ok(conn) => conn,
+        Err(e) => {
+            eprintln!("[DM] row preview save: {}", e);
+            return;
+        }
+    };
+    let wrote = assign_dm_row_preview_conn(
+        &conn,
+        chat_identifier,
+        &picked.preview,
+        Some(picked.at_ms as i64),
+        Some(picked.from_me),
+        mode,
+    );
+    crate::account_manager::return_db_connection(conn);
+    if let Err(e) = wrote {
+        eprintln!("[DM] row preview save: {}", e);
+    }
 }
 
 /// Get messages around a specific message ID
@@ -884,9 +1152,12 @@ pub async fn wrapper_event_exists<R: Runtime>(
         )
         .unwrap_or(false);
 
+    let in_policy_skip =
+        super::dm_request::policy_skipped_giftwrap_conn(&conn, wrapper_event_id).unwrap_or(false);
+
     crate::account_manager::return_db_connection(conn);
 
-    Ok(in_events || in_discarded)
+    Ok(in_events || in_discarded || in_policy_skip)
 }
 
 /// Remember a gift-wrap id we intentionally did not store (e.g. blocked DM peer) so historic sync skips re-decrypt.
@@ -2810,6 +3081,9 @@ mod chat_notification_level_schema_tests {
             created_at: 0,
             metadata: crate::ChatMetadata::default(),
             notification_level: NotificationLevel::Mentions,
+            last_message_preview: None,
+            last_message_at: None,
+            last_message_from_me: None,
         };
         let json = serde_json::to_value(&slim_chat).expect("serialize");
         let obj = json.as_object().expect("object");

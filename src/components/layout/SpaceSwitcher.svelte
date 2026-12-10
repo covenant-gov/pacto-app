@@ -8,7 +8,7 @@
   import { applePlatform, formatSpaceShortcut } from '../../lib/shell/shell-shortcuts';
   import { selectTopNavSpace } from '../../lib/shell/select-top-nav-space';
   import { activeTopNavTab, TOP_NAV_SPACES, type TopNavTab } from '../../stores/navigation';
-  import { dmSpaceUnreadCount } from '../../stores/unread';
+  import { dmRequestsDot, dmSpaceUnreadCount } from '../../stores/unread';
 
   const apple = applePlatform(typeof navigator === 'undefined' ? '' : navigator.platform);
 
@@ -29,9 +29,23 @@
   function aria(tab: TopNavTab): string {
     const name = label(tab);
     const keys = shortcut(tab);
-    if (tab === 'dms' && $dmSpaceUnreadCount > 0) {
+    if (tab !== 'dms') {
+      return $t('nav.topBar.spaceAria', { values: { label: name, shortcut: keys } });
+    }
+    const count = formatUnreadBadgeCount($dmSpaceUnreadCount);
+    if ($dmSpaceUnreadCount > 0 && $dmRequestsDot) {
+      return $t('nav.topBar.spaceUnreadRequestsAria', {
+        values: { label: name, shortcut: keys, count },
+      });
+    }
+    if ($dmSpaceUnreadCount > 0) {
       return $t('nav.topBar.spaceUnreadAria', {
-        values: { label: name, shortcut: keys, count: formatUnreadBadgeCount($dmSpaceUnreadCount) },
+        values: { label: name, shortcut: keys, count },
+      });
+    }
+    if ($dmRequestsDot) {
+      return $t('nav.topBar.spaceRequestsAria', {
+        values: { label: name, shortcut: keys },
       });
     }
     return $t('nav.topBar.spaceAria', { values: { label: name, shortcut: keys } });
@@ -69,6 +83,9 @@
       <Icon size={18} aria-hidden="true" />
       {#if tab === 'dms' && $dmSpaceUnreadCount > 0}
         <span class="space-badge">{formatUnreadBadgeCount($dmSpaceUnreadCount)}</span>
+      {/if}
+      {#if tab === 'dms' && $dmRequestsDot}
+        <span class="space-requests-dot" aria-hidden="true"></span>
       {/if}
     </button>
   {/each}
@@ -134,5 +151,15 @@
     font-size: 0.625rem;
     font-weight: 600;
     line-height: 1;
+  }
+
+  .space-requests-dot {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--text-muted);
   }
 </style>

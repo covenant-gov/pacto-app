@@ -57,6 +57,9 @@ mod notification;
 
 mod catch_up;
 
+mod dm_request;
+mod dm_row_preview;
+
 mod profile;
 pub use profile::{Profile, Status};
 
@@ -68,6 +71,7 @@ pub use chat::{Chat, ChatMetadata, ChatType, NotificationLevel};
 mod dashboard_poll;
 
 mod commons;
+mod dm_pins;
 mod join_inbox;
 mod public_channel;
 
@@ -595,9 +599,21 @@ impl ChatState {
         counts
     }
 
+    /// Dock/tray total: the per-chat map minus inbound-only request DMs.
+    fn dock_unread_count(&self, counts_by_chat: &std::collections::HashMap<String, u32>) -> u32 {
+        counts_by_chat
+            .iter()
+            .filter(|(id, _)| {
+                self.get_chat(id)
+                    .map(|chat| !chat.is_request_bucket_dm())
+                    .unwrap_or(true)
+            })
+            .map(|(_, n)| n)
+            .sum()
+    }
+
     /// Total unread count across every chat. Kept for test assertions;
-    /// the real dock-badge total is folded independently in
-    /// `update_unread_counter` rather than calling this.
+    /// the dock badge uses `dock_unread_count` instead.
     #[cfg(test)]
     fn count_unread_messages(&self) -> u32 {
         self.unread_counts_by_chat().values().sum()
@@ -1470,6 +1486,8 @@ pub fn run() {
             commons::commons_fetch_broadcasts,
             commons::commons_get_local_active,
             commons::commons_cancel_broadcast,
+            dm_pins::publish_dm_pins,
+            dm_pins::fetch_dm_pins,
             public_channel::create_public_channel,
             public_channel::send_public_channel_message,
             public_channel::watch_public_channels,
@@ -1505,6 +1523,16 @@ pub fn run() {
             chat::mark_as_read,
             chat::set_notification_level,
             profile::toggle_blocked,
+            profile::report_dm_peer,
+            cmds::dm_request::get_dm_message_policy,
+            cmds::dm_request::set_dm_message_policy,
+            cmds::dm_request::list_dm_request_classify_inputs,
+            cmds::dm_request::set_dm_request_tiers,
+            cmds::dm_request::accept_dm_request,
+            cmds::dm_request::purge_stale_spam_dm_requests,
+            cmds::dm_mute::set_dm_chat_mute,
+            cmds::dm_mute::clear_dm_chat_mute,
+            cmds::dm_mute::list_dm_chat_mutes,
             profile::set_nickname,
             profile::get_profile,
             message::message,

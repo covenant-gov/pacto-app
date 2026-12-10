@@ -41,7 +41,7 @@ Enabled chains and RPC stay in Settings.
 |--------|---------|----------|
 | `#settings-nostr` | Nostr | Relay list, add/remove custom relays |
 | `#settings-evm` | EVM | Preferred network, enabled chains, RPC |
-| `#settings-app` | App | Theme selector |
+| `#settings-app` | App | Theme selector, Privacy (Who can message me, Blocked, Reported) |
 | `#settings-notifications` | Notifications | App notification prefs |
 | `#settings-commons` | Commons | Hidden Commons tags |
 | `#settings-experimental` | Experimental | Imported key opt-in. On: import a private key. Existing imported keys stay listed either way. Not the squad or DM signer. Rename stays here. Export does not |

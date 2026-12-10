@@ -4,10 +4,11 @@ import { sumUnreadForChats } from '../lib/dm/dm-unread';
 import {
   dmList,
   dmSidebarCategoryForNpub,
-  pendingList,
+  knownRequestNpubs,
   pinnedList,
-  requestsList,
 } from './dm';
+import { pendingMlsWelcomes } from './mls-chat';
+import { declinedWelcomeGroupIds } from './invite-decisions';
 
 export { dmSidebarCategoryForNpub };
 
@@ -47,25 +48,33 @@ export function resetUnreadStore(): void {
 /** True while the open thread's message scroller is pinned to the bottom. */
 export const dmThreadScrolledToBottom = writable(false);
 
-/** DM space badge: sum of unread on DM npubs only (MLS group ids are not in these lists). */
+/** DM space count: pinned + friends only. Requests and pending never increment it. */
 export const dmSpaceUnreadCount = derived(
-  [unreadCountsByChat, pinnedList, dmList, requestsList, pendingList],
-  ([$counts, $pinned, $friends, $requests, $pending]) =>
+  [unreadCountsByChat, pinnedList, dmList],
+  ([$counts, $pinned, $friends]) =>
     sumUnreadForChats($counts, [
       ...$pinned.map((e) => e.npub),
       ...$friends.map((e) => e.npub),
-      ...$requests.map((e) => e.npub),
-      ...$pending.map((e) => e.npub),
     ]),
 );
 
-/** Tab dot: set when any chat in that tab's membership has a nonzero backend count. */
+/** Muted requests/invites dot. Known-tier message requests or a pending squad invite. */
+export const dmRequestsDot = derived(
+  [pendingMlsWelcomes, declinedWelcomeGroupIds, knownRequestNpubs],
+  ([$welcomes, $declined, $known]) => {
+    const declined = new Set($declined);
+    const inviteWaiting = $welcomes.some((w) => !declined.has(w.nostr_group_id));
+    return inviteWaiting || $known.length > 0;
+  },
+);
+
+/** Friends tab unread includes pins. Requests is the muted Known/invites dot. */
 export const dmTabHasUnread = derived(
-  [unreadCountsByChat, pinnedList, dmList, requestsList, pendingList],
-  ([$counts, $pinned, $friends, $requests, $pending]) => ({
-    pinned: $pinned.some((e) => ($counts[e.npub] ?? 0) > 0),
-    friends: $friends.some((e) => ($counts[e.npub] ?? 0) > 0),
-    requests: $requests.some((e) => ($counts[e.npub] ?? 0) > 0),
-    pending: $pending.some((e) => ($counts[e.npub] ?? 0) > 0),
+  [unreadCountsByChat, pinnedList, dmList, dmRequestsDot],
+  ([$counts, $pinned, $friends, $requestsDot]) => ({
+    friends:
+      $pinned.some((e) => ($counts[e.npub] ?? 0) > 0) ||
+      $friends.some((e) => ($counts[e.npub] ?? 0) > 0),
+    requests: $requestsDot,
   }),
 );
