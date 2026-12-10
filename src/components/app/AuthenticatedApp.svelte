@@ -19,6 +19,7 @@
   import CatchUpDrawer from '../../components/layout/CatchUpDrawer.svelte';
   import CatchUpView from '../../components/catch-up/CatchUpView.svelte';
   import CommandPaletteHost from '../../components/command-palette/CommandPaletteHost.svelte';
+  import { initMacOverlayTitleBar } from '../../lib/shell/macos-overlay-titlebar';
   import DmWalletAside from '../../components/dm/DmWalletAside.svelte';
   import Toast from '../../components/ui/Toast.svelte';
   import OnChainActivityChip from '../../components/ui/OnChainActivityChip.svelte';
@@ -870,6 +871,16 @@
   }
 
   onMount(() => {
+    let cancelled = false;
+    let teardownMacOverlayTitleBar: (() => void) | undefined;
+    void initMacOverlayTitleBar(document).then((teardown) => {
+      if (cancelled) {
+        teardown();
+        return;
+      }
+      teardownMacOverlayTitleBar = teardown;
+    });
+
     syncSquadsHubSelection();
 
     // Pull DMs from Nostr relays when app loads, but only as a fallback for a session
@@ -904,6 +915,8 @@
     });
 
     return () => {
+      cancelled = true;
+      teardownMacOverlayTitleBar?.();
       window.removeEventListener('focus', handleFocus);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       document.removeEventListener('resume', handleResume);

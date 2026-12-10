@@ -78,8 +78,14 @@
   .space-switcher {
     display: inline-flex;
     align-items: center;
-    gap: 2px;
+    gap: 8px;
     flex-shrink: 0;
+  }
+
+  :global(html.mac-overlay-titlebar) .space-switcher {
+    padding: 3px 4px;
+    border-radius: 10px;
+    background: var(--bg-panel);
   }
 
   .space-button {
