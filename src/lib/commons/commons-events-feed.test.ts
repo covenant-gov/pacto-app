@@ -4,6 +4,7 @@ import {
   filterCommonsPublicEvents,
   groupCommonsPublicEventsByDate,
   isCommonsPublicEventActive,
+  pickFirstPublicEvents,
   upcomingCommonsPublicEvents,
 } from './commons-events-feed';
 
@@ -96,5 +97,41 @@ describe('commons-events-feed', () => {
     const groups = groupCommonsPublicEventsByDate(upcoming, 'UTC');
     expect(groups.length).toBe(1);
     expect(groups[0]?.events[0]?.eventId).toBe('sooner');
+  });
+
+  it('prefers followed tags in the upcoming slice and splits first events', () => {
+    const now = 1_700_000_000;
+    const list = [
+      event({
+        eventId: 'plain',
+        place: 'online',
+        tags: ['art'],
+        regionCode: null,
+        startUnix: now + 10,
+        expiresAt: now + 100,
+      }),
+      event({
+        eventId: 'tagged',
+        place: 'online',
+        tags: ['neo'],
+        regionCode: null,
+        startUnix: now + 50,
+        expiresAt: now + 100,
+      }),
+      event({
+        eventId: 'bay',
+        place: 'offline',
+        regionCode: 'us-ca-bayarea',
+        startUnix: now + 20,
+        expiresAt: now + 100,
+      }),
+    ];
+    expect(
+      upcomingCommonsPublicEvents(list, 1, now, { followedTags: ['neo'] }).map((e) => e.eventId)
+    ).toEqual(['tagged']);
+    const first = pickFirstPublicEvents(list, { regionCode: 'us-ca', nowSecs: now });
+    expect(first.online?.eventId).toBe('plain');
+    expect(first.regional?.eventId).toBe('bay');
+    expect(pickFirstPublicEvents(list, { nowSecs: now }).regional).toBeNull();
   });
 });

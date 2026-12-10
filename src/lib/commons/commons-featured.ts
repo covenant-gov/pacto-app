@@ -67,11 +67,28 @@ export function pickFeaturedBroadcast(
   return active[0] ?? null;
 }
 
-/** Live squad broadcasts; prefer non-general slots when present. */
+export type RecruitingPickPrefs = {
+  followedTags?: readonly string[];
+  regionCode?: string | null;
+};
+
+function matchesRecruitingPrefs(
+  broadcast: CommonsBroadcastDto,
+  prefs: RecruitingPickPrefs
+): boolean {
+  const followed = new Set(
+    (prefs.followedTags ?? []).map((t) => t.trim().toLowerCase()).filter(Boolean)
+  );
+  if (followed.size > 0 && matchesFollowed(broadcast, followed)) return true;
+  return matchesRegion(broadcast, prefs.regionCode);
+}
+
+/** Live squad broadcasts; prefer non-general slots, then followed tags or region. */
 export function pickRecruitingSquadBroadcasts(
   broadcasts: readonly CommonsBroadcastDto[],
   limit = 3,
-  nowSecs = Math.floor(Date.now() / 1000)
+  nowSecs = Math.floor(Date.now() / 1000),
+  prefs: RecruitingPickPrefs = {}
 ): CommonsBroadcastDto[] {
   const squads = sortCommonsBroadcasts(
     broadcasts.filter(
@@ -80,5 +97,7 @@ export function pickRecruitingSquadBroadcasts(
   );
   const recruiting = squads.filter((b) => b.slot && b.slot !== 'general' && b.slot !== 'user');
   const pool = recruiting.length > 0 ? recruiting : squads;
-  return pool.slice(0, limit);
+  const matched = pool.filter((b) => matchesRecruitingPrefs(b, prefs));
+  const rest = pool.filter((b) => !matchesRecruitingPrefs(b, prefs));
+  return [...matched, ...rest].slice(0, limit);
 }

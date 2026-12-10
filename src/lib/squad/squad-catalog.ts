@@ -2,6 +2,7 @@ import { invoke } from '@tauri-apps/api/core';
 import { get } from 'svelte/store';
 import {
   squads,
+  squadsCatalogHydrated,
   normalizeSquadFromStorage,
   isPlaceholderChannelName,
   ungroupedChannels,
@@ -173,6 +174,7 @@ export async function hydrateSquadsFromDb(): Promise<void> {
   );
   await recoverMissingSquadCatalog();
   void enrichRecoveredSquadNamesFromInvites();
+  squadsCatalogHydrated.set(true);
   restoreSquadsHubSelection();
   const { watchKnownPublicChannels } = await import('./public-channel');
   void watchKnownPublicChannels();

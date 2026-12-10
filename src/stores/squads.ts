@@ -100,6 +100,9 @@ export interface Squad {
 
 export const squads = writable<Squad[]>([]);
 
+/** True after the squad catalog load for this session has finished. */
+export const squadsCatalogHydrated = writable(false);
+
 export function isPlaceholderChannelName(groupId: string, name: string): boolean {
   if (!name || name.length < 10) return false;
   const placeholder = groupId.slice(0, 12) + '…';

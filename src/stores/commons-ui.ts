@@ -9,6 +9,7 @@ export type CommonsAreaFilterRequest = {
   regionCode?: string | null;
   tagMatch?: 'and' | 'or';
   subjectFilter?: 'both' | 'squads' | 'users';
+  audienceFilter?: 'any' | 'new_user' | 'active_user';
 };
 
 /** Explorer / Broadcasts / Events / Map / Newcomers. */

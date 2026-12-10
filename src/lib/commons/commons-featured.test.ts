@@ -123,6 +123,35 @@ describe('pickRecruitingSquadBroadcasts', () => {
     expect(list.map((b) => b.eventId)).toEqual(['r']);
   });
 
+  it('sorts followed-tag recruiting cards ahead of other recruiting cards', () => {
+    const list = pickRecruitingSquadBroadcasts(
+      [
+        row({
+          eventId: 'other',
+          subject: 'squad',
+          subjectId: 's2',
+          slot: 'recruiting',
+          tags: ['art'],
+          squadName: 'Other',
+          createdAt: now,
+        }),
+        row({
+          eventId: 'match',
+          subject: 'squad',
+          subjectId: 's1',
+          slot: 'recruiting',
+          tags: ['neo'],
+          squadName: 'Match',
+          createdAt: now - 5,
+        }),
+      ],
+      3,
+      now,
+      { followedTags: ['neo'] }
+    );
+    expect(list.map((b) => b.eventId)).toEqual(['match', 'other']);
+  });
+
   it('falls back to any live squad broadcast', () => {
     const list = pickRecruitingSquadBroadcasts(
       [

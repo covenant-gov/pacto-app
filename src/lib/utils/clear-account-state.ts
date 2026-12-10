@@ -48,6 +48,7 @@ import {
   typingByChat,
   dmSendError,
   deletingDmNpubs,
+  dmChatsHydrated,
 } from '../../stores/dm';
 import {
   dmThreadScrolledToBottom,
@@ -67,6 +68,7 @@ import {
 } from '../../stores/invite-decisions';
 import {
   squads,
+  squadsCatalogHydrated,
   treasurySafesByParentId,
   squadInfraByParentId,
   squadMemberEvmByParentId,
@@ -318,10 +320,12 @@ export function clearAccountState(npub?: string): void {
   dashboardPollReplicaNonceByParentId.set({});
   safeStateByTreasuryId.set({});
   squads.set([]);
+  squadsCatalogHydrated.set(false);
   profiles.set({});
   pinnedDmNpubs.set(new Set());
   blockedDmNpubs.set(new Set());
   dmChatsByNpub.set({});
+  dmChatsHydrated.set(false);
   deletingDmNpubs.set(new Set());
   activeDmId.set(null);
   lastOpenedDmByTab.set({

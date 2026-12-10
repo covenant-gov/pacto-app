@@ -19,16 +19,12 @@
   import { viewerTimeZone } from '../../lib/squad/squad-event-display';
   import { formatEventStart, formatEventZoneStart } from '../../lib/squad/squad-event-display';
   import { eventTimeFormat } from '../../stores/event-time-format';
-  import {
-    publishCommonsPublicEventRsvp,
-    recordCommonsPublicEventRsvp,
-    type CommonsPublicEventDto,
-  } from '../../lib/api/commons-events';
+  import { type CommonsPublicEventDto } from '../../lib/api/commons-events';
+  import { submitPublicEventRsvp } from '../../lib/commons/public-event-rsvp';
   import { showToast } from '../../stores/toast';
   import { getInvokeErrorMessage } from '../../lib/utils/tauri-errors';
   import { get } from 'svelte/store';
   import { openCommonsArea } from '../../lib/commons/open-commons-area';
-  import { sendDmMessage } from '../../lib/api/nostr';
 
   interface Props {
     onRefresh?: () => void;
@@ -76,31 +72,7 @@
     rsvpBusyId = event.eventId;
     const tFn = get(t);
     try {
-      await publishCommonsPublicEventRsvp({
-        eventId: event.eventId,
-        dTag: event.dTag,
-        authorPubkeyHex: event.authorPubkey,
-        kind: event.kind,
-        status,
-      });
-      await recordCommonsPublicEventRsvp(event.eventId, status);
-      if (status === 'accepted' && event.place === 'offline') {
-        const content = JSON.stringify({
-          schema: 'pacto.squad.join_inbox_dm.v1',
-          type: 'public_event_rsvp',
-          requestId: crypto.randomUUID(),
-          squadId: event.squadId,
-          squadName: event.squadName ?? event.squadId,
-          broadcastEventId: event.eventId,
-          publicEventD: event.dTag,
-          mlsEventId: event.mlsEventId,
-        });
-        try {
-          await sendDmMessage(event.authorNpub, content);
-        } catch {
-          // RSVP on relays still counts; inbox DM is best-effort for approval queue.
-        }
-      }
+      await submitPublicEventRsvp(event, status);
       showToast(tFn('commons.events.rsvpSaved'));
       await refreshCommonsPublicEvents({ silent: true });
     } catch (e) {
