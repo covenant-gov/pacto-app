@@ -9,7 +9,7 @@
     unhideCommonsBroadcast,
     unhideCommonsCategory,
   } from '../../lib/commons/commons-hidden';
-  import { getLocalizedCommonsTagCategory } from '../../lib/commons/tag-catalog';
+  import { getLocalizedTopicGroup } from '../../lib/topics/topics';
 
   const hiddenBroadcasts = $derived.by(() => {
     $commonsHiddenRevision;
@@ -25,7 +25,7 @@
     $commonsHiddenRevision;
     const rows: HiddenCategoryRow[] = [];
     for (const id of getHiddenCommonsCategoryIds()) {
-      const category = getLocalizedCommonsTagCategory($t, id);
+      const category = getLocalizedTopicGroup($t, id);
       if (category) rows.push({ id, title: category.title });
     }
     return rows;

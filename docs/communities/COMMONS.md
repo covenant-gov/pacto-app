@@ -28,9 +28,9 @@ Wire/storage may still use `visibility: 'public' | 'private'` for Commons eligib
 ### Discover
 
 1. Open **Commons**.
-2. **Passive browse:** scroll the curated category **tiles**; click one to expand its tags. **Focused search:** open **Browse tags** (genre-style dropdown) to drill categories → tags — this hides the tiles. Both pick from the same curated tag tree (no free-text tag entry).
+2. **Passive browse:** scroll the featured topic **tiles**; click one to expand its tags. **Focused search:** open **Browse tags** (genre-style dropdown) to drill groups → tags — this hides the tiles. Featured topics are suggestions; any normalized tag is valid.
 3. Refine with **Show: all / squads / users** and **Audience: all / new / active** segmented switches. **Categories** resets tags and switches back to the default tile view; selected tags can also be removed individually.
-   - **Combine logic:** **Category** tile search = **ANY** of all tags in that category (one category chip in the filter bar; no 3-tag cap). **Tags** menu search = **AND** of up to 3 chosen tags (each shown as a chip). Show and Audience are **AND** on top of either mode. **All** on a switch means no constraint. Picking tags clears an active category; opening **Tags** clears category. **Categories** resets everything.
+   - **Combine logic:** **Category** tile search = **ANY** of the group slug plus its leaf tags (one category chip in the filter bar; no 3-tag cap). **Tags** menu search = **AND** of up to 3 chosen tags (each shown as a chip). Show and Audience are **AND** on top of either mode. **All** on a switch means no constraint. Picking tags clears an active category; opening **Tags** clears category. **Categories** resets everything.
 4. Cards show name, tags, message, time until expiry.
 5. **Message** (user) → opens DM with that npub.
 6. **Request to join** (squad) → sends a structured DM to the **Join inbox** npub (card `authorNpub`). Holders fan out into MLS `#join-requests` (see [`JOIN_INBOX.md`](./JOIN_INBOX.md)).
@@ -45,7 +45,7 @@ Squad discovery cards are **authored by the Join inbox identity** (same UX as me
 
 ### Publish — user
 
-- **Commons → + Broadcast** (personal panel) → broadcast modal (tags, duration, message). No audience choice. Tags are picked from the curated tree via a searchable dropdown (`CommonsTagPicker`); typing only matches existing tag names — no free-text tags.
+- **Commons → + Broadcast** (personal panel) → broadcast modal (tags, duration, message). No audience choice. `CommonsTagPicker` suggests featured and leaf topics; typing a valid unused slug (ASCII `[a-z0-9_]{1,32}`, not reserved `#new`) adds it.
 - No visibility toggle: broadcasting makes the user discoverable for the broadcast's TTL.
 - The **first broadcast ever** is auto-classified as a new user and tagged `#new`; later broadcasts are active users.
 
@@ -184,7 +184,8 @@ Cleared on logout via `clearAccountState`, except `pacto_commons_broadcasted_<np
 | Feed filter/sort/dedupe | `src/lib/commons/commons-feed.ts` |
 | Tag normalization + reserved tags | `src/lib/commons/tags.ts` |
 | First-broadcast tracking (new vs active) | `src/lib/commons/first-broadcast.ts` |
-| Tag taxonomy (curated tree + art) | `src/lib/commons/tag-catalog.ts` |
+| Featured topics + grouping | `src/lib/topics/topics.ts` |
+| Topic dither / icon mapping | `src/lib/commons/topic-visual.ts` |
 | Squad auto-broadcast on create | `src/lib/commons/squad-create-broadcast.ts` |
 | Squad re-broadcast | `src/lib/commons/squad-broadcast.ts`, `BroadcastSquadModal.svelte` |
 | User broadcast | `src/lib/commons/user-broadcast.ts`, `UserCommonsBroadcastPanel.svelte`, `PersonalBroadcastModal.svelte` |

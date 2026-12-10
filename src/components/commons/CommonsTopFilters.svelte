@@ -5,7 +5,8 @@
     CommonsBrowseMode,
     CommonsSubjectFilter,
   } from '../../lib/commons/commons-feed';
-  import { getLocalizedCommonsTagCategory } from '../../lib/commons/tag-catalog';
+  import { getLocalizedTopicGroup } from '../../lib/topics/topics';
+  import TopicChip from './TopicChip.svelte';
 
   interface Props {
     tags?: string[];
@@ -33,7 +34,7 @@
   }: Props = $props();
 
   const categoryLabel = $derived(
-    categoryId ? (getLocalizedCommonsTagCategory($t, categoryId)?.title ?? categoryId) : null
+    categoryId ? (getLocalizedTopicGroup($t, categoryId)?.title ?? categoryId) : null
   );
 
   function removeTag(tag: string) {
@@ -150,7 +151,7 @@
       <ul class="commons-filters-chips" role="list">
         {#each tags as tag (tag)}
           <li>
-            <span class="commons-filters-chip">#{tag}</span>
+            <span class="commons-filters-chip"><TopicChip slug={tag} /></span>
             <button
               type="button"
               class="commons-filters-chip-remove"

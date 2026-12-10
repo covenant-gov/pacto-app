@@ -2,14 +2,12 @@
   import { onMount } from 'svelte';
   import { t } from 'svelte-i18n';
   import CommonsTagMenu from './CommonsTagMenu.svelte';
-  import {
-    findCommonsTagGroup,
-    getLocalizedCommonsTagGroups,
-  } from '../../lib/commons/tag-catalog';
+  import TopicChip from './TopicChip.svelte';
+  import { getLocalizedSuggestionTopics, getTopic } from '../../lib/topics/topics';
+  import { isReservedCommonsTag, normalizeCommonsTag } from '../../lib/commons/tags';
   import { appConfig } from '../../stores/app-config';
 
   interface Props {
-    /** Selected leaf tags (bindable). */
     selected?: string[];
     maxTags?: number;
     disabled?: boolean;
@@ -24,9 +22,7 @@
   }: Props = $props();
 
   let query = $state('');
-  /** Flat predictive list visible (search mode only). */
   let listOpen = $state(false);
-  /** Category tree replaces the search bar. */
   let categoryBrowse = $state(false);
   let container: HTMLDivElement;
   let blurCloseTimer: ReturnType<typeof setTimeout> | null = null;
@@ -36,27 +32,36 @@
   const q = $derived(query.trim().toLowerCase());
   const activeSet = $derived(new Set(selected));
 
+  const suggestions = $derived(getLocalizedSuggestionTopics($t));
   const flatMatches = $derived(
-    getLocalizedCommonsTagGroups($t).filter((g) => {
+    suggestions.filter((leaf) => {
       if (!q) return true;
-      return g.title.toLowerCase().includes(q) || g.tag.includes(q);
+      return leaf.title.toLowerCase().includes(q) || leaf.slug.includes(q);
     })
   );
 
+  const customSlug = $derived.by(() => {
+    const normalized = normalizeCommonsTag(query);
+    if (!normalized || isReservedCommonsTag(normalized)) return null;
+    if (selected.includes(normalized)) return null;
+    if (getTopic(normalized)) return null;
+    return normalized;
+  });
+
   function selectTag(tag: string) {
-    const group = findCommonsTagGroup(tag);
-    if (!group) return;
-    if (selected.includes(group.tag)) {
-      selected = selected.filter((t) => t !== group.tag);
+    const normalized = normalizeCommonsTag(tag);
+    if (!normalized || isReservedCommonsTag(normalized)) return;
+    if (selected.includes(normalized)) {
+      selected = selected.filter((item) => item !== normalized);
       return;
     }
     if (atMax) return;
-    selected = [...selected, group.tag];
+    selected = [...selected, normalized];
     query = '';
   }
 
   function removeTag(tag: string) {
-    selected = selected.filter((t) => t !== tag);
+    selected = selected.filter((item) => item !== tag);
   }
 
   function openCategoryBrowse() {
@@ -100,8 +105,12 @@
     }
     if (e.key === 'Enter') {
       e.preventDefault();
-      const unselected = flatMatches.filter((m) => !selected.includes(m.tag));
-      if (unselected.length === 1) selectTag(unselected[0].tag);
+      if (customSlug) {
+        selectTag(customSlug);
+        return;
+      }
+      const unselected = flatMatches.filter((m) => !selected.includes(m.slug));
+      if (unselected.length === 1) selectTag(unselected[0].slug);
     }
   }
 
@@ -127,7 +136,7 @@
     <ul class="tag-picker-chips" role="list">
       {#each selected as tag (tag)}
         <li>
-          <span class="tag-picker-chip">#{tag}</span>
+          <TopicChip slug={tag} />
           <button
             type="button"
             class="tag-picker-chip-remove"
@@ -188,23 +197,34 @@
       tabindex="-1"
       onmousedown={(e) => e.preventDefault()}
     >
-      {#if flatMatches.length === 0}
+      {#if customSlug && !atMax}
+        <button
+          type="button"
+          class="tag-picker-custom"
+          role="option"
+          aria-selected="false"
+          onmousedown={(e) => { e.preventDefault(); selectTag(customSlug); }}
+        >
+          {$t('commons.tagPicker.useCustom', { values: { tag: customSlug } })}
+        </button>
+      {/if}
+      {#if flatMatches.length === 0 && !customSlug}
         <p class="tag-picker-empty">{$t('commons.tagPicker.noMatches', { values: { query } })}</p>
-      {:else}
+      {:else if flatMatches.length > 0}
         <ul class="tag-picker-flat" role="list">
-          {#each flatMatches as group (group.tag)}
+          {#each flatMatches as leaf (leaf.slug)}
             <li>
               <button
                 type="button"
                 class="tag-picker-flat-item"
-                class:is-selected={activeSet.has(group.tag)}
+                class:is-selected={activeSet.has(leaf.slug)}
                 role="option"
-                aria-selected={activeSet.has(group.tag)}
-                disabled={atMax && !activeSet.has(group.tag)}
-                onmousedown={(e) => { e.preventDefault(); selectTag(group.tag); }}
+                aria-selected={activeSet.has(leaf.slug)}
+                disabled={atMax && !activeSet.has(leaf.slug)}
+                onmousedown={(e) => { e.preventDefault(); selectTag(leaf.slug); }}
               >
-                <span class="tag-picker-flat-title">{group.title}</span>
-                <span class="tag-picker-flat-tag">#{group.tag}</span>
+                <span class="tag-picker-flat-title">{leaf.title}</span>
+                <span class="tag-picker-flat-tag">#{leaf.slug}</span>
               </button>
             </li>
           {/each}
@@ -233,15 +253,6 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-  }
-
-  .tag-picker-chip {
-    font-size: 0.8125rem;
-    padding: 4px 8px;
-    border-radius: 999px;
-    background: var(--bg-panel);
-    border: 1px solid var(--border-subtle);
-    color: var(--text-secondary);
   }
 
   .tag-picker-chip-remove {
@@ -308,13 +319,30 @@
     font-size: 0.875rem;
   }
 
-  .tag-picker-empty {
+  .tag-picker-empty,
+  .tag-picker-custom {
     margin: 0;
     padding: 10px 12px;
     font-size: 0.8125rem;
-    color: var(--text-muted);
+    width: 100%;
+    text-align: left;
     border: 1px solid var(--border-subtle);
     background: var(--bg-panel);
+    color: var(--text-primary);
+  }
+
+  .tag-picker-empty {
+    color: var(--text-muted);
+  }
+
+  .tag-picker-custom {
+    cursor: pointer;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+  }
+
+  .tag-picker-custom:hover {
+    background: var(--bg-hover);
   }
 
   .tag-picker-flat {

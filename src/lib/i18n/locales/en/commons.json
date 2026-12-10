@@ -87,6 +87,7 @@
 	"commons.tagPicker.browseByCategory": "Browse by category",
 	"commons.tagPicker.maxTagsHint": "Max {maxTags} tags. Remove one to pick another.",
 	"commons.tagPicker.noMatches": "No tags match “{query}”.",
+	"commons.tagPicker.useCustom": "Use #{tag}",
 	"commons.tagPicker.searchPlaceholder": "Search tags…",
 	"commons.topFilters.allCategory": "ALL-{categoryLabel}",
 	"commons.topFilters.latest": "Latest",

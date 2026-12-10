@@ -87,6 +87,7 @@
 	"commons.tagPicker.browseByCategory": "Explorar por categoría",
 	"commons.tagPicker.maxTagsHint": "Máximo {maxTags} etiquetas. Elimina una para elegir otra.",
 	"commons.tagPicker.noMatches": "Ninguna etiqueta coincide con “{query}”.",
+	"commons.tagPicker.useCustom": "Usar #{tag}",
 	"commons.tagPicker.searchPlaceholder": "Buscar etiquetas…",
 	"commons.topFilters.latest": "Recientes",
 	"commons.topFilters.categories": "Categorías",

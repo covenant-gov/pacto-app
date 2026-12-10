@@ -25,15 +25,13 @@
     commonsFeedError,
     commonsFeedSyncing,
     getLastCommonsLiveChangeAt,
-    preloadCommonsTagArt,
     refreshCommonsBroadcasts,
   } from '../../lib/commons/commons-prefetch';
   import {
-    COMMONS_TAG_GROUPS,
-    COMMONS_TAG_TREE,
-    filterVisibleCommonsCategories,
-    getLocalizedCommonsTagCategory,
-  } from '../../lib/commons/tag-catalog';
+    TOPIC_GROUPS,
+    filterVisibleTopicGroups,
+    getLocalizedTopicGroup,
+  } from '../../lib/topics/topics';
   import {
     commonsHiddenRevision,
     getHiddenCommonsBroadcastIds,
@@ -76,7 +74,7 @@
     $commonsHiddenRevision;
     return new Set(getHiddenCommonsCategoryIds());
   });
-  const visibleCategories = $derived(filterVisibleCommonsCategories(COMMONS_TAG_TREE, hiddenCategoryIds));
+  const visibleCategories = $derived(filterVisibleTopicGroups(TOPIC_GROUPS, hiddenCategoryIds));
   const filteredBroadcasts = $derived(prepareCommonsFeed($commonsBroadcasts, feedFilters, hiddenBroadcastIds));
   const latestBroadcasts = $derived(
     prepareCommonsFeed(
@@ -101,19 +99,17 @@
   const categoryAllMode = $derived(focusedCategoryId != null && filterCategoryId != null && filterTags.length === 0);
   const focusedCategoryTitle = $derived.by(() => {
     const catId = focusedCategoryId;
-    return catId ? (getLocalizedCommonsTagCategory($t, catId)?.title ?? catId.toUpperCase()) : null;
+    return catId ? (getLocalizedTopicGroup($t, catId)?.title ?? catId.toUpperCase()) : null;
   });
 
-  // Active broadcast counts per catalog tag for the grid "live" badges. Excludes hidden broadcasts.
   const countsByTag = $derived.by(() => {
     const counts: Record<string, number> = {};
     const active = dedupeCommonsBroadcasts($commonsBroadcasts).filter(
       (b) => isCommonsBroadcastActive(b) && !hiddenBroadcastIds.has(b.eventId)
     );
-    const known = new Set(COMMONS_TAG_GROUPS.map((g) => g.tag));
     for (const b of active) {
       for (const tag of b.tags) {
-        if (known.has(tag)) counts[tag] = (counts[tag] ?? 0) + 1;
+        counts[tag] = (counts[tag] ?? 0) + 1;
       }
     }
     return counts;
@@ -267,7 +263,6 @@
   $effect(() => {
     const commonsActive = $activeTopNavTab === 'commons';
     if (commonsActive && !wasCommonsActive) {
-      preloadCommonsTagArt();
       void loadFeed({ silent: get(commonsBroadcasts).length > 0 });
       startPolling();
     } else if (!commonsActive && wasCommonsActive) {

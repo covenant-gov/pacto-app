@@ -1,6 +1,6 @@
+import { getTopicGroup, topicGroupFilterSlugs } from '../topics/topics';
 import type { CommonsBroadcastDto } from './types';
 import { commonsSlotOf } from './types';
-import { findCommonsTagCategory, commonsCategoryTagSlugs } from './tag-catalog';
 
 export type CommonsSubjectFilter = 'both' | 'squads' | 'users';
 export type CommonsAudienceFilter = 'any' | 'new_user' | 'active_user';
@@ -77,11 +77,11 @@ function matchesTagFilter(
     return tags.map((t) => t.toLowerCase()).every((t) => eventTags.has(t));
   }
 
-  // Category tile search: any leaf tag in the category qualifies.
+  // Category tile search: any group slug or leaf tag qualifies.
   if (categoryId) {
-    const category = findCommonsTagCategory(categoryId);
-    if (!category) return true;
-    const slugs = commonsCategoryTagSlugs(category).map((t) => t.toLowerCase());
+    const group = getTopicGroup(categoryId);
+    if (!group) return true;
+    const slugs = topicGroupFilterSlugs(group).map((t) => t.toLowerCase());
     return slugs.some((t) => eventTags.has(t));
   }
 

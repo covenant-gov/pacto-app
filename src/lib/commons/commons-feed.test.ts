@@ -105,6 +105,31 @@ describe('filterCommonsBroadcasts', () => {
     expect(list.map((b) => b.eventId).sort()).toEqual(['lib', 'right']);
   });
 
+  it('matches a featured group slug on its own tile', () => {
+    const list = filterCommonsBroadcasts(
+      [
+        row({ eventId: 'featured', tags: ['anarchism'] }),
+        row({ eventId: 'leaf', tags: ['black_block'] }),
+        row({ eventId: 'other', tags: ['dao'] }),
+      ],
+      { ...DEFAULT_COMMONS_FEED_FILTERS, categoryId: 'anarchism' },
+      now
+    );
+    expect(list.map((b) => b.eventId).sort()).toEqual(['featured', 'leaf']);
+  });
+
+  it('keeps custom tags in AND filters', () => {
+    const list = filterCommonsBroadcasts(
+      [
+        row({ eventId: 'hit', tags: ['tenantunion', 'housing_coop'] }),
+        row({ eventId: 'miss', tags: ['housing_coop'] }),
+      ],
+      { ...DEFAULT_COMMONS_FEED_FILTERS, tags: ['tenantunion'] },
+      now
+    );
+    expect(list.map((b) => b.eventId)).toEqual(['hit']);
+  });
+
   it('prefers focused tags over category when both are set', () => {
     const list = filterCommonsBroadcasts(
       [
