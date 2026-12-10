@@ -5,10 +5,22 @@ import type { NostrProfile } from '../lib/api/nostr';
 export type { NostrProfile };
 import { dmLog } from '../lib/utils/dm-debug';
 import { getProfileDisplayName, profileNeedsRelayHydration } from '../lib/utils/profile';
-import { activeDmId, dmChatsByNpub, blockedDmNpubs, dmSyncStatus, lastCatchUpSuccess, type DmChatState } from './dm';
+import {
+  activeDmId,
+  blockedDmNpubs,
+  dmChatsByNpub,
+  dmMessagePolicy,
+  dmSyncStatus,
+  hydrateDmRequestMeta,
+  lastCatchUpSuccess,
+  parseDmMessagePolicy,
+  reportedDmNpubs,
+  type DmChatState,
+} from './dm';
 import { hydrateUnreadCounts } from './unread';
 import { hydrateCatchUpCount } from './catch-up';
 import { currentUser } from './auth-session';
+import { scheduleRequestTierClassify, startSpamRequestPurgeJob } from '../lib/dm/apply-request-tiers';
 
 type InitFinishedPayload = {
   profiles?: NostrProfile[];
@@ -20,7 +32,23 @@ type InitFinishedPayload = {
     created_at?: number;
   }>;
   dm_flags?: Record<string, { has_from_me?: boolean; has_from_them?: boolean }>;
+  dm_request_meta?: Array<{
+    peerNpub?: string;
+    firstSeenAt?: number;
+    tier?: string;
+    verifiedUsername?: boolean;
+  }>;
+  dm_message_policy?: string;
 };
+
+function applyBlockSets(map: Record<string, NostrProfile>): void {
+  blockedDmNpubs.set(
+    new Set(Object.entries(map).filter(([, p]) => p.blocked).map(([id]) => id)),
+  );
+  reportedDmNpubs.set(
+    new Set(Object.entries(map).filter(([, p]) => p.block_reason === 'reported').map(([id]) => id)),
+  );
+}
 
 const LAST_DM_NPUB_PREFIX = 'pacto_last_dm_npub';
 let lastOpenChatRestored = false;
@@ -62,13 +90,7 @@ const INIT_LISTENER_KEY = '__pacto_init_finished_unlisten';
       if (payload.profiles) {
         const profilesMap = mergeInitProfiles(get(profiles), payload.profiles);
         profiles.set(profilesMap);
-        blockedDmNpubs.set(
-          new Set(
-            Object.entries(profilesMap)
-              .filter(([, p]) => p.blocked)
-              .map(([id]) => id)
-          )
-        );
+        applyBlockSets(profilesMap);
         dmLog('init_finished: profiles store set', Object.keys(profilesMap).length);
       }
 
@@ -104,6 +126,14 @@ const INIT_LISTENER_KEY = '__pacto_init_finished_unlisten';
         dmChatsByNpub.set(map);
         dmLog('init_finished: dmChatsByNpub set', Object.keys(map).length, 'DMs (Friends/Requests/Pending)');
         console.log('[Squad/Invite] init_finished: dmChatsByNpub keys=', Object.keys(map).map((k) => k.slice(0, 20) + '…'));
+        if (Array.isArray(payload.dm_request_meta)) {
+          hydrateDmRequestMeta(payload.dm_request_meta);
+        }
+        if (payload.dm_message_policy) {
+          dmMessagePolicy.set(parseDmMessagePolicy(payload.dm_message_policy));
+        }
+        scheduleRequestTierClassify();
+        startSpamRequestPurgeJob();
 
         // Restore last open chat if still in map (npub-scoped key, or legacy)
         if (!lastOpenChatRestored && typeof localStorage !== 'undefined') {
@@ -149,11 +179,10 @@ const INIT_LISTENER_KEY = '__pacto_init_finished_unlisten';
         dmLog('profile_update', { npub: profile.id.slice(0, 20) + '…', name: profile.display_name || profile.name });
         profiles.update((p) => {
           const next = { ...p, [profile.id]: { ...p[profile.id], ...profile } };
-          blockedDmNpubs.set(
-            new Set(Object.entries(next).filter(([, x]) => x.blocked).map(([k]) => k))
-          );
+          applyBlockSets(next);
           return next;
         });
+        scheduleRequestTierClassify();
       }
     });
   } catch (error) {

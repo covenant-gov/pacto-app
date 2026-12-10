@@ -206,6 +206,8 @@ pub(crate) fn delete_chat_conn(
     )
     .map_err(|e| format!("Failed to delete chat: {}", e))?;
 
+    let _ = super::dm_request::delete_dm_request_meta_conn(conn, chat_identifier);
+
     {
         let mut cache = CHAT_ID_CACHE.write().unwrap();
         cache.remove(chat_identifier);
@@ -317,6 +319,15 @@ pub async fn save_message<R: Runtime>(
     // Save to events table (flat event architecture)
     let event = message_to_stored_event(message, chat_int_id, user_int_id);
     save_event(&handle, &event).await?;
+    if event.kind == event_kind::PRIVATE_DIRECT_MESSAGE || event.kind == event_kind::FILE_ATTACHMENT
+    {
+        let _ = super::dm_request::touch_dm_request_after_save(
+            &handle,
+            chat_id,
+            message.mine,
+            event.created_at as i64,
+        );
+    }
 
     // Also save any reactions as separate kind=7 events
     for reaction in &message.reactions {

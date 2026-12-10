@@ -60,6 +60,8 @@ import {
   newChatDraftMessage,
   NEW_CHAT_DRAFT_NPUB_PREFIX,
   NEW_CHAT_DRAFT_MESSAGE_PREFIX,
+  dmMessagePolicy,
+  parseDmMessagePolicy,
 } from './dm';
 import { hydrateSquadsFromDb } from '../lib/squad/squad-catalog';
 import { migrateLastHubChannelNamesBySquad } from '../lib/squad/hub-channel-names';
@@ -68,6 +70,7 @@ import { loadStartupCheckPreference } from './startup-check';
 import { loadSendTypingIndicatorsPreference } from './typing-indicators';
 import { loadStripTrackingMarkersPreference } from './strip-tracking-markers';
 import { loadWebPreviewsPreference } from './web-previews';
+import { getDmMessagePolicy } from '../lib/api/nostr';
 import { loadFeatureFlagOverrides } from './feature-flags';
 import { loadBiometricUnlockPreference } from './biometric-unlock';
 import { loadMlsHistoryWelcome } from './mls-history-welcome';
@@ -194,6 +197,11 @@ export function loadAccountState(npub: string): void {
   loadSendTypingIndicatorsPreference(npub);
   loadStripTrackingMarkersPreference(npub);
   loadWebPreviewsPreference(npub);
+  void getDmMessagePolicy()
+    .then((policy) => dmMessagePolicy.set(parseDmMessagePolicy(policy)))
+    .catch(() => {
+      dmMessagePolicy.set('everyone');
+    });
   loadFeatureFlagOverrides(npub);
   loadBiometricUnlockPreference(npub);
   loadLastSeenPollCreatedAt(npub);

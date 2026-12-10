@@ -18,7 +18,7 @@ import {
   unreadCountForChat,
   unreadCountsByChat,
 } from './unread';
-import { blockedDmNpubs, dmChatsByNpub, pinnedDmNpubs } from './dm';
+import { blockedDmNpubs, dmChatsByNpub, dmRequestMetaByNpub, pinnedDmNpubs } from './dm';
 import { pendingMlsWelcomes } from './mls-chat';
 import { setCurrentNpubForPersistence } from './persistence-context';
 import type { PendingMlsWelcome } from '../lib/api/nostr';
@@ -50,6 +50,7 @@ describe('unread', () => {
     dmChatsByNpub.set({});
     pinnedDmNpubs.set(new Set());
     blockedDmNpubs.set(new Set());
+    dmRequestMetaByNpub.set({});
     pendingMlsWelcomes.set([]);
     setCurrentNpubForPersistence(null);
     mockGetUnreadCounts.mockReset();
@@ -148,6 +149,28 @@ describe('unread', () => {
     expect(get(dmTabHasUnread).requests).toBe(true);
 
     pendingMlsWelcomes.set([]);
+    expect(get(dmRequestsDot)).toBe(false);
+    expect(get(dmTabHasUnread).requests).toBe(false);
+  });
+
+  it('shows the muted requests dot for a Known-tier request and ignores unknown and spam', () => {
+    dmChatsByNpub.set({
+      known: { npub: 'known', hasFromMe: false, hasFromThem: true, lastAt: 1 },
+      spam: { npub: 'spam', hasFromMe: false, hasFromThem: true, lastAt: 1 },
+      unknown: { npub: 'unknown', hasFromMe: false, hasFromThem: true, lastAt: 1 },
+    });
+    dmRequestMetaByNpub.set({
+      known: { firstSeenAt: 1, tier: 'known', verifiedUsername: false },
+      spam: { firstSeenAt: 1, tier: 'spam', verifiedUsername: false },
+      unknown: { firstSeenAt: 1, tier: 'unknown', verifiedUsername: false },
+    });
+    expect(get(dmRequestsDot)).toBe(true);
+    expect(get(dmTabHasUnread).requests).toBe(true);
+
+    dmRequestMetaByNpub.set({
+      spam: { firstSeenAt: 1, tier: 'spam', verifiedUsername: false },
+      unknown: { firstSeenAt: 1, tier: 'unknown', verifiedUsername: false },
+    });
     expect(get(dmRequestsDot)).toBe(false);
     expect(get(dmTabHasUnread).requests).toBe(false);
   });

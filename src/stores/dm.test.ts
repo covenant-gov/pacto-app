@@ -4,8 +4,12 @@ import {
   activeDmTab,
   pinnedDmNpubs,
   blockedDmNpubs,
+  reportedDmNpubs,
   deletingDmNpubs,
   dmChatsByNpub,
+  dmRequestMetaByNpub,
+  knownRequestNpubs,
+  parseDmMessagePolicy,
   dmList,
   requestsList,
   pendingList,
@@ -84,8 +88,10 @@ describe('dm', () => {
     activeView.set('hub');
     pinnedDmNpubs.set(new Set());
     blockedDmNpubs.set(new Set());
+    reportedDmNpubs.set(new Set());
     deletingDmNpubs.set(new Set());
     dmChatsByNpub.set({});
+    dmRequestMetaByNpub.set({});
     activeDmId.set(null);
     backendDmMessages.set({});
     dmThreadAnnouncementsByNpub.set({});
@@ -154,6 +160,25 @@ describe('dm', () => {
       expect(get(pendingList).map((e) => e.npub)).toEqual(['carol']);
       expect(get(pinnedList).map((e) => e.npub)).toEqual(['dave']);
       expect(get(allDmEntriesUnified).map((e) => e.npub)).toEqual(['dave', 'carol', 'bob', 'alice']);
+    });
+
+    it('lists Known-tier requests separately from unknown and spam', () => {
+      dmChatsByNpub.set({
+        bob: makeChat('bob', { hasFromMe: false, hasFromThem: true, lastAt: 20 }),
+        spam: makeChat('spam', { hasFromMe: false, hasFromThem: true, lastAt: 10 }),
+      });
+      dmRequestMetaByNpub.set({
+        bob: { firstSeenAt: 1, tier: 'known', verifiedUsername: true },
+        spam: { firstSeenAt: 1, tier: 'spam', verifiedUsername: false },
+      });
+      expect(get(knownRequestNpubs)).toEqual(['bob']);
+    });
+
+    it('parses dm message policy', () => {
+      expect(parseDmMessagePolicy('everyone')).toBe('everyone');
+      expect(parseDmMessagePolicy('squads')).toBe('squads');
+      expect(parseDmMessagePolicy('nobody')).toBe('nobody');
+      expect(parseDmMessagePolicy('nope')).toBe('everyone');
     });
 
     it('sorts by lastAt descending', () => {

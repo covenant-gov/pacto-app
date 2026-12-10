@@ -6,6 +6,12 @@ import { persistenceKey } from './persistence-context';
 import {
   initInviteDecisionPersistence,
 } from './invite-decisions';
+import type { DmMessagePolicy } from '../lib/api/nostr';
+import { reportDmPeer, setDmMessagePolicy as persistDmMessagePolicy } from '../lib/api/nostr';
+import {
+  parseRequestTrustTier,
+  type RequestTrustTier,
+} from '../lib/dm/request-trust';
 
 export type DmTab = 'friends' | 'requests' | 'pending' | 'search' | 'pinned';
 export const activeDmTab = writable<DmTab>('friends');
@@ -25,6 +31,28 @@ pinnedDmNpubs.subscribe((set) => {
 
 /** Local block list (npubs hidden from DM sidebar; backend drops new incoming wraps after decrypt). */
 export const blockedDmNpubs = writable<Set<string>>(new Set());
+
+/** Subset of blocked peers reported locally (no Nostr publish). */
+export const reportedDmNpubs = writable<Set<string>>(new Set());
+
+export type DmRequestMeta = {
+  firstSeenAt: number;
+  tier: RequestTrustTier;
+  verifiedUsername: boolean;
+};
+
+export const dmRequestMetaByNpub = writable<Record<string, DmRequestMeta>>({});
+
+export const dmMessagePolicy = writable<DmMessagePolicy>('everyone');
+
+export async function setDmMessagePolicyValue(policy: DmMessagePolicy): Promise<void> {
+  await persistDmMessagePolicy(policy);
+  dmMessagePolicy.set(policy);
+}
+
+export async function reportDmRequest(npub: string): Promise<void> {
+  await reportDmPeer(npub);
+}
 
 /** Peers with an in-flight backend DM delete (non-blocking UI). */
 export const deletingDmNpubs = writable<Set<string>>(new Set());
@@ -115,6 +143,33 @@ export const dmList = derived(
 export const requestsList = derived([dmChatsByNpub, blockedDmNpubs] as const, ([$m, $blocked]) =>
   toDmEntries($m, (c) => !c.hasFromMe && c.hasFromThem && !$blocked.has(c.npub))
 );
+
+export const knownRequestNpubs = derived(
+  [requestsList, dmRequestMetaByNpub] as const,
+  ([$requests, $meta]) =>
+    $requests.filter((e) => $meta[e.npub]?.tier === 'known').map((e) => e.npub),
+);
+
+export function hydrateDmRequestMeta(
+  rows: readonly { peerNpub?: string; firstSeenAt?: number; tier?: string; verifiedUsername?: boolean }[],
+): void {
+  const next: Record<string, DmRequestMeta> = {};
+  for (const row of rows) {
+    const npub = row.peerNpub?.trim();
+    if (!npub) continue;
+    next[npub] = {
+      firstSeenAt: row.firstSeenAt ?? 0,
+      tier: parseRequestTrustTier(row.tier),
+      verifiedUsername: !!row.verifiedUsername,
+    };
+  }
+  dmRequestMetaByNpub.set(next);
+}
+
+export function parseDmMessagePolicy(value: string | null | undefined): DmMessagePolicy {
+  if (value === 'squads' || value === 'nobody') return value;
+  return 'everyone';
+}
 
 export const pendingList = derived([dmChatsByNpub, blockedDmNpubs] as const, ([$m, $blocked]) =>
   toDmEntries($m, (c) => c.hasFromMe && !c.hasFromThem && !$blocked.has(c.npub))
@@ -591,6 +646,12 @@ export function deleteDmChat(npub: string): void {
     return next;
   });
   dmThreadAnnouncementsByNpub.update((m) => {
+    if (!(npub in m)) return m;
+    const next = { ...m };
+    delete next[npub];
+    return next;
+  });
+  dmRequestMetaByNpub.update((m) => {
     if (!(npub in m)) return m;
     const next = { ...m };
     delete next[npub];

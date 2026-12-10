@@ -60,6 +60,7 @@ import {
   type SyncStatus,
 } from '../../stores/app';
 import { mergeUnreadCounts } from '../../stores/unread';
+import { scheduleRequestTierClassify } from '../dm/apply-request-tiers';
 import { applyStickerPacksUpdate } from '../../stores/stickers';
 import type { StickerPack } from '../api/stickers';
 import {
@@ -224,6 +225,7 @@ export function subscribeAppEvents(handlers: AppEventHandlers): () => void {
       return { ...byNpub, [chat_id]: [...withoutDupes, m] };
     });
     mergeDmChatFlagsFromMessage(chat_id, m);
+    scheduleRequestTierClassify();
     const invite = parseSquadInviteMessage(content);
     if (invite?.groupId) {
       if (!m.mine) {
@@ -267,6 +269,7 @@ export function subscribeAppEvents(handlers: AppEventHandlers): () => void {
         };
       });
       mergeDmChatFlagsFromMessage(chat_id, m);
+      scheduleRequestTierClassify();
       if (!m.mine) {
         const invite = parseSquadInviteMessage(m.content ?? '');
         if (invite?.groupId) {

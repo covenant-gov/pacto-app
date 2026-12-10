@@ -5,6 +5,7 @@ import { offeredWelcomeList } from '../lib/invites/pending-welcomes-store';
 import {
   dmList,
   dmSidebarCategoryForNpub,
+  knownRequestNpubs,
   pendingList,
   pinnedList,
 } from './dm';
@@ -57,10 +58,10 @@ export const dmSpaceUnreadCount = derived(
     ]),
 );
 
-/** Muted requests/invites dot. Known-tier message requests join this via request-trust. */
+/** Muted requests/invites dot. Known-tier message requests or a pending squad invite. */
 export const dmRequestsDot = derived(
-  offeredWelcomeList,
-  ($welcomes) => $welcomes.length > 0,
+  [offeredWelcomeList, knownRequestNpubs],
+  ([$welcomes, $known]) => $welcomes.length > 0 || $known.length > 0,
 );
 
 /** Tab dots: counts for pinned/friends/pending; Requests follows the muted invites signal. */

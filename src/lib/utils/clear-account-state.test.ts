@@ -34,7 +34,10 @@ import {
 import {
   pinnedDmNpubs,
   blockedDmNpubs,
+  reportedDmNpubs,
   dmChatsByNpub,
+  dmRequestMetaByNpub,
+  dmMessagePolicy,
   activeDmId,
   lastOpenedDmByTab,
   walletSidebarOpen,
@@ -94,6 +97,9 @@ describe('clearAccountState', () => {
     channelMessages.set({});
     pinnedDmNpubs.set(new Set());
     blockedDmNpubs.set(new Set());
+    reportedDmNpubs.set(new Set());
+    dmRequestMetaByNpub.set({});
+    dmMessagePolicy.set('everyone');
     dmChatsByNpub.set({});
     activeDmId.set(null);
     lastOpenedDmByTab.set({ friends: null, requests: null, pending: null, search: null, pinned: null });
@@ -191,6 +197,9 @@ describe('clearAccountState', () => {
     profiles.set({ npub1: { id: 'npub1', name: 'Alice' } as never });
     pinnedDmNpubs.set(new Set(['npub1']));
     blockedDmNpubs.set(new Set(['npub2']));
+    reportedDmNpubs.set(new Set(['npub2']));
+    dmRequestMetaByNpub.set({ npub2: { firstSeenAt: 1, tier: 'spam', verifiedUsername: false } });
+    dmMessagePolicy.set('nobody');
     dmChatsByNpub.set({ npub1: chatState });
     activeDmId.set('npub1');
     activeDmTab.set('requests');
@@ -205,6 +214,9 @@ describe('clearAccountState', () => {
     expect(get(profiles)).toEqual({});
     expect(get(pinnedDmNpubs).size).toBe(0);
     expect(get(blockedDmNpubs).size).toBe(0);
+    expect(get(reportedDmNpubs).size).toBe(0);
+    expect(get(dmRequestMetaByNpub)).toEqual({});
+    expect(get(dmMessagePolicy)).toBe('everyone');
     expect(get(dmChatsByNpub)).toEqual({});
     expect(get(activeDmId)).toBeNull();
     expect(get(activeDmTab)).toBe('friends');

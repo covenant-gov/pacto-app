@@ -57,6 +57,8 @@ mod notification;
 
 mod catch_up;
 
+mod dm_request;
+
 mod profile;
 pub use profile::{Profile, Status};
 
@@ -1517,6 +1519,12 @@ pub fn run() {
             chat::mark_as_read,
             chat::set_notification_level,
             profile::toggle_blocked,
+            profile::report_dm_peer,
+            cmds::dm_request::get_dm_message_policy,
+            cmds::dm_request::set_dm_message_policy,
+            cmds::dm_request::list_dm_request_classify_inputs,
+            cmds::dm_request::set_dm_request_tiers,
+            cmds::dm_request::purge_stale_spam_dm_requests,
             profile::set_nickname,
             profile::get_profile,
             message::message,

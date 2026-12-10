@@ -1112,13 +1112,19 @@ pub(crate) async fn fetch_messages<R: Runtime>(
                     }
                 }
                 // Send the state to our frontend to signal finalised init with a full state
+                let dm_request_meta = db::list_dm_request_meta(&handle).unwrap_or_default();
+                let dm_message_policy = db::get_dm_message_policy(&handle)
+                    .map(|p| p.as_str().to_string())
+                    .unwrap_or_else(|_| "everyone".to_string());
                 handle
                     .emit(
                         "init_finished",
                         serde_json::json!({
                             "profiles": &state.profiles,
                             "chats": &state.chats,
-                            "dm_flags": serde_json::Value::Object(dm_flags)
+                            "dm_flags": serde_json::Value::Object(dm_flags),
+                            "dm_request_meta": dm_request_meta,
+                            "dm_message_policy": dm_message_policy,
                         }),
                     )
                     .unwrap();
@@ -1150,13 +1156,19 @@ pub(crate) async fn fetch_messages<R: Runtime>(
                     }
                 }
                 // No integrity check needed, send init immediately
+                let dm_request_meta = db::list_dm_request_meta(&handle).unwrap_or_default();
+                let dm_message_policy = db::get_dm_message_policy(&handle)
+                    .map(|p| p.as_str().to_string())
+                    .unwrap_or_else(|_| "everyone".to_string());
                 handle
                     .emit(
                         "init_finished",
                         serde_json::json!({
                             "profiles": &state.profiles,
                             "chats": &state.chats,
-                            "dm_flags": serde_json::Value::Object(dm_flags)
+                            "dm_flags": serde_json::Value::Object(dm_flags),
+                            "dm_request_meta": dm_request_meta,
+                            "dm_message_policy": dm_message_policy,
                         }),
                     )
                     .unwrap();
@@ -1751,6 +1763,14 @@ pub(crate) async fn delete_dm_chat<R: Runtime>(
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
         .unwrap_or(0);
+    if let Ok((has_from_me, _)) = db::get_dm_sent_received(&handle, &chat_id) {
+        if has_from_me {
+            if let Ok(conn) = crate::account_manager::get_db_connection(&handle) {
+                let _ = db::upsert_dm_messaged_before_conn(&conn, &chat_id, deleted_at);
+                crate::account_manager::return_db_connection(conn);
+            }
+        }
+    }
     db::upsert_dm_deletion_cutoff(&handle, &chat_id, deleted_at).await?;
     match db::delete_chat(handle.clone(), &chat_id).await {
         Ok(()) => {}
@@ -2103,6 +2123,27 @@ pub(crate) async fn handle_event(event: Event, is_new: bool) -> bool {
                                 cache.insert(wrapper_event_id.clone());
                             }
                             return true;
+                        }
+                    }
+                }
+            }
+
+            // Who-can-message-me: drop new senders that the local policy does not allow.
+            // MLS welcomes already returned above and are never mixed with request storage.
+            if !is_mine && contact.starts_with("npub1") {
+                if let Some(handle) = TAURI_APP.get() {
+                    match db::allow_incoming_dm_for_peer(handle, &contact) {
+                        Ok(false) => {
+                            let _ = db::record_discarded_giftwrap(handle, &wrapper_event_id).await;
+                            {
+                                let mut cache = WRAPPER_ID_CACHE.lock().await;
+                                cache.insert(wrapper_event_id.clone());
+                            }
+                            return true;
+                        }
+                        Ok(true) => {}
+                        Err(e) => {
+                            eprintln!("[DM] message policy check failed: {e}");
                         }
                     }
                 }

@@ -207,6 +207,12 @@ vi.mock('../../stores/unread', () => ({
   mergeUnreadCounts: (...args: unknown[]) => mocks.mockFunctions.mergeUnreadCounts(...args),
 }));
 
+vi.mock('../dm/apply-request-tiers', () => ({
+  scheduleRequestTierClassify: vi.fn(),
+  startSpamRequestPurgeJob: vi.fn(),
+  stopSpamRequestPurgeJob: vi.fn(),
+}));
+
 vi.mock('../../stores/mls-reset', () => ({
   applyMlsStoreResetState: (...args: unknown[]) =>
     mocks.mockFunctions.applyMlsStoreResetState(...args),

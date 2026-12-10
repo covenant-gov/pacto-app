@@ -29,6 +29,9 @@ pub struct Profile {
     /// Local-only: discard incoming DMs from this npub after unwrap (relays still deliver wraps).
     #[serde(default)]
     pub blocked: bool,
+    /// Local-only block source: `blocked`, `reported`, or none.
+    #[serde(default)]
+    pub block_reason: Option<String>,
     pub bot: bool,
     /// Local cached path for avatar image (for offline support)
     pub avatar_cached: String,
@@ -60,6 +63,7 @@ impl Profile {
             last_updated: 0,
             mine: false,
             blocked: false,
+            block_reason: None,
             bot: false,
             avatar_cached: String::new(),
             banner_cached: String::new(),
@@ -1455,6 +1459,13 @@ pub async fn toggle_blocked(npub: String) -> bool {
         match st.get_profile_mut(&npub) {
             Some(profile) => {
                 profile.blocked = !profile.blocked;
+                if profile.blocked {
+                    if profile.block_reason.as_deref() != Some("reported") {
+                        profile.block_reason = Some("blocked".to_string());
+                    }
+                } else {
+                    profile.block_reason = None;
+                }
                 (profile.clone(), profile.blocked)
             }
             None => return false,
@@ -1465,6 +1476,37 @@ pub async fn toggle_blocked(npub: String) -> bool {
     db::set_profile(handle.clone(), updated).await.unwrap();
     let _ = crate::cmds::chat::update_unread_counter(handle.clone()).await;
     new_blocked
+}
+
+/// Local report: block and hide. Nothing is published to Nostr.
+#[tauri::command]
+pub async fn report_dm_peer(npub: String) -> Result<(), String> {
+    let handle = TAURI_APP
+        .get()
+        .ok_or_else(|| "App handle not ready".to_string())?;
+
+    let updated = {
+        let mut st = STATE.lock().await;
+        if st.get_profile_mut(&npub).is_none() {
+            let mut profile = Profile::new();
+            profile.id = npub.clone();
+            profile.mine = false;
+            st.profiles.push(profile);
+        }
+        match st.get_profile_mut(&npub) {
+            Some(profile) => {
+                profile.blocked = true;
+                profile.block_reason = Some("reported".to_string());
+                profile.clone()
+            }
+            None => return Err("Profile not found".to_string()),
+        }
+    };
+
+    let _ = handle.emit("profile_update", &updated);
+    db::set_profile(handle.clone(), updated).await?;
+    let _ = crate::cmds::chat::update_unread_counter(handle.clone()).await;
+    Ok(())
 }
 
 /// Sets a nickname for a profile
