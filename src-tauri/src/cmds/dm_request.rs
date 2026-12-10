@@ -47,6 +47,14 @@ pub fn set_dm_request_tiers<R: Runtime>(
 }
 
 #[tauri::command]
+pub fn accept_dm_request<R: Runtime>(
+    handle: AppHandle<R>,
+    npubs: Vec<String>,
+) -> Result<(), String> {
+    db::accept_dm_requests(&handle, &npubs)
+}
+
+#[tauri::command]
 pub async fn purge_stale_spam_dm_requests<R: Runtime>(
     handle: AppHandle<R>,
 ) -> Result<Vec<String>, String> {

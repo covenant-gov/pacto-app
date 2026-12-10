@@ -9,6 +9,15 @@
   import { webPreviewsEnabled } from '../../stores/web-previews';
   import InfoTip from '../ui/InfoTip.svelte';
   import SettingsSubheading from './SettingsSubheading.svelte';
+  import VerifiedName from '../profile/VerifiedName.svelte';
+  import { toggleDmBlock } from '../../lib/api/nostr';
+  import type { DmMessagePolicy } from '../../lib/api/nostr';
+  import {
+    blockedDmNpubs,
+    dmMessagePolicy,
+    reportedDmNpubs,
+    setDmMessagePolicyValue,
+  } from '../../stores/dm';
 
   let loading = $state(true);
   let saving = $state(false);
@@ -60,10 +69,102 @@
     const target = e.currentTarget as HTMLInputElement;
     webPreviewsEnabled.set(target.checked);
   }
+
+  const policyOptions: { value: DmMessagePolicy; key: string }[] = [
+    { value: 'everyone', key: 'settings.whoCanMessageEveryone' },
+    { value: 'squads', key: 'settings.whoCanMessageSquads' },
+    { value: 'nobody', key: 'settings.whoCanMessageNobody' },
+  ];
+
+  function handlePolicyChange(e: Event): void {
+    const value = (e.currentTarget as HTMLInputElement).value;
+    if (value === 'everyone' || value === 'squads' || value === 'nobody') {
+      void setDmMessagePolicyValue(value);
+    }
+  }
+
+  let blockedOnly = $derived.by(() => {
+    const reported = $reportedDmNpubs;
+    return [...$blockedDmNpubs].filter((npub) => !reported.has(npub)).sort();
+  });
+  let reportedList = $derived([...$reportedDmNpubs].sort());
+
+  async function unblock(npub: string): Promise<void> {
+    const nowBlocked = await toggleDmBlock(npub);
+    if (nowBlocked) return;
+    blockedDmNpubs.update((s) => {
+      const next = new Set(s);
+      next.delete(npub);
+      return next;
+    });
+    reportedDmNpubs.update((s) => {
+      const next = new Set(s);
+      next.delete(npub);
+      return next;
+    });
+  }
 </script>
 
 <section class="privacy-section" aria-labelledby="privacy-heading">
   <SettingsSubheading id="privacy-heading">{$t('settings.privacyTitle')}</SettingsSubheading>
+
+  <fieldset class="policy-fieldset">
+    <legend class="policy-legend">{$t('settings.whoCanMessageMe')}</legend>
+    {#each policyOptions as option (option.value)}
+      <label class="privacy-toggle">
+        <input
+          type="radio"
+          name="dm-message-policy"
+          value={option.value}
+          checked={$dmMessagePolicy === option.value}
+          onchange={handlePolicyChange}
+        />
+        <span>{$t(option.key)}</span>
+      </label>
+    {/each}
+  </fieldset>
+
+  <div class="privacy-list-block">
+    <SettingsSubheading id="blocked-heading">{$t('settings.blockedListTitle')}</SettingsSubheading>
+    {#if blockedOnly.length === 0}
+      <p class="privacy-list-empty">{$t('settings.blockedEmpty')}</p>
+    {:else}
+      <ul class="privacy-peer-list">
+        {#each blockedOnly as npub (npub)}
+          <li class="privacy-peer-row">
+            <span class="privacy-peer-name"><VerifiedName {npub} /></span>
+            <button type="button" class="unblock-btn" onclick={() => void unblock(npub)}>
+              {$t('settings.unblock')}
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </div>
+
+  <div class="privacy-list-block">
+    <div class="privacy-heading-row">
+      <SettingsSubheading id="reported-heading">{$t('settings.reportedListTitle')}</SettingsSubheading>
+      <InfoTip
+        text={$t('settings.reportedListTip')}
+        ariaLabel={$t('settings.reportedListTipAria')}
+      />
+    </div>
+    {#if reportedList.length === 0}
+      <p class="privacy-list-empty">{$t('settings.reportedEmpty')}</p>
+    {:else}
+      <ul class="privacy-peer-list">
+        {#each reportedList as npub (npub)}
+          <li class="privacy-peer-row">
+            <span class="privacy-peer-name"><VerifiedName {npub} /></span>
+            <button type="button" class="unblock-btn" onclick={() => void unblock(npub)}>
+              {$t('settings.unblock')}
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </div>
 
   <label class="privacy-toggle">
     <input
@@ -189,5 +290,89 @@
     margin: 0;
     color: var(--danger);
     font-size: 0.8125rem;
+  }
+
+  .policy-fieldset {
+    margin: 0;
+    padding: 0;
+    border: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .policy-legend {
+    padding: 0;
+    margin: 0 0 4px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: var(--text-primary);
+  }
+
+  .privacy-list-block {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .privacy-heading-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .privacy-heading-row :global(.settings-subheading) {
+    margin: 0;
+  }
+
+  .privacy-list-empty {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--text-muted);
+  }
+
+  .privacy-peer-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    width: 100%;
+  }
+
+  .privacy-peer-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .privacy-peer-name {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 0.875rem;
+    color: var(--text-primary);
+  }
+
+  .unblock-btn {
+    flex-shrink: 0;
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    font-size: 0.75rem;
+    cursor: pointer;
+  }
+
+  .unblock-btn:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 1px;
   }
 </style>

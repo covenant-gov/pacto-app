@@ -33,13 +33,20 @@ function verifiedFromSession(npub: string): boolean {
 
 export function tiersFromClassifyInputs(
   rows: readonly DmRequestClassifyInputDto[],
-): { peerNpub: string; tier: string; verifiedUsername: boolean; firstSeenAt: number }[] {
+): {
+  peerNpub: string;
+  tier: string;
+  verifiedUsername: boolean;
+  firstSeenAt: number;
+  sharesSquad: boolean;
+}[] {
   const normalized = rows.map((row) => normalizeFirstText(row.firstInboundText ?? ''));
   return rows.map((row, index) => {
     const others = normalized.filter((_, i) => i !== index);
     const verifiedUsername = row.verifiedUsername || verifiedFromSession(row.peerNpub);
+    const sharesSquad = !!row.sharesSquad;
     const tier = tierForRequest(row.peerNpub, {
-      sharesSquad: row.sharesSquad,
+      sharesSquad,
       verifiedUsername,
       messagedBefore: row.messagedBefore,
       noProfile: row.noProfile,
@@ -52,6 +59,7 @@ export function tiersFromClassifyInputs(
       tier,
       verifiedUsername,
       firstSeenAt: row.firstSeenAt,
+      sharesSquad,
     };
   });
 }
@@ -68,12 +76,18 @@ async function classifyNow(): Promise<void> {
     if (next.length > 0) {
       await setDmRequestTiers(next);
     }
-    const byNpub: Record<string, { firstSeenAt: number; tier: ReturnType<typeof parseRequestTrustTier>; verifiedUsername: boolean }> = {};
+    const byNpub: Record<string, {
+      firstSeenAt: number;
+      tier: ReturnType<typeof parseRequestTrustTier>;
+      verifiedUsername: boolean;
+      sharesSquad: boolean;
+    }> = {};
     for (const row of next) {
       byNpub[row.peerNpub] = {
         firstSeenAt: row.firstSeenAt,
         tier: parseRequestTrustTier(row.tier),
         verifiedUsername: row.verifiedUsername,
+        sharesSquad: row.sharesSquad,
       };
     }
     dmRequestMetaByNpub.set(byNpub);

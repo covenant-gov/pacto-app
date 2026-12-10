@@ -311,6 +311,10 @@ export async function purgeStaleSpamDmRequests(): Promise<string[]> {
   return invoke<string[]>('purge_stale_spam_dm_requests');
 }
 
+export async function acceptDmRequest(npubs: string[]): Promise<void> {
+  await invoke('accept_dm_request', { npubs });
+}
+
 /**
  * Queue profile sync for a contact (e.g. when opening a DM).
  * Backend: queue_profile_sync.

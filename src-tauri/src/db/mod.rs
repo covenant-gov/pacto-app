@@ -151,9 +151,10 @@ pub use messaging::{
 };
 
 pub use dm_request::{
-    allow_incoming_dm_for_peer, get_dm_message_policy, list_dm_request_classify_inputs,
-    list_dm_request_meta, set_dm_message_policy, set_dm_request_tiers, stale_spam_request_npubs,
-    upsert_dm_messaged_before_conn, DmRequestClassifyInput,
+    accept_dm_requests, allow_incoming_dm_for_peer, get_dm_message_policy,
+    list_dm_request_classify_inputs, list_dm_request_meta, set_dm_message_policy,
+    set_dm_request_tiers, stale_spam_request_npubs, upsert_dm_messaged_before_conn,
+    DmRequestClassifyInput,
 };
 
 #[allow(unused_imports)]

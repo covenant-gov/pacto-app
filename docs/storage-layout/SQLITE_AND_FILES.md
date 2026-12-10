@@ -38,6 +38,7 @@ Old accounts are detected by the absence of `refinery_schema_history` and the pr
 | **catch_up_entries** | References-only index of admitted catch-up events (no message content) |
 | **dm_deletion_cutoffs** | Per-peer DM delete timestamp; gift wraps with `created_at <= deleted_at` are ignored on ingest |
 | **dm_request_meta** | Per-peer request first-seen time and trust tier (`known` / `unknown` / `spam`); spam older than 30 days is purged |
+| **dm_accepted_requests** | Peers accepted from Requests without a reply; OR’d into `has_from_me` so Friends survives restart |
 | **dm_messaged_before** | Peers I have sent a DM to; survives chat delete so a returning request can still be Known |
 | **settings.dm_message_policy** | Who can message me: `everyone` (default) / `squads` / `nobody`. Enforced at gift-wrap ingest |
 | **profiles.block_reason** | Local block source: `blocked` or `reported` (no Nostr report) |

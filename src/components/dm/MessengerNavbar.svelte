@@ -34,6 +34,10 @@
   import plusCircleIcon from '../../icons/plus-circle.svg';
   import { persistenceKey } from '../../stores/persistence-context';
   import { t } from 'svelte-i18n';
+  import { acceptDmRequests, blockedDmNpubs } from '../../stores/dm';
+  import { startDeleteDmChat } from '../../lib/dm/delete-dm-chat';
+  import { toggleDmBlock } from '../../lib/api/nostr';
+  import { allSelected, nextSelectedSet, toggleSelected } from '../../lib/dm/request-inbox';
   import PendingWelcomeRequests from './PendingWelcomeRequests.svelte';
   import { offeredWelcomeList } from '../../lib/invites/pending-welcomes-store';
   import { isEditableTarget } from '../../lib/command-palette/shortcuts';
@@ -59,6 +63,8 @@
   let dmSearchQuery = $state('');
   let searchInput: HTMLInputElement | undefined = $state();
   let spamCollapsed = $state(true);
+  let selectedNpubs = $state(new Set<string>());
+  let bulkBusy = $state(false);
 
   let searching = $derived(dmSearchQuery.trim() !== '');
 
@@ -113,6 +119,75 @@
     $activeView = 'hub';
     $activeDmTab = 'pending';
     $activeDmId = null;
+  }
+
+  $effect(() => {
+    if ($activeDmTab === 'requests') {
+      spamCollapsed = true;
+    } else {
+      selectedNpubs = new Set();
+    }
+  });
+
+  function knownNpubs(): string[] {
+    return requestBuckets.known.map((e) => e.npub);
+  }
+
+  function unknownNpubs(): string[] {
+    return requestBuckets.unknown.map((e) => e.npub);
+  }
+
+  function spamNpubs(): string[] {
+    return requestBuckets.spam.map((e) => e.npub);
+  }
+
+  function toggleTier(npubs: string[], checked: boolean): void {
+    selectedNpubs = nextSelectedSet(selectedNpubs, npubs, checked);
+  }
+
+  function toggleOne(npub: string): void {
+    selectedNpubs = toggleSelected(selectedNpubs, npub);
+  }
+
+  function clearSelection(): void {
+    selectedNpubs = new Set();
+  }
+
+  async function bulkAccept(): Promise<void> {
+    const npubs = [...selectedNpubs];
+    if (npubs.length === 0 || bulkBusy) return;
+    bulkBusy = true;
+    try {
+      await acceptDmRequests(npubs);
+      clearSelection();
+    } finally {
+      bulkBusy = false;
+    }
+  }
+
+  function bulkDecline(): void {
+    const npubs = [...selectedNpubs];
+    if (npubs.length === 0 || bulkBusy) return;
+    for (const npub of npubs) startDeleteDmChat(npub);
+    clearSelection();
+  }
+
+  async function bulkBlock(): Promise<void> {
+    const npubs = [...selectedNpubs];
+    if (npubs.length === 0 || bulkBusy) return;
+    bulkBusy = true;
+    try {
+      for (const npub of npubs) {
+        const nowBlocked = await toggleDmBlock(npub);
+        if (nowBlocked) {
+          blockedDmNpubs.update((s) => new Set(s).add(npub));
+        }
+      }
+      if (npubs.includes($activeDmId ?? '')) $activeDmId = null;
+      clearSelection();
+    } finally {
+      bulkBusy = false;
+    }
   }
 
   function onWindowKeydown(event: KeyboardEvent) {
@@ -280,6 +355,17 @@
       <h3 class="dm-tier-heading">{$t('messaging.dm.navbar.tierInvites')}</h3>
       <PendingWelcomeRequests />
       <h3 class="dm-tier-heading">
+        <label class="tier-select">
+          <input
+            type="checkbox"
+            checked={allSelected(selectedNpubs, knownNpubs())}
+            disabled={requestBuckets.known.length === 0}
+            aria-label={$t('messaging.dm.navbar.selectAllInTierAria', {
+              values: { tier: $t('messaging.dm.navbar.tierKnown') },
+            })}
+            onchange={(ev) => toggleTier(knownNpubs(), (ev.currentTarget as HTMLInputElement).checked)}
+          />
+        </label>
         {$t('messaging.dm.navbar.tierKnown')}
         {#if requestBuckets.known.length > 0}
           <span class="dm-tier-count muted">{requestBuckets.known.length}</span>
@@ -292,13 +378,27 @@
               <DmSidebarRow
                 npub={row.npub}
                 active={$activeDmId === row.npub}
+                selectable
+                selected={selectedNpubs.has(row.npub)}
                 onclick={() => selectDm(row.npub)}
+                ontoggleSelect={() => toggleOne(row.npub)}
               />
             </li>
           {/each}
         </ul>
       {/if}
       <h3 class="dm-tier-heading">
+        <label class="tier-select">
+          <input
+            type="checkbox"
+            checked={allSelected(selectedNpubs, unknownNpubs())}
+            disabled={requestBuckets.unknown.length === 0}
+            aria-label={$t('messaging.dm.navbar.selectAllInTierAria', {
+              values: { tier: $t('messaging.dm.navbar.tierUnknown') },
+            })}
+            onchange={(ev) => toggleTier(unknownNpubs(), (ev.currentTarget as HTMLInputElement).checked)}
+          />
+        </label>
         {$t('messaging.dm.navbar.tierUnknown')}
         {#if requestBuckets.unknown.length > 0}
           <span class="dm-tier-count">{requestBuckets.unknown.length}</span>
@@ -311,33 +411,58 @@
               <DmSidebarRow
                 npub={row.npub}
                 active={$activeDmId === row.npub}
+                selectable
+                selected={selectedNpubs.has(row.npub)}
+                hideUnread
                 onclick={() => selectDm(row.npub)}
+                ontoggleSelect={() => toggleOne(row.npub)}
               />
             </li>
           {/each}
         </ul>
       {/if}
-      <DmSidebarSection
-        title={$t('messaging.dm.navbar.tierSpam')}
-        panelId="dm-section-spam"
-        collapsed={spamCollapsed}
-        counts={String(requestBuckets.spam.length)}
-        ontoggle={() => (spamCollapsed = !spamCollapsed)}
-      >
-        {#if requestBuckets.spam.length > 0}
-          <ul class="dm-list" role="list">
-            {#each requestBuckets.spam as row (row.npub)}
-              <li>
-                <DmSidebarRow
-                  npub={row.npub}
-                  active={$activeDmId === row.npub}
-                  onclick={() => selectDm(row.npub)}
-                />
-              </li>
-            {/each}
-          </ul>
-        {/if}
-      </DmSidebarSection>
+      <div class="spam-heading-row">
+        <label class="tier-select">
+          <input
+            type="checkbox"
+            checked={allSelected(selectedNpubs, spamNpubs())}
+            disabled={requestBuckets.spam.length === 0}
+            aria-label={$t('messaging.dm.navbar.selectAllInTierAria', {
+              values: { tier: $t('messaging.dm.navbar.tierSpam') },
+            })}
+            onchange={(ev) => toggleTier(spamNpubs(), (ev.currentTarget as HTMLInputElement).checked)}
+          />
+        </label>
+        <div class="spam-section">
+          <DmSidebarSection
+            title={$t('messaging.dm.navbar.tierSpam')}
+            panelId="dm-section-spam"
+            collapsed={spamCollapsed}
+            counts={$t('messaging.dm.navbar.spamCaption', {
+              values: { count: requestBuckets.spam.length },
+            })}
+            ontoggle={() => (spamCollapsed = !spamCollapsed)}
+          >
+            {#if requestBuckets.spam.length > 0}
+              <ul class="dm-list" role="list">
+                {#each requestBuckets.spam as row (row.npub)}
+                  <li>
+                    <DmSidebarRow
+                      npub={row.npub}
+                      active={$activeDmId === row.npub}
+                      selectable
+                      selected={selectedNpubs.has(row.npub)}
+                      hideUnread
+                      onclick={() => selectDm(row.npub)}
+                      ontoggleSelect={() => toggleOne(row.npub)}
+                    />
+                  </li>
+                {/each}
+              </ul>
+            {/if}
+          </DmSidebarSection>
+        </div>
+      </div>
       {#if $offeredWelcomeList.length === 0 && $requestsList.length === 0}
         <div class="empty-state">
           <p>{$t('messaging.dm.navbar.noRequests')}</p>
@@ -364,6 +489,19 @@
 
   {#if !searching && $activeDmTab === 'friends'}
     <DmMessageRequestsEntry summary={requestSummary} onclick={() => selectDmTab('requests')} />
+  {/if}
+  {#if $activeDmTab === 'requests' && selectedNpubs.size > 0}
+    <div class="dm-bulk-bar" role="toolbar" aria-label={$t('messaging.dm.navbar.bulkBarAria')}>
+      <button type="button" class="bulk-btn" disabled={bulkBusy} onclick={() => void bulkAccept()}>
+        {$t('messaging.dm.navbar.bulkAccept')}
+      </button>
+      <button type="button" class="bulk-btn" disabled={bulkBusy} onclick={bulkDecline}>
+        {$t('messaging.dm.navbar.bulkDecline')}
+      </button>
+      <button type="button" class="bulk-btn" disabled={bulkBusy} onclick={() => void bulkBlock()}>
+        {$t('messaging.dm.navbar.bulkBlock')}
+      </button>
+    </div>
   {/if}
 </ResizableSidebar>
 
@@ -626,5 +764,65 @@
 
   .empty-state p {
     margin: 0;
+  }
+
+  .tier-select {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .tier-select input {
+    margin: 0;
+    accent-color: var(--brand);
+  }
+
+  .spam-heading-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    padding-left: 12px;
+  }
+
+  .spam-section {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .spam-heading-row :global(.dm-section-toggle) {
+    padding-left: 6px;
+  }
+
+  .dm-bulk-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--border-subtle);
+    background: var(--bg-panel);
+    flex-shrink: 0;
+    position: sticky;
+    bottom: 0;
+  }
+
+  .bulk-btn {
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    font-size: 0.75rem;
+    cursor: pointer;
+  }
+
+  .bulk-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .bulk-btn:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 1px;
   }
 </style>

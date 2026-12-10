@@ -755,24 +755,38 @@ pub async fn get_chat_last_messages<R: Runtime>(
 /// For DM chats: whether there is at least one message from us and one from them.
 /// Used by init_finished so the frontend can show Friends vs Requests vs Pending correctly
 /// even when only the last message is loaded for preview.
+pub fn get_dm_sent_received_conn(
+    conn: &rusqlite::Connection,
+    chat_int_id: i64,
+    chat_identifier: &str,
+) -> Result<(bool, bool), String> {
+    let has_from_me: i32 = conn
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM events WHERE chat_id = ?1 AND kind IN (14, 15) AND mine = 1)",
+            rusqlite::params![chat_int_id],
+            |row| row.get(0),
+        )
+        .map_err(|e| format!("get_dm_sent_received (from_me): {}", e))?;
+    let has_from_them: i32 = conn
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM events WHERE chat_id = ?1 AND kind IN (14, 15) AND mine = 0)",
+            rusqlite::params![chat_int_id],
+            |row| row.get(0),
+        )
+        .map_err(|e| format!("get_dm_sent_received (from_them): {}", e))?;
+    let accepted = super::dm_request::dm_request_accepted_conn(conn, chat_identifier)?;
+    Ok((has_from_me != 0 || accepted, has_from_them != 0))
+}
+
 pub fn get_dm_sent_received<R: Runtime>(
     handle: &AppHandle<R>,
     chat_identifier: &str,
 ) -> Result<(bool, bool), String> {
     let chat_int_id = get_chat_id_by_identifier(handle, chat_identifier)?;
     let conn = crate::account_manager::get_db_connection(handle)?;
-    let has_from_me: i32 = conn.query_row(
-        "SELECT EXISTS(SELECT 1 FROM events WHERE chat_id = ?1 AND kind IN (14, 15) AND mine = 1)",
-        rusqlite::params![chat_int_id],
-        |row| row.get(0),
-    ).map_err(|e| format!("get_dm_sent_received (from_me): {}", e))?;
-    let has_from_them: i32 = conn.query_row(
-        "SELECT EXISTS(SELECT 1 FROM events WHERE chat_id = ?1 AND kind IN (14, 15) AND mine = 0)",
-        rusqlite::params![chat_int_id],
-        |row| row.get(0),
-    ).map_err(|e| format!("get_dm_sent_received (from_them): {}", e))?;
+    let result = get_dm_sent_received_conn(&conn, chat_int_id, chat_identifier);
     crate::account_manager::return_db_connection(conn);
-    Ok((has_from_me != 0, has_from_them != 0))
+    result
 }
 
 /// Get messages around a specific message ID

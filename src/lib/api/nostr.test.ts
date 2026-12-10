@@ -17,6 +17,7 @@ import {
   setNickname,
   toggleDmBlock,
   reportDmPeer,
+  acceptDmRequest,
   getDmMessagePolicy,
   setDmMessagePolicy,
   listDmRequestClassifyInputs,
@@ -275,10 +276,18 @@ describe('toggleDmBlock', () => {
 });
 
 describe('dm request trust commands', () => {
-  it('invokes report_dm_peer', async () => {
+  it('invokes report_dm_peer and never publishes a message', async () => {
     mockedInvoke.mockResolvedValueOnce(undefined);
     await reportDmPeer('npub1');
+    expect(mockedInvoke).toHaveBeenCalledTimes(1);
     expect(mockedInvoke).toHaveBeenCalledWith('report_dm_peer', { npub: 'npub1' });
+    expect(mockedInvoke.mock.calls.some((c) => c[0] === 'message')).toBe(false);
+  });
+
+  it('invokes accept_dm_request with npubs', async () => {
+    mockedInvoke.mockResolvedValueOnce(undefined);
+    await acceptDmRequest(['npub1', 'npub2']);
+    expect(mockedInvoke).toHaveBeenCalledWith('accept_dm_request', { npubs: ['npub1', 'npub2'] });
   });
 
   it('reads and writes dm message policy', async () => {

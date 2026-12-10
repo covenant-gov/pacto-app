@@ -109,6 +109,7 @@ export const profileFixtures: Record<string, MockCommandHandler> = {
   set_dm_message_policy: () => undefined,
   list_dm_request_classify_inputs: () => [],
   set_dm_request_tiers: () => undefined,
+  accept_dm_request: () => undefined,
   purge_stale_spam_dm_requests: () => [],
   queue_profile_sync: () => undefined,
   queue_chat_profiles_sync: () => undefined,

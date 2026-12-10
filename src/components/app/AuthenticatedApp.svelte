@@ -16,6 +16,7 @@
   import MessengerNavbar from '../../components/dm/MessengerNavbar.svelte';
   import MessengerChatView from '../../components/dm/MessengerChatView.svelte';
   import DmThread from '../../components/dm/DmThread.svelte';
+  import DmRequestPreview from '../../components/dm/DmRequestPreview.svelte';
   import CatchUpDrawer from '../../components/layout/CatchUpDrawer.svelte';
   import CatchUpView from '../../components/catch-up/CatchUpView.svelte';
   import CommandPaletteHost from '../../components/command-palette/CommandPaletteHost.svelte';
@@ -415,26 +416,32 @@
   let prevDmTab: DmTab | undefined = undefined;
   let loadingOlder = false;
 
-  // When switching Friends / Requests / Pending, show the last opened chat in that section (or first if none / no longer in list)
+  // When switching Friends / Pending, show the last opened chat in that section (or first if none / no longer in list).
+  // Requests never auto-open.
   $: {
     const tab = $activeDmTab;
     if (prevDmTab !== tab && $activeTopNavTab === 'dms') {
       prevDmTab = tab;
-      const list =
-        tab === 'friends'
-          ? [...$pinnedList, ...$dmList]
-          : tab === 'requests'
-            ? $requestsList
-            : $pendingList;
-      const current = $activeDmId;
-      const currentInList =
-        !!current &&
-        list.some((e: DmEntry) => e.npub === current);
-      if (!currentInList) {
-        const lastOpened = $lastOpenedDmByTab[tab];
-        const stillInList = lastOpened && list.some((e: DmEntry) => e.npub === lastOpened);
-        const npub = stillInList ? lastOpened : list[0]?.npub ?? null;
-        activeDmId.set(npub);
+      if (tab === 'requests') {
+        const current = $activeDmId;
+        const currentIsRequest =
+          !!current && $requestsList.some((e: DmEntry) => e.npub === current);
+        if (!currentIsRequest) {
+          activeDmId.set(null);
+        }
+      } else {
+        const list =
+          tab === 'friends' ? [...$pinnedList, ...$dmList] : $pendingList;
+        const current = $activeDmId;
+        const currentInList =
+          !!current &&
+          list.some((e: DmEntry) => e.npub === current);
+        if (!currentInList) {
+          const lastOpened = $lastOpenedDmByTab[tab];
+          const stillInList = lastOpened && list.some((e: DmEntry) => e.npub === lastOpened);
+          const npub = stillInList ? lastOpened : list[0]?.npub ?? null;
+          activeDmId.set(npub);
+        }
       }
     }
   }
@@ -517,10 +524,13 @@
   })();
 
   $: if ($activeTopNavTab === 'dms' && $activeDmId && $currentUser?.npub) {
-    resumePendingWalletTxConfirmations($activeDmId, mergedDmMessages, {
-      fromNpub: $currentUser.npub,
-      sendDm: handleDmSend,
-    });
+    const isRequest = $requestsList.some((e: DmEntry) => e.npub === $activeDmId);
+    if (!isRequest) {
+      resumePendingWalletTxConfirmations($activeDmId, mergedDmMessages, {
+        fromNpub: $currentUser.npub,
+        sendDm: handleDmSend,
+      });
+    }
   }
 
   function handleMarkReadUpTo(messageId: string) {
@@ -535,7 +545,10 @@
     const stillOpen = () =>
       shouldApplyDmOpenLoad(npub, get(activeDmId), get(dmChatsByNpub), get(deletingDmNpubs));
     dmLog('open conversation', { npub: npub.slice(0, 20) + '…', tab: 'dms' });
-    queueProfileSyncForOpenDm(npub).catch(() => {});
+    const isRequest = $requestsList.some((e: DmEntry) => e.npub === npub);
+    if (!isRequest) {
+      queueProfileSyncForOpenDm(npub).catch(() => {});
+    }
     getChatMessageCount(npub)
       .then((count) => {
         if (!stillOpen()) return;
@@ -948,6 +961,15 @@
             {#if $composingNewChat}
               <MessengerChatView />
             {:else if $activeDmId}
+              {#if $requestsList.some((e) => e.npub === $activeDmId)}
+              {#key $activeDmId}
+              <DmRequestPreview
+                npub={$activeDmId}
+                messages={mergedDmMessages}
+                onSendAndAccept={handleDmSend}
+              />
+              {/key}
+              {:else}
               {#key $activeDmId}
               <DmThread
                 npub={$activeDmId}
@@ -998,6 +1020,7 @@
                 showWalletButton={$activeDmTab === 'friends'}
               />
               {/key}
+              {/if}
             {:else}
               <div class="dm-empty">
                 <p>{$t('app.dm.empty')}</p>

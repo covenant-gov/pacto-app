@@ -13,13 +13,21 @@
     active = false,
     category = null,
     showPinMark = false,
+    selectable = false,
+    selected = false,
+    hideUnread = false,
     onclick,
+    ontoggleSelect,
   }: {
     npub: string;
     active?: boolean;
     category?: DmSidebarCategory | null;
     showPinMark?: boolean;
+    selectable?: boolean;
+    selected?: boolean;
+    hideUnread?: boolean;
     onclick: () => void;
+    ontoggleSelect?: (next: boolean) => void;
   } = $props();
 
   let pinned = $derived(showPinMark || category === 'pinned');
@@ -35,6 +43,17 @@
   onclick={onclick}
   onkeydown={(ev) => ev.key === 'Enter' && onclick()}
 >
+  {#if selectable}
+    <input
+      type="checkbox"
+      class="dm-select"
+      checked={selected}
+      aria-label={$t('messaging.dm.navbar.selectRequestAria')}
+      onclick={(ev) => ev.stopPropagation()}
+      onkeydown={(ev) => ev.stopPropagation()}
+      onchange={(ev) => ontoggleSelect?.((ev.currentTarget as HTMLInputElement).checked)}
+    />
+  {/if}
   <span class="dm-avatar">
     {#if avatarSrc}
       <img src={avatarSrc} alt="" class="dm-avatar-img" />
@@ -53,7 +72,7 @@
       <Pin size={12} aria-hidden="true" />
     </span>
   {/if}
-  {#if unread > 0}
+  {#if !hideUnread && unread > 0}
     <span
       class="dm-unread-badge"
       aria-label={$t('messaging.dm.navbar.unreadAria', { values: { count: unread } })}
@@ -92,6 +111,12 @@
   .dm-row:focus-visible {
     outline: 2px solid var(--brand);
     outline-offset: -2px;
+  }
+
+  .dm-select {
+    flex-shrink: 0;
+    margin: 0;
+    accent-color: var(--brand);
   }
 
   .dm-avatar {

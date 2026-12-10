@@ -177,16 +177,16 @@ describe('unread', () => {
       unknown: { npub: 'unknown', hasFromMe: false, hasFromThem: true, lastAt: 1 },
     });
     dmRequestMetaByNpub.set({
-      known: { firstSeenAt: 1, tier: 'known', verifiedUsername: false },
-      spam: { firstSeenAt: 1, tier: 'spam', verifiedUsername: false },
-      unknown: { firstSeenAt: 1, tier: 'unknown', verifiedUsername: false },
+      known: { firstSeenAt: 1, tier: 'known', verifiedUsername: false, sharesSquad: false },
+      spam: { firstSeenAt: 1, tier: 'spam', verifiedUsername: false, sharesSquad: false },
+      unknown: { firstSeenAt: 1, tier: 'unknown', verifiedUsername: false, sharesSquad: false },
     });
     expect(get(dmRequestsDot)).toBe(true);
     expect(get(dmTabHasUnread).requests).toBe(true);
 
     dmRequestMetaByNpub.set({
-      spam: { firstSeenAt: 1, tier: 'spam', verifiedUsername: false },
-      unknown: { firstSeenAt: 1, tier: 'unknown', verifiedUsername: false },
+      spam: { firstSeenAt: 1, tier: 'spam', verifiedUsername: false, sharesSquad: false },
+      unknown: { firstSeenAt: 1, tier: 'unknown', verifiedUsername: false, sharesSquad: false },
     });
     expect(get(dmRequestsDot)).toBe(false);
     expect(get(dmTabHasUnread).requests).toBe(false);

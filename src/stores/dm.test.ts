@@ -18,6 +18,10 @@ import {
   dmChatsByNpub,
   dmRequestMetaByNpub,
   knownRequestNpubs,
+  acceptDmRequests,
+  reportDmRequest,
+  setDmMessagePolicyValue,
+  dmMessagePolicy,
   parseDmMessagePolicy,
   parseDmTab,
   dmList,
@@ -73,6 +77,12 @@ vi.mock('../lib/api/dm-pins', () => ({
   fetchDmPins: vi.fn().mockResolvedValue(null),
 }));
 
+vi.mock('../lib/api/nostr', () => ({
+  acceptDmRequest: vi.fn().mockResolvedValue(undefined),
+  reportDmPeer: vi.fn().mockResolvedValue(undefined),
+  setDmMessagePolicy: vi.fn().mockResolvedValue(undefined),
+}));
+
 function makeChat(npub: string, flags: { hasFromMe?: boolean; hasFromThem?: boolean; lastAt?: number } = {}) {
   return {
     npub,
@@ -108,6 +118,7 @@ describe('dm', () => {
     deletingDmNpubs.set(new Set());
     dmChatsByNpub.set({});
     dmRequestMetaByNpub.set({});
+    dmMessagePolicy.set('everyone');
     activeDmId.set(null);
     backendDmMessages.set({});
     dmThreadAnnouncementsByNpub.set({});
@@ -185,8 +196,8 @@ describe('dm', () => {
         spam: makeChat('spam', { hasFromMe: false, hasFromThem: true, lastAt: 10 }),
       });
       dmRequestMetaByNpub.set({
-        bob: { firstSeenAt: 1, tier: 'known', verifiedUsername: true },
-        spam: { firstSeenAt: 1, tier: 'spam', verifiedUsername: false },
+        bob: { firstSeenAt: 1, tier: 'known', verifiedUsername: true, sharesSquad: false },
+        spam: { firstSeenAt: 1, tier: 'spam', verifiedUsername: false, sharesSquad: false },
       });
       expect(get(knownRequestNpubs)).toEqual(['bob']);
     });
@@ -196,6 +207,38 @@ describe('dm', () => {
       expect(parseDmMessagePolicy('squads')).toBe('squads');
       expect(parseDmMessagePolicy('nobody')).toBe('nobody');
       expect(parseDmMessagePolicy('nope')).toBe('everyone');
+    });
+
+    it('persists accept without an outbound event into Friends', async () => {
+      const { acceptDmRequest } = await import('../lib/api/nostr');
+      dmChatsByNpub.set({
+        bob: makeChat('bob', { hasFromMe: false, hasFromThem: true, lastAt: 20 }),
+      });
+      dmRequestMetaByNpub.set({
+        bob: { firstSeenAt: 1, tier: 'unknown', verifiedUsername: false, sharesSquad: false },
+      });
+      await acceptDmRequests(['bob']);
+      expect(acceptDmRequest).toHaveBeenCalledWith(['bob']);
+      expect(get(dmChatsByNpub).bob.hasFromMe).toBe(true);
+      expect(get(requestsList).map((e) => e.npub)).toEqual([]);
+      expect(get(dmList).map((e) => e.npub)).toEqual(['bob']);
+      expect(get(dmRequestMetaByNpub).bob).toBeUndefined();
+    });
+
+    it('report spam only calls reportDmPeer', async () => {
+      const { reportDmPeer } = await import('../lib/api/nostr');
+      await reportDmRequest('bob');
+      expect(reportDmPeer).toHaveBeenCalledTimes(1);
+      expect(reportDmPeer).toHaveBeenCalledWith('bob');
+      expect(get(blockedDmNpubs).has('bob')).toBe(true);
+      expect(get(reportedDmNpubs).has('bob')).toBe(true);
+    });
+
+    it('writes who-can-message-me policy', async () => {
+      const { setDmMessagePolicy } = await import('../lib/api/nostr');
+      await setDmMessagePolicyValue('squads');
+      expect(setDmMessagePolicy).toHaveBeenCalledWith('squads');
+      expect(get(dmMessagePolicy)).toBe('squads');
     });
 
     it('a flood of request npubs does not change the Friends list', () => {

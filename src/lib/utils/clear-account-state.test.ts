@@ -203,7 +203,7 @@ describe('clearAccountState', () => {
     applyRemoteDmPins(['npub1'], 99);
     blockedDmNpubs.set(new Set(['npub2']));
     reportedDmNpubs.set(new Set(['npub2']));
-    dmRequestMetaByNpub.set({ npub2: { firstSeenAt: 1, tier: 'spam', verifiedUsername: false } });
+    dmRequestMetaByNpub.set({ npub2: { firstSeenAt: 1, tier: 'spam', verifiedUsername: false, sharesSquad: false } });
     dmMessagePolicy.set('nobody');
     dmChatsByNpub.set({ npub1: chatState });
     activeDmId.set('npub1');

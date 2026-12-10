@@ -32,6 +32,7 @@ describe('tiersFromClassifyInputs', () => {
       row({ peerNpub: 'npub1b', firstInboundText: 'Buy now' }),
     ]);
     expect(out.find((r) => r.peerNpub === 'npub1a')?.tier).toBe('known');
+    expect(out.find((r) => r.peerNpub === 'npub1a')?.sharesSquad).toBe(true);
     expect(out.find((r) => r.peerNpub === 'npub1b')?.tier).toBe('spam');
   });
 });

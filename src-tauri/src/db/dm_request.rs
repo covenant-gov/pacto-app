@@ -141,6 +141,48 @@ pub fn delete_dm_request_meta_conn(
     Ok(())
 }
 
+pub fn upsert_dm_accepted_request_conn(
+    conn: &rusqlite::Connection,
+    peer_npub: &str,
+    accepted_at: i64,
+) -> Result<(), String> {
+    conn.execute(
+        "INSERT INTO dm_accepted_requests (peer_npub, accepted_at) VALUES (?1, ?2)
+         ON CONFLICT(peer_npub) DO UPDATE SET accepted_at = excluded.accepted_at",
+        rusqlite::params![peer_npub, accepted_at],
+    )
+    .map_err(|e| format!("Failed to upsert dm_accepted_requests: {e}"))?;
+    Ok(())
+}
+
+pub fn dm_request_accepted_conn(conn: &rusqlite::Connection, peer_npub: &str) -> Result<bool, String> {
+    let exists: i32 = conn
+        .query_row(
+            "SELECT EXISTS(SELECT 1 FROM dm_accepted_requests WHERE peer_npub = ?1)",
+            rusqlite::params![peer_npub],
+            |row| row.get(0),
+        )
+        .map_err(|e| format!("Failed to read dm_accepted_requests: {e}"))?;
+    Ok(exists != 0)
+}
+
+pub fn accept_dm_requests_conn(
+    conn: &rusqlite::Connection,
+    npubs: &[String],
+    accepted_at: i64,
+) -> Result<(), String> {
+    for raw in npubs {
+        let npub = raw.trim();
+        if npub.is_empty() {
+            continue;
+        }
+        upsert_dm_accepted_request_conn(conn, npub, accepted_at)?;
+        upsert_dm_messaged_before_conn(conn, npub, accepted_at)?;
+        delete_dm_request_meta_conn(conn, npub)?;
+    }
+    Ok(())
+}
+
 pub fn upsert_dm_messaged_before_conn(
     conn: &rusqlite::Connection,
     peer_npub: &str,
@@ -444,6 +486,20 @@ pub async fn list_dm_request_classify_inputs<R: Runtime>(
     Ok(out)
 }
 
+pub fn accept_dm_requests<R: Runtime>(
+    handle: &AppHandle<R>,
+    npubs: &[String],
+) -> Result<(), String> {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    let conn = crate::account_manager::get_db_connection(handle)?;
+    let result = accept_dm_requests_conn(&conn, npubs, now);
+    crate::account_manager::return_db_connection(conn);
+    result
+}
+
 pub fn stale_spam_request_npubs<R: Runtime>(
     handle: &AppHandle<R>,
     now_secs: i64,
@@ -630,5 +686,30 @@ mod tests {
         let kept = list_dm_request_meta_conn(&conn).unwrap();
         assert!(kept.iter().any(|r| r.peer_npub == fresh));
         assert!(kept.iter().any(|r| r.peer_npub == known));
+    }
+
+    #[test]
+    fn accept_without_outbound_sets_has_from_me() {
+        let conn = in_memory_app_conn();
+        let peer = "npub1acceptpeerxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx";
+        let chat_id = insert_dm_chat(&conn, peer, 1_000);
+        insert_event(&conn, "in1", chat_id, 1_100, 0, "hi");
+        insert_dm_request_meta_conn(&conn, peer, 1_100).unwrap();
+
+        let (from_me, from_them) =
+            super::super::messaging::get_dm_sent_received_conn(&conn, chat_id, peer).unwrap();
+        assert!(!from_me);
+        assert!(from_them);
+
+        accept_dm_requests_conn(&conn, &[peer.to_string()], 2_000).unwrap();
+        assert!(dm_request_accepted_conn(&conn, peer).unwrap());
+        assert!(messaged_before_conn(&conn, peer).unwrap());
+        let meta = list_dm_request_meta_conn(&conn).unwrap();
+        assert!(!meta.iter().any(|r| r.peer_npub == peer));
+
+        let (from_me, from_them) =
+            super::super::messaging::get_dm_sent_received_conn(&conn, chat_id, peer).unwrap();
+        assert!(from_me);
+        assert!(from_them);
     }
 }

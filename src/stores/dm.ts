@@ -7,7 +7,11 @@ import {
   initInviteDecisionPersistence,
 } from './invite-decisions';
 import type { DmMessagePolicy } from '../lib/api/nostr';
-import { reportDmPeer, setDmMessagePolicy as persistDmMessagePolicy } from '../lib/api/nostr';
+import {
+  acceptDmRequest,
+  reportDmPeer,
+  setDmMessagePolicy as persistDmMessagePolicy,
+} from '../lib/api/nostr';
 import {
   parseRequestTrustTier,
   type RequestTrustTier,
@@ -75,6 +79,7 @@ export type DmRequestMeta = {
   firstSeenAt: number;
   tier: RequestTrustTier;
   verifiedUsername: boolean;
+  sharesSquad: boolean;
 };
 
 export const dmRequestMetaByNpub = writable<Record<string, DmRequestMeta>>({});
@@ -88,6 +93,28 @@ export async function setDmMessagePolicyValue(policy: DmMessagePolicy): Promise<
 
 export async function reportDmRequest(npub: string): Promise<void> {
   await reportDmPeer(npub);
+  blockedDmNpubs.update((s) => new Set(s).add(npub));
+  reportedDmNpubs.update((s) => new Set(s).add(npub));
+}
+
+export async function acceptDmRequests(npubs: readonly string[]): Promise<void> {
+  const cleaned = [...new Set(npubs.map((n) => n.trim()).filter(Boolean))];
+  if (cleaned.length === 0) return;
+  await acceptDmRequest(cleaned);
+  for (const npub of cleaned) {
+    setDmChatState(npub, { hasFromMe: true });
+  }
+  dmRequestMetaByNpub.update((m) => {
+    let changed = false;
+    const next = { ...m };
+    for (const npub of cleaned) {
+      if (npub in next) {
+        delete next[npub];
+        changed = true;
+      }
+    }
+    return changed ? next : m;
+  });
 }
 
 /** Peers with an in-flight backend DM delete (non-blocking UI). */
@@ -187,7 +214,13 @@ export const knownRequestNpubs = derived(
 );
 
 export function hydrateDmRequestMeta(
-  rows: readonly { peerNpub?: string; firstSeenAt?: number; tier?: string; verifiedUsername?: boolean }[],
+  rows: readonly {
+    peerNpub?: string;
+    firstSeenAt?: number;
+    tier?: string;
+    verifiedUsername?: boolean;
+    sharesSquad?: boolean;
+  }[],
 ): void {
   const next: Record<string, DmRequestMeta> = {};
   for (const row of rows) {
@@ -197,6 +230,7 @@ export function hydrateDmRequestMeta(
       firstSeenAt: row.firstSeenAt ?? 0,
       tier: parseRequestTrustTier(row.tier),
       verifiedUsername: !!row.verifiedUsername,
+      sharesSquad: !!row.sharesSquad,
     };
   }
   dmRequestMetaByNpub.set(next);

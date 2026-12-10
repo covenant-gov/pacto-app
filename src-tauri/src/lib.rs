@@ -1527,6 +1527,7 @@ pub fn run() {
             cmds::dm_request::set_dm_message_policy,
             cmds::dm_request::list_dm_request_classify_inputs,
             cmds::dm_request::set_dm_request_tiers,
+            cmds::dm_request::accept_dm_request,
             cmds::dm_request::purge_stale_spam_dm_requests,
             profile::set_nickname,
             profile::get_profile,
