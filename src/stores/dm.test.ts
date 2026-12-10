@@ -10,12 +10,14 @@ import {
   dmRequestMetaByNpub,
   knownRequestNpubs,
   parseDmMessagePolicy,
+  parseDmTab,
   dmList,
   requestsList,
   pendingList,
   pinnedList,
   allDmEntriesUnified,
   dmSidebarCategoryForNpub,
+  dmTabForCategory,
   setDmChatState,
   addPendingDm,
   activeDmId,
@@ -108,7 +110,7 @@ describe('dm', () => {
     dmSendError.set(null);
     relayStatusByUrl.set({});
     lastCatchUpSuccess.set(null);
-    lastOpenedDmByTab.set({ friends: null, requests: null, pending: null, search: null, pinned: null });
+    lastOpenedDmByTab.set({ friends: null, requests: null, pending: null });
     setCurrentNpubForPersistence(null);
     vi.unstubAllGlobals();
     vi.clearAllMocks();
@@ -181,6 +183,23 @@ describe('dm', () => {
       expect(parseDmMessagePolicy('nope')).toBe('everyone');
     });
 
+    it('a flood of request npubs does not change the Friends list', () => {
+      const requests: Record<string, ReturnType<typeof makeChat>> = {};
+      for (let i = 0; i < 500; i++) {
+        const npub = `req${i}`;
+        requests[npub] = makeChat(npub, { hasFromMe: false, hasFromThem: true, lastAt: i });
+      }
+      dmChatsByNpub.set({
+        alice: makeChat('alice', { hasFromMe: true, hasFromThem: true, lastAt: 999 }),
+        dave: makeChat('dave', { hasFromMe: true, hasFromThem: true, lastAt: 998 }),
+        ...requests,
+      });
+      pinnedDmNpubs.set(new Set(['dave']));
+      expect(get(dmList).map((e) => e.npub)).toEqual(['alice']);
+      expect(get(pinnedList).map((e) => e.npub)).toEqual(['dave']);
+      expect(get(requestsList)).toHaveLength(500);
+    });
+
     it('sorts by lastAt descending', () => {
       dmChatsByNpub.set({
         alice: makeChat('alice', { hasFromMe: true, hasFromThem: true, lastAt: 5 }),
@@ -203,6 +222,24 @@ describe('dm', () => {
       expect(dmSidebarCategoryForNpub('carol', chats, new Set())).toBe('pending');
       expect(dmSidebarCategoryForNpub('alice', chats, new Set(['alice']))).toBe('pinned');
       expect(dmSidebarCategoryForNpub('unknown', chats, new Set())).toBe('friends');
+    });
+
+    it('maps pinned onto the Friends tab', () => {
+      expect(dmTabForCategory('pinned')).toBe('friends');
+      expect(dmTabForCategory('friends')).toBe('friends');
+      expect(dmTabForCategory('requests')).toBe('requests');
+      expect(dmTabForCategory('pending')).toBe('pending');
+    });
+  });
+
+  describe('parseDmTab', () => {
+    it('keeps known tabs and resets unknown values to friends', () => {
+      expect(parseDmTab('requests')).toBe('requests');
+      expect(parseDmTab('pending')).toBe('pending');
+      expect(parseDmTab('friends')).toBe('friends');
+      expect(parseDmTab('pinned')).toBe('friends');
+      expect(parseDmTab('search')).toBe('friends');
+      expect(parseDmTab(undefined)).toBe('friends');
     });
   });
 
@@ -301,8 +338,6 @@ describe('dm', () => {
         friends: 'alice',
         requests: null,
         pending: null,
-        search: null,
-        pinned: 'alice',
       });
 
       deleteDmChat('alice');
@@ -316,7 +351,6 @@ describe('dm', () => {
       expect(get(typingByChat)['alice']).toBeUndefined();
       expect(get(dmThreadAnnouncementsByNpub)['alice']).toBeUndefined();
       expect(get(lastOpenedDmByTab).friends).toBeNull();
-      expect(get(lastOpenedDmByTab).pinned).toBeNull();
     });
   });
 

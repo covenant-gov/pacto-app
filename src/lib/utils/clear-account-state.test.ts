@@ -102,7 +102,7 @@ describe('clearAccountState', () => {
     dmMessagePolicy.set('everyone');
     dmChatsByNpub.set({});
     activeDmId.set(null);
-    lastOpenedDmByTab.set({ friends: null, requests: null, pending: null, search: null, pinned: null });
+    lastOpenedDmByTab.set({ friends: null, requests: null, pending: null });
     lastOpenedSquadId.set(null);
     lastOpenedChannelId.set(null);
     lastChannelBySquadId.set({});

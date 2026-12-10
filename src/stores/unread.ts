@@ -1,14 +1,14 @@
 import { derived, get, writable } from 'svelte/store';
 import { getUnreadCounts } from '../lib/api/notifications';
 import { sumUnreadForChats } from '../lib/dm/dm-unread';
-import { offeredWelcomeList } from '../lib/invites/pending-welcomes-store';
 import {
   dmList,
   dmSidebarCategoryForNpub,
   knownRequestNpubs,
-  pendingList,
   pinnedList,
 } from './dm';
+import { pendingMlsWelcomes } from './mls-chat';
+import { declinedWelcomeGroupIds } from './invite-decisions';
 
 export { dmSidebarCategoryForNpub };
 
@@ -60,17 +60,21 @@ export const dmSpaceUnreadCount = derived(
 
 /** Muted requests/invites dot. Known-tier message requests or a pending squad invite. */
 export const dmRequestsDot = derived(
-  [offeredWelcomeList, knownRequestNpubs],
-  ([$welcomes, $known]) => $welcomes.length > 0 || $known.length > 0,
+  [pendingMlsWelcomes, declinedWelcomeGroupIds, knownRequestNpubs],
+  ([$welcomes, $declined, $known]) => {
+    const declined = new Set($declined);
+    const inviteWaiting = $welcomes.some((w) => !declined.has(w.nostr_group_id));
+    return inviteWaiting || $known.length > 0;
+  },
 );
 
-/** Tab dots: counts for pinned/friends/pending; Requests follows the muted invites signal. */
+/** Friends tab unread includes pins. Requests is the muted Known/invites dot. */
 export const dmTabHasUnread = derived(
-  [unreadCountsByChat, pinnedList, dmList, pendingList, dmRequestsDot],
-  ([$counts, $pinned, $friends, $pending, $requestsDot]) => ({
-    pinned: $pinned.some((e) => ($counts[e.npub] ?? 0) > 0),
-    friends: $friends.some((e) => ($counts[e.npub] ?? 0) > 0),
+  [unreadCountsByChat, pinnedList, dmList, dmRequestsDot],
+  ([$counts, $pinned, $friends, $requestsDot]) => ({
+    friends:
+      $pinned.some((e) => ($counts[e.npub] ?? 0) > 0) ||
+      $friends.some((e) => ($counts[e.npub] ?? 0) > 0),
     requests: $requestsDot,
-    pending: $pending.some((e) => ($counts[e.npub] ?? 0) > 0),
   }),
 );

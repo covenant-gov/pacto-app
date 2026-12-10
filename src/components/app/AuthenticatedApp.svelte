@@ -86,8 +86,8 @@
     requestsList,
     pendingList,
     pinnedList,
-    allDmEntriesUnified,
     dmSidebarCategoryForNpub,
+    dmTabForCategory,
     lastOpenedDmByTab,
     lastOpenedSquadId,
     lastOpenedChannelId,
@@ -178,18 +178,8 @@
     closeCommonsBroadcastModal();
   }
 
-  /** Pin control: hidden on Requests/Pending tabs; on Search tab only for Friends/Pinned conversations. */
-  $: showDmPinOption = (() => {
-    const tab = $activeDmTab;
-    if (tab === 'requests' || tab === 'pending') return false;
-    if (tab === 'search') {
-      const id = $activeDmId;
-      if (!id) return false;
-      const cat = dmSidebarCategoryForNpub(id, $dmChatsByNpub, $pinnedDmNpubs);
-      return cat === 'friends' || cat === 'pinned';
-    }
-    return true;
-  })();
+  /** Pin control: Friends tab only (pinned people live there). */
+  $: showDmPinOption = $activeDmTab === 'friends';
 
   const LOAD_OLDER_PAGE_SIZE = 50;
 
@@ -427,14 +417,10 @@
       prevDmTab = tab;
       const list =
         tab === 'friends'
-          ? $dmList
+          ? [...$pinnedList, ...$dmList]
           : tab === 'requests'
             ? $requestsList
-            : tab === 'pending'
-              ? $pendingList
-              : tab === 'search'
-                ? $allDmEntriesUnified
-                : $pinnedList;
+            : $pendingList;
       const current = $activeDmId;
       const currentInList =
         !!current &&
@@ -456,15 +442,16 @@
     }));
   }
 
-  // Highlight the tab that matches the open thread (e.g. Pending → Friends when they reply). Skip Search so the unified list stays active.
+  // Highlight the tab that matches the open thread (e.g. Pending → Friends when they reply).
   // While viewing a locally blocked peer, do not auto-switch tabs (conversation can be hidden from the list but stay open).
   $: if (
     $activeTopNavTab === 'dms' &&
     $activeDmId &&
-    $activeDmTab !== 'search' &&
     !$blockedDmNpubs.has($activeDmId)
   ) {
-    const desiredTab = dmSidebarCategoryForNpub($activeDmId, $dmChatsByNpub, $pinnedDmNpubs) as DmTab;
+    const desiredTab = dmTabForCategory(
+      dmSidebarCategoryForNpub($activeDmId, $dmChatsByNpub, $pinnedDmNpubs),
+    );
     if ($activeDmTab !== desiredTab) {
       lastOpenedDmByTab.update((byTab: Record<DmTab, string | null>) => ({
         ...byTab,
@@ -791,11 +778,11 @@
     if (!inviterNpub.startsWith('npub1')) return;
     queueProfileSyncForOpenDm(inviterNpub).catch(() => {});
     activeDmId.set(inviterNpub);
-    const tab = dmSidebarCategoryForNpub(inviterNpub, get(dmChatsByNpub), get(pinnedDmNpubs)) as DmTab;
-    if (tab !== 'search') {
-      activeDmTab.set(tab);
-      lastOpenedDmByTab.update((m) => ({ ...m, [tab]: inviterNpub }));
-    }
+    const tab = dmTabForCategory(
+      dmSidebarCategoryForNpub(inviterNpub, get(dmChatsByNpub), get(pinnedDmNpubs)),
+    );
+    activeDmTab.set(tab);
+    lastOpenedDmByTab.update((m) => ({ ...m, [tab]: inviterNpub }));
   }
 
   /** Ungrouped channels UI removed; keep store empty. */
@@ -1003,7 +990,7 @@
                   if (!id) return;
                   startDeleteDmChat(id);
                 }}
-                showWalletButton={$activeDmTab === 'friends' || $activeDmTab === 'pinned' /* wallet: Friends + Pinned only; not Pending/Requests/new chat */}
+                showWalletButton={$activeDmTab === 'friends'}
               />
               {/key}
             {:else}

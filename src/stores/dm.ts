@@ -13,8 +13,13 @@ import {
   type RequestTrustTier,
 } from '../lib/dm/request-trust';
 
-export type DmTab = 'friends' | 'requests' | 'pending' | 'search' | 'pinned';
+export type DmTab = 'friends' | 'requests' | 'pending';
 export const activeDmTab = writable<DmTab>('friends');
+
+export function parseDmTab(value: string | null | undefined): DmTab {
+  if (value === 'requests' || value === 'pending') return value;
+  return 'friends';
+}
 
 export const PINNED_DM_NPUBS_PREFIX = 'pacto_pinned_dm_npubs';
 export const pinnedDmNpubs = writable<Set<string>>(new Set());
@@ -218,6 +223,11 @@ export function dmSidebarCategoryForNpub(
   return 'pending';
 }
 
+/** Pinned chats live on the Friends tab. */
+export function dmTabForCategory(cat: DmSidebarCategory): DmTab {
+  return cat === 'pinned' ? 'friends' : cat;
+}
+
 export function setDmChatState(
   npub: string,
   update: Partial<Omit<DmChatState, 'npub'>> & { npub?: string }
@@ -338,7 +348,7 @@ export const dmWalletSidebarVisible = derived(
     !!$dmId &&
     $topNav === 'dms' &&
     $view === 'hub' &&
-    ($dmTab === 'friends' || $dmTab === 'pinned') &&
+    $dmTab === 'friends' &&
     !$composing,
 );
 
@@ -365,8 +375,6 @@ export const lastOpenedDmByTab = writable<Record<DmTab, string | null>>({
   friends: null,
   requests: null,
   pending: null,
-  search: null,
-  pinned: null,
 });
 
 export const dmSendError = writable<string | null>(null);

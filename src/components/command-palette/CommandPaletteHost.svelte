@@ -34,7 +34,7 @@
   let sheetOpen = $state(false);
   let wasOpen = false;
 
-  const dmTabOrder: DmTab[] = ['pinned', 'friends', 'requests', 'pending', 'search'];
+  const dmTabOrder: DmTab[] = ['friends', 'requests', 'pending'];
 
   let labels = $derived<PaletteLabels>({
     groups: {

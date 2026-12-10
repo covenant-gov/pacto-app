@@ -46,6 +46,7 @@
     reciprocatedWalletPeerInfoRequestIds,
   } from '../../stores/app';
   import { dmSyncStatusEffective } from '../../stores/dm';
+  import { expandDmSidebarSection } from '../../lib/dm/dm-sidebar-sections';
   import SyncStatusIndicator from './SyncStatusIndicator.svelte';
   import NotificationLevelMenu from '../ui/NotificationLevelMenu.svelte';
   import Modal from '../ui/Modal.svelte';
@@ -473,8 +474,9 @@
       next.add(npub);
       return next;
     });
-    lastOpenedDmByTab.update((byTab: Record<DmTab, string | null>) => ({ ...byTab, pinned: npub }));
-    activeDmTab.set('pinned');
+    lastOpenedDmByTab.update((byTab: Record<DmTab, string | null>) => ({ ...byTab, friends: npub }));
+    activeDmTab.set('friends');
+    expandDmSidebarSection('pinned');
     menuOpen = false;
   }
 

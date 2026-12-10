@@ -71,6 +71,7 @@ import { loadSendTypingIndicatorsPreference } from './typing-indicators';
 import { loadStripTrackingMarkersPreference } from './strip-tracking-markers';
 import { loadWebPreviewsPreference } from './web-previews';
 import { getDmMessagePolicy } from '../lib/api/nostr';
+import { loadDmSidebarSections } from '../lib/dm/dm-sidebar-sections';
 import { loadFeatureFlagOverrides } from './feature-flags';
 import { loadBiometricUnlockPreference } from './biometric-unlock';
 import { loadMlsHistoryWelcome } from './mls-history-welcome';
@@ -194,6 +195,7 @@ export function loadAccountState(npub: string): void {
   // Each of these self-guards its own storage access; kept outside the block above so an
   // unrelated parse failure earlier in that try doesn't silently skip loading them.
   loadStartupCheckPreference(npub);
+  loadDmSidebarSections();
   loadSendTypingIndicatorsPreference(npub);
   loadStripTrackingMarkersPreference(npub);
   loadWebPreviewsPreference(npub);

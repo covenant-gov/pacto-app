@@ -91,7 +91,7 @@ describe('unread', () => {
     expect(get(unreadCountsByChat)).toEqual({});
   });
 
-  it('computes tab unread flags from backend counts except Requests', () => {
+  it('computes Friends unread from pinned and friends, and Requests from the muted dot', () => {
     dmChatsByNpub.set({
       alice: { npub: 'alice', hasFromMe: true, hasFromThem: true, lastAt: 1 },
       bob: { npub: 'bob', hasFromMe: false, hasFromThem: true, lastAt: 1 },
@@ -102,20 +102,20 @@ describe('unread', () => {
     unreadCountsByChat.set({ alice: 1, bob: 1, carol: 1, dave: 1 });
 
     const flags = get(dmTabHasUnread);
-    expect(flags.pinned).toBe(true);
     expect(flags.friends).toBe(true);
     expect(flags.requests).toBe(false);
-    expect(flags.pending).toBe(true);
   });
 
-  it('a tab dot clears once every chat in that tab reaches zero', () => {
+  it('Friends unread includes a pinned chat and clears when that count hits zero', () => {
     dmChatsByNpub.set({
-      dave: { npub: 'dave', hasFromMe: true, hasFromThem: true, lastAt: 1 },
+      alice: { npub: 'alice', hasFromMe: true, hasFromThem: true, lastAt: 1 },
     });
-    unreadCountsByChat.set({ dave: 2 });
+    pinnedDmNpubs.set(new Set(['alice']));
+    unreadCountsByChat.set({ alice: 2 });
     expect(get(dmTabHasUnread).friends).toBe(true);
+    expect(get(dmSpaceUnreadCount)).toBe(2);
 
-    mergeUnreadCounts({ dave: 0 });
+    mergeUnreadCounts({ alice: 0 });
     expect(get(dmTabHasUnread).friends).toBe(false);
   });
 
@@ -129,6 +129,23 @@ describe('unread', () => {
     pinnedDmNpubs.set(new Set(['alice']));
     unreadCountsByChat.set({ alice: 2, bob: 3, carol: 4, dave: 1, 'mls-group-1': 9 });
     expect(get(dmSpaceUnreadCount)).toBe(3);
+  });
+
+  it('does not let a flood of request unreads change the Friends badge', () => {
+    const chats: Record<string, { npub: string; hasFromMe: boolean; hasFromThem: boolean; lastAt: number }> = {
+      alice: { npub: 'alice', hasFromMe: true, hasFromThem: true, lastAt: 1 },
+    };
+    const counts: Record<string, number> = { alice: 2 };
+    for (let i = 0; i < 500; i++) {
+      const npub = `req${i}`;
+      chats[npub] = { npub, hasFromMe: false, hasFromThem: true, lastAt: i };
+      counts[npub] = 9;
+    }
+    dmChatsByNpub.set(chats);
+    unreadCountsByChat.set(counts);
+    expect(get(dmSpaceUnreadCount)).toBe(2);
+    expect(get(dmTabHasUnread).friends).toBe(true);
+    expect(get(dmTabHasUnread).requests).toBe(false);
   });
 
   it('does not count a stranger request toward the DM space badge', () => {

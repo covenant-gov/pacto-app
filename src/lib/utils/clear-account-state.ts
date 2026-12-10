@@ -92,6 +92,7 @@ import { clearGovernanceSnapshotCacheStore } from '../dashboard/governance-snaps
 import { clearSettingsChainCacheStore, SETTINGS_CHAIN_CACHE_PREFIX } from '../dashboard/settings-chain-cache';
 import { TREASURY_SAFES_CACHE_PREFIX } from '../dashboard/treasury-safes-cache';
 import { stopSpamRequestPurgeJob } from '../dm/apply-request-tiers';
+import { resetDmSidebarSections } from '../dm/dm-sidebar-sections';
 import { resetPeerUsernames } from '../../stores/peer-username';
 import { resetUsernameState } from '../../stores/username';
 import { SQUAD_INFRA_CACHE_PREFIX } from '../dashboard/squad-infra-cache';
@@ -329,9 +330,8 @@ export function clearAccountState(npub?: string): void {
     friends: null,
     requests: null,
     pending: null,
-    search: null,
-    pinned: null,
   });
+  resetDmSidebarSections();
   lastOpenedSquadId.set(null);
   lastOpenedChannelId.set(null);
   lastChannelBySquadId.set({});

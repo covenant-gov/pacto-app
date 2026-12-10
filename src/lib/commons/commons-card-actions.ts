@@ -20,10 +20,10 @@ import {
   composingNewChat,
   dmChatsByNpub,
   dmSidebarCategoryForNpub,
+  dmTabForCategory,
   newChatDraftNpub,
   newChatDraftMessage,
   pinnedDmNpubs,
-  type DmTab,
 } from '../../stores/dm';
 import { loadProfile } from '../../stores/profiles';
 import { t } from 'svelte-i18n';
@@ -44,7 +44,7 @@ export function openCommonsUserDmRequest(authorNpub: string, displayName?: strin
     composingNewChat.set(false);
     activeDmId.set(authorNpub);
     activeDmTab.set(
-      dmSidebarCategoryForNpub(authorNpub, chats, get(pinnedDmNpubs)) as DmTab
+      dmTabForCategory(dmSidebarCategoryForNpub(authorNpub, chats, get(pinnedDmNpubs))),
     );
     activeTopNavTab.set('dms');
     activeView.set('hub');
