@@ -4,6 +4,7 @@
   import CommonsBroadcastsArea from './CommonsBroadcastsArea.svelte';
   import CommonsComingSoonArea from './CommonsComingSoonArea.svelte';
   import CommonsExplorerMosaic from './CommonsExplorerMosaic.svelte';
+  import CommonsMapArea from './CommonsMapArea.svelte';
   import type { CommonsBroadcastDto } from '../../lib/commons/types';
   import { COMMONS_FEED_REFRESH_MS } from '../../lib/commons/commons-feed';
   import {
@@ -130,6 +131,8 @@
         onRefresh={() => loadFeed()}
         onFeedChanged={() => loadFeed({ silent: true })}
       />
+    {:else if $commonsArea === 'map'}
+      <CommonsMapArea onRefresh={() => loadFeed()} />
     {:else}
       <CommonsComingSoonArea area={$commonsArea} />
     {/if}

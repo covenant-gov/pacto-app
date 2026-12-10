@@ -1,6 +1,6 @@
 # Commons — public discovery
 
-**Commons** is the leftmost top-nav mode (**Commons | DMs | Squads**). Opening Commons lands on a **featured mosaic explorer** that routes into areas: **Broadcasts**, **Events**, **Map**, and **Newcomers**. **Broadcasts** is the **Live Square** discovery feed (time-bounded public posts from users and from **squads with Commons on**, filterable by hashtags and optional coarse **regions**). Events, Map, and Newcomers are placeholder shells until their follow-up issues ship.
+**Commons** is the leftmost top-nav mode (**Commons | DMs | Squads**). Opening Commons lands on a **featured mosaic explorer** that routes into areas: **Broadcasts**, **Events**, **Map**, and **Newcomers**. **Broadcasts** is the **Live Square** discovery feed (time-bounded public posts from users and from **squads with Commons on**, filterable by hashtags and optional coarse **regions**). **Map** is an offline regional basemap with opt-in activity circles. Events and Newcomers are placeholder shells until their follow-up issues ship.
 
 Broadcasts are **public Nostr events** — not MLS, not Gift Wrap. Anyone on the Commons relay set can read tag text and messages. The **squad itself stays private** (encrypted MLS); the broadcast is only a discovery mirror. Squad identity on cards uses the stable **announcements MLS `groupId`** ([`DESIGN.md`](./DESIGN.md)).
 
@@ -31,7 +31,14 @@ Wire/storage may still use `visibility: 'public' | 'private'` for Commons eligib
 1. Open **Commons** (⌘3) → **featured mosaic** (not the Broadcasts feed).
 2. Mosaic tiles: featured broadcast (followed tags / my region, else newest), events, map preview, newcomers, squads recruiting. Empty tiles stay honest (no fake activity).
 3. Topic chips open **Broadcasts** with that category. Tile clicks open the matching area. Breadcrumb **Commons › Area**; first crumb returns to the explorer. Re-selecting the Commons top-nav tab resets to the explorer.
-4. Events / Map / Newcomers show a coming-soon shell until their area issues land.
+4. Events / Newcomers show a coming-soon shell until their area issues land. **Map** opens the regional map (world → country → subdivision → metro).
+
+### Map (regional)
+
+1. Open **Map** from the mosaic.
+2. **World view:** Natural Earth land/countries (bundled TopoJSON; no tile API). Soft circles only for catalog regions with ≥1 opted-in broadcast or public squad (`region_code`). Position and geographic radius come from the catalog (`center` / `radiusKm`); visual weight scales with `log(1 + count)`. Counts roll up ancestors because events carry every ancestor `#l` tag.
+3. **Zoom:** click a circle (or the accessible region list) to drill country → subdivision → metro. Breadcrumb + Escape go up. Zoomed view fits the catalog circle, highlights the parent country outline when available, and shows a side list of matching broadcasts and public squads.
+4. Circles are never derived from members or device location. No per-person markers.
 
 ### Broadcasts (Live Square)
 
@@ -74,7 +81,7 @@ Optional **region** (opt-in, default off) adds a second namespace on **kind 1 an
 ["l", "us-ca-bayarea", "pacto.region"]
 ```
 
-Codes come from the curated catalog [`src/lib/commons/regions.json`](../../src/lib/commons/regions.json) (`{cc}`, `{cc}-{iso3166-2}`, `{cc}-{iso}-{metro}` or `{cc}-{slug}`). Ancestry is always country → subdivision (when catalogued) → leaf so a `#l=us-ca` query also matches Bay Area events. Unknown labels are dropped on ingest; the broadcast stays. Kind 5 cancel stays Commons-labels only. The app does **not** use the Geolocation API, IP lookup, or maps.
+Codes come from the curated catalog [`src/lib/commons/regions.json`](../../src/lib/commons/regions.json) (`{cc}`, `{cc}-{iso3166-2}`, `{cc}-{iso}-{metro}` or `{cc}-{slug}`). Ancestry is always country → subdivision (when catalogued) → leaf so a `#l=us-ca` query also matches Bay Area events. Unknown labels are dropped on ingest; the broadcast stays. Kind 5 cancel stays Commons-labels only. The app does **not** use the Geolocation API or IP lookup. The regional map uses catalog centroids and fixed radii only — never member locations.
 
 ### (A) kind 1 note
 
@@ -218,7 +225,8 @@ Cleared on logout via `clearAccountState`, except `pacto_commons_broadcasted_<np
 | Squad auto-broadcast on create | `src/lib/commons/squad-create-broadcast.ts` |
 | Squad re-broadcast | `src/lib/commons/squad-broadcast.ts`, `BroadcastSquadModal.svelte` |
 | User broadcast | `src/lib/commons/user-broadcast.ts`, `UserCommonsBroadcastPanel.svelte`, `PersonalBroadcastModal.svelte` |
-| Explorer + areas | `CommonsView.svelte` (router), `CommonsExplorerMosaic.svelte`, `CommonsBroadcastsArea.svelte`, `CommonsComingSoonArea.svelte`; area state in `stores/commons-ui.ts` + `open-commons-area.ts` |
+| Explorer + areas | `CommonsView.svelte` (router), `CommonsExplorerMosaic.svelte`, `CommonsBroadcastsArea.svelte`, `CommonsMapArea.svelte`, `CommonsComingSoonArea.svelte`; area state in `stores/commons-ui.ts` + `open-commons-area.ts` |
+| Regional map | `src/lib/commons/map/` (`basemap.ts`, `projection.ts`, `region-counts.ts`), `CommonsWorldMap.svelte`, `CommonsMapRegionList.svelte`; deps `d3-geo`, `topojson-client`, `world-atlas` (Natural Earth 110m, bundled — no runtime tile fetch) |
 | Feed UI | `CommonsBroadcastsArea.svelte`, `CommonsTopFilters.svelte`, `CommonsBroadcastCard.svelte`, `CommonsRegionPicker.svelte` |
 | Featured pick | `commons-featured.ts` (followed tags + region, else newest) |
 | Tag browse / search | `CommonsTagBrowser.svelte` (passive tiles in Broadcasts), `CommonsTagMenu.svelte` (shared genre dropdown), `CommonsTagPicker.svelte` (searchable picker wrapping the menu, used in the broadcast composer) |
@@ -239,6 +247,13 @@ Relays: **`trusted_relays::commons_relays()`** = trusted union public (Damus, Pr
 - **Public by design.** Tags, message, optional region, and (for squads that broadcast) name/picture are visible on relays and in other Nostr apps. Publish dialogs always show this warning; expiry and NIP-09 only hide events in clients that honor them. Region is opt-in and never taken from GPS or IP.
 - A personal broadcast is signed by the user's main key. A squad broadcast is signed by the Join inbox key.
 - The kind 1 note carries no `p` tags, MLS ids, or member data.
+- **Map circles** sit on curated catalog centroids with fixed catalog radii. They aggregate opted-in broadcasts / public squad regions only — never live presence or per-person markers.
+
+---
+
+## Basemap attribution
+
+Regional map land and country outlines come from [Natural Earth](https://www.naturalearthdata.com/) (public domain), packaged as TopoJSON via [`world-atlas`](https://github.com/topojson/world-atlas) (ISC). Projection and path helpers: [`d3-geo`](https://github.com/d3/d3-geo) (ISC) and [`topojson-client`](https://github.com/topojson/topojson-client) (ISC). Data is imported at build time; the app does not fetch tiles or map services at runtime.
 
 ---
 

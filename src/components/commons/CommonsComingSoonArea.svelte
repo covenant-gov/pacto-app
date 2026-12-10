@@ -4,7 +4,7 @@
   import type { CommonsArea } from '../../stores/commons-ui';
 
   interface Props {
-    area: Exclude<CommonsArea, 'explorer' | 'broadcasts'>;
+    area: Exclude<CommonsArea, 'explorer' | 'broadcasts' | 'map'>;
   }
 
   let { area }: Props = $props();
