@@ -40,6 +40,7 @@ Old accounts are detected by the absence of `refinery_schema_history` and the pr
 | **dm_request_meta** | Per-peer request first-seen time and trust tier (`known` / `unknown` / `spam`); spam older than 30 days is purged |
 | **dm_accepted_requests** | Peers accepted from Requests without a reply; OR’d into `has_from_me` so Friends survives restart |
 | **dm_messaged_before** | Peers I have sent a DM to; survives chat delete so a returning request can still be Known |
+| **dm_chat_mutes** | Timed DM mute overlay (`chat_id` PK, `muted_until` unix secs or NULL = until unmute). Orthogonal to `chats.notification_level`; active mute skips Interrupt banners |
 | **settings.dm_message_policy** | Who can message me: `everyone` (default) / `squads` / `nobody`. Enforced at gift-wrap ingest |
 | **profiles.block_reason** | Local block source: `blocked` or `reported` (no Nostr report) |
 | **squad_safe** | Squad/network id → Safe address |

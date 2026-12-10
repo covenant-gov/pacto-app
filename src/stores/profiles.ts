@@ -136,6 +136,9 @@ const INIT_LISTENER_KEY = '__pacto_init_finished_unlisten';
         }
         scheduleRequestTierClassify();
         startSpamRequestPurgeJob();
+        void import('./dm-mutes')
+          .then((m) => m.refreshDmMutesFromBackend())
+          .catch(() => {});
 
         // Restore last open chat if still in map (npub-scoped key, or legacy)
         if (!lastOpenChatRestored && typeof localStorage !== 'undefined') {

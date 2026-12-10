@@ -1,4 +1,5 @@
 mod accounts;
+mod dm_mute;
 mod dm_request;
 mod ids;
 mod messaging;
@@ -148,6 +149,11 @@ pub use messaging::{
     save_link_preview_metadata, save_message, save_reaction_event, saved_edit_is_authorized,
     set_attachment_downloaded, update_wrapper_event_id, upsert_dm_deletion_cutoff, vacuum_database,
     wrapper_event_exists, AttachmentRef, SlimChatDB,
+};
+
+pub use dm_mute::{
+    chat_mute_active, clear_dm_chat_mute, list_dm_chat_mutes, mute_is_active, set_dm_chat_mute,
+    DmChatMuteRow,
 };
 
 pub use dm_request::{

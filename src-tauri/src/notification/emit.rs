@@ -59,6 +59,14 @@ pub async fn emit<R: Runtime>(
         return;
     }
 
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0);
+    if crate::db::chat_mute_active(handle, chat_id, now) {
+        return;
+    }
+
     // Ahead of the coalescer: a focused window costs nothing at all, not
     // even a coalescer entry.
     if window_focused(handle) {
@@ -226,6 +234,16 @@ mod tests {
         .await;
 
         assert!(coalesce::has_window("chat-interrupt").await);
+    }
+
+    #[test]
+    fn timed_mute_is_orthogonal_to_notification_level() {
+        // Mute rows gate Interrupt after level resolution; forever/until
+        // and expiry live in `db::dm_mute` (active mute ⇒ early return here).
+        assert!(crate::db::mute_is_active(None, 1));
+        assert!(crate::db::mute_is_active(Some(10), 5));
+        assert!(!crate::db::mute_is_active(Some(5), 5));
+        assert!(!crate::db::mute_is_active(Some(4), 5));
     }
 
     #[tokio::test]

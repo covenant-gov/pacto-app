@@ -53,6 +53,7 @@ import {
   dmSendError,
   deletingDmNpubs,
 } from '../../stores/dm';
+import { resetDmMutes } from '../../stores/dm-mutes';
 import {
   dmThreadScrolledToBottom,
   resetUnreadStore,
@@ -325,6 +326,7 @@ export function clearAccountState(npub?: string): void {
   reportedDmNpubs.set(new Set());
   dmRequestMetaByNpub.set({});
   dmMessagePolicy.set('everyone');
+  resetDmMutes();
   dmChatsByNpub.set({});
   deletingDmNpubs.set(new Set());
   activeDmId.set(null);

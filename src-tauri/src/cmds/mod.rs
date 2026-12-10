@@ -5,6 +5,7 @@
 pub(crate) mod app;
 pub(crate) mod auth;
 pub(crate) mod chat;
+pub(crate) mod dm_mute;
 pub(crate) mod dm_request;
 pub(crate) mod invites;
 pub(crate) mod media;
