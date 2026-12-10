@@ -33,6 +33,9 @@ import {
 } from '../../stores/navigation';
 import {
   pinnedDmNpubs,
+  applyRemoteDmPins,
+  lastAppliedDmPinCreatedAt,
+  resetDmPinSyncCursor,
   blockedDmNpubs,
   reportedDmNpubs,
   dmChatsByNpub,
@@ -96,6 +99,7 @@ describe('clearAccountState', () => {
     ungroupedChannels.set([]);
     channelMessages.set({});
     pinnedDmNpubs.set(new Set());
+    resetDmPinSyncCursor();
     blockedDmNpubs.set(new Set());
     reportedDmNpubs.set(new Set());
     dmRequestMetaByNpub.set({});
@@ -196,6 +200,7 @@ describe('clearAccountState', () => {
     };
     profiles.set({ npub1: { id: 'npub1', name: 'Alice' } as never });
     pinnedDmNpubs.set(new Set(['npub1']));
+    applyRemoteDmPins(['npub1'], 99);
     blockedDmNpubs.set(new Set(['npub2']));
     reportedDmNpubs.set(new Set(['npub2']));
     dmRequestMetaByNpub.set({ npub2: { firstSeenAt: 1, tier: 'spam', verifiedUsername: false } });
@@ -213,6 +218,7 @@ describe('clearAccountState', () => {
 
     expect(get(profiles)).toEqual({});
     expect(get(pinnedDmNpubs).size).toBe(0);
+    expect(lastAppliedDmPinCreatedAt()).toBe(0);
     expect(get(blockedDmNpubs).size).toBe(0);
     expect(get(reportedDmNpubs).size).toBe(0);
     expect(get(dmRequestMetaByNpub)).toEqual({});

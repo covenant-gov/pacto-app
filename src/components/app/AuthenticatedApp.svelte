@@ -178,8 +178,13 @@
     closeCommonsBroadcastModal();
   }
 
-  /** Pin control: Friends tab only (pinned people live there). */
-  $: showDmPinOption = $activeDmTab === 'friends';
+  /** Pin control: mutual friends only (not Requests/Pending). */
+  $: showDmPinOption = (() => {
+    const id = $activeDmId;
+    if (!id) return false;
+    const chat = $dmChatsByNpub[id];
+    return !!(chat?.hasFromMe && chat?.hasFromThem && !$blockedDmNpubs.has(id));
+  })();
 
   const LOAD_OLDER_PAGE_SIZE = 50;
 

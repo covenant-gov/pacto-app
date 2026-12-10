@@ -55,6 +55,8 @@ import {
   activeDmId,
   pinnedDmNpubs,
   PINNED_DM_NPUBS_PREFIX,
+  parseStoredDmPins,
+  trimPinnedDmNpubsToEligible,
   LAST_DM_NPUB_PREFIX,
   newChatDraftNpub,
   newChatDraftMessage,
@@ -124,9 +126,8 @@ export function loadAccountState(npub: string): void {
     const pinnedKey = `${PINNED_DM_NPUBS_PREFIX}_${npub}`;
     const rawPinned = localStorage.getItem(pinnedKey);
     if (rawPinned) {
-      const parsed = JSON.parse(rawPinned) as unknown;
-      const arr = Array.isArray(parsed) ? (parsed as string[]).filter((x) => typeof x === 'string') : [];
-      pinnedDmNpubs.set(new Set(arr));
+      pinnedDmNpubs.set(new Set(parseStoredDmPins(rawPinned)));
+      trimPinnedDmNpubsToEligible({ publish: false });
     }
     const lastDm = localStorage.getItem(`${LAST_DM_NPUB_PREFIX}_${npub}`)?.trim();
     if (lastDm) activeDmId.set(lastDm);

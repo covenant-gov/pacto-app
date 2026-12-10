@@ -22,6 +22,7 @@ export function parseDmTab(value: string | null | undefined): DmTab {
 }
 
 export const PINNED_DM_NPUBS_PREFIX = 'pacto_pinned_dm_npubs';
+export const DM_PIN_CAP = 5;
 export const pinnedDmNpubs = writable<Set<string>>(new Set());
 pinnedDmNpubs.subscribe((set) => {
   if (typeof localStorage === 'undefined') return;
@@ -33,6 +34,36 @@ pinnedDmNpubs.subscribe((set) => {
     // ignore
   }
 });
+
+/** Newest applied pin-event `created_at` (seconds). Local writes bump this so a stale fetch cannot clobber. */
+let lastDmPinEventCreatedAt = 0;
+
+export function resetDmPinSyncCursor(): void {
+  lastDmPinEventCreatedAt = 0;
+}
+
+export function lastAppliedDmPinCreatedAt(): number {
+  return lastDmPinEventCreatedAt;
+}
+
+function noteLocalDmPinWrite(): void {
+  lastDmPinEventCreatedAt = Math.max(lastDmPinEventCreatedAt, Math.floor(Date.now() / 1000));
+}
+
+function schedulePublishDmPins(): void {
+  noteLocalDmPinWrite();
+  const npubs = [...get(pinnedDmNpubs)];
+  void import('../lib/api/dm-pins')
+    .then((mod) => mod.publishDmPins(npubs))
+    .then((createdAt) => {
+      if (typeof createdAt === 'number') {
+        lastDmPinEventCreatedAt = Math.max(lastDmPinEventCreatedAt, createdAt);
+      }
+    })
+    .catch(() => {
+      // local-first; relay publish is best-effort
+    });
+}
 
 /** Local block list (npubs hidden from DM sidebar; backend drops new incoming wraps after decrypt). */
 export const blockedDmNpubs = writable<Set<string>>(new Set());
@@ -187,6 +218,100 @@ export const pinnedList = derived(
     return toDmEntries($m, (c) => set.has(c.npub) && c.hasFromMe && c.hasFromThem && !$blocked.has(c.npub));
   }
 );
+
+export function isMutualDmFriend(npub: string): boolean {
+  const chat = get(dmChatsByNpub)[npub];
+  if (!chat) return false;
+  if (get(blockedDmNpubs).has(npub)) return false;
+  return chat.hasFromMe && chat.hasFromThem;
+}
+
+export type PinDmFailReason = 'not_friend' | 'at_cap' | 'already_pinned';
+export type PinDmResult = { ok: true } | { ok: false; reason: PinDmFailReason };
+
+export function canPinDm(npub: string): boolean {
+  if (get(pinnedDmNpubs).has(npub)) return false;
+  if (!isMutualDmFriend(npub)) return false;
+  return get(pinnedList).length < DM_PIN_CAP;
+}
+
+export function pinDmNpub(npub: string): PinDmResult {
+  if (get(pinnedDmNpubs).has(npub)) return { ok: false, reason: 'already_pinned' };
+  if (!isMutualDmFriend(npub)) return { ok: false, reason: 'not_friend' };
+  if (get(pinnedList).length >= DM_PIN_CAP) return { ok: false, reason: 'at_cap' };
+  pinnedDmNpubs.update((s) => {
+    const next = new Set(s);
+    next.add(npub);
+    return next;
+  });
+  schedulePublishDmPins();
+  return { ok: true };
+}
+
+export function unpinDmNpub(npub: string): void {
+  if (!get(pinnedDmNpubs).has(npub)) return;
+  pinnedDmNpubs.update((s) => {
+    const next = new Set(s);
+    next.delete(npub);
+    return next;
+  });
+  schedulePublishDmPins();
+}
+
+function sameNpubSet(a: Set<string>, b: Iterable<string>): boolean {
+  const other = b instanceof Set ? b : new Set(b);
+  if (a.size !== other.size) return false;
+  for (const npub of a) {
+    if (!other.has(npub)) return false;
+  }
+  return true;
+}
+
+/** Drop blocked/non-friend pins we already know about; keep unknown npubs until chats hydrate. Cap 5 by lastAt. */
+export function trimPinnedDmNpubsToEligible(options?: { publish?: boolean }): boolean {
+  const chats = get(dmChatsByNpub);
+  const blocked = get(blockedDmNpubs);
+  const current = get(pinnedDmNpubs);
+  const keep: { npub: string; lastAt: number; order: number }[] = [];
+  let order = 0;
+  for (const npub of current) {
+    if (blocked.has(npub)) {
+      order += 1;
+      continue;
+    }
+    const chat = chats[npub];
+    if (chat && !(chat.hasFromMe && chat.hasFromThem)) {
+      order += 1;
+      continue;
+    }
+    keep.push({ npub, lastAt: chat?.lastAt ?? 0, order });
+    order += 1;
+  }
+  keep.sort((a, b) => b.lastAt - a.lastAt || a.order - b.order);
+  const next = new Set(keep.slice(0, DM_PIN_CAP).map((row) => row.npub));
+  if (sameNpubSet(current, next)) return false;
+  pinnedDmNpubs.set(next);
+  if (options?.publish) schedulePublishDmPins();
+  return true;
+}
+
+export function applyRemoteDmPins(npubs: readonly string[], createdAt: number): boolean {
+  if (!(createdAt > lastDmPinEventCreatedAt)) return false;
+  lastDmPinEventCreatedAt = createdAt;
+  pinnedDmNpubs.set(new Set(npubs.filter((n) => typeof n === 'string' && n.trim().length > 0)));
+  trimPinnedDmNpubsToEligible({ publish: false });
+  return true;
+}
+
+export function parseStoredDmPins(raw: string | null): string[] {
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
 
 export const allDmEntriesUnified = derived(
   [pinnedList, dmList, requestsList, pendingList, dmChatsByNpub] as const,
@@ -608,6 +733,7 @@ export const dmSyncStatusEffective: Readable<SyncStatus> = derived(
 export const typingByChat = writable<Record<string, string[]>>({});
 
 export function deleteDmChat(npub: string): void {
+  const wasPinned = get(pinnedDmNpubs).has(npub);
   // Clear selection first so open-conversation loads cannot keep a deleted peer selected.
   activeDmId.update((id) => (id === npub ? null : id));
   lastOpenedDmByTab.update((tabs) => {
@@ -647,6 +773,7 @@ export function deleteDmChat(npub: string): void {
     next.delete(npub);
     return next;
   });
+  if (wasPinned) schedulePublishDmPins();
   typingByChat.update((by) => {
     if (!(npub in by)) return by;
     const next = { ...by };
@@ -680,6 +807,8 @@ export function revertDmChat(npub: string, snapshot: DmChatSnapshot): void {
   }
   if (snapshot.wasPinned) {
     pinnedDmNpubs.update((s) => new Set(s).add(npub));
+    trimPinnedDmNpubsToEligible({ publish: false });
+    schedulePublishDmPins();
   }
   if (snapshot.wasActive) {
     activeDmId.set(npub);

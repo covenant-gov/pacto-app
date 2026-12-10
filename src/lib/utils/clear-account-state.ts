@@ -29,6 +29,7 @@ import {
 } from '../../stores/navigation';
 import {
   pinnedDmNpubs,
+  resetDmPinSyncCursor,
   blockedDmNpubs,
   reportedDmNpubs,
   dmChatsByNpub,
@@ -319,6 +320,7 @@ export function clearAccountState(npub?: string): void {
   squads.set([]);
   profiles.set({});
   pinnedDmNpubs.set(new Set());
+  resetDmPinSyncCursor();
   blockedDmNpubs.set(new Set());
   reportedDmNpubs.set(new Set());
   dmRequestMetaByNpub.set({});

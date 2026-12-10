@@ -2,7 +2,7 @@
 
 End-to-end view of **direct messages** vs **MLS group** chats: same inner rumor kinds, different wire transport and chat identifiers.
 
-**Related:** [`ATTACHMENTS.md`](./ATTACHMENTS.md), [`SYNC_STATUS.md`](./SYNC_STATUS.md), [`docs/nostr/ARCHITECTURE.md`](../nostr/ARCHITECTURE.md), [`docs/mls/`](../mls/), [`docs/storage-layout/`](../storage-layout/).
+**Related:** [`ATTACHMENTS.md`](./ATTACHMENTS.md), [`SYNC_STATUS.md`](./SYNC_STATUS.md), [`DM_PINS.md`](./DM_PINS.md), [`docs/nostr/ARCHITECTURE.md`](../nostr/ARCHITECTURE.md), [`docs/mls/`](../mls/), [`docs/storage-layout/`](../storage-layout/).
 
 ---
 
@@ -17,6 +17,8 @@ Pacto uses one **unified chat model** (`Chat` / `ChatType` in `src-tauri/src/cha
 | **Wire transport** | **NIP-59** — Kind **1059** (`GiftWrap`), encrypted to recipient pubkey | Kind **444** (`MlsGroupMessage`); group = **`h` tag** (wire group id, hex) |
 | **Inner payload** | NIP-17-style **rumors**: Kind **14** (text), **15** (files), **16** (edits), **7** (reactions), **30078** (typing), … | Same rumor kinds after MLS decryption |
 | **Invites** | Kind **443** (`MlsWelcome`) **inside** a Gift Wrap (1059) | Same — welcome is not a normal DM rumor path |
+
+Replaceable **kind 30078** with `d=pacto:dm-pins` is **encrypted pin prefs** (NIP-44 to self), not a typing rumor. See [`DM_PINS.md`](./DM_PINS.md).
 
 **Conversation id**
 

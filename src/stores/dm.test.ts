@@ -3,6 +3,15 @@ import { get } from 'svelte/store';
 import {
   activeDmTab,
   pinnedDmNpubs,
+  DM_PIN_CAP,
+  pinDmNpub,
+  unpinDmNpub,
+  canPinDm,
+  isMutualDmFriend,
+  applyRemoteDmPins,
+  trimPinnedDmNpubsToEligible,
+  parseStoredDmPins,
+  resetDmPinSyncCursor,
   blockedDmNpubs,
   reportedDmNpubs,
   deletingDmNpubs,
@@ -59,6 +68,11 @@ import {
 } from './navigation';
 import { setCurrentNpubForPersistence } from './persistence-context';
 
+vi.mock('../lib/api/dm-pins', () => ({
+  publishDmPins: vi.fn().mockResolvedValue(1),
+  fetchDmPins: vi.fn().mockResolvedValue(null),
+}));
+
 function makeChat(npub: string, flags: { hasFromMe?: boolean; hasFromThem?: boolean; lastAt?: number } = {}) {
   return {
     npub,
@@ -111,6 +125,7 @@ describe('dm', () => {
     relayStatusByUrl.set({});
     lastCatchUpSuccess.set(null);
     lastOpenedDmByTab.set({ friends: null, requests: null, pending: null });
+    resetDmPinSyncCursor();
     setCurrentNpubForPersistence(null);
     vi.unstubAllGlobals();
     vi.clearAllMocks();
@@ -427,6 +442,87 @@ describe('dm', () => {
       applyRelayStatusChange('wss://relay.example', 'disconnected');
 
       expect(get(relayStatusByUrl)['wss://relay.example']?.enabled).toBe(false);
+    });
+  });
+
+  describe('dm pins', () => {
+    function seedFriends(npubs: string[]) {
+      const chats: Record<string, ReturnType<typeof makeChat>> = {};
+      npubs.forEach((npub, i) => {
+        chats[npub] = makeChat(npub, { hasFromMe: true, hasFromThem: true, lastAt: 100 + i });
+      });
+      dmChatsByNpub.set(chats);
+    }
+
+    it('pins a mutual friend and rejects requests, pending, and a sixth pin', () => {
+      seedFriends(['a', 'b', 'c', 'd', 'e', 'f']);
+      dmChatsByNpub.update((m) => ({
+        ...m,
+        req: makeChat('req', { hasFromMe: false, hasFromThem: true, lastAt: 1 }),
+        pend: makeChat('pend', { hasFromMe: true, hasFromThem: false, lastAt: 1 }),
+      }));
+
+      expect(isMutualDmFriend('a')).toBe(true);
+      expect(isMutualDmFriend('req')).toBe(false);
+      expect(pinDmNpub('req')).toEqual({ ok: false, reason: 'not_friend' });
+      expect(pinDmNpub('pend')).toEqual({ ok: false, reason: 'not_friend' });
+
+      for (const npub of ['a', 'b', 'c', 'd', 'e']) {
+        expect(pinDmNpub(npub)).toEqual({ ok: true });
+      }
+      expect(canPinDm('f')).toBe(false);
+      expect(pinDmNpub('f')).toEqual({ ok: false, reason: 'at_cap' });
+      expect(get(pinnedList).map((e) => e.npub)).toHaveLength(DM_PIN_CAP);
+      expect(pinDmNpub('a')).toEqual({ ok: false, reason: 'already_pinned' });
+
+      unpinDmNpub('a');
+      expect(pinDmNpub('f')).toEqual({ ok: true });
+    });
+
+    it('trims non-friends and extras beyond 5, keeping highest lastAt', () => {
+      dmChatsByNpub.set({
+        a: makeChat('a', { hasFromMe: true, hasFromThem: true, lastAt: 10 }),
+        b: makeChat('b', { hasFromMe: true, hasFromThem: true, lastAt: 20 }),
+        c: makeChat('c', { hasFromMe: true, hasFromThem: true, lastAt: 30 }),
+        d: makeChat('d', { hasFromMe: true, hasFromThem: true, lastAt: 40 }),
+        e: makeChat('e', { hasFromMe: true, hasFromThem: true, lastAt: 50 }),
+        extra: makeChat('extra', { hasFromMe: true, hasFromThem: true, lastAt: 5 }),
+        req: makeChat('req', { hasFromMe: false, hasFromThem: true, lastAt: 99 }),
+      });
+      pinnedDmNpubs.set(new Set(['req', 'extra', 'a', 'b', 'c', 'd', 'e']));
+      expect(trimPinnedDmNpubsToEligible()).toBe(true);
+      expect([...get(pinnedDmNpubs)].sort()).toEqual(['a', 'b', 'c', 'd', 'e']);
+    });
+
+    it('keeps unknown npubs until chats hydrate, then drops them if not friends', () => {
+      pinnedDmNpubs.set(new Set(['ghost', 'a']));
+      dmChatsByNpub.set({});
+      expect(trimPinnedDmNpubsToEligible()).toBe(false);
+      expect(get(pinnedDmNpubs).has('ghost')).toBe(true);
+
+      dmChatsByNpub.set({
+        a: makeChat('a', { hasFromMe: true, hasFromThem: true, lastAt: 1 }),
+        ghost: makeChat('ghost', { hasFromMe: false, hasFromThem: true, lastAt: 2 }),
+      });
+      expect(trimPinnedDmNpubsToEligible()).toBe(true);
+      expect([...get(pinnedDmNpubs)]).toEqual(['a']);
+    });
+
+    it('applies a newer remote snapshot and ignores a stale one', () => {
+      seedFriends(['a', 'b']);
+      expect(applyRemoteDmPins(['a'], 10)).toBe(true);
+      expect([...get(pinnedDmNpubs)]).toEqual(['a']);
+      expect(applyRemoteDmPins(['b'], 10)).toBe(false);
+      expect([...get(pinnedDmNpubs)]).toEqual(['a']);
+      expect(applyRemoteDmPins(['b'], 11)).toBe(true);
+      expect([...get(pinnedDmNpubs)]).toEqual(['b']);
+    });
+
+    it('parses stored pin arrays and ignores junk', () => {
+      expect(parseStoredDmPins(null)).toEqual([]);
+      expect(parseStoredDmPins('["a","b"]')).toEqual(['a', 'b']);
+      expect(parseStoredDmPins('{"no":true}')).toEqual([]);
+      expect(parseStoredDmPins('not-json')).toEqual([]);
     });
   });
 });

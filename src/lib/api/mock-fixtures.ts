@@ -368,4 +368,6 @@ export const commonsFixtures: Record<string, MockCommandHandler> = {
   commons_list_cached_broadcasts: () => [],
   commons_get_local_active: () => null,
   commons_cancel_broadcast: () => undefined,
+  publish_dm_pins: () => 0,
+  fetch_dm_pins: () => null,
 };

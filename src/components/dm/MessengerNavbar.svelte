@@ -236,6 +236,7 @@
                 <DmSidebarRow
                   npub={row.npub}
                   active={$activeDmId === row.npub}
+                  showPinMark
                   onclick={() => selectDm(row.npub)}
                 />
               </li>

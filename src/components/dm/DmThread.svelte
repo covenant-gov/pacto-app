@@ -34,6 +34,9 @@
     activeDmTab,
     lastOpenedDmByTab,
     pinnedDmNpubs,
+    pinnedList,
+    blockedDmNpubs,
+    dmChatsByNpub,
     deletingDmNpubs,
     dmSendError,
     typingByChat,
@@ -45,7 +48,14 @@
     appendDmThreadAnnouncement,
     reciprocatedWalletPeerInfoRequestIds,
   } from '../../stores/app';
-  import { dmSyncStatusEffective } from '../../stores/dm';
+  import Pin from '@lucide/svelte/icons/pin';
+  import PinOff from '@lucide/svelte/icons/pin-off';
+  import {
+    DM_PIN_CAP,
+    dmSyncStatusEffective,
+    pinDmNpub,
+    unpinDmNpub,
+  } from '../../stores/dm';
   import { expandDmSidebarSection } from '../../lib/dm/dm-sidebar-sections';
   import SyncStatusIndicator from './SyncStatusIndicator.svelte';
   import NotificationLevelMenu from '../ui/NotificationLevelMenu.svelte';
@@ -467,13 +477,21 @@
     showNicknameEdit = true;
   }
 
+  let isPinned = $derived($pinnedDmNpubs.has(npub));
+  let pinMenuVisible = $derived(
+    showPinOption &&
+      !!$dmChatsByNpub[npub]?.hasFromMe &&
+      !!$dmChatsByNpub[npub]?.hasFromThem &&
+      !$blockedDmNpubs.has(npub)
+  );
+  let pinDisabledAtCap = $derived(pinMenuVisible && !isPinned && $pinnedList.length >= DM_PIN_CAP);
+
   function pinDm() {
-    pinnedDmNpubs.update((s) => {
-      if (s.has(npub)) return s;
-      const next = new Set(s);
-      next.add(npub);
-      return next;
-    });
+    const result = pinDmNpub(npub);
+    if (!result.ok) {
+      menuOpen = false;
+      return;
+    }
     lastOpenedDmByTab.update((byTab: Record<DmTab, string | null>) => ({ ...byTab, friends: npub }));
     activeDmTab.set('friends');
     expandDmSidebarSection('pinned');
@@ -503,12 +521,7 @@
   }
 
   function unpinDm() {
-    pinnedDmNpubs.update((s) => {
-      if (!s.has(npub)) return s;
-      const next = new Set(s);
-      next.delete(npub);
-      return next;
-    });
+    unpinDmNpub(npub);
     menuOpen = false;
   }
 
@@ -578,6 +591,11 @@
                 {contactDisplayName}
               {/if}
             </h3>
+            {#if isPinned}
+              <span class="dm-thread-pin-mark" aria-label={$t('messaging.dm.thread.pinnedAria')}>
+                <Pin size={14} aria-hidden="true" />
+              </span>
+            {/if}
             <SyncStatusIndicator status={$dmSyncStatusEffective} />
             {#if showOptionsMenu}
               <NotificationLevelIndicator chatId={npub} onOpen={() => (menuOpen = true)} />
@@ -604,14 +622,23 @@
                     <button type="button" class="dm-thread-dropdown-item" role="menuitem" onclick={toggleBlockUser}>
                       {$profiles[npub]?.blocked ? $t('messaging.dm.thread.unblockUser') : $t('messaging.dm.thread.blockUser')}
                     </button>
-                    {#if showPinOption}
-                      {#if $pinnedDmNpubs.has(npub)}
+                    {#if pinMenuVisible}
+                      {#if isPinned}
                         <button type="button" class="dm-thread-dropdown-item" role="menuitem" onclick={unpinDm}>
+                          <PinOff size={14} aria-hidden="true" />
                           {$t('messaging.dm.thread.unpinDm')}
                         </button>
                       {:else}
-                        <button type="button" class="dm-thread-dropdown-item" role="menuitem" onclick={pinDm}>
-                          {$t('messaging.dm.thread.pinDm')}
+                        <button
+                          type="button"
+                          class="dm-thread-dropdown-item"
+                          role="menuitem"
+                          disabled={pinDisabledAtCap}
+                          title={pinDisabledAtCap ? $t('messaging.dm.thread.pinAtCap') : undefined}
+                          onclick={pinDm}
+                        >
+                          <Pin size={14} aria-hidden="true" />
+                          {pinDisabledAtCap ? $t('messaging.dm.thread.pinAtCap') : $t('messaging.dm.thread.pinDm')}
                         </button>
                       {/if}
                     {/if}
@@ -985,8 +1012,17 @@
     padding: 4px 0;
   }
 
+  .dm-thread-pin-mark {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    color: var(--text-muted);
+  }
+
   .dm-thread-dropdown-item {
-    display: block;
+    display: flex;
+    align-items: center;
+    gap: 8px;
     width: 100%;
     padding: 8px 12px;
     border: none;

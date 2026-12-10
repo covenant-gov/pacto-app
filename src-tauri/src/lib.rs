@@ -70,6 +70,7 @@ pub use chat::{Chat, ChatMetadata, ChatType, NotificationLevel};
 mod dashboard_poll;
 
 mod commons;
+mod dm_pins;
 mod join_inbox;
 mod public_channel;
 
@@ -1484,6 +1485,8 @@ pub fn run() {
             commons::commons_fetch_broadcasts,
             commons::commons_get_local_active,
             commons::commons_cancel_broadcast,
+            dm_pins::publish_dm_pins,
+            dm_pins::fetch_dm_pins,
             public_channel::create_public_channel,
             public_channel::send_public_channel_message,
             public_channel::watch_public_channels,

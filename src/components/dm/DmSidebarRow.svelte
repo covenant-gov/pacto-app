@@ -1,5 +1,6 @@
 <script lang="ts">
   import { t } from 'svelte-i18n';
+  import Pin from '@lucide/svelte/icons/pin';
   import VerifiedName from '../profile/VerifiedName.svelte';
   import { formatUnreadBadgeCount } from '../../lib/dm/dm-unread';
   import { getProfileAvatarSrc } from '../../lib/utils/profile';
@@ -11,13 +12,17 @@
     npub,
     active = false,
     category = null,
+    showPinMark = false,
     onclick,
   }: {
     npub: string;
     active?: boolean;
     category?: DmSidebarCategory | null;
+    showPinMark?: boolean;
     onclick: () => void;
   } = $props();
+
+  let pinned = $derived(showPinMark || category === 'pinned');
 
   let avatarSrc = $derived(getProfileAvatarSrc($profiles[npub]));
   let unread = $derived($unreadCountsByChat[npub] ?? 0);
@@ -43,6 +48,11 @@
       <span class="dm-category">{$t(`messaging.dm.navbar.${category}`)}</span>
     {/if}
   </span>
+  {#if pinned}
+    <span class="dm-pin-mark" aria-label={$t('messaging.dm.navbar.pinnedMarkAria')}>
+      <Pin size={12} aria-hidden="true" />
+    </span>
+  {/if}
   {#if unread > 0}
     <span
       class="dm-unread-badge"
@@ -118,6 +128,13 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .dm-pin-mark {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    color: var(--text-muted);
   }
 
   .dm-unread-badge {
