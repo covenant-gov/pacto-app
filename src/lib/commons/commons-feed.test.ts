@@ -166,6 +166,33 @@ describe('filterCommonsBroadcasts', () => {
     expect(list.map((b) => b.eventId)).toEqual(['both']);
   });
 
+  it('matches region ancestry and drops other regions', () => {
+    const list = filterCommonsBroadcasts(
+      [
+        row({ eventId: 'bay', regionCode: 'us-ca-bayarea' }),
+        row({ eventId: 'ca', regionCode: 'us-ca' }),
+        row({ eventId: 'ny', regionCode: 'us-ny-newyork' }),
+        row({ eventId: 'none' }),
+      ],
+      { ...DEFAULT_COMMONS_FEED_FILTERS, regionCode: 'us-ca' },
+      now
+    );
+    expect(list.map((b) => b.eventId).sort()).toEqual(['bay', 'ca']);
+  });
+
+  it('combines tags AND region', () => {
+    const list = filterCommonsBroadcasts(
+      [
+        row({ eventId: 'hit', tags: ['neo'], regionCode: 'us-ca-bayarea' }),
+        row({ eventId: 'wrong-tag', tags: ['dao'], regionCode: 'us-ca-bayarea' }),
+        row({ eventId: 'wrong-region', tags: ['neo'], regionCode: 'us-ny-newyork' }),
+      ],
+      { ...DEFAULT_COMMONS_FEED_FILTERS, tags: ['neo'], regionCode: 'us-ca' },
+      now
+    );
+    expect(list.map((b) => b.eventId)).toEqual(['hit']);
+  });
+
   it('combines tags AND subject AND audience', () => {
     const list = filterCommonsBroadcasts(
       [

@@ -1,12 +1,14 @@
 <script lang="ts">
-  import { t } from 'svelte-i18n';
+  import { t, locale } from 'svelte-i18n';
   import type {
     CommonsAudienceFilter,
     CommonsBrowseMode,
     CommonsSubjectFilter,
   } from '../../lib/commons/commons-feed';
   import { getLocalizedTopicGroup } from '../../lib/topics/topics';
+  import { displayName } from '../../lib/commons/regions';
   import TopicChip from './TopicChip.svelte';
+  import CommonsRegionPicker from './CommonsRegionPicker.svelte';
 
   interface Props {
     tags?: string[];
@@ -15,6 +17,7 @@
     browseMode?: CommonsBrowseMode;
     subjectFilter?: CommonsSubjectFilter;
     audienceFilter?: CommonsAudienceFilter;
+    regionCode?: string | null;
     /** Whether the focused tag (genre) menu is open; hides the passive tiles. */
     tagMenuOpen?: boolean;
     onRemoveTag?: (tag: string) => void;
@@ -28,6 +31,7 @@
     browseMode = $bindable('categories'),
     subjectFilter = $bindable('both'),
     audienceFilter = $bindable('any'),
+    regionCode = $bindable(null as string | null),
     tagMenuOpen = $bindable(false),
     onRemoveTag = undefined,
     onClearCategory = undefined,
@@ -36,6 +40,8 @@
   const categoryLabel = $derived(
     categoryId ? (getLocalizedTopicGroup($t, categoryId)?.title ?? categoryId) : null
   );
+  const localeCode = $derived(($locale ?? 'en').toString());
+  const regionLabel = $derived(regionCode ? displayName(regionCode, localeCode) : '');
 
   function removeTag(tag: string) {
     if (onRemoveTag) onRemoveTag(tag);
@@ -164,6 +170,21 @@
         {/each}
       </ul>
     {/if}
+    {#if regionCode}
+      <ul class="commons-filters-chips" role="list">
+        <li>
+          <span class="commons-filters-chip">{regionLabel}</span>
+          <button
+            type="button"
+            class="commons-filters-chip-remove"
+            aria-label={$t('commons.topFilters.removeRegionFilter', { values: { region: regionLabel } })}
+            onclick={() => (regionCode = null)}
+          >
+            ×
+          </button>
+        </li>
+      </ul>
+    {/if}
   </div>
 
   <div class="commons-filters-controls">
@@ -195,6 +216,14 @@
         <input type="radio" name="audience-filter" value="active_user" bind:group={audienceFilter} />
         <span>{$t('commons.topFilters.active')}</span>
       </label>
+    </div>
+
+    <div class="commons-filters-region">
+      <CommonsRegionPicker
+        bind:value={regionCode}
+        strictLevels={false}
+        placeholder={$t('commons.topFilters.region')}
+      />
     </div>
   </div>
 </div>
@@ -289,6 +318,11 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 10px;
+  }
+
+  .commons-filters-region {
+    min-width: 180px;
+    max-width: 240px;
   }
 
   .commons-segmented {

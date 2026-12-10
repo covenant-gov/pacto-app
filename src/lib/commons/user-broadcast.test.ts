@@ -216,6 +216,7 @@ describe('publishUserCommonsBroadcast', () => {
       tags: ['neo'],
       audience: 'new_user',
       slot: 'user',
+      regionCode: null,
     });
   });
 
@@ -239,6 +240,7 @@ describe('publishUserCommonsBroadcast', () => {
       tags: ['neo', COMMONS_NEW_TAG],
       audience: 'new_user',
       slot: 'user',
+      regionCode: null,
     });
     expect(localStorage.getItem(`${PACTO_COMMONS_BROADCASTED_PREFIX}_${npub}`)).toBe('1');
     expect(getActiveCommonsBroadcastLocalState('user', npub, nowSecs)).toEqual(
@@ -267,8 +269,40 @@ describe('publishUserCommonsBroadcast', () => {
       tags: ['neo'],
       audience: 'active_user',
       slot: 'user',
+      regionCode: null,
     });
     expect(localStorage.getItem(`${PACTO_COMMONS_BROADCASTS_PREFIX}_${npub}`)).toBeTruthy();
+  });
+
+  it('rejects an unknown region code', async () => {
+    const result = await publishUserCommonsBroadcast({
+      npub,
+      message: 'hello',
+      durationHours: 24,
+      tags: ['neo'],
+      regionCode: 'not-a-place',
+    });
+
+    expect(result).toEqual({ ok: false, error: 'Choose a region from the list.' });
+    expect(publishCommonsBroadcast).not.toHaveBeenCalled();
+  });
+
+  it('passes a resolved region code on publish', async () => {
+    vi.mocked(getLocalActiveCommonsBroadcast).mockResolvedValueOnce(null);
+    vi.mocked(publishCommonsBroadcast).mockResolvedValueOnce(makeDto());
+
+    const result = await publishUserCommonsBroadcast({
+      npub,
+      message: 'hello',
+      durationHours: 24,
+      tags: ['neo'],
+      regionCode: 'us-ca-sf',
+    });
+
+    expect(result).toEqual({ ok: true });
+    expect(publishCommonsBroadcast).toHaveBeenCalledWith(
+      expect.objectContaining({ regionCode: 'us-ca-bayarea' })
+    );
   });
 
   it('returns an error when publishing fails', async () => {

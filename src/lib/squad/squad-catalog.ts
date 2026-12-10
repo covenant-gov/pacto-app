@@ -53,6 +53,7 @@ interface SquadRowWire {
   pairedSquads?: PairedSquadRefWire[];
   visibility: string;
   commonsTags?: string[];
+  regionCode?: string;
   createdAtMs: number;
   updatedAtMs: number;
 }
@@ -66,6 +67,7 @@ interface SquadUpsertWire {
   pairedSquads?: PairedSquadRefWire[] | null;
   visibility?: string;
   commonsTags?: string[] | null;
+  regionCode?: string | null;
   createdAtMs?: number;
   updatedAtMs?: number;
 }
@@ -80,6 +82,7 @@ function rowToSquad(row: SquadRowWire): Squad {
     pairedSquads: row.pairedSquads as PairedSquads | undefined,
     visibility: (row.visibility === 'public' ? 'public' : 'private') as SquadVisibility,
     commonsTags: row.commonsTags,
+    regionCode: row.regionCode,
     createdAt: row.createdAtMs,
     updatedAt: row.updatedAtMs,
   });
@@ -102,6 +105,7 @@ function squadToUpsert(squad: Squad): SquadUpsertWire {
     pairedSquads: squad.pairedSquads ?? null,
     visibility: squad.visibility ?? 'private',
     commonsTags: squad.commonsTags ?? null,
+    regionCode: squad.regionCode ?? null,
     createdAtMs: squad.createdAt,
     updatedAtMs: squad.updatedAt,
   };

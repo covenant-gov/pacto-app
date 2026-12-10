@@ -4,6 +4,9 @@
   import { t } from 'svelte-i18n';
   import { showToast } from '../../stores/toast';
   import CommonsTagPicker from './CommonsTagPicker.svelte';
+  import CommonsRegionPicker from './CommonsRegionPicker.svelte';
+  import InfoTip from '../ui/InfoTip.svelte';
+  import { commonsMyRegion } from '../../stores/commons-my-region';
   import {
     fetchActiveUserCommonsBroadcast,
     publishUserCommonsBroadcast,
@@ -30,6 +33,7 @@
   let { userNpub, onPublished = () => {}, publishing = $bindable(false) }: Props = $props();
 
   let tags: string[] = $state([]);
+  let regionCode: string | null = $state($commonsMyRegion);
   let message = $state('');
   let durationHours: CommonsBroadcastDurationHours = $state(24);
   let submitError = $state('');
@@ -53,6 +57,7 @@
   function startEdit() {
     if (!activeBroadcast) return;
     tags = activeBroadcast.tags.filter((tag) => tag !== 'new');
+    regionCode = activeBroadcast.regionCode ?? $commonsMyRegion;
     message = activeBroadcast.message;
     durationHours = activeBroadcast.durationHours;
     editing = true;
@@ -110,6 +115,7 @@
         message: text,
         durationHours,
         tags,
+        regionCode,
       });
       if (!result.ok) {
         submitError = result.error;
@@ -129,9 +135,14 @@
 </script>
 
 <form class="user-broadcast-panel" onsubmit={(e) => { e.preventDefault(); handleSubmit(); }}>
-  <CommonsPublicWarning />
+  <CommonsPublicWarning region={!!regionCode} />
   <span class="broadcast-label">{$t('commons.broadcast.tagsLabelPersonal')}</span>
   <CommonsTagPicker bind:selected={tags} disabled={onCooldown || publishing} />
+  <span class="broadcast-label">
+    {$t('commons.region.optional')}
+    <InfoTip text={$t('commons.region.publicTip')} ariaLabel={$t('commons.region.publicTipAria')} />
+  </span>
+  <CommonsRegionPicker bind:value={regionCode} disabled={onCooldown || publishing} />
 
   {#if loadingActive}
     <p class="broadcast-muted">{$t('commons.broadcast.checkingActive')}</p>
@@ -252,7 +263,9 @@
   }
 
   .broadcast-label {
-    display: block;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     font-size: 0.8125rem;
     font-weight: 500;
     color: var(--text-secondary);

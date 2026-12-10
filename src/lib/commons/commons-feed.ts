@@ -1,4 +1,5 @@
 import { getTopicGroup, topicGroupFilterSlugs } from '../topics/topics';
+import { regionMatchesFilter } from './regions';
 import type { CommonsBroadcastDto } from './types';
 import { commonsSlotOf } from './types';
 
@@ -15,6 +16,7 @@ export interface CommonsFeedFilters {
   categoryId: string | null;
   subjectFilter: CommonsSubjectFilter;
   audienceFilter: CommonsAudienceFilter;
+  regionCode?: string | null;
 }
 
 export const DEFAULT_COMMONS_FEED_FILTERS: CommonsFeedFilters = {
@@ -23,6 +25,7 @@ export const DEFAULT_COMMONS_FEED_FILTERS: CommonsFeedFilters = {
   categoryId: null,
   subjectFilter: 'both',
   audienceFilter: 'any',
+  regionCode: null,
 };
 
 export const COMMONS_FEED_REFRESH_MS = 60_000;
@@ -106,6 +109,11 @@ export function filterCommonsBroadcasts(
     .filter((b) => matchesSubjectFilter(b, filters.subjectFilter))
     .filter((b) => matchesAudienceFilter(b, filters.audienceFilter))
     .filter((b) => matchesTagFilter(b, filters.tags, filters.categoryId, filters.tagMatch ?? 'and'))
+    .filter((b) => {
+      const wanted = filters.regionCode?.trim();
+      if (!wanted) return true;
+      return regionMatchesFilter(b.regionCode, wanted);
+    })
     .filter((b) => !hiddenEventIds.has(b.eventId))
     .filter((b) => !b.tags.some((t) => muted.has(t.toLowerCase())));
 }

@@ -29,6 +29,7 @@
       iconUrl?: string;
       visibility: SquadVisibility;
       commonsTags?: string[];
+      regionCode?: string;
     }) => void;
   } = $props();
 
@@ -37,6 +38,7 @@
   let selectedPartnerSquadId = $state('');
   let visibility = $state<SquadVisibility>('private');
   let tags: string[] = $state([]);
+  let regionCode: string | null = $state(null);
   let tagError = $state('');
   let commonsFields = $state<SquadCommonsVisibilityFields>();
 
@@ -68,6 +70,7 @@
       iconUrl: iconUrl.trim() || undefined,
       visibility,
       commonsTags: visibility === 'public' ? tags : undefined,
+      regionCode: visibility === 'public' ? regionCode ?? undefined : undefined,
     });
   }
 
@@ -135,6 +138,7 @@
         bind:this={commonsFields}
         bind:visibility
         bind:tags
+        bind:regionCode
         bind:tagError={tagError}
         fieldsetName="pair-squad-visibility"
       />

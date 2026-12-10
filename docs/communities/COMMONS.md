@@ -1,6 +1,6 @@
 # Commons — public discovery
 
-**Commons** is the leftmost top-nav mode (**Commons | DMs | Squads**). It shows **time-bounded public broadcasts** from users and from **squads with Commons on** (including squad-pairs), filterable by hashtags.
+**Commons** is the leftmost top-nav mode (**Commons | DMs | Squads**). It shows **time-bounded public broadcasts** from users and from **squads with Commons on** (including squad-pairs), filterable by hashtags and optional coarse **regions**.
 
 Broadcasts are **public Nostr events** — not MLS, not Gift Wrap. Anyone on the Commons relay set can read tag text and messages. The **squad itself stays private** (encrypted MLS); the broadcast is only a discovery mirror. Squad identity on cards uses the stable **announcements MLS `groupId`** ([`DESIGN.md`](./DESIGN.md)).
 
@@ -29,8 +29,8 @@ Wire/storage may still use `visibility: 'public' | 'private'` for Commons eligib
 
 1. Open **Commons**.
 2. **Passive browse:** scroll the featured topic **tiles**; click one to expand its tags. **Focused search:** open **Browse tags** (genre-style dropdown) to drill groups → tags — this hides the tiles. Featured topics live in `src/lib/commons/featured-topics.json` (not a relay registry); any normalized tag is valid.
-3. Refine with **Show: all / squads / users** and **Audience: all / new / active** segmented switches. **Categories** resets tags and switches back to the default tile view; selected tags can also be removed individually.
-   - **Combine logic:** **Category** tile search = **ANY** of the group slug plus its leaf tags (one category chip in the filter bar). **Tags** menu search = **AND** of up to `commonsMaxTags` chosen tags (each shown as a chip). Opening a **bundle** uses **OR** of its tags. Show and Audience are **AND** on top of either mode. **All** on a switch means no constraint. Picking tags clears an active category; opening **Tags** clears category. **Categories** resets everything.
+3. Refine with **Show: all / squads / users**, **Audience: all / new / active**, and an optional **Region** picker. **Categories** resets tags and switches back to the default tile view; selected tags can also be removed individually.
+   - **Combine logic:** **Category** tile search = **ANY** of the group slug plus its leaf tags (one category chip in the filter bar). **Tags** menu search = **AND** of up to `commonsMaxTags` chosen tags (each shown as a chip). Opening a **bundle** uses **OR** of its tags. Show, Audience, and Region are **AND** on top of either mode. **All** on a switch means no constraint. Picking tags clears an active category; opening **Tags** clears category. **Categories** resets everything. Region stays until cleared.
 4. Cards show name, tags, message, time until expiry.
 5. **Message** (user) → opens DM with that npub.
 6. **Request to join** (squad) → sends a structured DM to the **Join inbox** npub (card `authorNpub`). Holders fan out into MLS `#join-requests` (see [`JOIN_INBOX.md`](./JOIN_INBOX.md)).
@@ -40,12 +40,12 @@ Wire/storage may still use `visibility: 'public' | 'private'` for Commons eligib
 Squad discovery cards are **authored by the Join inbox identity** (same UX as messaging a user from their card: DM the author). Only holders with a local secret can publish.
 
 - **Create with Commons on** → automatic **72 h `#new`** broadcast (**1–5** tags from create form + reserved `#new`), signed by the Join inbox after `initJoinInbox`.
-- **`#settings` → About → Commons on → broadcast** → duration + message modal; pick **1–5** tags (may differ from a prior broadcast; no `#new`). Occupied slot → edit.
+- **`#settings` → About → Commons on → broadcast** → duration + message modal; pick **1–5** tags (may differ from a prior broadcast; no `#new`). Optional region copies from the squad catalog (overridable per publish). Occupied slot → edit.
 - Cooldown copy when a broadcast is still active.
 
 ### Publish — user
 
-- **Commons → + Broadcast** (personal panel) → broadcast modal (tags, duration, message). No audience choice. `CommonsTagPicker` suggests featured ∪ local trending ∪ followed tags; typing a valid unused slug adds it. Reserved `#new` is rejected.
+- **Commons → + Broadcast** (personal panel) → broadcast modal (tags, duration, message, optional region). No audience choice. `CommonsTagPicker` suggests featured ∪ local trending ∪ followed tags; typing a valid unused slug adds it. Reserved `#new` is rejected. Region prefills from Settings → Commons (local only) and can be cleared per broadcast.
 - No visibility toggle: broadcasting makes the user discoverable for the broadcast's TTL.
 - The **first broadcast ever** is auto-classified as a new user and tagged `#new`; later broadcasts are active users.
 
@@ -57,6 +57,17 @@ Every broadcast is **two public events**, written to **`trusted ∪ public`**. N
 
 Shared NIP-32 labels on every Commons event: `["L","pacto.commons"]`, `["l","broadcast","pacto.commons"]`. Queries use `#L = ["pacto.commons"]`.
 
+Optional **region** (opt-in, default off) adds a second namespace on **kind 1 and 30790 only** — never kind 0, never MLS, never `g` geohash, never a region `t` tag:
+
+```
+["L", "pacto.region"]
+["l", "us", "pacto.region"]
+["l", "us-ca", "pacto.region"]
+["l", "us-ca-bayarea", "pacto.region"]
+```
+
+Codes come from the curated catalog [`src/lib/commons/regions.json`](../../src/lib/commons/regions.json) (`{cc}`, `{cc}-{iso3166-2}`, `{cc}-{iso}-{metro}` or `{cc}-{slug}`). Ancestry is always country → subdivision (when catalogued) → leaf so a `#l=us-ca` query also matches Bay Area events. Unknown labels are dropped on ingest; the broadcast stays. Kind 5 cancel stays Commons-labels only. The app does **not** use the Geolocation API, IP lookup, or maps.
+
 ### (A) kind 1 note
 
 Human-readable. Other Nostr apps render this as a normal note.
@@ -64,7 +75,7 @@ Human-readable. Other Nostr apps render this as a normal note.
 | Part | Value |
 |------|--------|
 | `content` | `{subject}\n\n{message}\n\n#tag1 #tag2` (author `t` tags only; never `#new`) |
-| tags | `subject`, `t`, NIP-40 `expiration`, `L`/`l`, `a` = `30790:<pubkey>:<d>` (no relay hint), `client=pacto` |
+| tags | `subject`, `t`, NIP-40 `expiration`, `L`/`l` (Commons; plus `pacto.region` ancestry when set), `a` = `30790:<pubkey>:<d>` (no relay hint), `client=pacto` |
 | signer | user key (personal) or Join inbox key (squad) |
 
 ### (B) kind 30790 structured copy
@@ -74,8 +85,8 @@ Addressable (NIP-01: latest event per kind + pubkey + `d`). Pacto prefers this w
 | Part | Value |
 |------|--------|
 | `d` | personal: `pacto-commons/user`. Squad general: `pacto-commons/squad/<groupId>`. Named: `pacto-commons/squad/<groupId>/<slot>` (`[a-z0-9_]{1,16}`) |
-| tags | `d`, `expiration`, `L`/`l`, `t` (author tags **plus** `new` when the app applies it), `e` = kind 1 id, `client=pacto` |
-| `content` | JSON schema `pacto.commons.broadcast.v2` (snake_case): `subject`, `message`, `tags`, `audience`, `duration_hours`, `expires_at`, `slot`, `squad` `{id, name, kind, icon_url}` |
+| tags | `d`, `expiration`, `L`/`l` (Commons; plus `pacto.region` ancestry when set), `t` (author tags **plus** `new` when the app applies it), `e` = kind 1 id, `client=pacto` |
+| `content` | JSON schema `pacto.commons.broadcast.v2` (snake_case): `subject`, `message`, `tags`, `audience`, `duration_hours`, `expires_at`, `slot`, optional `region` (leaf code), `squad` `{id, name, kind, icon_url}`. NIP-32 tags are canonical; omit `region` when unset. |
 
 Build order: sign (A) first (id is needed for `e`; the `a` coordinate is deterministic), then (B), then publish both.
 
@@ -150,6 +161,7 @@ Lookback `COMMONS_FETCH_LOOKBACK_SECS` = 720 h. Queries on the Commons relay set
 3. `{kinds:[5], "#L":["pacto.commons"]}` — hide `e`/`a` when pubkey matches
 4. Legacy `{kinds:[30078], "#d":["pacto_commons_broadcast"]}` — **read-only, one release** (`// REMOVE-AFTER-NEXT-RELEASE`); dual-read `expiration` else `exp`
 5. On tag-chip / bundle focus: same `#L` filters **plus** `#t` (`commons_fetch_broadcasts_by_tags`) so a rare tag is findable from another client. Client-side AND/OR in `commons-feed.ts` still applies.
+6. On region filter: same `#L` filters **plus** `#l` (`commons_fetch_broadcasts_by_region`). Parent codes match metro events because those events also carry ancestor `l` tags. `commons-feed.ts` still filters by ancestry when a relay ignores `#l`.
 
 Dedupe `(pubkey, d)` newest wins; readers keep at most 3 squad slots / 1 user slot.
 
@@ -167,11 +179,12 @@ Squad cards send a **NIP-17 DM to the Join inbox** (`pacto.squad.join_inbox_dm.v
 
 | Key / table | Purpose |
 |-------------|---------|
-| SQLite **`squads`** | Squad catalog (`visibility`, `commonsTags`, channels, kind) — [`SQUAD_CATALOG.md`](./SQUAD_CATALOG.md) |
+| SQLite **`squads`** | Squad catalog (`visibility`, `commonsTags`, optional `region_code`, channels, kind) — [`SQUAD_CATALOG.md`](./SQUAD_CATALOG.md) |
 | `pacto_commons_broadcasted_<npub>` | Set after the first user broadcast; flags later broadcasts as active (persists across logout) |
 | `pacto_commons_broadcasts_<npub>` | Own active broadcasts keyed by slot (cooldown UX) |
+| `pacto_commons_my_region_v1_<npub>` | Optional personal region default (local only; not kind 0) |
 | `pacto_commons_join_requests_<npub>` | Join-request rate limit |
-| SQLite `commons_broadcasts` | Ingested feed cache (`kind`, `slot`, `note_event_id`, `source` = `structured` \| `note` \| `legacy`) |
+| SQLite `commons_broadcasts` | Ingested feed cache (`kind`, `slot`, `note_event_id`, `source` = `structured` \| `note` \| `legacy`, optional `region_code`) |
 | SQLite `commons_tag_trending` | Local trending `(tag, pubkey)` window |
 | SQLite `commons_nip51_lists` | Cached decrypted follow / mute / bundle items |
 | SQLite `commons_squad_profiles` | Hash of last published squad kind 0 |
@@ -185,7 +198,8 @@ Cleared on logout via `clearAccountState`, except `pacto_commons_broadcasted_<np
 | Layer | Location |
 |-------|----------|
 | Wire + publish/fetch | `src-tauri/src/commons.rs` |
-| Tauri commands | `commons_publish_broadcast`, `commons_update_broadcast`, `commons_fetch_broadcasts`, `commons_fetch_broadcasts_by_tags`, `commons_trending_tags`, `commons_get_local_active`, `commons_cancel_broadcast`, `commons_lists_*`, `commons_follow_tag`, `commons_mute_tag`, `commons_bundle_*` |
+| Region catalog | `src/lib/commons/regions.json`, `src/lib/commons/regions.ts`, `src-tauri/src/commons_regions.rs` (`region_label_tags`) |
+| Tauri commands | `commons_publish_broadcast`, `commons_update_broadcast`, `commons_fetch_broadcasts`, `commons_fetch_broadcasts_by_tags`, `commons_fetch_broadcasts_by_region`, `commons_trending_tags`, `commons_get_local_active`, `commons_cancel_broadcast`, `commons_lists_*`, `commons_follow_tag`, `commons_mute_tag`, `commons_bundle_*` |
 | Frontend API | `src/lib/api/commons.ts` |
 | Types | `src/lib/commons/types.ts` |
 | Feed filter/sort/dedupe | `src/lib/commons/commons-feed.ts` |
@@ -196,7 +210,7 @@ Cleared on logout via `clearAccountState`, except `pacto_commons_broadcasted_<np
 | Squad auto-broadcast on create | `src/lib/commons/squad-create-broadcast.ts` |
 | Squad re-broadcast | `src/lib/commons/squad-broadcast.ts`, `BroadcastSquadModal.svelte` |
 | User broadcast | `src/lib/commons/user-broadcast.ts`, `UserCommonsBroadcastPanel.svelte`, `PersonalBroadcastModal.svelte` |
-| Feed UI | `CommonsView.svelte`, `CommonsTopFilters.svelte`, `CommonsBroadcastCard.svelte` |
+| Feed UI | `CommonsView.svelte`, `CommonsTopFilters.svelte`, `CommonsBroadcastCard.svelte`, `CommonsRegionPicker.svelte` |
 | Tag browse / search | `CommonsTagBrowser.svelte` (passive tiles), `CommonsTagMenu.svelte` (shared genre dropdown), `CommonsTagPicker.svelte` (searchable picker wrapping the menu, used in the broadcast composer) |
 | Follow / mute / bundles | `src-tauri/src/commons_lists.rs`, `src/lib/api/commons-lists.ts`, `src/lib/commons/commons-lists.ts`, Settings → Commons |
 | Local trending | `src-tauri/src/commons_trending.rs` |
@@ -212,7 +226,7 @@ Relays: **`trusted_relays::commons_relays()`** = trusted union public (Damus, Pr
 
 ## Privacy
 
-- **Public by design.** Tags, message, and (for squads that broadcast) name/picture are visible on relays and in other Nostr apps. Publish dialogs always show this warning; expiry and NIP-09 only hide events in clients that honor them.
+- **Public by design.** Tags, message, optional region, and (for squads that broadcast) name/picture are visible on relays and in other Nostr apps. Publish dialogs always show this warning; expiry and NIP-09 only hide events in clients that honor them. Region is opt-in and never taken from GPS or IP.
 - A personal broadcast is signed by the user's main key. A squad broadcast is signed by the Join inbox key.
 - The kind 1 note carries no `p` tags, MLS ids, or member data.
 

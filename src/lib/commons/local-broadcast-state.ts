@@ -53,6 +53,7 @@ export function localStateFromDto(dto: CommonsBroadcastDto): CommonsBroadcastLoc
     message: dto.message,
     audience: dto.audience ?? undefined,
     slot: commonsSlotOf(dto),
+    regionCode: dto.regionCode ?? undefined,
   };
 }
 

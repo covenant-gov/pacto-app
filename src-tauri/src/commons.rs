@@ -65,6 +65,8 @@ pub struct CommonsBroadcastWire {
     pub squad: Option<CommonsSquadWire>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub cancelled: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub region: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -104,6 +106,8 @@ pub struct CommonsPublishBroadcastInput {
     pub squad: Option<CommonsSquadPublishInput>,
     #[serde(default)]
     pub slot: Option<String>,
+    #[serde(default)]
+    pub region_code: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -142,6 +146,8 @@ pub struct CommonsBroadcastDto {
     pub relays_accepted: u32,
     #[serde(default)]
     pub relays_total: u32,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub region_code: Option<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -326,9 +332,31 @@ pub fn has_commons_client_tag(tags: &Tags) -> bool {
 }
 
 fn has_commons_label(tags: &Tags) -> bool {
-    nostr_tags::find_uppercase_letter(tags, Alphabet::L)
-        .and_then(|t| t.content())
-        == Some(COMMONS_LABEL)
+    tags.iter().any(|t| {
+        nostr_tags::is_uppercase_letter(t, Alphabet::L) && t.content() == Some(COMMONS_LABEL)
+    })
+}
+
+fn attach_region_labels(mut builder: EventBuilder, region: Option<&str>) -> EventBuilder {
+    let Some(code) = region.map(str::trim).filter(|s| !s.is_empty()) else {
+        return builder;
+    };
+    let Ok(extra) = crate::commons_regions::region_label_tags(code) else {
+        return builder;
+    };
+    for tag in extra {
+        builder = builder.tag(tag);
+    }
+    builder
+}
+
+fn normalize_optional_region(raw: Option<&str>) -> Result<Option<String>, String> {
+    let Some(code) = raw.map(str::trim).filter(|s| !s.is_empty()) else {
+        return Ok(None);
+    };
+    let leaf = crate::commons_regions::resolve_region(code)
+        .ok_or_else(|| format!("Unknown region: {code}"))?;
+    Ok(Some(leaf.code.clone()))
 }
 
 fn expiration_secs(tags: &Tags) -> Option<i64> {
@@ -389,6 +417,7 @@ pub fn kind1_event_builder(
     for tag in commons_label_tags() {
         builder = builder.tag(tag);
     }
+    builder = attach_region_labels(builder, wire.region.as_deref());
     for t in author_tags_only(&wire.tags) {
         builder = builder.tag(nostr_tags::letter_tag(Alphabet::T, [t]));
     }
@@ -409,6 +438,7 @@ pub fn structured_event_builder(
     for tag in commons_label_tags() {
         builder = builder.tag(tag);
     }
+    builder = attach_region_labels(builder, wire.region.as_deref());
     for t in &wire.tags {
         builder = builder.tag(nostr_tags::letter_tag(Alphabet::T, [t.as_str()]));
     }
@@ -482,6 +512,18 @@ pub fn commons_tag_fetch_filter(
         .limit(limit)
 }
 
+pub fn commons_region_fetch_filter(
+    kinds: impl IntoIterator<Item = Kind>,
+    since_secs: i64,
+    limit: usize,
+    region_code: &str,
+) -> Filter {
+    commons_label_filter(kinds)
+        .custom_tag(SingleLetterTag::lowercase(Alphabet::L), region_code)
+        .since(Timestamp::from(since_secs as u64))
+        .limit(limit)
+}
+
 pub fn commons_note_fetch_filter(since_secs: i64, limit: usize) -> Filter {
     commons_label_filter([Kind::TextNote])
         .since(Timestamp::from(since_secs as u64))
@@ -551,6 +593,7 @@ fn wire_from_legacy(legacy: LegacyBroadcastWire) -> CommonsBroadcastWire {
         slot,
         squad: legacy.squad,
         cancelled: legacy.cancelled,
+        region: None,
     }
 }
 
@@ -665,6 +708,7 @@ fn parse_kind1_fallback(event: &Event) -> Option<ParsedBroadcast> {
             icon_url: None,
         }),
         cancelled: None,
+        region: None,
     };
     finish_parse(
         event,
@@ -731,6 +775,13 @@ fn finish_parse(
         }
     }
     wire.tags = tags;
+    let from_labels = crate::commons_regions::leaf_region_code(&event.tags);
+    let from_json = wire
+        .region
+        .as_deref()
+        .and_then(crate::commons_regions::resolve_region)
+        .map(|r| r.code.clone());
+    wire.region = from_labels.or(from_json);
     if wire.slot.is_empty() {
         wire.slot = parsed.slot.clone();
     }
@@ -812,6 +863,7 @@ pub fn ensure_commons_broadcasts_table(conn: &rusqlite::Connection) -> Result<()
         "ALTER TABLE commons_broadcasts ADD COLUMN note_event_id TEXT",
         "ALTER TABLE commons_broadcasts ADD COLUMN source TEXT NOT NULL DEFAULT 'legacy'",
         "ALTER TABLE commons_broadcasts ADD COLUMN d_tag TEXT NOT NULL DEFAULT 'pacto_commons_broadcast'",
+        "ALTER TABLE commons_broadcasts ADD COLUMN region_code TEXT",
     ] {
         let _ = conn.execute(sql, []);
     }
@@ -854,8 +906,8 @@ fn upsert_broadcast_row(
             event_id, author_pubkey, author_npub, subject, subject_id, message,
             duration_hours, expires_at, tags_json, audience, squad_id, squad_name,
             squad_kind, squad_icon_url, created_at, content_json, cancelled,
-            kind, slot, note_event_id, source, d_tag
-        ) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22)
+            kind, slot, note_event_id, source, d_tag, region_code
+        ) VALUES (?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23)
         ON CONFLICT(event_id) DO UPDATE SET
             expires_at=excluded.expires_at,
             message=excluded.message,
@@ -866,7 +918,8 @@ fn upsert_broadcast_row(
             slot=excluded.slot,
             note_event_id=excluded.note_event_id,
             source=excluded.source,
-            d_tag=excluded.d_tag"#,
+            d_tag=excluded.d_tag,
+            region_code=excluded.region_code"#,
         params![
             event.id.to_hex(),
             event.pubkey.to_hex(),
@@ -890,6 +943,7 @@ fn upsert_broadcast_row(
             parsed.note_event_id,
             parsed.source,
             parsed.d_tag,
+            wire.region,
         ],
     )
     .map_err(|e| format!("Failed to upsert commons broadcast: {e}"))?;
@@ -1049,6 +1103,7 @@ fn row_to_dto_with_cancelled(
         kind: row.get::<_, i64>(20).unwrap_or(COMMONS_BROADCAST_KIND as i64) as u16,
         relays_accepted: 0,
         relays_total: 0,
+        region_code: row.get(21).ok().flatten(),
     };
     let cancelled = row.get::<_, i64>(15)? != 0;
     Ok((dto, cancelled))
@@ -1057,7 +1112,7 @@ fn row_to_dto_with_cancelled(
 const LIST_SQL: &str = r#"SELECT event_id, author_pubkey, author_npub, subject, subject_id, message,
                       duration_hours, expires_at, tags_json, audience, squad_id, squad_name,
                       squad_kind, squad_icon_url, created_at, cancelled, slot, d_tag, source,
-                      note_event_id, kind
+                      note_event_id, kind, region_code
                FROM commons_broadcasts
                WHERE expires_at > ?1
                ORDER BY created_at DESC"#;
@@ -1229,6 +1284,37 @@ async fn sync_broadcasts_by_tags(tags: &[String], limit: u32) -> Result<u32, Str
         &client,
         &urls,
         commons_tag_fetch_filter([Kind::TextNote], since, limit as usize, tags),
+    )
+    .await
+    .unwrap_or_default();
+    let handle = crate::TAURI_APP
+        .get()
+        .ok_or_else(|| "App handle not initialized".to_string())?;
+    let conn = crate::account_manager::get_db_connection(handle)?;
+    ensure_commons_broadcasts_table(&conn)?;
+    prune_expired_broadcasts(&conn)?;
+    let mut ingested = ingest_collected(&conn, &structured);
+    ingested += ingest_collected(&conn, &notes);
+    crate::account_manager::return_db_connection(conn);
+    Ok(ingested)
+}
+
+async fn sync_broadcasts_by_region(region_code: &str, limit: u32) -> Result<u32, String> {
+    let client = get_nostr_client().map_err(|_| "Nostr client not initialized".to_string())?;
+    ensure_commons_relays_in_pool(&client).await;
+    let urls = crate::trusted_relays::commons_relays();
+    let since = unix_now_secs().saturating_sub(COMMONS_FETCH_LOOKBACK_SECS as i64);
+    let structured = collect_filter_events(
+        &client,
+        &urls,
+        commons_region_fetch_filter([commons_kind()], since, limit as usize, region_code),
+    )
+    .await
+    .unwrap_or_default();
+    let notes = collect_filter_events(
+        &client,
+        &urls,
+        commons_region_fetch_filter([Kind::TextNote], since, limit as usize, region_code),
     )
     .await
     .unwrap_or_default();
@@ -1466,6 +1552,7 @@ fn dto_from_parsed(
         kind: parsed.kind,
         relays_accepted,
         relays_total,
+        region_code: wire.region.clone(),
     }
 }
 
@@ -1486,6 +1573,7 @@ fn build_wire_from_input(
         return Err("durationHours must be 24, 48, 72, 168, 336, or 720".into());
     }
     let tags = normalize_commons_tags(&input.tags)?;
+    let region = normalize_optional_region(input.region_code.as_deref())?;
     if let Some(ref aud) = input.audience {
         if !valid_audience(aud) {
             return Err("Invalid audience".into());
@@ -1525,6 +1613,7 @@ fn build_wire_from_input(
         slot,
         squad: squad_wire,
         cancelled: None,
+        region,
     })
 }
 
@@ -1758,6 +1847,19 @@ pub async fn commons_fetch_broadcasts_by_tags(
 }
 
 #[tauri::command]
+pub async fn commons_fetch_broadcasts_by_region(
+    region_code: String,
+    limit: Option<u32>,
+) -> Result<Vec<CommonsBroadcastDto>, String> {
+    let Some(leaf) = crate::commons_regions::resolve_region(&region_code) else {
+        return commons_list_cached_broadcasts(limit).await;
+    };
+    let limit = limit.unwrap_or(100).clamp(1, 500);
+    let _ = sync_broadcasts_by_region(&leaf.code, limit).await?;
+    commons_list_cached_broadcasts(Some(limit)).await
+}
+
+#[tauri::command]
 pub fn commons_trending_tags() -> Result<Vec<String>, String> {
     let handle = crate::TAURI_APP
         .get()
@@ -1812,7 +1914,7 @@ pub async fn commons_get_local_active<R: Runtime>(
             r#"SELECT event_id, author_pubkey, author_npub, subject, subject_id, message,
                       duration_hours, expires_at, tags_json, audience, squad_id, squad_name,
                       squad_kind, squad_icon_url, created_at, cancelled, slot, d_tag, source,
-                      note_event_id, kind
+                      note_event_id, kind, region_code
                FROM commons_broadcasts
                WHERE author_npub = ?1 AND subject = ?2 AND subject_id = ?3 AND slot = ?4 AND expires_at > ?5
                ORDER BY created_at DESC
@@ -2007,6 +2109,7 @@ mod tests {
             slot: COMMONS_SLOT_USER.into(),
             squad: None,
             cancelled: None,
+            region: None,
         }
     }
 
@@ -2082,6 +2185,73 @@ mod tests {
         assert!(t_tags.contains(&serde_json::json!("neo")));
         assert!(t_tags.contains(&serde_json::json!("dao")));
         assert_eq!(json["kinds"], serde_json::json!([30790]));
+    }
+
+    #[test]
+    fn region_fetch_filter_includes_l_and_lowercase_l() {
+        let f = commons_region_fetch_filter(
+            [commons_kind()],
+            1_700_000_000,
+            50,
+            "us-ca-bayarea",
+        );
+        let json = serde_json::to_value(&f).unwrap();
+        assert_eq!(json["#L"], serde_json::json!(["pacto.commons"]));
+        let l_tags = json["#l"].as_array().expect("#l");
+        assert!(l_tags.contains(&serde_json::json!("us-ca-bayarea")));
+        assert_eq!(json["kinds"], serde_json::json!([30790]));
+    }
+
+    fn region_l_codes(tags: &Tags) -> Vec<String> {
+        crate::commons_regions::region_l_values(tags)
+    }
+
+    #[test]
+    fn builders_emit_region_labels_on_kind1_and_30790() {
+        let keys = Keys::generate();
+        let created = unix_now_secs();
+        let expires = created + 86400;
+        let mut wire = sample_wire(expires);
+        wire.region = Some("us-ca-bayarea".into());
+        let (note, structured) = sign_pair_at(&keys, &wire, "pacto-commons/user", created);
+        for tags in [&note.tags, &structured.tags] {
+            assert!(has_commons_label(tags));
+            let codes = region_l_codes(tags);
+            assert_eq!(codes, vec!["us", "us-ca", "us-ca-bayarea"]);
+            assert!(!tags.iter().any(|t| nostr_tags::is_letter(t, Alphabet::T)
+                && crate::commons_regions::is_valid_region_code(t.content().unwrap_or(""))));
+            assert!(!tags.iter().any(|t| {
+                t.clone().to_vec().first().map(String::as_str) == Some("g")
+            }));
+        }
+        let parsed = parse_structured(&structured).expect("structured");
+        assert_eq!(parsed.wire.region.as_deref(), Some("us-ca-bayarea"));
+    }
+
+    #[test]
+    fn builders_subdivision_and_country_region_counts() {
+        let keys = Keys::generate();
+        let created = unix_now_secs();
+        let expires = created + 86400;
+        let mut cal = sample_wire(expires);
+        cal.region = Some("us-ca".into());
+        let (note, structured) = sign_pair_at(&keys, &cal, "pacto-commons/user", created);
+        assert_eq!(region_l_codes(&note.tags).len(), 2);
+        assert_eq!(region_l_codes(&structured.tags).len(), 2);
+
+        let mut us = sample_wire(expires);
+        us.region = Some("us".into());
+        let (note, structured) = sign_pair_at(&keys, &us, "pacto-commons/user", created);
+        assert_eq!(region_l_codes(&note.tags).len(), 1);
+        assert_eq!(region_l_codes(&structured.tags).len(), 1);
+    }
+
+    #[test]
+    fn publish_input_rejects_unknown_region() {
+        let err = normalize_optional_region(Some("not-a-place")).unwrap_err();
+        assert!(err.contains("Unknown region"));
+        assert_eq!(normalize_optional_region(Some("us-ca-sf")).unwrap().as_deref(), Some("us-ca-bayarea"));
+        assert_eq!(normalize_optional_region(None).unwrap(), None);
     }
 
     #[test]
@@ -2167,6 +2337,7 @@ mod tests {
                 icon_url: None,
             }),
             cancelled: None,
+            region: None,
         }
     }
 

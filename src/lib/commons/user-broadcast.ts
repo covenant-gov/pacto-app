@@ -14,6 +14,7 @@ import {
 } from './local-broadcast-state';
 import { COMMONS_NEW_TAG } from './tags';
 import { hasEverBroadcast, markHasEverBroadcast } from './first-broadcast';
+import { resolveRegion } from './regions';
 import { get } from 'svelte/store';
 import { t } from 'svelte-i18n';
 
@@ -60,6 +61,7 @@ export async function publishUserCommonsBroadcast(input: {
   message: string;
   durationHours: CommonsBroadcastDurationHours;
   tags: string[];
+  regionCode?: string | null;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
   const message = input.message.trim();
   if (!message) {
@@ -67,6 +69,14 @@ export async function publishUserCommonsBroadcast(input: {
   }
   if (input.tags.length === 0) {
     return { ok: false, error: get(t)('commons.errors.tagRequired') };
+  }
+  let regionCode: string | null = null;
+  if (input.regionCode?.trim()) {
+    const live = resolveRegion(input.regionCode);
+    if (!live) {
+      return { ok: false, error: get(t)('commons.errors.unknownRegion') };
+    }
+    regionCode = live.code;
   }
 
   const active = await fetchActiveUserCommonsBroadcast(input.npub);
@@ -82,6 +92,7 @@ export async function publishUserCommonsBroadcast(input: {
       tags,
       audience,
       slot: 'user',
+      regionCode,
     };
     const dto = active
       ? await updateCommonsBroadcast(payload)

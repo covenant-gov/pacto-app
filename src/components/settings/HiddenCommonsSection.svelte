@@ -11,7 +11,10 @@
   } from '../../lib/commons/commons-hidden';
   import { getLocalizedTopicGroup } from '../../lib/topics/topics';
   import CommonsTagPicker from '../commons/CommonsTagPicker.svelte';
+  import CommonsRegionPicker from '../commons/CommonsRegionPicker.svelte';
+  import InfoTip from '../ui/InfoTip.svelte';
   import MoreActionsMenu from '../ui/MoreActionsMenu.svelte';
+  import { commonsMyRegion } from '../../stores/commons-my-region';
   import {
     commonsLists,
     removeCommonsBundle,
@@ -50,6 +53,10 @@
     showToast($t('commons.hiddenSection.unhideToast', { values: { title } }));
   }
 
+  function persistRegion(code: string | null) {
+    commonsMyRegion.set(code);
+  }
+
   let bundleTitle = $state('');
   let bundleTags: string[] = $state([]);
   let editingBundleId = $state<string | null>(null);
@@ -86,6 +93,15 @@
 
 <SettingsCollapsibleSection sectionId="settings-commons" title={$t('settings.commonsSettingsTitle')}>
   <div class="hidden-commons-settings">
+    <div class="hidden-commons-group">
+      <h3 class="hidden-commons-subheading">{$t('commons.hiddenSection.regionTitle')}</h3>
+      <span class="hidden-commons-region-label">
+        {$t('commons.region.label')}
+        <InfoTip text={$t('commons.region.publicTip')} ariaLabel={$t('commons.region.publicTipAria')} />
+      </span>
+      <CommonsRegionPicker value={$commonsMyRegion} onCommit={persistRegion} />
+    </div>
+
     <div class="hidden-commons-group">
       <h3 class="hidden-commons-subheading">{$t('commons.hiddenSection.categoriesTitle')}</h3>
       {#if hiddenCategories.length === 0}
@@ -232,6 +248,15 @@
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: 0.04em;
+    color: var(--text-secondary);
+  }
+
+  .hidden-commons-region-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.8125rem;
+    font-weight: 600;
     color: var(--text-secondary);
   }
 

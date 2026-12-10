@@ -1,5 +1,6 @@
 import type { SquadVisibility } from '../../stores/squads';
 import { normalizeSquadBroadcastTags } from '../commons/tags';
+import { resolveRegion } from '../commons/regions';
 import { get } from 'svelte/store';
 import { t } from 'svelte-i18n';
 
@@ -11,13 +12,15 @@ import { t } from 'svelte-i18n';
  */
 export function resolveSquadCommonsOnCreate(
   visibility: SquadVisibility,
-  tags: string[]
-): { visibility: SquadVisibility; commonsTags?: string[] } {
+  tags: string[],
+  regionCode?: string | null
+): { visibility: SquadVisibility; commonsTags?: string[]; regionCode?: string } {
   if (visibility !== 'public') {
     return { visibility: 'private' };
   }
   const commonsTags = normalizeSquadBroadcastTags(tags) ?? undefined;
-  return { visibility: 'public', commonsTags };
+  const region = regionCode ? resolveRegion(regionCode)?.code : undefined;
+  return { visibility: 'public', commonsTags, regionCode: region };
 }
 
 /** Create flow with Commons on: 1–5 tags (auto `#new` broadcast). */

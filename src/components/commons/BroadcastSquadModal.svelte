@@ -20,7 +20,9 @@
   } from '../../lib/commons/broadcast-duration';
   import { currentUser } from '../../stores/auth-session';
   import CommonsTagPicker from './CommonsTagPicker.svelte';
+  import CommonsRegionPicker from './CommonsRegionPicker.svelte';
   import CommonsPublicWarning from './CommonsPublicWarning.svelte';
+  import InfoTip from '../ui/InfoTip.svelte';
   import EditIconButton from '../ui/EditIconButton.svelte';
   import { confirmKeyedLinkWarning, needsKeyedLinkWarning } from '../../lib/docs/keyed-link-warning';
   import { appConfig } from '../../stores/app-config';
@@ -42,6 +44,7 @@
   const tFn = get(t);
 
   let tags: string[] = $state([]);
+  let regionCode: string | null = $state(squad.regionCode ?? null);
   let message = $state('');
   let durationHours: CommonsBroadcastDurationHours = $state(24);
   let submitError = $state('');
@@ -69,6 +72,7 @@
   function startEdit() {
     if (!activeBroadcast) return;
     tags = activeBroadcast.tags.filter((tag) => tag !== 'new');
+    regionCode = activeBroadcast.regionCode ?? squad.regionCode ?? null;
     message = activeBroadcast.message;
     durationHours = activeBroadcast.durationHours;
     editing = true;
@@ -153,6 +157,7 @@
         message: text,
         durationHours,
         tags,
+        regionCode,
       });
       if (!result.ok) {
         submitError = result.error;
@@ -173,7 +178,7 @@
   dismissible={!busy}
 >
   <h2 id="broadcast-squad-title">{$t('commons.broadcast.squadTitle')}</h2>
-  <CommonsPublicWarning squad />
+  <CommonsPublicWarning squad region={!!regionCode} />
 
   {#if loadingActive}
     <p class="broadcast-muted">{$t('commons.broadcast.checkingActive')}</p>
@@ -233,6 +238,11 @@
         disabled={busy || !roleAllowed}
         placeholder={$t('commons.broadcast.searchTags')}
       />
+      <span class="broadcast-label">
+        {$t('commons.region.optional')}
+        <InfoTip text={$t('commons.region.publicTip')} ariaLabel={$t('commons.region.publicTipAria')} />
+      </span>
+      <CommonsRegionPicker bind:value={regionCode} disabled={busy || !roleAllowed} />
 
       <label class="broadcast-label" for="broadcast-squad-message">{$t('commons.broadcast.messageLabel')}</label>
       <textarea
@@ -299,7 +309,9 @@
   }
 
   .broadcast-label {
-    display: block;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     font-size: 0.8125rem;
     font-weight: 500;
     color: var(--text-secondary);

@@ -19,6 +19,7 @@ import {
   type PublicSquadBroadcastTarget,
 } from './squad-create-broadcast';
 import { normalizeSquadBroadcastTags } from './tags';
+import { resolveRegion } from './regions';
 import { getJoinInboxState } from '../squad/join-inbox';
 
 const tFn = get(t);
@@ -89,6 +90,7 @@ export async function publishSquadCommonsBroadcast(
     extraTags?: string[];
     /** Author-selected tags; falls back to squad.commonsTags when omitted. */
     tags?: string[];
+    regionCode?: string | null;
   }
 ): Promise<{ ok: true; skipped?: boolean } | { ok: false; error: string }> {
   if (!isPublicSquadForCommonsBroadcast(squad)) {
@@ -121,6 +123,16 @@ export async function publishSquadCommonsBroadcast(
   }
   const tags = [...normalized, ...(options.extraTags ?? [])];
 
+  let regionCode: string | null = null;
+  const rawRegion = options.regionCode ?? squad.regionCode ?? null;
+  if (rawRegion?.trim()) {
+    const live = resolveRegion(rawRegion);
+    if (!live) {
+      return { ok: false, error: tFn('commons.errors.unknownRegion') };
+    }
+    regionCode = live.code;
+  }
+
   try {
     const payload = {
       subject: 'squad' as const,
@@ -128,6 +140,7 @@ export async function publishSquadCommonsBroadcast(
       durationHours: options.durationHours,
       tags,
       slot: active?.slot ?? 'general',
+      regionCode,
       squad: {
         id: squad.id,
         name: squad.name,

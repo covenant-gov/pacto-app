@@ -20,6 +20,7 @@ export interface CommonsPublishBroadcastInput {
   audience?: CommonsBroadcastAudience | null;
   squad?: CommonsSquadPublishInput;
   slot?: string;
+  regionCode?: string | null;
 }
 
 export type CommonsBroadcastSource = 'structured' | 'note' | 'legacy';
@@ -46,6 +47,7 @@ export interface CommonsBroadcastDto {
   kind?: number;
   relaysAccepted?: number;
   relaysTotal?: number;
+  regionCode?: string | null;
 }
 
 export function commonsSlotOf(
@@ -66,6 +68,7 @@ export interface CommonsBroadcastLocalState {
   message: string;
   audience?: CommonsBroadcastAudience;
   slot?: string;
+  regionCode?: string | null;
 }
 
 export type CommonsJoinRequestStatus = 'pending' | 'accepted' | 'rejected';

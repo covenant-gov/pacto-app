@@ -93,6 +93,7 @@ export interface Squad {
   pairedSquads?: PairedSquads;
   visibility?: SquadVisibility;
   commonsTags?: string[];
+  regionCode?: string;
   createdAt: number;
   updatedAt: number;
 }

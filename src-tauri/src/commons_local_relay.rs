@@ -46,6 +46,7 @@ fn sample_wire(expires: i64) -> CommonsBroadcastWire {
         slot: COMMONS_SLOT_USER.into(),
         squad: None,
         cancelled: None,
+        region: None,
     }
 }
 

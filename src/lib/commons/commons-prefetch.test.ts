@@ -1,12 +1,17 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 import { get } from 'svelte/store';
-import { fetchCommonsBroadcasts, fetchCommonsBroadcastsCached } from '../api/commons';
+import {
+  fetchCommonsBroadcasts,
+  fetchCommonsBroadcastsByRegion,
+  fetchCommonsBroadcastsCached,
+} from '../api/commons';
 import {
   applyLiveCommonsChange,
   commonsBroadcasts,
   commonsFeedError,
   commonsFeedSyncing,
   getLastCommonsLiveChangeAt,
+  mergeCommonsBroadcastsByRegion,
   refreshCommonsBroadcasts,
   resetCommonsPrefetchSession,
   scheduleCommonsStartupPrefetch,
@@ -17,6 +22,7 @@ vi.mock('../api/commons', () => ({
   fetchCommonsBroadcasts: vi.fn(),
   fetchCommonsBroadcastsCached: vi.fn(),
   fetchCommonsBroadcastsByTags: vi.fn(),
+  fetchCommonsBroadcastsByRegion: vi.fn(),
 }));
 
 vi.mock('./commons-lists', () => ({
@@ -94,6 +100,24 @@ describe('commons-prefetch', () => {
     scheduleCommonsStartupPrefetch();
 
     await vi.waitFor(() => expect(fetchCommonsBroadcastsCached).toHaveBeenCalledTimes(1));
+  });
+
+  it('mergeCommonsBroadcastsByRegion merges rows from the region fetch', async () => {
+    const existing = [makeDto()];
+    commonsBroadcasts.set(existing);
+    const extra: CommonsBroadcastDto = {
+      ...makeDto(),
+      eventId: 'evt-region',
+      authorNpub: 'npub1region',
+      subjectId: 'npub1region',
+      regionCode: 'us-ca',
+    };
+    vi.mocked(fetchCommonsBroadcastsByRegion).mockResolvedValue([extra]);
+
+    await mergeCommonsBroadcastsByRegion('us-ca');
+
+    expect(fetchCommonsBroadcastsByRegion).toHaveBeenCalledWith('us-ca', 100);
+    expect(get(commonsBroadcasts).map((b) => b.eventId).sort()).toEqual(['evt-region', 'evt1']);
   });
 
   it('refreshCommonsBroadcasts loads rows into the store', async () => {

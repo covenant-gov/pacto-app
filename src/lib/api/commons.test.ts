@@ -5,6 +5,7 @@ import {
   updateCommonsBroadcast,
   fetchCommonsBroadcasts,
   fetchCommonsBroadcastsByTags,
+  fetchCommonsBroadcastsByRegion,
   fetchCommonsTrendingTags,
   fetchCommonsBroadcastsCached,
   getLocalActiveCommonsBroadcast,
@@ -46,6 +47,15 @@ describe('commons broadcast command wrappers', () => {
     await fetchCommonsBroadcastsByTags(['neo', 'dao'], 8);
     expect(mockedInvoke).toHaveBeenCalledWith('commons_fetch_broadcasts_by_tags', {
       tags: ['neo', 'dao'],
+      limit: 8,
+    });
+  });
+
+  it('fetchCommonsBroadcastsByRegion sends commons_fetch_broadcasts_by_region', async () => {
+    mockedInvoke.mockResolvedValueOnce([]);
+    await fetchCommonsBroadcastsByRegion('us-ca', 8);
+    expect(mockedInvoke).toHaveBeenCalledWith('commons_fetch_broadcasts_by_region', {
+      regionCode: 'us-ca',
       limit: 8,
     });
   });

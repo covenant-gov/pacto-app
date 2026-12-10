@@ -217,6 +217,7 @@ describe('publishSquadCommonsBroadcast', () => {
       durationHours: 72,
       tags: ['neo', 'builders', 'community', 'new'],
       slot: 'general',
+      regionCode: null,
       squad: {
         id: squadId,
         name: 'Neo Builders',

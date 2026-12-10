@@ -27,6 +27,16 @@ export async function fetchCommonsBroadcastsByTags(
   });
 }
 
+export async function fetchCommonsBroadcastsByRegion(
+  regionCode: string,
+  limit?: number
+): Promise<CommonsBroadcastDto[]> {
+  return invoke<CommonsBroadcastDto[]>('commons_fetch_broadcasts_by_region', {
+    regionCode,
+    limit: limit ?? null,
+  });
+}
+
 export async function fetchCommonsTrendingTags(): Promise<string[]> {
   return invoke<string[]>('commons_trending_tags');
 }

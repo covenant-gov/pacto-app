@@ -6,6 +6,7 @@ import { get, writable } from 'svelte/store';
 import {
   fetchCommonsBroadcasts,
   fetchCommonsBroadcastsByTags,
+  fetchCommonsBroadcastsByRegion,
   fetchCommonsBroadcastsCached,
 } from '../api/commons';
 import { hydrateCommonsLists, resetCommonsLists } from './commons-lists';
@@ -61,6 +62,16 @@ export async function mergeCommonsBroadcastsByTags(tags: string[]): Promise<void
     commonsBroadcasts.update((current) => dedupeCommonsBroadcasts([...rows, ...current]));
   } catch {
     // Keep the cached feed if the tagged fetch fails.
+  }
+}
+
+export async function mergeCommonsBroadcastsByRegion(regionCode: string): Promise<void> {
+  if (!regionCode.trim()) return;
+  try {
+    const rows = await fetchCommonsBroadcastsByRegion(regionCode, 100);
+    commonsBroadcasts.update((current) => dedupeCommonsBroadcasts([...rows, ...current]));
+  } catch {
+    // Keep the cached feed if the region fetch fails.
   }
 }
 

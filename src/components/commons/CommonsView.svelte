@@ -26,6 +26,7 @@
     commonsFeedSyncing,
     getLastCommonsLiveChangeAt,
     mergeCommonsBroadcastsByTags,
+    mergeCommonsBroadcastsByRegion,
     refreshCommonsBroadcasts,
   } from '../../lib/commons/commons-prefetch';
   import { commonsLists } from '../../lib/commons/commons-lists';
@@ -59,6 +60,7 @@
   let browseMode: CommonsBrowseMode = $state('categories');
   let subjectFilter: CommonsSubjectFilter = $state(DEFAULT_COMMONS_FEED_FILTERS.subjectFilter);
   let audienceFilter: CommonsAudienceFilter = $state(DEFAULT_COMMONS_FEED_FILTERS.audienceFilter);
+  let filterRegionCode: string | null = $state(null);
 
   let personalNonce = $state(0);
   let lastModalClosedNonce = 0;
@@ -76,6 +78,7 @@
     categoryId: filterCategoryId,
     subjectFilter,
     audienceFilter,
+    regionCode: filterRegionCode,
   });
   const mutedTags = $derived(new Set($commonsLists.mutedTags));
   const hiddenBroadcastIds = $derived.by(() => {
@@ -105,6 +108,7 @@
   );
   const hasFilters = $derived(
     hasTagFilters ||
+    filterRegionCode != null ||
     subjectFilter !== 'both' ||
     audienceFilter !== 'any'
   );
@@ -165,6 +169,11 @@
   $effect(() => {
     if (filterTags.length === 0) return;
     void mergeCommonsBroadcastsByTags(filterTags);
+  });
+
+  $effect(() => {
+    if (!filterRegionCode) return;
+    void mergeCommonsBroadcastsByRegion(filterRegionCode);
   });
 
   $effect(() => {
@@ -354,6 +363,7 @@
       bind:categoryId={filterCategoryId}
       bind:subjectFilter
       bind:audienceFilter
+      bind:regionCode={filterRegionCode}
       bind:tagMenuOpen
       bind:focusedCategoryId
       bind:browseMode
