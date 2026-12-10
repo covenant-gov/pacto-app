@@ -366,6 +366,8 @@ fn ensure_tables(conn: &rusqlite::Connection) -> Result<(), String> {
             updated_at INTEGER NOT NULL,
             cancelled INTEGER NOT NULL DEFAULT 0
         );
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_commons_public_events_d
+            ON commons_public_events(author_pubkey, d_tag);
         CREATE TABLE IF NOT EXISTS commons_public_event_rsvps (
             event_id TEXT NOT NULL,
             requester_npub TEXT NOT NULL,
@@ -493,7 +495,27 @@ fn upsert_event(
     author_pubkey: &str,
 ) -> Result<(), String> {
     ensure_tables(conn)?;
-    conn.execute(
+    conn.execute("BEGIN IMMEDIATE", [])
+        .map_err(|e| e.to_string())?;
+    let upsert_result = (|| -> Result<(), String> {
+        let prior_id: Option<String> = conn
+            .query_row(
+                "SELECT event_id FROM commons_public_events WHERE author_pubkey = ?1 AND d_tag = ?2",
+                params![author_pubkey, dto.d_tag],
+                |r| r.get(0),
+            )
+            .optional()
+            .map_err(|e| e.to_string())?;
+        if let Some(ref old_id) = prior_id {
+            if old_id != &dto.event_id {
+                conn.execute(
+                    "UPDATE commons_public_event_rsvps SET event_id = ?1 WHERE event_id = ?2",
+                    params![dto.event_id, old_id],
+                )
+                .map_err(|e| e.to_string())?;
+            }
+        }
+        conn.execute(
         r#"INSERT INTO commons_public_events (
             event_id, d_tag, author_npub, author_pubkey, kind, title, summary,
             start_unix, end_unix, start_date, end_date, start_tzid, place, online_link,
@@ -502,16 +524,20 @@ fn upsert_event(
         ) VALUES (
             ?1,?2,?3,?4,?5,?6,?7,?8,?9,?10,?11,?12,?13,?14,?15,?16,?17,?18,?19,?20,?21,?22,?23,?24,?25,?26
         )
-        ON CONFLICT(event_id) DO UPDATE SET
-            d_tag=excluded.d_tag, title=excluded.title, summary=excluded.summary,
+        ON CONFLICT(author_pubkey, d_tag) DO UPDATE SET
+            event_id=excluded.event_id,
+            author_npub=excluded.author_npub,
+            kind=excluded.kind,
+            title=excluded.title, summary=excluded.summary,
             start_unix=excluded.start_unix, end_unix=excluded.end_unix,
             start_date=excluded.start_date, end_date=excluded.end_date,
             start_tzid=excluded.start_tzid, place=excluded.place, online_link=excluded.online_link,
             region_code=excluded.region_code, tags_json=excluded.tags_json, status=excluded.status,
-            expires_at=excluded.expires_at, squad_name=excluded.squad_name,
-            squad_icon_url=excluded.squad_icon_url, updated_at=excluded.updated_at,
-            cancelled=excluded.cancelled
-        "#,
+            expires_at=excluded.expires_at, squad_id=excluded.squad_id,
+            squad_name=excluded.squad_name, squad_icon_url=excluded.squad_icon_url,
+            mls_group_id=excluded.mls_group_id, mls_event_id=excluded.mls_event_id,
+            updated_at=excluded.updated_at, cancelled=excluded.cancelled
+        WHERE excluded.updated_at >= commons_public_events.updated_at"#,
         params![
             dto.event_id,
             dto.d_tag,
@@ -540,8 +566,20 @@ fn upsert_event(
             dto.updated_at,
             if dto.cancelled { 1 } else { 0 },
         ],
-    )
-    .map_err(|e| e.to_string())?;
+        )
+        .map_err(|e| e.to_string())?;
+        Ok(())
+    })();
+    match upsert_result {
+        Ok(()) => {
+            conn.execute("COMMIT", [])
+                .map_err(|e| e.to_string())?;
+        }
+        Err(e) => {
+            let _ = conn.execute("ROLLBACK", []);
+            return Err(e);
+        }
+    }
     Ok(())
 }
 
@@ -1341,6 +1379,100 @@ mod tests {
         let d = public_event_d_tag(&input.mls_group_id, &input.mls_event_id);
         let err = public_event_builder(&input, &d, 1_700_003_600, false).unwrap_err();
         assert!(err.contains("region"));
+    }
+
+    fn sample_cached_event(event_id: &str, title: &str, updated_at: i64) -> CommonsPublicEventDto {
+        let d_tag = public_event_d_tag("gid", "eid");
+        CommonsPublicEventDto {
+            event_id: event_id.into(),
+            d_tag: d_tag.clone(),
+            author_npub: "npub1author".into(),
+            author_pubkey: "abc123author".into(),
+            kind: KIND_TIMED,
+            title: title.into(),
+            summary: "summary".into(),
+            start_unix: Some(1_700_000_000),
+            end_unix: Some(1_700_003_600),
+            start_date: None,
+            end_date: None,
+            start_tzid: "UTC".into(),
+            place: "online".into(),
+            online_link: None,
+            region_code: None,
+            tags: vec![],
+            status: "active".into(),
+            expires_at: 1_800_000_000,
+            squad_id: "squad1".into(),
+            squad_name: Some("Squad".into()),
+            squad_icon_url: None,
+            mls_group_id: Some("gid".into()),
+            mls_event_id: Some("eid".into()),
+            created_at: 1_699_000_000,
+            updated_at,
+            cancelled: false,
+            rsvp_accepted: 0,
+            rsvp_tentative: 0,
+            rsvp_declined: 0,
+            my_rsvp: None,
+        }
+    }
+
+    #[test]
+    fn upsert_same_coordinate_replaces_event_id() {
+        let conn = rusqlite::Connection::open_in_memory().unwrap();
+        ensure_tables(&conn).unwrap();
+        let author = "abc123author";
+        let first = sample_cached_event("evt-old", "First title", 1_700_000_100);
+        upsert_event(&conn, &first, author).unwrap();
+        let second = sample_cached_event("evt-new", "Revised title", 1_700_000_200);
+        upsert_event(&conn, &second, author).unwrap();
+
+        let count: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM commons_public_events WHERE d_tag = ?1",
+                params![first.d_tag],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(count, 1);
+
+        let (event_id, title): (String, String) = conn
+            .query_row(
+                "SELECT event_id, title FROM commons_public_events WHERE author_pubkey = ?1 AND d_tag = ?2",
+                params![author, first.d_tag],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(event_id, "evt-new");
+        assert_eq!(title, "Revised title");
+    }
+
+    #[test]
+    fn upsert_same_coordinate_remaps_rsvps_to_new_event_id() {
+        let conn = rusqlite::Connection::open_in_memory().unwrap();
+        ensure_tables(&conn).unwrap();
+        let author = "abc123author";
+        let first = sample_cached_event("evt-old", "First title", 1_700_000_100);
+        upsert_event(&conn, &first, author).unwrap();
+        conn.execute(
+            r#"INSERT INTO commons_public_event_rsvps (
+                event_id, requester_npub, requester_pubkey, status, approval, created_at, updated_at
+            ) VALUES (?1, ?2, ?3, 'accepted', 'pending', 1, 1)"#,
+            params!["evt-old", "npub1guest", "guestpk"],
+        )
+        .unwrap();
+
+        let second = sample_cached_event("evt-new", "Revised title", 1_700_000_200);
+        upsert_event(&conn, &second, author).unwrap();
+
+        let rsvp_event_id: String = conn
+            .query_row(
+                "SELECT event_id FROM commons_public_event_rsvps WHERE requester_npub = ?1",
+                params!["npub1guest"],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(rsvp_event_id, "evt-new");
     }
 
     #[test]
