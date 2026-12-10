@@ -21,6 +21,15 @@
   import { openAccountWallet } from '../../stores/navigation';
   import { recentDmWalletActivity } from '../../lib/wallet/dm-wallet-activity';
   import {
+    outboundPeerInfoPending,
+    peerInfoRemindLastAt,
+    pendingOutboundPayments,
+  } from '../../lib/wallet/dm-wallet-requests';
+  import {
+    formatWalletPeerInfoDecline,
+    formatWalletTxRequestCancel,
+  } from '../../lib/wallet/dm-messages';
+  import {
     isWalletPeerInfoRequestInFlight,
     sendWalletPeerInfoRequest,
     walletPeerInfoRequestInFlightRevision,
@@ -56,6 +65,8 @@
   import {
     walletSendPrefillFromRequest,
     dmWalletPeerExchangeTick,
+    acceptedWalletPeerInfoRequestMessageIds,
+    declinedWalletPeerInfoRequestMessageIds,
     type WalletSendPrefillPayload,
   } from '../../stores/app';
   import WalletTransferStubModal from './WalletTransferStubModal.svelte';
@@ -182,12 +193,17 @@
       peerNpub,
       requesterNpub: me,
       post,
+      messages: get(backendDmMessages)[peerNpub] ?? [],
       getMyEvmAddress: async () =>
         (await getActiveEvmSignerAddress())?.trim() || (await getEvmAddress())?.trim() || '',
     });
     if (npub !== peerNpub) return;
     if (result.ok) {
       showToast(tFn('wallet.requestSent'));
+      return;
+    }
+    if (result.code === 'pending') {
+      showToast(tFn('wallet.requestAlreadySent'));
       return;
     }
     if (result.code === 'in_flight') return;
@@ -343,15 +359,55 @@
   }
 
   async function shareAddress() {
+    if (infoPending) {
+      showToast(tFn('wallet.requestAlreadySent'));
+      return;
+    }
     mode = 'share';
     if (!peerWalletReady) await sendWalletInfoRequest();
   }
 
   const headline = $derived(summary ? dmHeadlineAsset(networksForBalance) : null);
   const peerAvatarSrc = $derived(getProfileAvatarSrc(contactProfile));
+  const threadMessages = $derived($backendDmMessages[npub] ?? []);
   const recentActivity = $derived(
-    recentDmWalletActivity($backendDmMessages[npub] ?? [], $currentUser?.npub ?? null),
+    recentDmWalletActivity(threadMessages, $currentUser?.npub ?? null),
   );
+  const infoGroupOptions = $derived({
+    acceptedMessageIds: $acceptedWalletPeerInfoRequestMessageIds,
+    declinedMessageIds: $declinedWalletPeerInfoRequestMessageIds,
+  });
+  const infoPending = $derived(outboundPeerInfoPending(threadMessages, infoGroupOptions));
+  const openPayments = $derived(pendingOutboundPayments(threadMessages));
+  const remindLastAt = $derived(infoPending ? peerInfoRemindLastAt(threadMessages, infoPending) : null);
+
+  async function postWalletPlain(json: string): Promise<boolean> {
+    const post = postDmPlaintext;
+    if (!post) {
+      showToast(tFn('wallet.useDesktopAppForRequest'));
+      return false;
+    }
+    return post(json);
+  }
+
+  async function cancelInfoRequest() {
+    const group = infoPending;
+    if (!group) return;
+    const ok = await postWalletPlain(formatWalletPeerInfoDecline({ request_id: group.newestRequestId }));
+    if (!ok) showToast(tFn('wallet.couldNotSendRequestShort'));
+  }
+
+  async function cancelPaymentRequest(requestId: string) {
+    const ok = await postWalletPlain(formatWalletTxRequestCancel({ request_id: requestId }));
+    if (!ok) showToast(tFn('wallet.couldNotSendRequestShort'));
+  }
+
+  async function cancelAllPending() {
+    if (infoPending) await cancelInfoRequest();
+    for (const row of openPayments) {
+      await cancelPaymentRequest(row.requestId);
+    }
+  }
 </script>
 
 <aside id="wallet-bar" class="wallet-bar" aria-label={$t('wallet.walletTitle')}>
@@ -423,8 +479,17 @@
       }}
       onRequest={() => (mode = 'request')}
       onShare={() => void shareAddress()}
-      shareDisabled={peerInfoRequestInFlight || !$currentUser}
+      shareDisabled={peerInfoRequestInFlight || !$currentUser || infoPending != null}
       shareBusy={peerInfoRequestInFlight}
+      sharePending={infoPending != null}
+      {remindLastAt}
+      pendingInfo={infoPending
+        ? { count: infoPending.count, at: infoPending.lastAt }
+        : null}
+      pendingPayments={openPayments}
+      onCancelInfo={() => void cancelInfoRequest()}
+      onCancelPayment={(requestId) => void cancelPaymentRequest(requestId)}
+      onCancelAll={() => void cancelAllPending()}
       peerName={contactDisplayName}
       activity={recentActivity}
       onShowAll={openAccountWallet}

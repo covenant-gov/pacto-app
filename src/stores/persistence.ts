@@ -77,6 +77,7 @@ import { loadDmSidebarSections } from '../lib/dm/dm-sidebar-sections';
 import { loadFeatureFlagOverrides } from './feature-flags';
 import { loadBiometricUnlockPreference } from './biometric-unlock';
 import { loadMlsHistoryWelcome } from './mls-history-welcome';
+import { loadWalletPeerInfoMutes } from './wallet-peer-info-mute';
 import { loadLastSeenPollCreatedAt } from './polls-hub-alerts';
 import { loadLastSeenEventCardAt } from './events-hub-alerts';
 import { loadLastSeenDocCardAt } from './docs-hub-alerts';
@@ -93,6 +94,7 @@ export function loadAccountState(npub: string): void {
   void loadBackupVerified();
   void loadTorRoutingEnabled();
   loadMlsHistoryWelcome(npub);
+  loadWalletPeerInfoMutes(npub);
   loadPendingSquadAdmissions(npub);
   loadPendingWelcomeFinalizations(npub);
   loadPendingAdmitQueue();

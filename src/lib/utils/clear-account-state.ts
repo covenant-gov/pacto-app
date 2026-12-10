@@ -54,6 +54,7 @@ import {
   deletingDmNpubs,
 } from '../../stores/dm';
 import { resetDmMutes } from '../../stores/dm-mutes';
+import { resetWalletPeerInfoMutes } from '../../stores/wallet-peer-info-mute';
 import {
   dmThreadScrolledToBottom,
   resetUnreadStore,
@@ -327,6 +328,7 @@ export function clearAccountState(npub?: string): void {
   dmRequestMetaByNpub.set({});
   dmMessagePolicy.set('everyone');
   resetDmMutes();
+  resetWalletPeerInfoMutes();
   dmChatsByNpub.set({});
   deletingDmNpubs.set(new Set());
   activeDmId.set(null);

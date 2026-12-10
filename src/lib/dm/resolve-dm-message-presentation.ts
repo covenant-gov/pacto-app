@@ -8,9 +8,11 @@ import { parseSquadInviteAccepted, parseSquadInviteDeclined } from '../squad/squ
 import {
   parseWalletPeerInfoDecline,
   parseWalletPeerInfoGrant,
+  parseWalletPeerInfoRemind,
   parseWalletPeerInfoRequest,
   parseWalletTxAnnouncement,
   parseWalletTxRequest,
+  parseWalletTxRequestCancel,
   type WalletPeerInfoRequestPayload,
   type WalletTxAnnouncementPayload,
   type WalletTxRequestPayload,
@@ -69,6 +71,7 @@ export function resolveDmMessagePresentation(msg: DmMessage): DmMessagePresentat
   if (walletPeerInfoGrant) return { kind: 'wallet-peer-info-grant', payload: walletPeerInfoGrant };
   const walletPeerInfoDecline = parseWalletPeerInfoDecline(content);
   if (walletPeerInfoDecline) return { kind: 'wallet-peer-info-decline', payload: walletPeerInfoDecline };
+  if (parseWalletPeerInfoRemind(content) || parseWalletTxRequestCancel(content)) return { kind: 'hidden' };
   const walletTxRequest = parseWalletTxRequest(content);
   if (walletTxRequest) return { kind: 'wallet-tx-request', payload: walletTxRequest };
   const walletTxAnnouncement = parseWalletTxAnnouncement(content);

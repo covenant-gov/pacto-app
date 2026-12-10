@@ -1,6 +1,10 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { t } from 'svelte-i18n';
+  import { t, locale } from 'svelte-i18n';
+  import {
+    WALLET_PEER_INFO_REMIND_COOLDOWN_MS,
+    type PendingPaymentRequest,
+  } from '../../lib/wallet/dm-wallet-requests';
   import VerifiedName from '../profile/VerifiedName.svelte';
   import AccountPicker from '../wallet/AccountPicker.svelte';
   import DmAmountPair from '../wallet/DmAmountPair.svelte';
@@ -30,6 +34,13 @@
     onShare,
     shareDisabled = false,
     shareBusy = false,
+    sharePending = false,
+    remindLastAt = null,
+    pendingInfo = null,
+    pendingPayments = [],
+    onCancelInfo = () => {},
+    onCancelPayment = () => {},
+    onCancelAll = () => {},
     peerName,
     activity,
     onShowAll,
@@ -50,6 +61,13 @@
     onShare: () => void;
     shareDisabled?: boolean;
     shareBusy?: boolean;
+    sharePending?: boolean;
+    remindLastAt?: number | null;
+    pendingInfo?: { count: number; at: number } | null;
+    pendingPayments?: PendingPaymentRequest[];
+    onCancelInfo?: () => void;
+    onCancelPayment?: (requestId: string) => void;
+    onCancelAll?: () => void;
     peerName: string;
     activity: DmWalletActivityRow[];
     onShowAll: () => void;
@@ -57,6 +75,26 @@
   } = $props();
 
   const initial = $derived((peerName.trim().charAt(0) || '?').toUpperCase());
+  let now = $state(Date.now());
+
+  $effect(() => {
+    if (!sharePending) return;
+    const id = setInterval(() => {
+      now = Date.now();
+    }, 30_000);
+    return () => clearInterval(id);
+  });
+
+  const remindRemainingMs = $derived(
+    remindLastAt == null ? 0 : Math.max(0, remindLastAt + WALLET_PEER_INFO_REMIND_COOLDOWN_MS - now),
+  );
+  const remindMinutes = $derived(Math.max(1, Math.ceil(remindRemainingMs / 60_000)));
+  const pendingCount = $derived((pendingInfo ? 1 : 0) + pendingPayments.length);
+
+  function clock(at: number): string {
+    if (!at) return '';
+    return new Date(at).toLocaleTimeString($locale ?? undefined, { hour: 'numeric', minute: '2-digit' });
+  }
 
   function truncateNpub(n: string): string {
     if (n.length <= 16) return n;
@@ -132,12 +170,61 @@
       />
     </div>
     <div class="dm-wallet-action-row">
-      <button type="button" class="dm-wallet-btn" disabled={shareDisabled} onclick={onShare}>
-        {shareBusy ? $t('wallet.sending') : $t('wallet.shareMyAddress')}
+      <button type="button" class="dm-wallet-btn" disabled={shareDisabled || sharePending} onclick={onShare}>
+        {sharePending
+          ? $t('wallet.requestAlreadySent')
+          : shareBusy
+            ? $t('wallet.sending')
+            : $t('wallet.shareMyAddress')}
       </button>
       <InfoTip text={$t('wallet.shareAddressTip')} ariaLabel={$t('wallet.shareAddressTip')} />
     </div>
+    {#if sharePending}
+      <p class="dm-wallet-placeholder">
+        {remindRemainingMs > 0
+          ? $t('wallet.remindIn', { values: { minutes: remindMinutes } })
+          : $t('wallet.remindAvailable')}
+      </p>
+    {/if}
   </div>
+
+  <section class="dm-wallet-pending" aria-labelledby="dm-wallet-pending-heading">
+    <div class="dm-wallet-recent-head">
+      <h3 id="dm-wallet-pending-heading">
+        {$t('wallet.pendingWithPeer', { values: { peerName } })}
+        <span class="dm-wallet-pending-count">{pendingCount}</span>
+      </h3>
+      {#if pendingCount > 0}
+        <button type="button" class="dm-wallet-show-all" onclick={onCancelAll}>
+          {$t('wallet.cancelAll')}
+        </button>
+      {/if}
+    </div>
+    {#if pendingCount === 0}
+      <p class="dm-wallet-placeholder">{$t('wallet.nothingPending')}</p>
+    {:else}
+      <ul class="dm-wallet-activity">
+        {#if pendingInfo}
+          <li class="dm-wallet-activity-row">
+            <span>{$t('wallet.pendingInfoRow', { values: { count: pendingInfo.count } })}</span>
+            <span class="dm-wallet-activity-state">{clock(pendingInfo.at)}</span>
+            <button type="button" class="dm-wallet-show-all" onclick={onCancelInfo}>{$t('wallet.cancel')}</button>
+          </li>
+        {/if}
+        {#each pendingPayments as row (row.messageId)}
+          <li class="dm-wallet-activity-row">
+            <span>
+              {$t('wallet.pendingPaymentRow', { values: { amount: row.amount, asset: row.asset } })}
+            </span>
+            <span class="dm-wallet-activity-state">{clock(row.at)}</span>
+            <button type="button" class="dm-wallet-show-all" onclick={() => onCancelPayment(row.requestId)}>
+              {$t('wallet.cancel')}
+            </button>
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </section>
 
   <section class="dm-wallet-recent" aria-labelledby="dm-wallet-recent-heading">
     <div class="dm-wallet-recent-head">
@@ -311,6 +398,19 @@
 
   .dm-wallet-btn-primary:hover:not(:disabled) {
     background: var(--brand-hover);
+  }
+
+  .dm-wallet-pending-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 1.25rem;
+    margin-left: 6px;
+    padding: 0 6px;
+    border-radius: 999px;
+    background: var(--bg-hover);
+    color: var(--text-secondary);
+    font-size: 0.6875rem;
   }
 
   .dm-wallet-show-all {

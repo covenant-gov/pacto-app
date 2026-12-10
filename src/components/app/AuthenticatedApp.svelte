@@ -50,9 +50,12 @@
   import {
     formatWalletPeerInfoGrant,
     formatWalletPeerInfoDecline,
+    formatWalletPeerInfoRemind,
+    formatWalletTxRequestCancel,
     dedupeWalletTxAnnouncements,
     type WalletPeerInfoRequestPayload,
   } from '../../lib/wallet/dm-messages';
+  import { peerInfoGroup } from '../../lib/wallet/dm-wallet-requests';
   import { getEvmAddress } from '../../lib/api/auth';
   import { scheduleWalletSummaryBackgroundPrefetch } from '../../lib/wallet/wallet-summary-prefetch';
   import { getActiveEvmSignerAddress } from '../../lib/wallet/evm-accounts';
@@ -626,6 +629,16 @@
   // Squad/channel invite cards: accepted/declined are persisted in app store; accepting is transient
   let acceptingWalletPeerInfoRequestId: string | null = null;
 
+  function openPeerInfoMessageIds(side: 'in' | 'out'): string[] {
+    const peer = get(activeDmId);
+    if (!peer) return [];
+    const group = peerInfoGroup(get(backendDmMessages)[peer] ?? [], side, {
+      acceptedMessageIds: get(acceptedWalletPeerInfoRequestMessageIds),
+      declinedMessageIds: get(declinedWalletPeerInfoRequestMessageIds),
+    });
+    return group?.status === 'pending' ? group.messageIds : [];
+  }
+
   async function handleAcceptWalletPeerInfoRequest(
     msg: DmMessage,
     payload: WalletPeerInfoRequestPayload
@@ -661,11 +674,14 @@
         showToast($t('wallet.peerExchange.sendAddressFailedToast'));
         return;
       }
-      acceptedWalletPeerInfoRequestMessageIds.update((ids: string[]) =>
-        ids.includes(msg.id) ? ids : [...ids, msg.id]
-      );
+      const groupIds = openPeerInfoMessageIds('in');
+      const mark = groupIds.length > 0 ? groupIds : [msg.id];
+      acceptedWalletPeerInfoRequestMessageIds.update((ids: string[]) => [
+        ...ids,
+        ...mark.filter((id) => !ids.includes(id)),
+      ]);
       declinedWalletPeerInfoRequestMessageIds.update((ids: string[]) =>
-        ids.filter((id) => id !== msg.id)
+        ids.filter((id) => !mark.includes(id))
       );
       dmWalletPeerExchangeTick.update((t: number) => t + 1);
       showToast($t('wallet.peerExchange.addressSharedToast'));
@@ -681,15 +697,34 @@
     msg: DmMessage,
     payload: WalletPeerInfoRequestPayload
   ) {
-    declinedWalletPeerInfoRequestMessageIds.update((ids: string[]) =>
-      ids.includes(msg.id) ? ids : [...ids, msg.id]
-    );
+    const groupIds = openPeerInfoMessageIds('in');
+    const mark = groupIds.length > 0 ? groupIds : [msg.id];
+    declinedWalletPeerInfoRequestMessageIds.update((ids: string[]) => [
+      ...ids,
+      ...mark.filter((id) => !ids.includes(id)),
+    ]);
     acceptedWalletPeerInfoRequestMessageIds.update((ids: string[]) =>
-      ids.filter((id) => id !== msg.id)
+      ids.filter((id) => !mark.includes(id))
     );
     const declineJson = formatWalletPeerInfoDecline({ request_id: payload.request_id });
     const ok = await handleDmSend(declineJson);
     if (!ok) showToast($t('wallet.peerExchange.declineSendFailedToast'));
+  }
+
+  async function handleCancelWalletPeerInfoRequest(requestId: string) {
+    const ok = await handleDmSend(formatWalletPeerInfoDecline({ request_id: requestId }));
+    if (!ok) showToast($t('wallet.peerExchange.declineSendFailedToast'));
+  }
+
+  async function handleRemindWalletPeerInfoRequest(requestId: string) {
+    const ok = await handleDmSend(formatWalletPeerInfoRemind({ request_id: requestId }));
+    if (!ok) showToast($t('wallet.couldNotSendRequestShort'));
+    else showToast($t('wallet.remindSent'));
+  }
+
+  async function handleCancelWalletTxRequest(requestId: string) {
+    const ok = await handleDmSend(formatWalletTxRequestCancel({ request_id: requestId }));
+    if (!ok) showToast($t('wallet.couldNotSendRequestShort'));
   }
 
   function handleDmTyping() {
@@ -1000,6 +1035,9 @@
                 acceptingChannelInSquadId={$acceptingChannelInSquadId}
                 onAcceptWalletPeerInfoRequest={handleAcceptWalletPeerInfoRequest}
                 onDeclineWalletPeerInfoRequest={handleDeclineWalletPeerInfoRequest}
+                onCancelWalletPeerInfoRequest={handleCancelWalletPeerInfoRequest}
+                onRemindWalletPeerInfoRequest={handleRemindWalletPeerInfoRequest}
+                onCancelWalletTxRequest={handleCancelWalletTxRequest}
                 acceptingWalletPeerInfoRequestId={acceptingWalletPeerInfoRequestId}
                 showOptionsMenu={true}
                 showPinOption={showDmPinOption}

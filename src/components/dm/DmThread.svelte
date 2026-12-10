@@ -116,6 +116,9 @@
       msg: DmMessage,
       payload: WalletPeerInfoRequestPayload
     ) => void | Promise<void>;
+    onCancelWalletPeerInfoRequest?: (requestId: string) => void | Promise<void>;
+    onRemindWalletPeerInfoRequest?: (requestId: string) => void | Promise<void>;
+    onCancelWalletTxRequest?: (requestId: string) => void | Promise<void>;
     acceptingWalletPeerInfoRequestId?: string | null;
     onOpenInviterChat?: (inviterNpub: string) => void;
     /** Called when the user scrolls to the bottom — marks messages read up to `messageId`. */
@@ -145,6 +148,9 @@
     showWalletButton = false,
     onAcceptWalletPeerInfoRequest = () => {},
     onDeclineWalletPeerInfoRequest = () => {},
+    onCancelWalletPeerInfoRequest = () => {},
+    onRemindWalletPeerInfoRequest = () => {},
+    onCancelWalletTxRequest = () => {},
     acceptingWalletPeerInfoRequestId = null,
     onOpenInviterChat,
     onMarkReadUpTo = () => {},
@@ -717,6 +723,9 @@
             {onDeclineChannelInSquad}
             {onAcceptWalletPeerInfoRequest}
             {onDeclineWalletPeerInfoRequest}
+            {onCancelWalletPeerInfoRequest}
+            {onRemindWalletPeerInfoRequest}
+            {onCancelWalletTxRequest}
             {onOpenInviterChat}
             compact={shouldStackWithPrevious(messages[i - 1], msg)}
             {onReply}
