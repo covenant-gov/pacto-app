@@ -5,6 +5,7 @@ import { isCommonsBroadcastActive, sortCommonsBroadcasts } from './commons-feed'
 export type FeaturedBroadcastPrefs = {
   followedTags?: readonly string[];
   regionCode?: string | null;
+  followedRegionCodes?: readonly string[];
   nowSecs?: number;
 };
 
@@ -25,6 +26,13 @@ function matchesRegion(
   return regionMatchesFilter(broadcast.regionCode, wanted);
 }
 
+function matchesAnyRegion(
+  broadcast: CommonsBroadcastDto,
+  codes: readonly string[]
+): boolean {
+  return codes.some((code) => matchesRegion(broadcast, code));
+}
+
 /** Newest active broadcast preferring followed topics and/or my region. */
 export function pickFeaturedBroadcast(
   broadcasts: readonly CommonsBroadcastDto[],
@@ -40,16 +48,20 @@ export function pickFeaturedBroadcast(
     (prefs.followedTags ?? []).map((t) => t.trim().toLowerCase()).filter(Boolean)
   );
   const region = prefs.regionCode?.trim() || null;
+  const followedRegions = (prefs.followedRegionCodes ?? [])
+    .map((c) => c.trim())
+    .filter(Boolean);
+  const regionCodes = region ? [region, ...followedRegions] : followedRegions;
 
   const both = active.find(
-    (b) => matchesFollowed(b, followed) && matchesRegion(b, region)
+    (b) => matchesFollowed(b, followed) && matchesAnyRegion(b, regionCodes)
   );
   if (both) return both;
 
   const byFollow = active.find((b) => matchesFollowed(b, followed));
   if (byFollow) return byFollow;
 
-  const byRegion = active.find((b) => matchesRegion(b, region));
+  const byRegion = active.find((b) => matchesAnyRegion(b, regionCodes));
   if (byRegion) return byRegion;
 
   return active[0] ?? null;

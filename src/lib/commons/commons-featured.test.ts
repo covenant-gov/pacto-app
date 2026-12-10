@@ -60,6 +60,25 @@ describe('pickFeaturedBroadcast', () => {
     expect(picked?.eventId).toBe('near');
   });
 
+  it('treats followed region codes like home region', () => {
+    const picked = pickFeaturedBroadcast(
+      [
+        row({ eventId: 'far', createdAt: now, regionCode: 'us-ny-newyork' }),
+        row({ eventId: 'trip', createdAt: now - 2, regionCode: 'es-ct-barcelona' }),
+      ],
+      { followedRegionCodes: ['es-ct-barcelona'], nowSecs: now }
+    );
+    expect(picked?.eventId).toBe('trip');
+  });
+
+  it('parent followed region matches metro broadcasts', () => {
+    const picked = pickFeaturedBroadcast(
+      [row({ eventId: 'bay', createdAt: now - 3, regionCode: 'us-ca-bayarea' })],
+      { followedRegionCodes: ['us-ca'], nowSecs: now }
+    );
+    expect(picked?.eventId).toBe('bay');
+  });
+
   it('prefers followed+region over followed-only', () => {
     const picked = pickFeaturedBroadcast(
       [

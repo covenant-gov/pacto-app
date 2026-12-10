@@ -6,11 +6,17 @@ export interface CommonsBundleDto {
   tags: string[];
 }
 
+export interface FollowedRegionDto {
+  code: string;
+  until?: number;
+}
+
 export interface CommonsListsState {
   followedTags: string[];
   followedBundles: string[];
   mutedTags: string[];
   bundles: CommonsBundleDto[];
+  followedRegions: FollowedRegionDto[];
 }
 
 export async function fetchCommonsListsCached(): Promise<CommonsListsState> {
@@ -46,4 +52,12 @@ export async function followCommonsBundle(
   follow: boolean
 ): Promise<CommonsListsState> {
   return invoke<CommonsListsState>('commons_follow_bundle', { coord, follow });
+}
+
+export async function followCommonsRegion(
+  code: string,
+  follow: boolean,
+  until?: number | null
+): Promise<CommonsListsState> {
+  return invoke<CommonsListsState>('commons_follow_region', { code, follow, until: until ?? null });
 }

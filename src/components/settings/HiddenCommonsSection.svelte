@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t } from 'svelte-i18n';
+  import { t, locale } from 'svelte-i18n';
   import SettingsCollapsibleSection from './SettingsCollapsibleSection.svelte';
   import { showToast } from '../../stores/toast';
   import {
@@ -19,9 +19,12 @@
     commonsLists,
     removeCommonsBundle,
     saveCommonsBundle,
+    setCommonsRegionFollowed,
     setCommonsTagMuted,
   } from '../../lib/commons/commons-lists';
   import { openCommonsArea } from '../../lib/commons/open-commons-area';
+  import { activeFollowedRegions } from '../../lib/commons/followed-regions';
+  import { displayName } from '../../lib/commons/regions';
 
   const hiddenBroadcasts = $derived.by(() => {
     $commonsHiddenRevision;
@@ -32,6 +35,8 @@
     id: string;
     title: string;
   }
+
+  const followedRegions = $derived(activeFollowedRegions($commonsLists.followedRegions));
 
   const hiddenCategories = $derived.by(() => {
     $commonsHiddenRevision;
@@ -100,6 +105,37 @@
         <InfoTip text={$t('commons.region.publicTip')} ariaLabel={$t('commons.region.publicTipAria')} />
       </span>
       <CommonsRegionPicker value={$commonsMyRegion} onCommit={persistRegion} />
+    </div>
+
+    <div class="hidden-commons-group">
+      <h3 class="hidden-commons-subheading">{$t('commons.follow.settingsTitle')}</h3>
+      {#if followedRegions.length === 0}
+        <p class="hidden-commons-empty">{$t('commons.follow.settingsEmpty')}</p>
+      {:else}
+        <ul class="hidden-commons-list" role="list">
+          {#each followedRegions as row (row.code)}
+            {@const title = displayName(row.code, $locale ?? 'en')}
+            <li class="hidden-commons-row">
+              <span class="hidden-commons-title">{title}</span>
+              <MoreActionsMenu
+                ariaLabel={$t('commons.follow.actionsAria', { values: { region: title } })}
+                items={[
+                  {
+                    id: 'open',
+                    label: $t('commons.follow.openMap'),
+                    onSelect: () => openCommonsArea('map', { regionCode: row.code }),
+                  },
+                  {
+                    id: 'unfollow',
+                    label: $t('commons.follow.unfollow'),
+                    onSelect: () => void setCommonsRegionFollowed(row.code, false),
+                  },
+                ]}
+              />
+            </li>
+          {/each}
+        </ul>
+      {/if}
     </div>
 
     <div class="hidden-commons-group">

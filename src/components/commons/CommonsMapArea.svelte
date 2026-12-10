@@ -4,12 +4,14 @@
   import CommonsBroadcastCard from './CommonsBroadcastCard.svelte';
   import CommonsWorldMap from './map/CommonsWorldMap.svelte';
   import CommonsMapRegionList from './map/CommonsMapRegionList.svelte';
+  import CommonsFollowRegion from './map/CommonsFollowRegion.svelte';
   import {
     commonsBroadcasts,
     commonsFeedError,
     commonsFeedSyncing,
     mergeCommonsBroadcastsByRegion,
   } from '../../lib/commons/commons-prefetch';
+  import { commonsAreaFilterRequest } from '../../stores/commons-ui';
   import {
     aggregateRegionCounts,
     circlesForFocus,
@@ -50,6 +52,14 @@
         s.regionCode &&
         regionMatchesFilter(s.regionCode, focusCode!)
     );
+  });
+
+  $effect(() => {
+    const req = $commonsAreaFilterRequest;
+    if (!req?.regionCode) return;
+    const live = resolveRegion(req.regionCode);
+    if (live) focusCode = live.code;
+    commonsAreaFilterRequest.set(null);
   });
 
   $effect(() => {
@@ -147,6 +157,9 @@
   </div>
 
   <aside class="map-side" aria-label={$t('commons.map.sideAria')}>
+    {#if focusCode}
+      <CommonsFollowRegion code={focusCode} />
+    {/if}
     <CommonsMapRegionList {circles} {focusCode} onSelect={selectRegion} />
 
     {#if focusCode}

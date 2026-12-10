@@ -25,6 +25,12 @@ describe('openCommonsArea', () => {
     expect(get(commonsAreaFilterRequest)).toEqual({ tags: ['neo'], tagMatch: 'or' });
   });
 
+  it('opens Map focused on a followed region', () => {
+    openCommonsArea('map', { regionCode: 'es-ct-barcelona' });
+    expect(get(commonsArea)).toBe('map');
+    expect(get(commonsAreaFilterRequest)).toEqual({ regionCode: 'es-ct-barcelona' });
+  });
+
   it('does not wipe area when already on Commons', () => {
     activeTopNavTab.set('commons');
     commonsArea.set('explorer');

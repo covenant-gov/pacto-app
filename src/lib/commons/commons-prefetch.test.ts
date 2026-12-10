@@ -25,10 +25,20 @@ vi.mock('../api/commons', () => ({
   fetchCommonsBroadcastsByRegion: vi.fn(),
 }));
 
-vi.mock('./commons-lists', () => ({
-  hydrateCommonsLists: vi.fn().mockResolvedValue(undefined),
-  resetCommonsLists: vi.fn(),
-}));
+vi.mock('./commons-lists', async () => {
+  const { writable } = await import('svelte/store');
+  return {
+    hydrateCommonsLists: vi.fn().mockResolvedValue(undefined),
+    resetCommonsLists: vi.fn(),
+    commonsLists: writable({
+      followedTags: [],
+      followedBundles: [],
+      mutedTags: [],
+      bundles: [],
+      followedRegions: [],
+    }),
+  };
+});
 
 vi.mock('../utils/tauri-errors', () => ({
   getInvokeErrorMessage: vi.fn((e: unknown, fallback: string) =>

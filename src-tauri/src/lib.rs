@@ -1485,6 +1485,7 @@ pub fn run() {
             commons_lists::commons_bundle_upsert,
             commons_lists::commons_bundle_delete,
             commons_lists::commons_follow_bundle,
+            commons_lists::commons_follow_region,
             commons::commons_get_local_active,
             commons::commons_cancel_broadcast,
             commons_events::commons_publish_public_event,

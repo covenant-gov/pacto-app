@@ -9,7 +9,8 @@ import {
   fetchCommonsBroadcastsByRegion,
   fetchCommonsBroadcastsCached,
 } from '../api/commons';
-import { hydrateCommonsLists, resetCommonsLists } from './commons-lists';
+import { commonsLists, hydrateCommonsLists, resetCommonsLists } from './commons-lists';
+import { activeFollowedRegions } from './followed-regions';
 import { dedupeCommonsBroadcasts } from './commons-feed';
 import { getInvokeErrorMessage } from '../utils/tauri-errors';
 import type { CommonsBroadcastDto } from './types';
@@ -52,7 +53,12 @@ export function scheduleCommonsStartupPrefetch(): void {
   if (prefetchStarted) return;
   prefetchStarted = true;
   void prefetchCachedBroadcasts();
-  void hydrateCommonsLists();
+  void hydrateCommonsLists().then(() => mergeFollowedRegionBroadcasts());
+}
+
+export async function mergeFollowedRegionBroadcasts(): Promise<void> {
+  const codes = activeFollowedRegions(get(commonsLists).followedRegions).map((r) => r.code);
+  await Promise.all(codes.map((code) => mergeCommonsBroadcastsByRegion(code)));
 }
 
 export async function mergeCommonsBroadcastsByTags(tags: string[]): Promise<void> {

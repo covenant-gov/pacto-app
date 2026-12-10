@@ -39,6 +39,16 @@ Wire/storage may still use `visibility: 'public' | 'private'` for Commons eligib
 2. **World view:** Natural Earth land/countries (bundled TopoJSON; no tile API). Soft circles only for catalog regions with ≥1 opted-in broadcast or public squad (`region_code`). Position and geographic radius come from the catalog (`center` / `radiusKm`); visual weight scales with `log(1 + count)`. Counts roll up ancestors because events carry every ancestor `#l` tag.
 3. **Zoom:** click a circle (or the accessible region list) to drill country → subdivision → metro. Breadcrumb + Escape go up. Zoomed view fits the catalog circle, highlights the parent country outline when available, and shows a side list of matching broadcasts and public squads.
 4. Circles are never derived from members or device location. No per-person markers.
+5. **Follow** on a zoomed region (optional until date). Followed cities are a private NIP-51 list — not Settings “my region”. Explorer shows a **Following** strip that opens Map at that code.
+
+### Follow city / region
+
+Distinct from Settings → Commons **home region** (`pacto_commons_my_region_v1_<npub>`, local only). Followed codes sync across devices.
+
+1. Zoom the map (or manage the list in Settings → Commons) → **Follow**. Optional **Until** auto-unfollows after that civil date.
+2. Kind **30000** addressable list, `d = pacto_followed_regions`. Public tags are **only** that `d`. Private NIP-44 `.content` is `[["l","<code>","pacto.region"], …]` with an optional 4th unix until.
+3. Active followed codes fan out `commons_fetch_broadcasts_by_region` (`#l`). Parent follows match metro events because those events carry ancestor labels. Featured mosaic treats followed regions like home region.
+4. Public calendar events for followed cities wait on the Events subscribe hook (same `#l` filters on 31922/31923).
 
 ### Broadcasts (Live Square)
 
@@ -176,7 +186,7 @@ Lookback `COMMONS_FETCH_LOOKBACK_SECS` = 720 h. Queries on the Commons relay set
 3. `{kinds:[5], "#L":["pacto.commons"]}` — hide `e`/`a` when pubkey matches
 4. Legacy `{kinds:[30078], "#d":["pacto_commons_broadcast"]}` — **read-only, one release** (`// REMOVE-AFTER-NEXT-RELEASE`); dual-read `expiration` else `exp`
 5. On tag-chip / bundle focus: same `#L` filters **plus** `#t` (`commons_fetch_broadcasts_by_tags`) so a rare tag is findable from another client. Client-side AND/OR in `commons-feed.ts` still applies.
-6. On region filter: same `#L` filters **plus** `#l` (`commons_fetch_broadcasts_by_region`). Parent codes match metro events because those events also carry ancestor `l` tags. `commons-feed.ts` still filters by ancestry when a relay ignores `#l`.
+6. On region filter: same `#L` filters **plus** `#l` (`commons_fetch_broadcasts_by_region`). Parent codes match metro events because those events also carry ancestor `l` tags. `commons-feed.ts` still filters by ancestry when a relay ignores `#l`. Followed cities use the same `#l` fetch, fan-out per active code.
 
 Dedupe `(pubkey, d)` newest wins; readers keep at most 3 squad slots / 1 user slot.
 
@@ -219,7 +229,7 @@ Commands: `commons_publish_public_event`, `commons_update_public_event`, `common
 | `pacto_commons_join_requests_<npub>` | Join-request rate limit |
 | SQLite `commons_broadcasts` | Ingested feed cache (`kind`, `slot`, `note_event_id`, `source` = `structured` \| `note` \| `legacy`, optional `region_code`) |
 | SQLite `commons_tag_trending` | Local trending `(tag, pubkey)` window |
-| SQLite `commons_nip51_lists` | Cached decrypted follow / mute / bundle items |
+| SQLite `commons_nip51_lists` | Cached decrypted follow / mute / bundle items, plus kind 30000 `pacto_followed_regions` |
 | SQLite `commons_squad_profiles` | Hash of last published squad kind 0 |
 | SQLite `commons_public_events` | Ingested public NIP-52 calendar cache |
 | SQLite `commons_public_event_rsvps` | RSVP rows for owned public events + local RSVP state |
@@ -234,7 +244,7 @@ Cleared on logout via `clearAccountState`, except `pacto_commons_broadcasted_<np
 |-------|----------|
 | Wire + publish/fetch | `src-tauri/src/commons.rs` |
 | Region catalog | `src/lib/commons/regions.json`, `src/lib/commons/regions.ts`, `src-tauri/src/commons_regions.rs` (`region_label_tags`) |
-| Tauri commands | `commons_publish_broadcast`, `commons_update_broadcast`, `commons_fetch_broadcasts`, `commons_fetch_broadcasts_by_tags`, `commons_fetch_broadcasts_by_region`, `commons_trending_tags`, `commons_get_local_active`, `commons_cancel_broadcast`, `commons_lists_*`, `commons_follow_tag`, `commons_mute_tag`, `commons_bundle_*` |
+| Tauri commands | `commons_publish_broadcast`, `commons_update_broadcast`, `commons_fetch_broadcasts`, `commons_fetch_broadcasts_by_tags`, `commons_fetch_broadcasts_by_region`, `commons_trending_tags`, `commons_get_local_active`, `commons_cancel_broadcast`, `commons_lists_*`, `commons_follow_tag`, `commons_follow_region`, `commons_mute_tag`, `commons_bundle_*` |
 | Frontend API | `src/lib/api/commons.ts` |
 | Types | `src/lib/commons/types.ts` |
 | Feed filter/sort/dedupe | `src/lib/commons/commons-feed.ts` |
@@ -247,11 +257,12 @@ Cleared on logout via `clearAccountState`, except `pacto_commons_broadcasted_<np
 | User broadcast | `src/lib/commons/user-broadcast.ts`, `UserCommonsBroadcastPanel.svelte`, `PersonalBroadcastModal.svelte` |
 | Public events (NIP-52) | `src-tauri/src/commons_events.rs`, `src/lib/api/commons-events.ts`, `commons-events-feed.ts`, `commons-events-prefetch.ts`, `publish-public-from-squad-event.ts`, `CommonsEventsArea.svelte`, CreateEventModal Make public, EventDetail host queue |
 | Explorer + areas | `CommonsView.svelte` (router), `CommonsExplorerMosaic.svelte`, `CommonsBroadcastsArea.svelte`, `CommonsEventsArea.svelte`, `CommonsMapArea.svelte`, `CommonsComingSoonArea.svelte`; area state in `stores/commons-ui.ts` + `open-commons-area.ts` |
-| Regional map | `src/lib/commons/map/` (`basemap.ts`, `projection.ts`, `region-counts.ts`), `CommonsWorldMap.svelte`, `CommonsMapRegionList.svelte`; deps `d3-geo`, `topojson-client`, `world-atlas` (Natural Earth 110m, bundled — no runtime tile fetch) |
+| Regional map | `src/lib/commons/map/` (`basemap.ts`, `projection.ts`, `region-counts.ts`), `CommonsWorldMap.svelte`, `CommonsMapRegionList.svelte`, `CommonsFollowRegion.svelte`; deps `d3-geo`, `topojson-client`, `world-atlas` (Natural Earth 110m, bundled — no runtime tile fetch) |
 | Feed UI | `CommonsBroadcastsArea.svelte`, `CommonsTopFilters.svelte`, `CommonsBroadcastCard.svelte`, `CommonsRegionPicker.svelte` |
-| Featured pick | `commons-featured.ts` (followed tags + region, else newest) |
+| Featured pick | `commons-featured.ts` (followed tags + home region + followed cities, else newest) |
 | Tag browse / search | `CommonsTagBrowser.svelte` (passive tiles in Broadcasts), `CommonsTagMenu.svelte` (shared genre dropdown), `CommonsTagPicker.svelte` (searchable picker wrapping the menu, used in the broadcast composer) |
 | Follow / mute / bundles | `src-tauri/src/commons_lists.rs`, `src/lib/api/commons-lists.ts`, `src/lib/commons/commons-lists.ts`, Settings → Commons |
+| Followed regions | kind 30000 `pacto_followed_regions` (private `l` tags); `followed-regions.ts`; Map Follow + explorer strip |
 | Local trending | `src-tauri/src/commons_trending.rs` |
 | Personal panel | `CommonsPersonalPanel.svelte` |
 | Card actions | `src/lib/commons/commons-card-actions.ts` |
@@ -269,6 +280,7 @@ Relays: **`trusted_relays::commons_relays()`** = trusted union public (Damus, Pr
 - A personal broadcast is signed by the user's main key. A squad broadcast is signed by the Join inbox key.
 - The kind 1 note carries no `p` tags, MLS ids, or member data.
 - **Map circles** sit on curated catalog centroids with fixed catalog radii. They aggregate opted-in broadcasts / public squad regions only — never live presence or per-person markers.
+- **Followed cities** are travel intent. They are never plaintext on relays (NIP-44 to self). RSVP to a public event remains public (31925) — Events UI already warns before RSVP.
 
 ---
 

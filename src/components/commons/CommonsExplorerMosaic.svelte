@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { t } from 'svelte-i18n';
+  import { t, locale } from 'svelte-i18n';
   import RefreshIconButton from '../ui/RefreshIconButton.svelte';
   import TopicChip from './TopicChip.svelte';
   import {
@@ -22,6 +22,8 @@
     getHiddenCommonsCategoryIds,
   } from '../../lib/commons/commons-hidden';
   import { commonsMyRegion } from '../../stores/commons-my-region';
+  import { activeFollowedRegions } from '../../lib/commons/followed-regions';
+  import { displayName } from '../../lib/commons/regions';
 
   interface Props {
     onRefresh?: () => void;
@@ -35,10 +37,12 @@
   });
   const topicGroups = $derived(filterVisibleTopicGroups(TOPIC_GROUPS, hiddenCategoryIds));
 
+  const followedRegions = $derived(activeFollowedRegions($commonsLists.followedRegions));
   const featured = $derived(
     pickFeaturedBroadcast($commonsBroadcasts, {
       followedTags: $commonsLists.followedTags,
       regionCode: $commonsMyRegion,
+      followedRegionCodes: followedRegions.map((r) => r.code),
     })
   );
   const recruiting = $derived(pickRecruitingSquadBroadcasts($commonsBroadcasts, 3));
@@ -69,6 +73,27 @@
     </button>
   {/each}
 </div>
+
+{#if followedRegions.length > 0}
+  <section class="explorer-following" aria-labelledby="commons-following-heading">
+    <h2 id="commons-following-heading" class="explorer-following-title">
+      {$t('commons.follow.explorerHeading')}
+    </h2>
+    <ul class="explorer-following-list" role="list">
+      {#each followedRegions as row (row.code)}
+        <li>
+          <button
+            type="button"
+            class="explorer-following-chip"
+            onclick={() => openCommonsArea('map', { regionCode: row.code })}
+          >
+            {displayName(row.code, $locale ?? 'en')}
+          </button>
+        </li>
+      {/each}
+    </ul>
+  </section>
+{/if}
 
 <div class="explorer-mosaic" role="navigation" aria-label={$t('commons.explorer.mosaicAria')}>
   <button
@@ -210,6 +235,50 @@
   }
 
   .explorer-chip:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  .explorer-following {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .explorer-following-title {
+    margin: 0;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .explorer-following-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .explorer-following-chip {
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid var(--brand-line, var(--brand));
+    background: var(--brand-soft);
+    color: var(--text-primary);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .explorer-following-chip:hover {
+    background: var(--bg-hover);
+  }
+
+  .explorer-following-chip:focus-visible {
     outline: 2px solid var(--brand);
     outline-offset: 2px;
   }

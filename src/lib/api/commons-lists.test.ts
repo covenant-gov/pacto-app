@@ -7,6 +7,7 @@ import {
   muteCommonsTag,
   upsertCommonsBundle,
   deleteCommonsBundle,
+  followCommonsRegion,
 } from './commons-lists';
 
 vi.mock('@tauri-apps/api/core');
@@ -24,6 +25,7 @@ describe('commons list command wrappers', () => {
       followedBundles: [],
       mutedTags: [],
       bundles: [],
+      followedRegions: [],
     });
     await fetchCommonsListsCached();
     expect(mockedInvoke).toHaveBeenCalledWith('commons_lists_cached');
@@ -35,6 +37,7 @@ describe('commons list command wrappers', () => {
       followedBundles: [],
       mutedTags: [],
       bundles: [],
+      followedRegions: [],
     });
     await syncCommonsLists();
     expect(mockedInvoke).toHaveBeenCalledWith('commons_lists_sync');
@@ -46,6 +49,7 @@ describe('commons list command wrappers', () => {
       followedBundles: [],
       mutedTags: [],
       bundles: [],
+      followedRegions: [],
     });
     await followCommonsTag('neo', true);
     expect(mockedInvoke).toHaveBeenCalledWith('commons_follow_tag', { tag: 'neo', follow: true });
@@ -57,6 +61,7 @@ describe('commons list command wrappers', () => {
       followedBundles: [],
       mutedTags: ['spam'],
       bundles: [],
+      followedRegions: [],
     });
     await muteCommonsTag('spam', true);
     expect(mockedInvoke).toHaveBeenCalledWith('commons_mute_tag', { tag: 'spam', mute: true });
@@ -68,6 +73,7 @@ describe('commons list command wrappers', () => {
       followedBundles: [],
       mutedTags: [],
       bundles: [{ id: 'labor', title: 'Labor', tags: ['neo'] }],
+      followedRegions: [],
     });
     await upsertCommonsBundle('labor', 'Labor', ['neo']);
     expect(mockedInvoke).toHaveBeenCalledWith('commons_bundle_upsert', {
@@ -83,8 +89,25 @@ describe('commons list command wrappers', () => {
       followedBundles: [],
       mutedTags: [],
       bundles: [],
+      followedRegions: [],
     });
     await deleteCommonsBundle('labor');
     expect(mockedInvoke).toHaveBeenCalledWith('commons_bundle_delete', { id: 'labor' });
+  });
+
+  it('followCommonsRegion sends commons_follow_region', async () => {
+    mockedInvoke.mockResolvedValueOnce({
+      followedTags: [],
+      followedBundles: [],
+      mutedTags: [],
+      bundles: [],
+      followedRegions: [{ code: 'es-ct-barcelona', until: 1800000000 }],
+    });
+    await followCommonsRegion('es-ct-barcelona', true, 1800000000);
+    expect(mockedInvoke).toHaveBeenCalledWith('commons_follow_region', {
+      code: 'es-ct-barcelona',
+      follow: true,
+      until: 1800000000,
+    });
   });
 });

@@ -2,6 +2,7 @@ import { get, writable } from 'svelte/store';
 import {
   deleteCommonsBundle,
   fetchCommonsListsCached,
+  followCommonsRegion,
   followCommonsTag,
   muteCommonsTag,
   syncCommonsLists,
@@ -14,6 +15,7 @@ const EMPTY: CommonsListsState = {
   followedBundles: [],
   mutedTags: [],
   bundles: [],
+  followedRegions: [],
 };
 
 export const commonsLists = writable<CommonsListsState>(EMPTY);
@@ -38,6 +40,14 @@ export async function hydrateCommonsLists(): Promise<void> {
   } catch {
     // Keep cached state.
   }
+}
+
+export async function setCommonsRegionFollowed(
+  code: string,
+  follow: boolean,
+  until?: number | null
+): Promise<void> {
+  apply(await followCommonsRegion(code, follow, until));
 }
 
 export async function setCommonsTagFollowed(tag: string, follow: boolean): Promise<void> {

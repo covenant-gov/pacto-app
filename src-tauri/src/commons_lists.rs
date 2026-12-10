@@ -12,6 +12,8 @@ use crate::nostr_sign;
 pub const KIND_MUTE: u16 = 10_000;
 pub const KIND_FOLLOW: u16 = 10_015;
 pub const KIND_BUNDLE: u16 = 30_015;
+pub const KIND_FOLLOW_SET: u16 = 30_000;
+pub const D_FOLLOWED_REGIONS: &str = "pacto_followed_regions";
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub struct ListTag {
@@ -27,6 +29,14 @@ pub struct CommonsBundleDto {
     pub tags: Vec<String>,
 }
 
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct FollowedRegion {
+    pub code: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub until: Option<u64>,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize, Default)]
 #[serde(rename_all = "camelCase")]
 pub struct CommonsListsState {
@@ -34,6 +44,8 @@ pub struct CommonsListsState {
     pub followed_bundles: Vec<String>,
     pub muted_tags: Vec<String>,
     pub bundles: Vec<CommonsBundleDto>,
+    #[serde(default)]
+    pub followed_regions: Vec<FollowedRegion>,
 }
 
 fn session_keys() -> Result<Keys, String> {
@@ -42,8 +54,8 @@ fn session_keys() -> Result<Keys, String> {
     Keys::from_mnemonic(phrase, None).map_err(|e| e.to_string())
 }
 
-fn encrypt_private_items(keys: &Keys, items: &[ListTag]) -> Result<String, String> {
-    let json = serde_json::to_string(&items_as_wire(items)).map_err(|e| e.to_string())?;
+fn encrypt_private_wire(keys: &Keys, rows: &[Vec<String>]) -> Result<String, String> {
+    let json = serde_json::to_string(rows).map_err(|e| e.to_string())?;
     nip44::encrypt(
         keys.secret_key(),
         &keys.public_key(),
@@ -51,6 +63,23 @@ fn encrypt_private_items(keys: &Keys, items: &[ListTag]) -> Result<String, Strin
         Version::V2,
     )
     .map_err(|e| e.to_string())
+}
+
+fn encrypt_private_items(keys: &Keys, items: &[ListTag]) -> Result<String, String> {
+    let rows: Vec<Vec<String>> = items_as_wire(items)
+        .into_iter()
+        .map(|pair| pair.to_vec())
+        .collect();
+    encrypt_private_wire(keys, &rows)
+}
+
+fn decrypt_private_wire(keys: &Keys, content: &str) -> Result<Vec<Vec<String>>, String> {
+    if content.trim().is_empty() {
+        return Ok(vec![]);
+    }
+    let plain = nip44::decrypt(keys.secret_key(), &keys.public_key(), content.as_bytes())
+        .map_err(|e| e.to_string())?;
+    serde_json::from_str(&plain).map_err(|e| e.to_string())
 }
 
 fn items_as_wire(items: &[ListTag]) -> Vec<[String; 2]> {
@@ -82,6 +111,63 @@ fn parse_private_tag_json(plain: &str) -> Result<Vec<ListTag>, String> {
         });
     }
     Ok(out)
+}
+
+pub fn parse_followed_region_wire(rows: &[Vec<String>]) -> Vec<FollowedRegion> {
+    let mut out = Vec::new();
+    for row in rows {
+        if row.len() < 3 {
+            continue;
+        }
+        if row[0] != "l" {
+            continue;
+        }
+        if row.get(2).map(String::as_str) != Some(crate::commons_regions::PACTO_REGION_LABEL) {
+            continue;
+        }
+        let Some(region) = crate::commons_regions::resolve_region(&row[1]) else {
+            continue;
+        };
+        let until = row.get(3).and_then(|s| s.parse::<u64>().ok()).filter(|&n| n > 0);
+        out.retain(|r: &FollowedRegion| r.code != region.code);
+        out.push(FollowedRegion {
+            code: region.code.clone(),
+            until,
+        });
+    }
+    out
+}
+
+pub fn followed_regions_as_wire(items: &[FollowedRegion]) -> Vec<Vec<String>> {
+    items
+        .iter()
+        .map(|r| {
+            let mut row = vec![
+                "l".into(),
+                r.code.clone(),
+                crate::commons_regions::PACTO_REGION_LABEL.into(),
+            ];
+            if let Some(until) = r.until {
+                row.push(until.to_string());
+            }
+            row
+        })
+        .collect()
+}
+
+pub fn active_followed_regions(items: &[FollowedRegion], now: u64) -> Vec<FollowedRegion> {
+    items
+        .iter()
+        .filter(|r| r.until.map(|u| u >= now).unwrap_or(true))
+        .cloned()
+        .collect()
+}
+
+fn now_secs() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
 }
 
 fn bundle_id_ok(raw: &str) -> bool {
@@ -157,6 +243,49 @@ fn read_row(conn: &Connection, kind: u16, d: &str) -> Result<Option<(Vec<ListTag
     Ok(Some((items, title)))
 }
 
+fn cache_followed_regions(
+    conn: &Connection,
+    event_id: &str,
+    created_at: i64,
+    items: &[FollowedRegion],
+) -> Result<(), String> {
+    let json = serde_json::to_string(items).map_err(|e| e.to_string())?;
+    conn.execute(
+        r#"INSERT INTO commons_nip51_lists (kind, d, event_id, created_at, items_json, title)
+           VALUES (?1, ?2, ?3, ?4, ?5, NULL)
+           ON CONFLICT(kind, d) DO UPDATE SET
+             event_id = excluded.event_id,
+             created_at = excluded.created_at,
+             items_json = excluded.items_json,
+             title = excluded.title
+           WHERE excluded.created_at >= commons_nip51_lists.created_at"#,
+        params![
+            KIND_FOLLOW_SET as i64,
+            D_FOLLOWED_REGIONS,
+            event_id,
+            created_at,
+            json
+        ],
+    )
+    .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+fn read_followed_regions(conn: &Connection) -> Result<Vec<FollowedRegion>, String> {
+    let json: Option<String> = conn
+        .query_row(
+            "SELECT items_json FROM commons_nip51_lists WHERE kind = ?1 AND d = ?2",
+            params![KIND_FOLLOW_SET as i64, D_FOLLOWED_REGIONS],
+            |r| r.get(0),
+        )
+        .optional()
+        .map_err(|e| e.to_string())?;
+    let Some(json) = json else {
+        return Ok(vec![]);
+    };
+    serde_json::from_str(&json).map_err(|e| e.to_string())
+}
+
 fn delete_row(conn: &Connection, kind: u16, d: &str) -> Result<(), String> {
     conn.execute(
         "DELETE FROM commons_nip51_lists WHERE kind = ?1 AND d = ?2",
@@ -192,12 +321,22 @@ pub fn lists_state_from_db(conn: &Connection) -> Result<CommonsListsState, Strin
         });
     }
     bundles.sort_by(|a, b| a.title.cmp(&b.title).then(a.id.cmp(&b.id)));
+    let followed_regions =
+        active_followed_regions(&read_followed_regions(conn).unwrap_or_default(), now_secs());
     Ok(CommonsListsState {
         followed_tags: values_of(&follow.0, "t"),
         followed_bundles: values_of(&follow.0, "a"),
         muted_tags: values_of(&mute.0, "t"),
         bundles,
+        followed_regions,
     })
+}
+
+fn build_followed_regions_event(keys: &Keys, items: &[FollowedRegion]) -> Result<Event, String> {
+    let content = encrypt_private_wire(keys, &followed_regions_as_wire(items))?;
+    let builder =
+        EventBuilder::new(Kind::from(KIND_FOLLOW_SET), content).tag(Tag::identifier(D_FOLLOWED_REGIONS));
+    nostr_sign::sign_with(builder, keys)
 }
 
 fn build_list_event(
@@ -233,10 +372,24 @@ async fn publish_list_event(event: &Event) -> Result<(), String> {
 
 fn ingest_list_event(conn: &Connection, keys: &Keys, event: &Event) -> Result<(), String> {
     let kind = event.kind.as_u16();
-    if kind != KIND_MUTE && kind != KIND_FOLLOW && kind != KIND_BUNDLE {
+    if event.pubkey != keys.public_key() {
         return Ok(());
     }
-    if event.pubkey != keys.public_key() {
+    if kind == KIND_FOLLOW_SET {
+        if event.tags.identifier() != Some(D_FOLLOWED_REGIONS) {
+            return Ok(());
+        }
+        let wire = decrypt_private_wire(keys, &event.content)?;
+        let items = parse_followed_region_wire(&wire);
+        cache_followed_regions(
+            conn,
+            &event.id.to_hex(),
+            event.created_at.as_secs() as i64,
+            &items,
+        )?;
+        return Ok(());
+    }
+    if kind != KIND_MUTE && kind != KIND_FOLLOW && kind != KIND_BUNDLE {
         return Ok(());
     }
     let items = decrypt_private_items(keys, &event.content)?;
@@ -319,6 +472,7 @@ pub async fn commons_lists_sync() -> Result<CommonsListsState, String> {
         Kind::from(KIND_MUTE),
         Kind::from(KIND_FOLLOW),
         Kind::from(KIND_BUNDLE),
+        Kind::from(KIND_FOLLOW_SET),
     ]);
     let mut events = client
         .stream_events_from(urls, filter, Duration::from_secs(8))
@@ -329,13 +483,31 @@ pub async fn commons_lists_sync() -> Result<CommonsListsState, String> {
     while let Some(event) = events.next().await {
         collected.push(event);
     }
-    with_db(|conn| {
+    let (state, prune_event) = with_db(|conn| {
         for event in &collected {
             let _ = ingest_list_event(conn, &keys, event);
         }
-        lists_state_from_db(conn)
+        let stored = read_followed_regions(conn)?;
+        let active = active_followed_regions(&stored, now_secs());
+        let prune_event = if active.len() != stored.len() {
+            let event = build_followed_regions_event(&keys, &active)?;
+            cache_followed_regions(
+                conn,
+                &event.id.to_hex(),
+                event.created_at.as_secs() as i64,
+                &active,
+            )?;
+            Some(event)
+        } else {
+            None
+        };
+        Ok((lists_state_from_db(conn)?, prune_event))
     })
-    .await
+    .await?;
+    if let Some(event) = prune_event {
+        let _ = publish_list_event(&event).await;
+    }
+    Ok(state)
 }
 
 #[tauri::command]
@@ -408,6 +580,47 @@ pub async fn commons_bundle_delete(id: String) -> Result<CommonsListsState, Stri
     })
     .await?;
     let _ = publish_list_event(&published).await;
+    Ok(state)
+}
+
+#[tauri::command]
+pub async fn commons_follow_region(
+    code: String,
+    follow: bool,
+    until: Option<u64>,
+) -> Result<CommonsListsState, String> {
+    let Some(region) = crate::commons_regions::resolve_region(&code) else {
+        return Err("Unknown region".into());
+    };
+    let now = now_secs();
+    if follow {
+        if let Some(u) = until {
+            if u < now {
+                return Err("Until must be in the future".into());
+            }
+        }
+    }
+    let keys = session_keys()?;
+    let (event, state) = with_db(|conn| {
+        let mut items = active_followed_regions(&read_followed_regions(conn)?, now);
+        items.retain(|i| i.code != region.code);
+        if follow {
+            items.push(FollowedRegion {
+                code: region.code.clone(),
+                until,
+            });
+        }
+        let event = build_followed_regions_event(&keys, &items)?;
+        cache_followed_regions(
+            conn,
+            &event.id.to_hex(),
+            event.created_at.as_secs() as i64,
+            &items,
+        )?;
+        Ok((event, lists_state_from_db(conn)?))
+    })
+    .await?;
+    let _ = publish_list_event(&event).await;
     Ok(state)
 }
 
@@ -491,5 +704,98 @@ mod tests {
         assert!(event.content.contains("neo") == false);
         let decoded = decrypt_private_items(&keys, &event.content).unwrap();
         assert_eq!(values_of(&decoded, "t"), vec!["neo".to_string(), "dao".to_string()]);
+    }
+
+    #[test]
+    fn followed_region_event_hides_codes_from_public_tags() {
+        let keys = Keys::generate();
+        let items = vec![FollowedRegion {
+            code: "es-ct-barcelona".into(),
+            until: Some(1_800_000_000),
+        }];
+        let event = build_followed_regions_event(&keys, &items).unwrap();
+        assert_eq!(event.kind, Kind::from(KIND_FOLLOW_SET));
+        assert_eq!(event.tags.identifier(), Some(D_FOLLOWED_REGIONS));
+        let l_tags: Vec<_> = event
+            .tags
+            .iter()
+            .filter(|t| crate::nostr_tags::is_letter(t, Alphabet::L))
+            .collect();
+        assert!(l_tags.is_empty());
+        assert!(!event.content.contains("barcelona"));
+        assert!(!event.content.contains("es-ct"));
+        let wire = decrypt_private_wire(&keys, &event.content).unwrap();
+        assert_eq!(
+            wire,
+            vec![vec![
+                "l".to_string(),
+                "es-ct-barcelona".to_string(),
+                "pacto.region".to_string(),
+                "1800000000".to_string(),
+            ]]
+        );
+        assert_eq!(parse_followed_region_wire(&wire), items);
+    }
+
+    #[test]
+    fn followed_region_wire_drops_unknown_codes() {
+        let rows = vec![
+            vec![
+                "l".to_string(),
+                "not-a-place".to_string(),
+                "pacto.region".to_string(),
+            ],
+            vec![
+                "l".to_string(),
+                "us-ca-bayarea".to_string(),
+                "pacto.region".to_string(),
+            ],
+            vec!["t".to_string(), "neo".to_string()],
+        ];
+        let parsed = parse_followed_region_wire(&rows);
+        assert_eq!(
+            parsed,
+            vec![FollowedRegion {
+                code: "us-ca-bayarea".into(),
+                until: None,
+            }]
+        );
+    }
+
+    #[test]
+    fn expired_followed_regions_are_dropped() {
+        let items = vec![
+            FollowedRegion {
+                code: "us".into(),
+                until: Some(100),
+            },
+            FollowedRegion {
+                code: "co-dc-bogota".into(),
+                until: Some(200),
+            },
+            FollowedRegion {
+                code: "es-ct-barcelona".into(),
+                until: None,
+            },
+        ];
+        let active = active_followed_regions(&items, 150);
+        assert_eq!(
+            active.iter().map(|r| r.code.as_str()).collect::<Vec<_>>(),
+            vec!["co-dc-bogota", "es-ct-barcelona"]
+        );
+    }
+
+    #[test]
+    fn ingest_followed_regions_round_trip() {
+        let keys = Keys::generate();
+        let items = vec![FollowedRegion {
+            code: "us-ca".into(),
+            until: None,
+        }];
+        let event = build_followed_regions_event(&keys, &items).unwrap();
+        let c = conn();
+        ingest_list_event(&c, &keys, &event).unwrap();
+        let state = lists_state_from_db(&c).unwrap();
+        assert_eq!(state.followed_regions, items);
     }
 }
