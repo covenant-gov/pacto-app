@@ -21,6 +21,7 @@ These docs are **tracked in git** and are the primary map for humans and coding 
 | **[messaging/DM_PINS.md](./messaging/DM_PINS.md)** | Friends-only DM pins (cap 5): NIP-78 `pacto:dm-pins`, NIP-44 to self, local-first LWW |
 | **[messaging/DM_REQUESTS.md](./messaging/DM_REQUESTS.md)** | Request inbox: Accept, safe preview, bulk actions, local Report, Who can message me |
 | **[messaging/DM_THREAD_MENU.md](./messaging/DM_THREAD_MENU.md)** | Thread kebab: pin, mute (orthogonal to notification level), peer profile modal |
+| **[messaging/DM_COMPOSER.md](./messaging/DM_COMPOSER.md)** | Composer hint, DM `@` as plain text, squad mention envelope unchanged |
 | **[nostr/](./nostr/)** | Relay-facing behavior, rumor pipeline, module index |
 | **[mls/](./mls/)** | MDK engine, storage split, invites, eviction & leave |
 | **[storage-layout/](./storage-layout/)** | SQLite schema, paths, logout, local message encryption |

@@ -761,6 +761,8 @@
     onSendFile={handleSendFile}
     onSendGif={handleSendGif}
     onTyping={onTyping}
+    dmPeerNpub={npub}
+    squadProfiles={$profiles}
     repliedTo={replyToMessageId ?? undefined}
     repliedToPreview={replyPreview}
     onCancelReply={cancelReply}
