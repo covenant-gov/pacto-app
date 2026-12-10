@@ -30,12 +30,15 @@ use tauri::{AppHandle, Runtime};
 use tokio::sync::Mutex as TokioMutex;
 use tokio::time::Duration;
 
-use super::emit::{send_banner, window_focused, SingleEventNotification};
+use super::emit::{interrupt_os_delivery_blocked, send_banner, SingleEventNotification};
 
 /// Coalescing window length. A single named constant per the plan — short
 /// enough that the added latency on a DM is imperceptible, tunable without
 /// touching the state machine.
+#[cfg(not(test))]
 const COALESCE_WINDOW: Duration = Duration::from_secs(4);
+#[cfg(test)]
+const COALESCE_WINDOW: Duration = Duration::from_millis(50);
 
 struct ChatWindow {
     pending_count: u32,
@@ -97,7 +100,7 @@ pub async fn preempt_and_emit<R: Runtime>(
         windows.remove(chat_id);
     }
 
-    if window_focused(&handle) {
+    if interrupt_os_delivery_blocked(&handle, chat_id) {
         return;
     }
     send_banner(&handle, &single.title, &single.body);
@@ -118,10 +121,8 @@ async fn flush<R: Runtime>(
     };
     let Some(window) = window else { return };
 
-    // Re-checked at flush per the coalescer's acceptance scenario: a window
-    // that opens unfocused but flushes after the app regains focus emits
-    // nothing — the member has since seen the chat.
-    if window_focused(&handle) {
+    // Re-checked at flush: focus regain or DM mute after enqueue suppresses the banner.
+    if interrupt_os_delivery_blocked(&handle, &chat_id) {
         return;
     }
 
@@ -146,6 +147,10 @@ pub(crate) async fn has_window(chat_id: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use super::super::emit::{
+        test_force_chat_muted, test_reset_notification_hooks, TEST_BANNER_EMIT_COUNT,
+    };
+    use std::sync::atomic::Ordering;
 
     fn test_handle() -> AppHandle<tauri::test::MockRuntime> {
         tauri::test::mock_builder()
@@ -286,6 +291,34 @@ mod tests {
         assert_eq!(
             window.pending_count, 1,
             "the closed window's count must not carry over"
+        );
+    }
+
+    #[tokio::test]
+    async fn coalesced_flush_skips_banner_when_chat_muted_before_window_closes() {
+        test_reset_notification_hooks();
+        let handle = test_handle();
+        let chat_id = "chat-muted-flush".to_string();
+        register_interrupt(
+            handle.clone(),
+            chat_id.clone(),
+            "Chat".to_string(),
+            single("hi"),
+        )
+        .await;
+        test_force_chat_muted(&chat_id);
+
+        tokio::time::sleep(COALESCE_WINDOW + Duration::from_millis(50)).await;
+
+        assert_eq!(
+            TEST_BANNER_EMIT_COUNT.load(Ordering::SeqCst),
+            0,
+            "muted chat must not emit a coalesced banner at flush"
+        );
+        let windows = WINDOWS.lock().await;
+        assert!(
+            !windows.contains_key(&chat_id),
+            "flush must still clear the window"
         );
     }
 }
