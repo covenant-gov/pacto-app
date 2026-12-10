@@ -20,6 +20,7 @@ import {
 } from './squad-create-broadcast';
 import { normalizeSquadBroadcastTags } from './tags';
 import { resolveRegion } from './regions';
+import { COMMONS_SQUAD_MANAGED_SLOTS } from './commons-live-square';
 import { getJoinInboxState } from '../squad/join-inbox';
 
 const tFn = get(t);
@@ -34,12 +35,13 @@ async function requireJoinInboxHolder(squadId: string): Promise<string | null> {
 }
 
 export async function fetchActiveSquadCommonsBroadcast(
-  squadId: string
+  squadId: string,
+  slot = 'general'
 ): Promise<CommonsBroadcastLocalState | null> {
-  const local = getActiveCommonsBroadcastLocalState('squad', squadId);
+  const local = getActiveCommonsBroadcastLocalState('squad', squadId, undefined, slot);
   if (local) return local;
   try {
-    const dto = await getLocalActiveCommonsBroadcast('squad', squadId);
+    const dto = await getLocalActiveCommonsBroadcast('squad', squadId, slot);
     if (!dto) return null;
     recordCommonsBroadcastLocalState(dto);
     return localStateFromDto(dto);
@@ -47,6 +49,18 @@ export async function fetchActiveSquadCommonsBroadcast(
     console.warn('[commons] fetchActiveSquadCommonsBroadcast failed', e);
     return null;
   }
+}
+
+/** Active general + recruiting slots for a squad (Join inbox local cache / SQLite). */
+export async function listActiveSquadCommonsBroadcasts(
+  squadId: string
+): Promise<CommonsBroadcastLocalState[]> {
+  const out: CommonsBroadcastLocalState[] = [];
+  for (const slot of COMMONS_SQUAD_MANAGED_SLOTS) {
+    const active = await fetchActiveSquadCommonsBroadcast(squadId, slot);
+    if (active) out.push(active);
+  }
+  return out;
 }
 
 export function formatBroadcastCooldownRemaining(
@@ -67,13 +81,14 @@ export function formatBroadcastCooldownRemaining(
 }
 
 export async function cancelSquadCommonsBroadcast(
-  squadId: string
+  squadId: string,
+  slot = 'general'
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const gate = await requireJoinInboxHolder(squadId);
   if (gate) return { ok: false, error: gate };
   try {
-    await cancelCommonsBroadcast('squad', squadId);
-    clearCommonsBroadcastLocalState('squad', squadId);
+    await cancelCommonsBroadcast('squad', squadId, slot);
+    clearCommonsBroadcastLocalState('squad', squadId, slot);
     return { ok: true };
   } catch (e: unknown) {
     return { ok: false, error: getInvokeErrorMessage(e, tFn('commons.errors.cancelBroadcastFailed')) };
@@ -91,6 +106,8 @@ export async function publishSquadCommonsBroadcast(
     /** Author-selected tags; falls back to squad.commonsTags when omitted. */
     tags?: string[];
     regionCode?: string | null;
+    /** `general` (default) or `recruiting`. */
+    slot?: string;
   }
 ): Promise<{ ok: true; skipped?: boolean } | { ok: false; error: string }> {
   if (!isPublicSquadForCommonsBroadcast(squad)) {
@@ -114,7 +131,8 @@ export async function publishSquadCommonsBroadcast(
     return { ok: false, error: squadPrivilegeDeniedMessage(priv, tFn) };
   }
 
-  const active = await fetchActiveSquadCommonsBroadcast(squad.id);
+  const slot = (options.slot?.trim() || 'general').toLowerCase();
+  const active = await fetchActiveSquadCommonsBroadcast(squad.id, slot);
   if (active && options.skipIfActive) return { ok: true, skipped: true };
 
   const normalized = normalizeSquadBroadcastTags(options.tags ?? squad.commonsTags ?? []);
@@ -139,7 +157,7 @@ export async function publishSquadCommonsBroadcast(
       message,
       durationHours: options.durationHours,
       tags,
-      slot: active?.slot ?? 'general',
+      slot,
       regionCode,
       squad: {
         id: squad.id,

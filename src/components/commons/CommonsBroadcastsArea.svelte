@@ -1,20 +1,14 @@
 <script lang="ts">
-  import { t } from 'svelte-i18n';
-  import CommonsTopFilters from './CommonsTopFilters.svelte';
-  import CommonsCategoryFocus from './CommonsCategoryFocus.svelte';
-  import CommonsTagBrowser from './CommonsTagBrowser.svelte';
-  import CommonsTagMenu from './CommonsTagMenu.svelte';
-  import CommonsPersonalPanel from './CommonsPersonalPanel.svelte';
+  import { t, locale } from 'svelte-i18n';
+  import CommonsLiveSquareRail from './CommonsLiveSquareRail.svelte';
+  import CommonsHereNowRow from './CommonsHereNowRow.svelte';
   import CommonsEarlyAdopterCta from './CommonsEarlyAdopterCta.svelte';
   import RefreshIconButton from '../ui/RefreshIconButton.svelte';
   import CommonsBroadcastCard from './CommonsBroadcastCard.svelte';
   import {
     DEFAULT_COMMONS_FEED_FILTERS,
-    dedupeCommonsBroadcasts,
-    isCommonsBroadcastActive,
     prepareCommonsFeed,
     type CommonsAudienceFilter,
-    type CommonsBrowseMode,
     type CommonsSubjectFilter,
   } from '../../lib/commons/commons-feed';
   import {
@@ -26,17 +20,9 @@
   } from '../../lib/commons/commons-prefetch';
   import { commonsLists } from '../../lib/commons/commons-lists';
   import {
-    TOPIC_GROUPS,
-    filterVisibleTopicGroups,
-    getLocalizedTopicGroup,
-  } from '../../lib/topics/topics';
-  import {
     commonsHiddenRevision,
     getHiddenCommonsBroadcastIds,
-    getHiddenCommonsCategoryIds,
-    hideCommonsCategory,
   } from '../../lib/commons/commons-hidden';
-  import { showToast } from '../../stores/toast';
   import {
     commonsAreaFilterRequest,
     commonsBroadcastModalClosedNonce,
@@ -44,6 +30,14 @@
     openCommonsBroadcastModal,
   } from '../../stores/commons-ui';
   import { appConfig } from '../../stores/app-config';
+  import {
+    liveSquareToFeedFilters,
+    pickHereNow,
+    type CommonsLiveSquareFilter,
+  } from '../../lib/commons/commons-live-square';
+  import type { CommonsBroadcastDto } from '../../lib/commons/types';
+  import { displayName, resolveRegion } from '../../lib/commons/regions';
+  import { getTopicGroup, getLocalizedTopicGroup } from '../../lib/topics/topics';
 
   interface Props {
     onRefresh?: () => void;
@@ -55,15 +49,16 @@
   let filterTags: string[] = $state([...DEFAULT_COMMONS_FEED_FILTERS.tags]);
   let tagMatch: 'and' | 'or' = $state('and');
   let filterCategoryId: string | null = $state(DEFAULT_COMMONS_FEED_FILTERS.categoryId);
-  let focusedCategoryId: string | null = $state(null);
-  let browseMode: CommonsBrowseMode = $state('categories');
-  let subjectFilter: CommonsSubjectFilter = $state(DEFAULT_COMMONS_FEED_FILTERS.subjectFilter);
-  let audienceFilter: CommonsAudienceFilter = $state(DEFAULT_COMMONS_FEED_FILTERS.audienceFilter);
   let filterRegionCode: string | null = $state(null);
+  let liveFilter: CommonsLiveSquareFilter = $state('all');
 
   let personalNonce = $state(0);
   let lastModalClosedNonce = 0;
-  let tagMenuOpen = $state(false);
+  let focusedEventId: string | null = $state(null);
+
+  const squareFilters = $derived(liveSquareToFeedFilters(liveFilter));
+  const subjectFilter = $derived(squareFilters.subjectFilter);
+  const audienceFilter = $derived(squareFilters.audienceFilter);
 
   const feedFilters = $derived({
     tags: filterTags,
@@ -78,59 +73,28 @@
     $commonsHiddenRevision;
     return getHiddenCommonsBroadcastIds();
   });
-  const hiddenCategoryIds = $derived.by(() => {
-    $commonsHiddenRevision;
-    return new Set(getHiddenCommonsCategoryIds());
-  });
-  const visibleCategories = $derived(filterVisibleTopicGroups(TOPIC_GROUPS, hiddenCategoryIds));
   const filteredBroadcasts = $derived(
     prepareCommonsFeed($commonsBroadcasts, feedFilters, hiddenBroadcastIds, mutedTags)
   );
-  const latestBroadcasts = $derived(
-    prepareCommonsFeed(
-      $commonsBroadcasts,
-      { tags: [], categoryId: null, subjectFilter, audienceFilter },
-      hiddenBroadcastIds,
-      mutedTags
-    )
-  );
-  const hasTagFilters = $derived(
-    filterTags.length > 0 || filterCategoryId != null || focusedCategoryId != null
-  );
+  const hereNow = $derived(pickHereNow(filteredBroadcasts));
   const hasFilters = $derived(
-    hasTagFilters ||
+    filterTags.length > 0 ||
+      filterCategoryId != null ||
       filterRegionCode != null ||
-      subjectFilter !== 'both' ||
-      audienceFilter !== 'any'
+      liveFilter !== 'all'
   );
-  const showTileGrid = $derived(
-    browseMode === 'categories' && !tagMenuOpen && focusedCategoryId == null && !hasTagFilters
-  );
-  const categoryAllMode = $derived(
-    focusedCategoryId != null && filterCategoryId != null && filterTags.length === 0
-  );
-  const focusedCategoryTitle = $derived.by(() => {
-    const catId = focusedCategoryId;
-    return catId ? (getLocalizedTopicGroup($t, catId)?.title ?? catId.toUpperCase()) : null;
+
+  const categoryChipLabel = $derived.by(() => {
+    if (!filterCategoryId) return null;
+    return getLocalizedTopicGroup($t, filterCategoryId)?.title ?? getTopicGroup(filterCategoryId)?.slug ?? filterCategoryId;
   });
 
-  const countsByTag = $derived.by(() => {
-    const counts: Record<string, number> = {};
-    const active = dedupeCommonsBroadcasts($commonsBroadcasts).filter(
-      (b) => isCommonsBroadcastActive(b) && !hiddenBroadcastIds.has(b.eventId)
-    );
-    for (const b of active) {
-      for (const tag of b.tags) {
-        counts[tag] = (counts[tag] ?? 0) + 1;
-      }
-    }
-    return counts;
+  const regionChipLabel = $derived.by(() => {
+    if (!filterRegionCode) return null;
+    return resolveRegion(filterRegionCode)
+      ? displayName(filterRegionCode, $locale ?? 'en')
+      : filterRegionCode;
   });
-
-  function handleHideCategory(categoryId: string, title: string) {
-    hideCommonsCategory(categoryId);
-    showToast($t('commons.tagBrowser.hideToast', { values: { title } }));
-  }
 
   function applyAreaFilters(request: {
     tags?: string[];
@@ -138,12 +102,9 @@
     regionCode?: string | null;
     tagMatch?: 'and' | 'or';
     subjectFilter?: CommonsSubjectFilter;
+    audienceFilter?: CommonsAudienceFilter;
   }) {
-    browseMode = 'categories';
-    focusedCategoryId = null;
-    tagMenuOpen = false;
     if (request.categoryId) {
-      focusedCategoryId = request.categoryId;
       filterCategoryId = request.categoryId;
       filterTags = [];
       tagMatch = 'and';
@@ -155,8 +116,10 @@
     if (request.regionCode !== undefined) {
       filterRegionCode = request.regionCode ?? null;
     }
-    if (request.subjectFilter) {
-      subjectFilter = request.subjectFilter;
+    if (request.subjectFilter === 'squads') {
+      liveFilter = 'squads';
+    } else if (request.audienceFilter === 'new_user' || request.subjectFilter === 'users') {
+      liveFilter = request.audienceFilter === 'new_user' ? 'new_here' : 'all';
     }
   }
 
@@ -184,63 +147,33 @@
     applyAreaFilters({ tags: request.tags, tagMatch: 'or' });
   });
 
-  function selectCategory(categoryId: string) {
-    browseMode = 'categories';
-    tagMenuOpen = false;
-    focusedCategoryId = categoryId;
-    filterCategoryId = categoryId;
-    filterTags = [];
-    tagMatch = 'and';
-  }
-
-  function clearCategoryFocus() {
-    focusedCategoryId = null;
-    filterCategoryId = null;
-    filterTags = [];
-    tagMatch = 'and';
-  }
-
-  function toggleFocusedCategoryTag(tag: string) {
-    if (!focusedCategoryId) return;
-
-    if (filterCategoryId != null) {
-      filterCategoryId = null;
-      filterTags = [tag];
-      tagMatch = 'and';
-      return;
-    }
-
+  function toggleTag(tag: string) {
     if (filterTags.includes(tag)) {
       filterTags = filterTags.filter((t) => t !== tag);
-      if (filterTags.length === 0) {
-        filterCategoryId = focusedCategoryId;
-      }
       return;
     }
-
     if (filterTags.length >= $appConfig.commonsMaxTags) return;
+    filterCategoryId = null;
     tagMatch = 'and';
     filterTags = [...filterTags, tag];
   }
 
   function removeFilterTag(tag: string) {
     filterTags = filterTags.filter((t) => t !== tag);
-    if (filterTags.length === 0 && focusedCategoryId) {
-      filterCategoryId = focusedCategoryId;
-    }
   }
 
-  function selectFocusedTag(tag: string) {
-    browseMode = 'categories';
-    focusedCategoryId = null;
+  function clearCategory() {
     filterCategoryId = null;
-    if (filterTags.includes(tag)) {
-      filterTags = filterTags.filter((t) => t !== tag);
-      return;
-    }
-    if (filterTags.length >= $appConfig.commonsMaxTags) return;
-    tagMatch = 'and';
-    filterTags = [...filterTags, tag];
+  }
+
+  function clearRegion() {
+    filterRegionCode = null;
+  }
+
+  function focusBroadcast(broadcast: CommonsBroadcastDto) {
+    focusedEventId = broadcast.eventId;
+    const el = document.getElementById(`commons-card-${broadcast.eventId}`);
+    el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
   $effect(() => {
@@ -264,102 +197,110 @@
   </div>
 </header>
 
-<CommonsPersonalPanel
-  refreshKey={personalNonce}
-  onBroadcast={openCommonsBroadcastModal}
-  onChanged={() => {
-    personalNonce += 1;
-    onFeedChanged();
-  }}
-/>
-
 <CommonsEarlyAdopterCta />
 
-<CommonsTopFilters
-  bind:tags={filterTags}
-  bind:categoryId={filterCategoryId}
-  bind:subjectFilter
-  bind:audienceFilter
-  bind:regionCode={filterRegionCode}
-  bind:tagMenuOpen
-  bind:focusedCategoryId
-  bind:browseMode
-  onRemoveTag={removeFilterTag}
-  onClearCategory={clearCategoryFocus}
-/>
-
-{#if $commonsFeedError}
-  <p class="commons-state commons-state-error" role="alert">{$commonsFeedError}</p>
-{/if}
-
-{#if tagMenuOpen}
-  <CommonsTagMenu activeTags={filterTags} {countsByTag} onToggleTag={selectFocusedTag} />
-{:else if browseMode === 'latest'}
-  {#if $commonsFeedSyncing && $commonsBroadcasts.length === 0}
-    <p class="commons-state muted" role="status">{$t('commons.view.loading')}</p>
-  {:else if latestBroadcasts.length === 0}
-    <p class="commons-state muted" role="status">{$t('commons.view.noMatches')}</p>
-  {:else}
-    <ul class="commons-results" role="feed" aria-busy={$commonsFeedSyncing}>
-      {#each latestBroadcasts as broadcast (broadcast.eventId)}
-        <li>
-          <CommonsBroadcastCard {broadcast} />
-        </li>
-      {/each}
-    </ul>
-  {/if}
-{:else if focusedCategoryId}
-  <CommonsCategoryFocus
-    categoryId={focusedCategoryId}
-    {categoryAllMode}
+<div class="live-square">
+  <CommonsLiveSquareRail
+    refreshKey={personalNonce}
+    onBroadcast={openCommonsBroadcastModal}
+    onChanged={() => {
+      personalNonce += 1;
+      onFeedChanged();
+    }}
     activeTags={filterTags}
-    {countsByTag}
-    onToggleTag={toggleFocusedCategoryTag}
-    onClearFocus={clearCategoryFocus}
+    onSelectTag={toggleTag}
   />
 
-  {#if $commonsFeedSyncing && $commonsBroadcasts.length === 0}
-    <p class="commons-state muted" role="status">{$t('commons.view.loading')}</p>
-  {:else if filteredBroadcasts.length === 0}
-    <p class="commons-state muted" role="status">{$t('commons.view.noMatches')}</p>
-    <p class="commons-state-hint muted">
-      {$t('commons.view.categoryHint', { values: { categoryTitle: focusedCategoryTitle } })}
-    </p>
-  {:else}
-    <ul class="commons-results" role="feed" aria-busy={$commonsFeedSyncing}>
-      {#each filteredBroadcasts as broadcast (broadcast.eventId)}
-        <li>
-          <CommonsBroadcastCard {broadcast} />
-        </li>
+  <div class="live-main">
+    <CommonsHereNowRow
+      broadcasts={hereNow}
+      {focusedEventId}
+      onSelect={focusBroadcast}
+    />
+
+    <div
+      class="live-filters"
+      role="tablist"
+      aria-label={$t('commons.liveSquare.filtersAria')}
+    >
+      {#each (['all', 'new_here', 'squads'] as const) as mode (mode)}
+        <button
+          type="button"
+          role="tab"
+          class="live-filter"
+          class:active={liveFilter === mode}
+          aria-selected={liveFilter === mode}
+          onclick={() => (liveFilter = mode)}
+        >
+          {$t(`commons.liveSquare.filter.${mode}`)}
+        </button>
       {/each}
-    </ul>
-  {/if}
-{:else if hasFilters}
-  {#if $commonsFeedSyncing && $commonsBroadcasts.length === 0}
-    <p class="commons-state muted" role="status">{$t('commons.view.loading')}</p>
-  {:else if filteredBroadcasts.length === 0}
-    <p class="commons-state muted" role="status">{$t('commons.view.noMatches')}</p>
-    <p class="commons-state-hint muted">
-      {$t('commons.view.narrowHint')}
-    </p>
-  {:else}
-    <ul class="commons-results" role="feed" aria-busy={$commonsFeedSyncing}>
-      {#each filteredBroadcasts as broadcast (broadcast.eventId)}
-        <li>
-          <CommonsBroadcastCard {broadcast} />
-        </li>
-      {/each}
-    </ul>
-  {/if}
-{:else if showTileGrid}
-  <CommonsTagBrowser
-    categories={visibleCategories}
-    activeCategoryId={null}
-    {countsByTag}
-    onSelectCategory={selectCategory}
-    onHideCategory={handleHideCategory}
-  />
-{/if}
+    </div>
+
+    {#if filterTags.length > 0 || filterCategoryId || filterRegionCode}
+      <ul class="live-chips" role="list">
+        {#if filterCategoryId && categoryChipLabel}
+          <li>
+            <button type="button" class="live-chip" onclick={clearCategory}>
+              {categoryChipLabel}
+              <span aria-hidden="true">×</span>
+            </button>
+          </li>
+        {/if}
+        {#each filterTags as tag (tag)}
+          <li>
+            <button
+              type="button"
+              class="live-chip"
+              aria-label={$t('commons.topFilters.removeTagFilter', { values: { tag } })}
+              onclick={() => removeFilterTag(tag)}
+            >
+              #{tag}
+              <span aria-hidden="true">×</span>
+            </button>
+          </li>
+        {/each}
+        {#if filterRegionCode && regionChipLabel}
+          <li>
+            <button
+              type="button"
+              class="live-chip"
+              aria-label={$t('commons.topFilters.removeRegionFilter', { values: { region: regionChipLabel } })}
+              onclick={clearRegion}
+            >
+              {regionChipLabel}
+              <span aria-hidden="true">×</span>
+            </button>
+          </li>
+        {/if}
+      </ul>
+    {/if}
+
+    {#if $commonsFeedError}
+      <p class="commons-state commons-state-error" role="alert">{$commonsFeedError}</p>
+    {:else if $commonsFeedSyncing && $commonsBroadcasts.length === 0}
+      <p class="commons-state muted" role="status">{$t('commons.view.loading')}</p>
+    {:else if filteredBroadcasts.length === 0}
+      <p class="commons-state muted" role="status">
+        {hasFilters ? $t('commons.view.noMatches') : $t('commons.liveSquare.listEmpty')}
+      </p>
+      {#if hasFilters}
+        <p class="commons-state-hint muted">{$t('commons.liveSquare.narrowHint')}</p>
+      {/if}
+    {:else}
+      <ul class="commons-results" role="feed" aria-busy={$commonsFeedSyncing}>
+        {#each filteredBroadcasts as broadcast (broadcast.eventId)}
+          <li
+            id={`commons-card-${broadcast.eventId}`}
+            class:focused-card={focusedEventId === broadcast.eventId}
+          >
+            <CommonsBroadcastCard {broadcast} />
+          </li>
+        {/each}
+      </ul>
+    {/if}
+  </div>
+</div>
 
 <style>
   .commons-header-row {
@@ -378,6 +319,67 @@
     color: var(--text-primary);
   }
 
+  .live-square {
+    display: grid;
+    grid-template-columns: minmax(200px, 260px) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+    margin-top: 12px;
+  }
+
+  .live-main {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+
+  .live-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .live-filter {
+    padding: 6px 12px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .live-filter.active {
+    border-color: var(--brand);
+    color: var(--text-primary);
+    background: var(--bg-elevated);
+  }
+
+  .live-chips {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .live-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 999px;
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
   .commons-results {
     list-style: none;
     margin: 0;
@@ -387,8 +389,14 @@
     gap: 4px;
   }
 
+  .focused-card {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+    border-radius: 8px;
+  }
+
   .commons-state {
-    margin: 24px 0 0;
+    margin: 12px 0 0;
     font-size: 0.9375rem;
     text-align: center;
   }
@@ -405,5 +413,11 @@
 
   .muted {
     color: var(--text-muted);
+  }
+
+  @media (max-width: 720px) {
+    .live-square {
+      grid-template-columns: 1fr;
+    }
   }
 </style>

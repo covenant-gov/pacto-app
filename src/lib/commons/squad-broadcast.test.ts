@@ -123,11 +123,21 @@ describe('fetchActiveSquadCommonsBroadcast', () => {
 
     const result = await fetchActiveSquadCommonsBroadcast(squadId);
 
-    expect(getLocalActiveCommonsBroadcast).toHaveBeenCalledWith('squad', squadId);
+    expect(getLocalActiveCommonsBroadcast).toHaveBeenCalledWith('squad', squadId, 'general');
     expect(result?.eventId).toBe('evt1');
-    expect(getActiveCommonsBroadcastLocalState('squad', squadId, nowSecs)).toEqual(
+    expect(getActiveCommonsBroadcastLocalState('squad', squadId, nowSecs, 'general')).toEqual(
       expect.objectContaining({ subjectId: squadId, eventId: 'evt1' })
     );
+  });
+
+  it('fetches a recruiting slot when requested', async () => {
+    const dto = makeDto({ eventId: 'evt-r', slot: 'recruiting' });
+    vi.mocked(getLocalActiveCommonsBroadcast).mockResolvedValueOnce(dto);
+
+    const result = await fetchActiveSquadCommonsBroadcast(squadId, 'recruiting');
+
+    expect(getLocalActiveCommonsBroadcast).toHaveBeenCalledWith('squad', squadId, 'recruiting');
+    expect(result?.slot).toBe('recruiting');
   });
 
   it('returns null on backend error', async () => {
@@ -225,8 +235,38 @@ describe('publishSquadCommonsBroadcast', () => {
         iconUrl: undefined,
       },
     });
-    expect(getActiveCommonsBroadcastLocalState('squad', squadId, nowSecs)).toEqual(
+    expect(getActiveCommonsBroadcastLocalState('squad', squadId, nowSecs, 'general')).toEqual(
       expect.objectContaining({ tags: ['neo', 'builders', 'community', 'new'] })
+    );
+  });
+
+  it('publishes a recruiting slot without replacing an active general card', async () => {
+    recordCommonsBroadcastLocalState(makeDto({ slot: 'general', eventId: 'evt-general' }));
+    vi.mocked(getLocalActiveCommonsBroadcast).mockResolvedValueOnce(null);
+    const recruiting = makeDto({
+      eventId: 'evt-recruit',
+      slot: 'recruiting',
+      tags: ['translators'],
+      message: 'Need translators',
+    });
+    vi.mocked(publishCommonsBroadcast).mockResolvedValueOnce(recruiting);
+
+    const result = await publishSquadCommonsBroadcast(makeSquad({ commonsTags: ['translators'] }), {
+      message: 'Need translators',
+      durationHours: 24,
+      tags: ['translators'],
+      slot: 'recruiting',
+    });
+
+    expect(result).toEqual({ ok: true });
+    expect(publishCommonsBroadcast).toHaveBeenCalledWith(
+      expect.objectContaining({ slot: 'recruiting', message: 'Need translators' })
+    );
+    expect(getActiveCommonsBroadcastLocalState('squad', squadId, nowSecs, 'general')?.eventId).toBe(
+      'evt-general'
+    );
+    expect(getActiveCommonsBroadcastLocalState('squad', squadId, nowSecs, 'recruiting')?.eventId).toBe(
+      'evt-recruit'
     );
   });
 

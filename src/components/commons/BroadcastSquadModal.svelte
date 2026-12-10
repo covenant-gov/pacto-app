@@ -18,6 +18,11 @@
     formatCommonsBroadcastDuration,
     type CommonsBroadcastDurationHours,
   } from '../../lib/commons/broadcast-duration';
+  import {
+    COMMONS_SQUAD_SLOT_GENERAL,
+    COMMONS_SQUAD_SLOT_RECRUITING,
+    type CommonsSquadManagedSlot,
+  } from '../../lib/commons/commons-live-square';
   import { currentUser } from '../../stores/auth-session';
   import CommonsTagPicker from './CommonsTagPicker.svelte';
   import CommonsRegionPicker from './CommonsRegionPicker.svelte';
@@ -43,6 +48,7 @@
 
   const tFn = get(t);
 
+  let selectedSlot = $state<CommonsSquadManagedSlot>(COMMONS_SQUAD_SLOT_GENERAL);
   let tags: string[] = $state([]);
   let regionCode: string | null = $state(squad.regionCode ?? null);
   let message = $state('');
@@ -51,13 +57,20 @@
   let publishing = $state(false);
   let cancelling = $state(false);
   let loadingActive = $state(true);
-  let activeBroadcast: CommonsBroadcastLocalState | null = $state(null);
+  let generalBroadcast: CommonsBroadcastLocalState | null = $state(null);
+  let recruitingBroadcast: CommonsBroadcastLocalState | null = $state(null);
   let cooldownLabel = $state('');
   let keyedLinkWarningOpen = $state(false);
   let editing = $state(false);
   let cooldownTimer: ReturnType<typeof setInterval> | null = null;
 
-  const hasActiveBroadcast = $derived(!!activeBroadcast && !editing);
+  function slotBroadcast(slot: CommonsSquadManagedSlot): CommonsBroadcastLocalState | null {
+    return slot === COMMONS_SQUAD_SLOT_RECRUITING ? recruitingBroadcast : generalBroadcast;
+  }
+
+  const activeBroadcast = $derived.by((): CommonsBroadcastLocalState | null =>
+    slotBroadcast(selectedSlot)
+  );
   const roleAllowed = $derived(broadcastAllowed && canBroadcastSquad({ userNpub: $currentUser?.npub, squad }));
   const canSubmit = $derived(
     roleAllowed &&
@@ -68,33 +81,67 @@
     !cancelling &&
     (!activeBroadcast || editing)
   );
+  const busy = $derived(publishing || cancelling);
+  const isRecruitingSlot = $derived(selectedSlot === COMMONS_SQUAD_SLOT_RECRUITING);
+  const tagsLabelKey = $derived(
+    isRecruitingSlot ? 'commons.broadcast.recruitingTagsLabel' : 'commons.broadcast.tagsLabel'
+  );
+  const placeholderKey = $derived(
+    isRecruitingSlot ? 'commons.broadcast.recruitingPlaceholder' : 'commons.broadcast.squadPlaceholder'
+  );
 
   function startEdit() {
-    if (!activeBroadcast) return;
-    tags = activeBroadcast.tags.filter((tag) => tag !== 'new');
-    regionCode = activeBroadcast.regionCode ?? squad.regionCode ?? null;
-    message = activeBroadcast.message;
-    durationHours = activeBroadcast.durationHours;
+    const live = slotBroadcast(selectedSlot);
+    if (!live) return;
+    tags = live.tags.filter((tag: string) => tag !== 'new');
+    regionCode = live.regionCode ?? squad.regionCode ?? null;
+    message = live.message;
+    durationHours = live.durationHours;
     editing = true;
   }
-  const busy = $derived(publishing || cancelling);
+
+  function resetFormForSlot() {
+    editing = false;
+    submitError = '';
+    tags = [];
+    message = '';
+    durationHours = 24;
+    regionCode = squad.regionCode ?? null;
+    updateCooldownLabel();
+  }
+
+  function selectSlot(slot: CommonsSquadManagedSlot) {
+    if (slot === selectedSlot) return;
+    selectedSlot = slot;
+    resetFormForSlot();
+  }
 
   function updateCooldownLabel() {
-    if (!activeBroadcast) {
+    const live = slotBroadcast(selectedSlot);
+    if (!live) {
       cooldownLabel = '';
       return;
     }
-    cooldownLabel = formatBroadcastCooldownRemaining(activeBroadcast.expiresAt);
+    cooldownLabel = formatBroadcastCooldownRemaining(live.expiresAt);
     if (!cooldownLabel) {
-      activeBroadcast = null;
+      if (selectedSlot === COMMONS_SQUAD_SLOT_RECRUITING) {
+        recruitingBroadcast = null;
+      } else {
+        generalBroadcast = null;
+      }
     }
   }
 
-  async function loadActiveBroadcast() {
+  async function loadActiveBroadcasts() {
     loadingActive = true;
     submitError = '';
     try {
-      activeBroadcast = await fetchActiveSquadCommonsBroadcast(squad.id);
+      const [general, recruiting] = await Promise.all([
+        fetchActiveSquadCommonsBroadcast(squad.id, COMMONS_SQUAD_SLOT_GENERAL),
+        fetchActiveSquadCommonsBroadcast(squad.id, COMMONS_SQUAD_SLOT_RECRUITING),
+      ]);
+      generalBroadcast = general;
+      recruitingBroadcast = recruiting;
       updateCooldownLabel();
     } finally {
       loadingActive = false;
@@ -107,7 +154,7 @@
   }
 
   onMount(() => {
-    void loadActiveBroadcast();
+    void loadActiveBroadcasts();
     startCooldownTimer();
   });
 
@@ -120,13 +167,18 @@
     if (!activeBroadcast || cancelling) return;
     cancelling = true;
     try {
-      const result = await cancelSquadCommonsBroadcast(squad.id);
+      const result = await cancelSquadCommonsBroadcast(squad.id, selectedSlot);
       if (!result.ok) {
         submitError = result.error;
         return;
       }
-      activeBroadcast = null;
+      if (selectedSlot === COMMONS_SQUAD_SLOT_RECRUITING) {
+        recruitingBroadcast = null;
+      } else {
+        generalBroadcast = null;
+      }
       cooldownLabel = '';
+      editing = false;
       showToast(tFn('commons.broadcast.terminatedToast'));
     } finally {
       cancelling = false;
@@ -158,6 +210,7 @@
         durationHours,
         tags,
         regionCode,
+        slot: selectedSlot,
       });
       if (!result.ok) {
         submitError = result.error;
@@ -180,16 +233,50 @@
   <h2 id="broadcast-squad-title">{$t('commons.broadcast.squadTitle')}</h2>
   <CommonsPublicWarning squad region={!!regionCode} />
 
+  <div class="broadcast-slot-tabs" role="tablist" aria-label={$t('commons.broadcast.slotTabsAria')}>
+    <button
+      type="button"
+      role="tab"
+      class="broadcast-slot-tab"
+      class:active={selectedSlot === COMMONS_SQUAD_SLOT_GENERAL}
+      aria-selected={selectedSlot === COMMONS_SQUAD_SLOT_GENERAL}
+      disabled={busy}
+      onclick={() => selectSlot(COMMONS_SQUAD_SLOT_GENERAL)}
+    >
+      {$t('commons.broadcast.slotGeneral')}
+      {#if generalBroadcast}
+        <span class="broadcast-slot-live">{$t('commons.broadcast.slotLive')}</span>
+      {/if}
+    </button>
+    <button
+      type="button"
+      role="tab"
+      class="broadcast-slot-tab"
+      class:active={selectedSlot === COMMONS_SQUAD_SLOT_RECRUITING}
+      aria-selected={selectedSlot === COMMONS_SQUAD_SLOT_RECRUITING}
+      disabled={busy}
+      onclick={() => selectSlot(COMMONS_SQUAD_SLOT_RECRUITING)}
+    >
+      {$t('commons.broadcast.slotRecruiting')}
+      {#if recruitingBroadcast}
+        <span class="broadcast-slot-live">{$t('commons.broadcast.slotLive')}</span>
+      {/if}
+    </button>
+  </div>
+
   {#if loadingActive}
     <p class="broadcast-muted">{$t('commons.broadcast.checkingActive')}</p>
-  {:else if hasActiveBroadcast && activeBroadcast}
+  {:else if !editing && activeBroadcast}
+    {@const live = activeBroadcast}
     <p id="broadcast-squad-description" class="broadcast-modal-lead">
-      {$t('commons.broadcast.liveLead', { values: { squadName: squad.name } })}
+      {isRecruitingSlot
+        ? $t('commons.broadcast.recruitingLiveLead', { values: { squadName: squad.name } })
+        : $t('commons.broadcast.liveLead', { values: { squadName: squad.name } })}
     </p>
     <div class="broadcast-live-card" role="status">
       <div class="broadcast-live-head">
         <p class="broadcast-live-duration">
-          {formatCommonsBroadcastDuration(activeBroadcast.durationHours)}
+          {formatCommonsBroadcastDuration(live.durationHours)}
           {#if cooldownLabel}
             · {cooldownLabel} {$t('commons.broadcast.remaining')}
           {/if}
@@ -200,10 +287,10 @@
           onclick={startEdit}
         />
       </div>
-      <p class="broadcast-live-message">“{activeBroadcast.message}”</p>
-      {#if activeBroadcast.tags.length > 0}
+      <p class="broadcast-live-message">“{live.message}”</p>
+      {#if live.tags.length > 0}
         <ul class="broadcast-live-tags" role="list">
-          {#each activeBroadcast.tags as tag (tag)}
+          {#each live.tags as tag (tag)}
             <li>#{tag}</li>
           {/each}
         </ul>
@@ -226,13 +313,15 @@
     </div>
   {:else}
     <p id="broadcast-squad-description" class="broadcast-modal-lead">
-      {$t('commons.broadcast.publishLead', { values: { squadName: squad.name } })}
+      {isRecruitingSlot
+        ? $t('commons.broadcast.recruitingPublishLead', { values: { squadName: squad.name } })
+        : $t('commons.broadcast.publishLead', { values: { squadName: squad.name } })}
     </p>
     {#if !roleAllowed}
       <p class="broadcast-role-denied" role="status">{broadcastDeniedReason}</p>
     {/if}
     <form onsubmit={(e) => { e.preventDefault(); handleSubmit(); }}>
-      <span class="broadcast-label">{$t('commons.broadcast.tagsLabel')}</span>
+      <span class="broadcast-label">{$t(tagsLabelKey)}</span>
       <CommonsTagPicker
         bind:selected={tags}
         disabled={busy || !roleAllowed}
@@ -249,7 +338,7 @@
         id="broadcast-squad-message"
         class="broadcast-textarea"
         rows="4"
-        placeholder={$t('commons.broadcast.squadPlaceholder')}
+        placeholder={$t(placeholderKey)}
         bind:value={message}
         disabled={busy || keyedLinkWarningOpen}
         required
@@ -301,6 +390,46 @@
 </Modal>
 
 <style>
+  .broadcast-slot-tabs {
+    display: flex;
+    gap: 6px;
+    margin: 0 0 16px;
+  }
+
+  .broadcast-slot-tab {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 8px 10px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .broadcast-slot-tab.active {
+    border-color: var(--brand);
+    color: var(--text-primary);
+    background: var(--bg-elevated);
+  }
+
+  .broadcast-slot-tab:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .broadcast-slot-live {
+    font-size: 0.625rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--brand);
+  }
+
   .broadcast-modal-lead {
     color: var(--text-muted);
     font-size: 0.9375rem;

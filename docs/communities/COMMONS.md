@@ -1,6 +1,6 @@
 # Commons — public discovery
 
-**Commons** is the leftmost top-nav mode (**Commons | DMs | Squads**). Opening Commons lands on a **featured mosaic explorer** that routes into areas: **Broadcasts**, **Events**, **Map**, and **Newcomers**. Broadcasts is the live discovery feed (time-bounded public posts from users and from **squads with Commons on**, filterable by hashtags and optional coarse **regions**). Events, Map, and Newcomers are placeholder shells until their follow-up issues ship.
+**Commons** is the leftmost top-nav mode (**Commons | DMs | Squads**). Opening Commons lands on a **featured mosaic explorer** that routes into areas: **Broadcasts**, **Events**, **Map**, and **Newcomers**. **Broadcasts** is the **Live Square** discovery feed (time-bounded public posts from users and from **squads with Commons on**, filterable by hashtags and optional coarse **regions**). Events, Map, and Newcomers are placeholder shells until their follow-up issues ship.
 
 Broadcasts are **public Nostr events** — not MLS, not Gift Wrap. Anyone on the Commons relay set can read tag text and messages. The **squad itself stays private** (encrypted MLS); the broadcast is only a discovery mirror. Squad identity on cards uses the stable **announcements MLS `groupId`** ([`DESIGN.md`](./DESIGN.md)).
 
@@ -16,7 +16,8 @@ Wire/storage may still use `visibility: 'public' | 'private'` for Commons eligib
 | **Commons on** | Squad may publish a public discovery card. **1–5 tags** are required **while broadcasting**; a later broadcast may use different tags. Create-with-Commons-on auto-publishes a **72 h** `#new` broadcast (needs 1–5 tags at create). Re-broadcast from settings / modal (24 / 48 / 72 h) without `#new`. |
 | **User visibility** | No separate setting — **broadcasting is the public signal**. A user is discoverable only while they have an active broadcast. |
 | **New vs active (implicit)** | A user's audience is derived, never chosen. The **first user broadcast ever** is shown as **new user** and carries the reserved **`#new`** tag; every later broadcast is **active user** with no `#new`. Tracked coarsely per npub (cancelling the first broadcast does not reset it). Newly created squads with Commons on always broadcast `#new` at create. The reserved `#new` tag cannot be self-selected. |
-| **Slots / cooldown** | One personal slot (`user`) per account. Each squad has a **general** slot plus named slots, **at most 3** (`COMMONS_MAX_SQUAD_SLOTS`). Publishing into an occupied slot is an **in-place edit** (same `d`, expiry unchanged). |
+| **Slots / cooldown** | One personal slot (`user`) per account. Each squad has a **general** slot plus named slots, **at most 3** (`COMMONS_MAX_SQUAD_SLOTS`). The reserved second product slot is **`recruiting`** (role/need cards alongside general). Publishing into an occupied slot is an **in-place edit** (same `d`, expiry unchanged). |
+| **Presence** | Inferred only from broadcasts the person chose to publish — no online/typing signals. Sub-hour remaining times may be lightly jittered in the UI. |
 | **Cancel** | A **Join inbox holder** can retract an active squad broadcast (signed by the inbox identity). Publishes one kind **5** with `e` (kind 1 id) + `a` (30790 coordinate) + `k` 1 and 30790. Local state marks the slot cancelled immediately and lifts the cooldown. Relays and other apps may ignore NIP-09. Legacy 30078 keeps a same-`d` tombstone for one release. |
 | **Feed** | Active broadcasts only; relay lookback **720 h** (longest TTL). Arrives **live** over a Commons-relay subscription (`commons_broadcasts_changed`); a **60 s** poll is the fallback while Commons is open. |
 | **Squad broadcast roles** | Only **Join inbox holders** with a local secret may publish/cancel. Holder list is Settings + MLS meta; SquadAdmin will gate who may be holders later ([`JOIN_INBOX.md`](./JOIN_INBOX.md)). |
@@ -32,23 +33,23 @@ Wire/storage may still use `visibility: 'public' | 'private'` for Commons eligib
 3. Topic chips open **Broadcasts** with that category. Tile clicks open the matching area. Breadcrumb **Commons › Area**; first crumb returns to the explorer. Re-selecting the Commons top-nav tab resets to the explorer.
 4. Events / Map / Newcomers show a coming-soon shell until their area issues land.
 
-### Broadcasts (Discover feed)
+### Broadcasts (Live Square)
 
 1. Open **Broadcasts** from the mosaic (or Settings bundle / topic chip).
-2. **Passive browse:** featured topic **tiles**; click one to expand its tags. **Focused search:** open **Browse tags** to drill groups → tags — this hides the tiles. Featured topics live in `src/lib/commons/featured-topics.json` (not a relay registry); any normalized tag is valid.
-3. Refine with **Show: all / squads / users**, **Audience: all / new / active**, and an optional **Region** picker. **Categories** resets tags and switches back to the default tile view; selected tags can also be removed individually.
-   - **Combine logic:** **Category** tile search = **ANY** of the group slug plus its leaf tags (one category chip in the filter bar). **Tags** menu search = **AND** of up to `commonsMaxTags` chosen tags (each shown as a chip). Opening a **bundle** uses **OR** of its tags and deep-links into Broadcasts. Show, Audience, and Region are **AND** on top of either mode. **All** on a switch means no constraint. Picking tags clears an active category; opening **Tags** clears category. **Categories** resets everything. Region stays until cleared.
-4. Cards show name, tags, message, time until expiry.
-5. **Message** (user) → opens DM with that npub.
-6. **Request to join** (squad) → sends a structured DM to the **Join inbox** npub (card `authorNpub`). Holders fan out into MLS `#join-requests` (see [`JOIN_INBOX.md`](./JOIN_INBOX.md)).
+2. **Layout:** left rail (**Your broadcast** + **Heating up** trending tags from local SQLite) and main column (**Here now** status rings + **All / New here / Squads** filters + card list).
+3. **Here now** shows distinct live authors (active, non-cancelled broadcasts only). Remaining TTL drives the ring. When fewer than **4** distinct people are live, the row pads with other still-active broadcasts (newest first). Upcoming events are **not** faked here — that waits on the events area.
+4. Heating-up chips and explorer deep-links apply tag/category/region filters as removable chips. Category tile search = **ANY** of the group slug plus leaves; tag chips = **AND** (bundles use **OR**).
+5. Cards show name, tags, message, time until expiry. Recruiting slots label as **Recruiting**.
+6. **Message** (user) → opens DM with that npub (block list honored).
+7. **Request to join** (squad, any slot) → structured DM to the **Join inbox** npub (24 h rate limit; see [`JOIN_INBOX.md`](./JOIN_INBOX.md)).
 
 ### Publish — squad
 
 Squad discovery cards are **authored by the Join inbox identity** (same UX as messaging a user from their card: DM the author). Only holders with a local secret can publish.
 
-- **Create with Commons on** → automatic **72 h `#new`** broadcast (**1–5** tags from create form + reserved `#new`), signed by the Join inbox after `initJoinInbox`.
-- **`#settings` → About → Commons on → broadcast** → duration + message modal; pick **1–5** tags (may differ from a prior broadcast; no `#new`). Optional region copies from the squad catalog (overridable per publish). Occupied slot → edit.
-- Cooldown copy when a broadcast is still active.
+- **Create with Commons on** → automatic **72 h `#new`** broadcast on the **general** slot (**1–5** tags from create form + reserved `#new`), signed by the Join inbox after `initJoinInbox`.
+- **`#settings` → About → Commons on → broadcast** → modal with **General** and **Recruiting** tabs. Each slot is independent (create / edit / cancel). Recruiting uses needed skills/topics tags + message + optional region. Public-post warning on publish/edit/cancel.
+- Cooldown copy when that slot is still active.
 
 ### Publish — user
 
