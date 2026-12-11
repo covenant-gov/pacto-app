@@ -297,7 +297,7 @@ export const es = {
     treeP2:
       'En Hats, un rol se llama sombrero (<em>hat</em>), y quien lo tiene puesto es su portador (<em>wearer</em>). Un portador puede ser una persona, con su identidad de Ethereum vinculada. También puede ser un contrato inteligente, como el Treasury Safe, el módulo de Mutiny o el Quartermaster. Personas y contratos usan el mismo árbol y las mismas reglas.',
     hatsAlt:
-      'Explorador del árbol de Hats que muestra el Top hat con Treasury Safe, Treasury Authority, Quartermaster con los portadores de Crew, y el módulo de Mutiny encima de Captain y Squad Admin',
+      'Explorador del árbol de Hats que muestra el Top hat con el Safe de tesorería, la Autoridad del tesoro, el Contramaestre con los portadores de la tripulación, y el módulo de Motín encima del Capitán y el administrador del escuad (Squad Admin)',
     hatsCaption:
       'El árbol de Hats lista cada rol, quién lo lleva y qué contratos intervienen. Personas y contratos inteligentes aparecen en el mismo organigrama, en Ethereum.',
     treeClose:

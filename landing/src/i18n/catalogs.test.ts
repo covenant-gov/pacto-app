@@ -100,6 +100,15 @@ describe('v5 how it works copy', () => {
     expect(getMessages('es').howItWorks.heroKicker).toBe('Pacto');
   });
 
+  it('locks Hats tree alt role names per locale', () => {
+    expect(getMessages('en').howItWorks.hatsAlt).toBe(
+      'Hats tree explorer showing Top hat with Treasury Safe, Treasury Authority, Quartermaster with Crew wearers, and Mutiny module above Captain and Squad Admin',
+    );
+    expect(getMessages('es').howItWorks.hatsAlt).toBe(
+      'Explorador del árbol de Hats que muestra el Top hat con el Safe de tesorería, la Autoridad del tesoro, el Contramaestre con los portadores de la tripulación, y el módulo de Motín encima del Capitán y el administrador del escuad (Squad Admin)',
+    );
+  });
+
   it('keeps How it Works markup monolingual', () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const files = [
