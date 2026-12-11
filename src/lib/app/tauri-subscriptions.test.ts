@@ -2,6 +2,16 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { subscribeAppEvents, type AppEventHandlers } from './tauri-subscriptions';
 import { handleInviteeDeclineForAnnounce } from '../squad/squad-outbound-invite';
 import type { DmMessage } from '../../stores/dm';
+import { get } from 'svelte/store';
+import { squads, type Squad } from '../../stores/squads';
+import { setCurrentNpubForPersistence } from '../../stores/persistence-context';
+import { resetPendingSquadAdmissions } from '../../stores/pending-squad-admission';
+import { resetPendingWelcomeFinalizations } from '../../stores/pending-welcome-finalization';
+import { declinedWelcomeGroupIds } from '../../stores/invite-decisions';
+import { blockedDmNpubs } from '../../stores/dm';
+import { resetPendingOpenChannelJoins } from '../squad/pending-open-channel-joins';
+import { tryCompleteOpenChannelJoins } from '../squad/open-channel-join';
+import { applySquadChannelsCatalog, formatSquadChannelsCatalog } from '../squad/squad-channels-catalog';
 
 const mocks = vi.hoisted(() => {
   function createMockStore<T>(initial: T) {
@@ -54,6 +64,10 @@ const mocks = vi.hoisted(() => {
     updateChannelNameIfPlaceholder: vi.fn(),
     enrichRecoveredSquadNamesFromInvites: vi.fn(),
     listPendingMlsWelcomes: vi.fn(),
+    listMlsGroups: vi.fn(),
+    requestSquadStateSync: vi.fn(),
+    acceptStagedChannelWelcome: vi.fn(),
+    attachChannelToParent: vi.fn(),
     fetchMessages: vi.fn(),
     parseSquadInviteMessage: vi.fn(),
     syncMlsGroupsNow: vi.fn(),
@@ -102,6 +116,7 @@ vi.mock('@tauri-apps/api/event', () => ({
 
 vi.mock('../api/nostr', () => ({
   listPendingMlsWelcomes: (...args: unknown[]) => mocks.mockFunctions.listPendingMlsWelcomes(...args),
+  listMlsGroups: (...args: unknown[]) => mocks.mockFunctions.listMlsGroups(...args),
   fetchMessages: (...args: unknown[]) => mocks.mockFunctions.fetchMessages(...args),
   parseSquadInviteMessage: (...args: unknown[]) => mocks.mockFunctions.parseSquadInviteMessage(...args),
   syncMlsGroupsNow: (...args: unknown[]) => mocks.mockFunctions.syncMlsGroupsNow(...args),
@@ -129,6 +144,9 @@ vi.mock('../wallet/dm-messages', () => ({
 }));
 
 vi.mock('../invites/accept-invite', () => ({
+  acceptStagedChannelWelcome: (...args: unknown[]) =>
+    mocks.mockFunctions.acceptStagedChannelWelcome(...args),
+  attachChannelToParent: (...args: unknown[]) => mocks.mockFunctions.attachChannelToParent(...args),
   handleChannelAddedToSquad: (...args: unknown[]) =>
     mocks.mockFunctions.handleChannelAddedToSquad(...args),
   handleMlsWelcomeAccepted: (...args: unknown[]) =>
@@ -145,6 +163,20 @@ vi.mock('../squad/join-request-finalize', () => ({
 
 vi.mock('../squad/open-channel-join', () => ({
   tryCompleteOpenChannelJoins: vi.fn(),
+}));
+
+vi.mock('../squad/squad-state-sync', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../squad/squad-state-sync')>();
+  return {
+    ...actual,
+    requestSquadStateSync: (...args: unknown[]) => mocks.mockFunctions.requestSquadStateSync(...args),
+    respondToSquadStateSyncRequest: vi.fn(),
+    isSquadStateSyncInFlight: vi.fn(() => false),
+  };
+});
+
+vi.mock('../squad/public-channel', () => ({
+  watchKnownPublicChannels: vi.fn(),
 }));
 
 vi.mock('../squad/squad-outbound-invite', async (importOriginal) => {
@@ -167,6 +199,9 @@ vi.mock('../squad/squad-rejoin', () => ({
 }));
 
 vi.mock('../squad/squad-catalog', () => ({
+  persistSquadPatch: vi.fn(async (parentId: string, patch: (s: Squad) => Squad) => {
+    squads.update((list) => list.map((s) => (s.id === parentId ? patch(s) : s)));
+  }),
   updateChannelNameIfPlaceholder: (...args: unknown[]) =>
     mocks.mockFunctions.updateChannelNameIfPlaceholder(...args),
 }));
@@ -271,6 +306,17 @@ describe('subscribeAppEvents', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    vi.mocked(tryCompleteOpenChannelJoins).mockReset();
+    mocks.mockFunctions.requestSquadStateSync.mockResolvedValue(true);
+    mocks.mockFunctions.acceptStagedChannelWelcome.mockResolvedValue(undefined);
+    mocks.mockFunctions.listMlsGroups.mockResolvedValue(['ann-gid']);
+    squads.set([]);
+    setCurrentNpubForPersistence(null);
+    resetPendingOpenChannelJoins();
+    resetPendingSquadAdmissions();
+    resetPendingWelcomeFinalizations();
+    declinedWelcomeGroupIds.set([]);
+    blockedDmNpubs.set(new Set());
     // installWakeSyncHandlers (called from subscribeAppEvents) touches window/document;
     // this suite runs in the 'node' test environment, so stub the bare minimum it needs.
     vi.stubGlobal('window', {
@@ -309,6 +355,9 @@ describe('subscribeAppEvents', () => {
     unsubscribe = undefined;
     vi.useRealTimers();
     vi.unstubAllGlobals();
+    squads.set([]);
+    setCurrentNpubForPersistence(null);
+    resetPendingOpenChannelJoins();
   });
 
   it('registers expected event listeners', async () => {
@@ -824,23 +873,68 @@ describe('subscribeAppEvents', () => {
   });
 
   describe('mls invite and membership events', () => {
-    it('mls_invite_received refreshes pending welcomes', async () => {
-      mocks.mockFunctions.listPendingMlsWelcomes.mockResolvedValue([{ group_id: 'g1' }]);
-      unsubscribe = subscribeAppEvents(handlers);
-      emit('mls_invite_received', {});
-      await Promise.resolve();
-      await Promise.resolve();
-      expect(mocks.mockFunctions.listPendingMlsWelcomes).toHaveBeenCalled();
-      expect(mocks.mockStores.pendingMlsWelcomes.get()).toEqual([{ group_id: 'g1' }]);
-      expect(mocks.mockFunctions.notifyPendingInviteWelcome).toHaveBeenCalledWith(null);
-    });
-
-    it('mls_invite_received wakes accept waiters with group_id', async () => {
-      mocks.mockFunctions.listPendingMlsWelcomes.mockResolvedValue([]);
-      unsubscribe = subscribeAppEvents(handlers);
-      emit('mls_invite_received', { group_id: 'g-ann' });
-      expect(mocks.mockFunctions.notifyPendingInviteWelcome).toHaveBeenCalledWith('g-ann');
-    });
+    it.each(['mls_invite_received', 'sync_finished'])(
+      '%s discovers an actual wrapper-only Welcome and joins only after its catalog arrives',
+      async (eventName) => {
+        const actual = await vi.importActual<typeof import('../squad/open-channel-join')>(
+          '../squad/open-channel-join',
+        );
+        actual.resetOpenChannelJoinSessionForTests();
+        vi.mocked(tryCompleteOpenChannelJoins).mockImplementation(actual.tryCompleteOpenChannelJoins);
+        setCurrentNpubForPersistence('npub1joiner');
+        squads.set([{
+          id: 'ann-gid',
+          name: 'Crew',
+          channels: [{ name: 'announcements', groupId: 'ann-gid', order: 0 }],
+          kind: 'squad',
+          createdAt: 1,
+          updatedAt: 1,
+        }]);
+        const welcome = {
+          id: 'welcome-inner-id',
+          wrapper_event_id: 'actual-wrapper-id',
+          nostr_group_id: 'channel-gid',
+          group_name: 'Channel',
+          group_description: null,
+          group_admin_pubkeys: [],
+          group_relays: [],
+          welcomer: 'npub1admin',
+          member_count: 2,
+        };
+        mocks.mockFunctions.listPendingMlsWelcomes.mockResolvedValue([welcome]);
+        unsubscribe = subscribeAppEvents(handlers);
+        // Bulk sync emits only sync_finished; the live notification has no group id.
+        emit(eventName, eventName === 'mls_invite_received'
+          ? { wrapper_event_id: welcome.wrapper_event_id }
+          : {});
+        await vi.waitFor(() =>
+          expect(mocks.mockFunctions.requestSquadStateSync).toHaveBeenCalledWith('ann-gid'),
+        );
+        expect(mocks.mockStores.pendingMlsWelcomes.get()).toEqual([welcome]);
+        expect(mocks.mockFunctions.acceptStagedChannelWelcome).not.toHaveBeenCalled();
+        expect(get(squads)[0]?.channels).toHaveLength(1);
+        emit('mls_invite_received', { wrapper_event_id: welcome.wrapper_event_id });
+        await Promise.all(vi.mocked(tryCompleteOpenChannelJoins).mock.results.map((r) => r.value));
+        expect(mocks.mockFunctions.requestSquadStateSync).toHaveBeenCalledTimes(1);
+        applySquadChannelsCatalog(formatSquadChannelsCatalog({
+          parent_id: 'ann-gid',
+          channels: [{ name: 'Channel', groupId: 'channel-gid', order: 1, access: 'open' }],
+        }), 'ann-gid');
+        await vi.waitFor(() =>
+          expect(mocks.mockFunctions.acceptStagedChannelWelcome).toHaveBeenCalledWith({
+            welcomeId: 'welcome-inner-id',
+            channelGroupId: 'channel-gid',
+            parentId: 'ann-gid',
+            channelName: 'Channel',
+            access: 'open',
+          }),
+        );
+        expect(mocks.mockFunctions.requestSquadStateSync).toHaveBeenCalledTimes(1);
+        if (eventName === 'mls_invite_received') {
+          expect(mocks.mockFunctions.notifyPendingInviteWelcome).toHaveBeenCalledWith(null);
+        }
+      },
+    );
 
     it('mls_welcome_accepted refreshes welcomes and handles acceptance', async () => {
       mocks.mockFunctions.listPendingMlsWelcomes.mockResolvedValue([]);

@@ -21,13 +21,23 @@ vi.mock('../api/nostr', () => ({
 
 const requestSquadStateSync = vi.hoisted(() => vi.fn().mockResolvedValue(true));
 
-vi.mock('./squad-state-sync', () => ({
-  requestSquadStateSync: (...args: unknown[]) => requestSquadStateSync(...args),
-}));
+vi.mock('./squad-state-sync', async () => {
+  const { get, writable } = await import('svelte/store');
+  const squadStateSyncRequestInFlight = writable(new Set<string>());
+  return {
+    requestSquadStateSync: (...args: unknown[]) => requestSquadStateSync(...args),
+    squadStateSyncRequestInFlight,
+    isSquadStateSyncInFlight: (parentId: string) =>
+      get(squadStateSyncRequestInFlight).has(parentId),
+  };
+});
 
 import { listMlsGroups, listPendingMlsWelcomes } from '../api/nostr';
 import { declinedWelcomeGroupIds } from '../../stores/invite-decisions';
-import { resetPendingSquadAdmissions } from '../../stores/pending-squad-admission';
+import {
+  resetPendingSquadAdmissions,
+  upsertPendingSquadAdmission,
+} from '../../stores/pending-squad-admission';
 import {
   openChannelJoinTarget,
   resetOpenChannelJoinSessionForTests,
@@ -38,6 +48,20 @@ import {
   resetPendingOpenChannelJoins,
   upsertPendingOpenChannelJoin,
 } from './pending-open-channel-joins';
+import { applySquadChannelsCatalog, formatSquadChannelsCatalog } from './squad-channels-catalog';
+import { blockedDmNpubs } from '../../stores/dm';
+import { resetPendingWelcomeFinalizations } from '../../stores/pending-welcome-finalization';
+import { squadStateSyncRequestInFlight } from './squad-state-sync';
+
+vi.mock('./squad-catalog', () => ({
+  persistSquadPatch: vi.fn(async (parentId: string, patch: (s: Squad) => Squad) => {
+    squads.update((list) => list.map((s) => (s.id === parentId ? patch(s) : s)));
+  }),
+}));
+
+vi.mock('./public-channel', () => ({
+  watchKnownPublicChannels: vi.fn(),
+}));
 
 function parentSquad(overrides: Partial<Squad> = {}): Squad {
   return {
@@ -75,9 +99,12 @@ describe('open-channel-join', () => {
     resetPendingOpenChannelJoins();
     acceptStagedChannelWelcome.mockReset().mockResolvedValue(undefined);
     attachChannelToParent.mockReset();
-    requestSquadStateSync.mockClear();
+    requestSquadStateSync.mockReset().mockResolvedValue(true);
     resetOpenChannelJoinSessionForTests();
+    squadStateSyncRequestInFlight.set(new Set());
     resetPendingSquadAdmissions();
+    resetPendingWelcomeFinalizations();
+    blockedDmNpubs.set(new Set());
     declinedWelcomeGroupIds.set([]);
     vi.mocked(listPendingMlsWelcomes).mockReset().mockResolvedValue([]);
     vi.mocked(listMlsGroups).mockReset().mockResolvedValue(['ann-gid']);
@@ -204,12 +231,166 @@ describe('open-channel-join', () => {
     expect(attachChannelToParent).not.toHaveBeenCalled();
   });
 
-  it('requests a catalog once for a pending welcome that matches no squad or channel', async () => {
-    vi.mocked(listPendingMlsWelcomes).mockResolvedValue([welcome({ nostr_group_id: 'g-new' })]);
-    await tryCompleteOpenChannelJoins('g-new');
-    await tryCompleteOpenChannelJoins('g-new');
+  it('batches unfiltered unmatched Welcomes once per existing squad without attaching them', async () => {
+    squads.set([parentSquad(), parentSquad({ id: 'other-ann' })]);
+    vi.mocked(listPendingMlsWelcomes).mockResolvedValue([
+      welcome({ nostr_group_id: 'g-new' }),
+      welcome({ id: 'w-private', nostr_group_id: 'private-group' }),
+    ]);
+    await Promise.all([tryCompleteOpenChannelJoins(), tryCompleteOpenChannelJoins()]);
+    await tryCompleteOpenChannelJoins('G-NEW');
+    expect(requestSquadStateSync.mock.calls).toEqual([['ann-gid'], ['other-ann']]);
+    expect(acceptStagedChannelWelcome).not.toHaveBeenCalled();
+    expect(attachChannelToParent).not.toHaveBeenCalled();
+    expect(get(squads).every((s) => s.channels.length === 2)).toBe(true);
+  });
+
+  it('joins only the channel established by a delayed catalog, leaving private Welcomes pending', async () => {
+    vi.mocked(listPendingMlsWelcomes).mockResolvedValue([
+      welcome(),
+      welcome({ id: 'w-private', nostr_group_id: 'private-group' }),
+    ]);
+    await tryCompleteOpenChannelJoins();
+    expect(acceptStagedChannelWelcome).not.toHaveBeenCalled();
+    applySquadChannelsCatalog(
+      formatSquadChannelsCatalog({
+        parent_id: 'ann-gid',
+        channels: [{ name: 'c1', groupId: 'g-c1', order: 2, access: 'open' }],
+      }),
+      'ann-gid',
+    );
+    await vi.waitFor(() => expect(acceptStagedChannelWelcome).toHaveBeenCalledTimes(1));
+    expect(acceptStagedChannelWelcome).toHaveBeenCalledWith({
+      welcomeId: 'w-c1',
+      channelGroupId: 'g-c1',
+      parentId: 'ann-gid',
+      channelName: 'c1',
+      access: 'open',
+    });
+    expect(get(pendingOpenChannelJoins)).toEqual([]);
     expect(requestSquadStateSync).toHaveBeenCalledTimes(1);
-    expect(requestSquadStateSync).toHaveBeenCalledWith('ann-gid');
+  });
+
+  it('requests missing membership once after a catalog establishes an open channel', async () => {
+    await tryCompleteOpenChannelJoins();
+    expect(requestSquadStateSync).not.toHaveBeenCalled();
+    upsertPendingOpenChannelJoin({
+      parentId: 'ann-gid',
+      groupId: 'g-missing',
+      name: 'missing',
+      access: 'open',
+    });
+    vi.mocked(listPendingMlsWelcomes).mockResolvedValue([
+      welcome({ nostr_group_id: 'unmatched-private-group' }),
+    ]);
+    await tryCompleteOpenChannelJoins();
+    await tryCompleteOpenChannelJoins();
+    expect(requestSquadStateSync.mock.calls).toEqual([['ann-gid']]);
+    expect(acceptStagedChannelWelcome).not.toHaveBeenCalled();
+    expect(attachChannelToParent).not.toHaveBeenCalled();
+  });
+
+  it('does not request membership recovery when the MLS membership read fails', async () => {
+    upsertPendingOpenChannelJoin({
+      parentId: 'ann-gid',
+      groupId: 'g-missing',
+      name: 'missing',
+      access: 'open',
+    });
+    vi.mocked(listMlsGroups).mockRejectedValue(new Error('unavailable'));
+    await tryCompleteOpenChannelJoins();
+    expect(requestSquadStateSync).not.toHaveBeenCalled();
+  });
+
+  it('keeps recovery dedupe scoped to the active account', async () => {
+    vi.mocked(listPendingMlsWelcomes).mockResolvedValue([welcome()]);
+    await tryCompleteOpenChannelJoins();
+    setCurrentNpubForPersistence('npub1another');
+    await tryCompleteOpenChannelJoins();
+    expect(requestSquadStateSync).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(['false', 'throw'])('can retry membership recovery after a %s result', async (failure) => {
+    upsertPendingOpenChannelJoin({
+      parentId: 'ann-gid', groupId: 'g-missing', name: 'missing', access: 'open',
+    });
+    if (failure === 'false') requestSquadStateSync.mockResolvedValueOnce(false);
+    else requestSquadStateSync.mockRejectedValueOnce(new Error('send failed'));
+
+    await tryCompleteOpenChannelJoins();
+    await tryCompleteOpenChannelJoins();
+    await tryCompleteOpenChannelJoins();
+    expect(requestSquadStateSync.mock.calls).toEqual([['ann-gid'], ['ann-gid']]);
+  });
+
+  it('retries catalog discovery after an overlapping state request finishes', async () => {
+    vi.mocked(listPendingMlsWelcomes).mockResolvedValue([
+      welcome({ nostr_group_id: 'g-new' }),
+    ]);
+    squadStateSyncRequestInFlight.set(new Set(['ann-gid']));
+    requestSquadStateSync.mockResolvedValueOnce(false);
+    await tryCompleteOpenChannelJoins();
+    expect(requestSquadStateSync).toHaveBeenCalledTimes(1);
+    squadStateSyncRequestInFlight.set(new Set());
+    await vi.waitFor(() => expect(requestSquadStateSync).toHaveBeenCalledTimes(2));
+  });
+
+  it('rechecks missing membership after an overlapping state request finishes', async () => {
+    upsertPendingOpenChannelJoin({
+      parentId: 'ann-gid',
+      groupId: 'g-missing',
+      name: 'missing',
+      access: 'open',
+    });
+    squadStateSyncRequestInFlight.set(new Set(['ann-gid']));
+    requestSquadStateSync.mockResolvedValueOnce(false);
+    await tryCompleteOpenChannelJoins();
+    expect(requestSquadStateSync).toHaveBeenCalledTimes(1);
+    squadStateSyncRequestInFlight.set(new Set());
+    await vi.waitFor(() => expect(requestSquadStateSync).toHaveBeenCalledTimes(2));
+  });
+
+  it('does not restore membership if its Welcome arrived during an overlapping request', async () => {
+    upsertPendingOpenChannelJoin({
+      parentId: 'ann-gid',
+      groupId: 'g-c1',
+      name: 'c1',
+      access: 'open',
+    });
+    squadStateSyncRequestInFlight.set(new Set(['ann-gid']));
+    requestSquadStateSync.mockResolvedValueOnce(false);
+    await tryCompleteOpenChannelJoins();
+    vi.mocked(listPendingMlsWelcomes).mockResolvedValue([welcome()]);
+    squadStateSyncRequestInFlight.set(new Set());
+    await vi.waitFor(() => expect(acceptStagedChannelWelcome).toHaveBeenCalledTimes(1));
+    expect(requestSquadStateSync).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not discover declined, blocked, pending-admission, or known closed groups', async () => {
+    squads.set([parentSquad({
+      channels: [
+        { name: 'announcements', groupId: 'ann-gid', order: 0 },
+        { name: 'private', groupId: 'g-closed', order: 1, access: 'closed' },
+      ],
+    })]);
+    declinedWelcomeGroupIds.set(['g-declined']);
+    blockedDmNpubs.set(new Set(['npub1blocked']));
+    upsertPendingSquadAdmission({
+      messageId: 'invite-1',
+      groupId: 'g-admission',
+      squadName: 'Other',
+      acceptedAt: 1,
+    });
+    vi.mocked(listPendingMlsWelcomes).mockResolvedValue([
+      welcome({ nostr_group_id: 'g-closed' }),
+      welcome({ id: 'w-declined', nostr_group_id: 'g-declined' }),
+      welcome({ id: 'w-blocked', nostr_group_id: 'g-blocked', welcomer: 'npub1blocked' }),
+      welcome({ id: 'w-admission', nostr_group_id: 'g-admission' }),
+    ]);
+    await tryCompleteOpenChannelJoins();
+    expect(requestSquadStateSync).not.toHaveBeenCalled();
+    expect(acceptStagedChannelWelcome).not.toHaveBeenCalled();
+    expect(attachChannelToParent).not.toHaveBeenCalled();
   });
 
   it('does not request a catalog for squad, declined, or absent welcomes', async () => {

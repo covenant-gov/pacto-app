@@ -17,6 +17,7 @@ import { declinedWelcomeGroupIds } from '../../stores/invite-decisions';
 import { pendingSquadAdmissions } from '../../stores/pending-squad-admission';
 import { pendingWelcomeFinalizations } from '../../stores/pending-welcome-finalization';
 import { squads } from '../../stores/squads';
+import { currentNpubForPersistence } from '../../stores/persistence-context';
 import { dmError } from '../utils/dm-debug';
 import {
   forgetPendingOpenChannelJoin,
@@ -24,6 +25,11 @@ import {
   pruneExpiredPendingOpenChannelJoins,
   type PendingOpenChannelJoin,
 } from './pending-open-channel-joins';
+import {
+  isSquadStateSyncInFlight,
+  requestSquadStateSync,
+  squadStateSyncRequestInFlight,
+} from './squad-state-sync';
 
 export type OpenChannelJoinTarget = {
   parentId: string;
@@ -35,11 +41,14 @@ export type OpenChannelJoinTarget = {
 type PendingWelcomes = Awaited<ReturnType<typeof listPendingMlsWelcomes>>;
 
 const completingGroupIds = new Set<string>();
-const catalogRequestedGroupIds = new Set<string>();
+const requestedRecoveryKeys = new Set<string>();
+const recoveryWaiters = new Set<() => void>();
 
 export function resetOpenChannelJoinSessionForTests(): void {
   completingGroupIds.clear();
-  catalogRequestedGroupIds.clear();
+  requestedRecoveryKeys.clear();
+  for (const unsubscribe of recoveryWaiters) unsubscribe();
+  recoveryWaiters.clear();
 }
 
 function wantedJoinForGroup(groupId: string): PendingOpenChannelJoin | undefined {
@@ -132,43 +141,90 @@ async function completeOpenChannelJoin(
   }
 }
 
-/**
- * A pending Welcome that is not a squad, channel, or wanted join most likely belongs to a
- * channel whose catalog has not arrived yet; ask peers to republish it (once per group).
- */
-async function requestCatalogForUnmatchedWelcome(
-  groupId: string,
+async function requestChannelRecovery(
+  targets: Array<{ parentId: string; groupId: string }>,
+  reason: 'catalog' | 'membership',
+  alreadyRequestedParents?: Set<string>,
+): Promise<Set<string>> {
+  const account = get(currentNpubForPersistence);
+  if (!account) return new Set();
+  const parents = new Map<string, string[]>();
+  for (const target of targets) {
+    const key = `${account}:${reason}:${target.parentId.toLowerCase()}:${target.groupId.toLowerCase()}`;
+    if (requestedRecoveryKeys.has(key)) continue;
+    requestedRecoveryKeys.add(key);
+    const keys = parents.get(target.parentId);
+    if (keys) keys.push(key);
+    else parents.set(target.parentId, [key]);
+  }
+  const sentParents = new Set<string>();
+  await Promise.all(
+    [...parents].map(async ([parentId, keys]) => {
+      if (alreadyRequestedParents?.has(parentId)) return;
+      let keepKeys = false;
+      try {
+        if (await requestSquadStateSync(parentId)) {
+          sentParents.add(parentId);
+          keepKeys = true;
+          return;
+        }
+        if (!isSquadStateSyncInFlight(parentId)) return;
+        let unsubscribe: () => void = () => undefined;
+        unsubscribe = squadStateSyncRequestInFlight.subscribe(() => {
+          if (isSquadStateSyncInFlight(parentId)) return;
+          unsubscribe();
+          recoveryWaiters.delete(unsubscribe);
+          for (const key of keys) requestedRecoveryKeys.delete(key);
+          if (get(currentNpubForPersistence) === account) void tryCompleteOpenChannelJoins();
+        });
+        recoveryWaiters.add(unsubscribe);
+        keepKeys = true;
+      } catch (e) {
+        dmError('requestSquadStateSync for channel recovery', e);
+      } finally {
+        if (!keepKeys) {
+          for (const key of keys) requestedRecoveryKeys.delete(key);
+        }
+      }
+    }),
+  );
+  return sentParents;
+}
+
+/** Unknown Welcomes prompt catalog discovery, never an inferred squad association. */
+async function requestCatalogForUnmatchedWelcomes(
   welcomes: PendingWelcomes,
+  alreadyRequestedParents: Set<string>,
 ): Promise<void> {
-  const key = groupId.toLowerCase();
-  if (catalogRequestedGroupIds.has(key)) return;
-  if (get(pendingWelcomeFinalizations).some((row) => sameMlsGroupId(row.groupId, groupId))) return;
   const parents = get(squads);
   if (parents.length === 0) return;
   const unmatched = offeredWelcomes({
-    welcomes: welcomes.filter((row) => sameMlsGroupId(row.nostr_group_id, groupId)),
+    welcomes,
     squadIds: parents.map((s) => s.id),
+    channelGroupIds: [
+      ...parents.flatMap((s) => s.channels.map((ch) => ch.groupId)),
+      ...get(pendingOpenChannelJoins).map((row) => row.groupId),
+      ...get(pendingWelcomeFinalizations).map((row) => row.groupId),
+    ],
     declinedGroupIds: get(declinedWelcomeGroupIds),
     pendingAdmissionGroupIds: get(pendingSquadAdmissions).map((p) => p.groupId),
     blockedNpubs: get(blockedDmNpubs),
     unmaterialized: [],
   });
-  if (unmatched.length === 0) return;
-  catalogRequestedGroupIds.add(key);
-  try {
-    const { requestSquadStateSync } = await import('./squad-state-sync');
-    for (const parent of parents) void requestSquadStateSync(parent.id);
-  } catch (e) {
-    catalogRequestedGroupIds.delete(key);
-    dmError('requestSquadStateSync for unmatched welcome', e);
-  }
+  await requestChannelRecovery(
+    parents.flatMap((parent) =>
+      unmatched.map((welcome) => ({ parentId: parent.id, groupId: welcome.groupId })),
+    ),
+    'catalog',
+    alreadyRequestedParents,
+  );
 }
 
 export async function tryCompleteOpenChannelJoins(groupId?: string | null): Promise<void> {
   pruneExpiredPendingOpenChannelJoins();
   const filter = groupId?.trim() || undefined;
   const targets = drainTargets(filter);
-  if (targets.length === 0 && !filter) return;
+  if (targets.length === 0 && get(squads).length === 0) return;
   let welcomes: PendingWelcomes;
   try {
     welcomes = await listPendingMlsWelcomes();
@@ -176,17 +232,34 @@ export async function tryCompleteOpenChannelJoins(groupId?: string | null): Prom
     dmError('listPendingMlsWelcomes for open-channel join', e);
     return;
   }
-  if (targets.length === 0 && filter) {
-    await requestCatalogForUnmatchedWelcome(filter, welcomes);
-    return;
-  }
   let joinedGroupIds: string[] = [];
-  try {
-    joinedGroupIds = await listMlsGroups();
-  } catch (e) {
-    dmError('listMlsGroups for open-channel join', e);
+  let membershipKnown = true;
+  if (targets.length > 0) {
+    try {
+      joinedGroupIds = await listMlsGroups();
+    } catch (e) {
+      dmError('listMlsGroups for open-channel join', e);
+      membershipKnown = false;
+    }
   }
   for (const target of targets) {
     await completeOpenChannelJoin(target, welcomes, joinedGroupIds);
   }
+  const missingTargets = membershipKnown
+    ? targets.filter(
+        (target) =>
+          target.access === 'open' &&
+          !welcomes.some((row) => sameMlsGroupId(row.nostr_group_id, target.groupId)) &&
+          !joinedGroupIds.some((id) => sameMlsGroupId(id, target.groupId)),
+      )
+    : [];
+  const requestedParents = await requestChannelRecovery(missingTargets, 'membership');
+  await requestCatalogForUnmatchedWelcomes(
+    welcomes.filter(
+      (row) =>
+        (!filter || sameMlsGroupId(row.nostr_group_id, filter)) &&
+        !targets.some((target) => sameMlsGroupId(row.nostr_group_id, target.groupId)),
+    ),
+    requestedParents,
+  );
 }

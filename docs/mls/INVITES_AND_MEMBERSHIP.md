@@ -21,7 +21,9 @@ Relays: Welcomes use the resolved **`trusted_relays::trusted_relays()`** set (no
 
 1. Invitee must subscribe to **Gift Wraps** addressed to them (sync + live).
 2. Unwrap; if inner kind is **`MlsWelcome`**: run **`engine.process_welcome`** on a **blocking thread** (MDK is not `Send`).
-3. On success, emit **`mls_invite_received`** (often gated so the UI is not spammed during bulk sync) with e.g. **`wrapper_event_id`**.
+3. On success, emit **`mls_invite_received`** with **`wrapper_event_id`**, not a group id. The frontend reads pending Welcomes and requests bounded catalog discovery from existing squads for unmatched groups. It accepts an open-channel Welcome only after a catalog or channel notification establishes the association; unknown private groups remain unassociated. Bulk sync suppresses individual invite notifications, so reconciliation also runs after `sync_finished` and squad hydration.
+
+Open-channel catch-up reports `missing_group_ids` only for catalogued open channels with neither local MLS membership nor a pending Welcome. The requester publishes a fresh KeyPackage before sending that signal. A responder with `inviteAccept` restores an already-rostered requester only for those explicitly missing groups and only when it is also that channel's MLS admin. Requests without the signal never revoke healthy roster members; closed channels are not catch-up targets.
 
 ---
 
@@ -47,6 +49,8 @@ Persist-before-delivery is deliberate: by the time `create_group` reaches the We
 | **UI** | Members panel shows a pending badge per undelivered npub, plus a **Resend invite** action for admins |
 
 **Resend mechanics:** a pending member already has an MLS leaf — the engine-side add succeeded, only delivery failed — so recovery is necessarily **remove-then-re-add**. `add_member_device` resolves this to `MembershipAction::Restore`, which mints a fresh Welcome at the group's **current** epoch. Replaying the original epoch-1 Welcome is deliberately not the mechanism: it would be unusable once the group has advanced past epoch 1, and persisting raw welcome rumors would add a new at-rest store of group secrets for no benefit.
+
+A relay ACK is not recipient readiness. If a resend starts without a pending Welcome, it returns an actionable error directing the admin to **Restore access** after the recipient refreshes their KeyPackage; it does not claim delivery was repaired. A resend that observed a pending Welcome before waiting for the membership lock may succeed without another mutation only when that Welcome was cleared while it waited.
 
 A resend skips the store-reset KeyPackage-freshness gate (`resolve_fresh_keypackage` / `keypackage_generation_advanced`) that a genuine "Restore access" call still applies. That gate compares the latest KeyPackage to the id this admin last **welcomed** for that owner (the `welcomed` index row). A refresh row, whose device id is the event it just fetched, is not a floor. No welcomed row yet accepts the latest KeyPackage unless this admin's own store-reset time floor applies. The gate still rejects a stale, pre-reset KeyPackage after a member wiped and re-created their MLS store — but a pending member never reset anything, so gating a resend on rotation would reject it forever. Resend still **fetches the latest** KeyPackage: the one recorded at create may already have been consumed.
 
