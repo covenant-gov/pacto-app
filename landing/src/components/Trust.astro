@@ -1,0 +1,45 @@
+---
+import type { LandingMessages } from '../i18n/types';
+
+interface Props {
+  home: LandingMessages['home'];
+}
+
+const { home } = Astro.props;
+const repoHref = 'https://github.com/covenant-gov/pacto-app';
+const releasesHref = `${repoHref}/releases`;
+function cardHref(index: number): string | undefined {
+  if (index === 0) return repoHref;
+  if (index === 1) return releasesHref;
+  return undefined;
+}
+---
+
+<section class="section" id="trust" data-theme="slate" aria-labelledby="trust-title">
+  <div class="container">
+    <div class="reveal">
+      <h2 class="display section-title" id="trust-title">{home.trustTitle}</h2>
+      <p class="section-copy">{home.trustSub}</p>
+    </div>
+    <div class="trust-grid">
+      {
+        home.trustCards.map((card, i) => (
+          <article class="trust-item reveal">
+            <h3>{card.title}</h3>
+            <p>{card.body}</p>
+            {card.linkLabel && cardHref(i) && (
+              <a
+                class="trust-link"
+                href={cardHref(i)}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                {card.linkLabel}
+              </a>
+            )}
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>

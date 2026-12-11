@@ -1,6 +1,6 @@
 export type Locale = 'en' | 'es';
 
-export type LandingPageId = 'home' | 'wargame' | 'how-it-works' | 'blog';
+export type LandingPageId = 'home' | 'how-it-works' | 'blog';
 
 export interface DiagramTwoNetworks {
   ariaLabel: string;
@@ -56,6 +56,99 @@ export interface DiagramGas {
   caption: string;
 }
 
+export interface MockShared {
+  live: string;
+  wargame: string;
+  tabStatus: string;
+  tabGovernance: string;
+  tabTreasury: string;
+  tabCrew: string;
+  e2e: string;
+  captionNightWatch: string;
+}
+
+export interface MockHero {
+  aria: string;
+  crumbSquad: string;
+  crumbChannel: string;
+  searchHint: string;
+  bellCount: string;
+  railLabel: string;
+  squadName: string;
+  chanAnnouncements: string;
+  chanAnnouncementsBadge: string;
+  chanGovernance: string;
+  chanGeneral: string;
+  chanSeeds: string;
+  createChannel: string;
+  partnerSquads: string;
+  pairWithSquad: string;
+  title: string;
+  meta1: string;
+  meta2: string;
+  proposalTag: string;
+  proposalTitle: string;
+  votesFor: string;
+  votesAgainst: string;
+  timeLeft: string;
+  voteAgainst: string;
+  voteFor: string;
+  msg1Name: string;
+  msg1Time: string;
+  msg1Body: string;
+  msg2Name: string;
+  msg2Time: string;
+  msg2Body: string;
+  composer: string;
+  enterToSend: string;
+  caption1: string;
+  caption2: string;
+}
+
+export interface MockGovernance {
+  aria: string;
+  title: string;
+  meta: string;
+  topHatName: string;
+  topHatWearer: string;
+  of1: string;
+  taName: string;
+  taWearer: string;
+  submitProposal: string;
+  voteMode: string;
+  qmName: string;
+  qmWearer: string;
+  proposeOffboard: string;
+  mutinyName: string;
+  mutinyWearer: string;
+  startMutiny: string;
+  crewName: string;
+  crewWearer: string;
+  crewCount: string;
+  captainName: string;
+  captainWearer: string;
+  caption2: string;
+}
+
+export interface MockDm {
+  aria: string;
+  crumbSection: string;
+  crumbName: string;
+  bellCount: string;
+  friends: string;
+  friendAna: string;
+  friendMateo: string;
+  friendSofia: string;
+  threadTitle: string;
+  msg1Name: string;
+  msg1Time: string;
+  msg1Body: string;
+  msg2Name: string;
+  msg2Time: string;
+  msg2Body: string;
+  composer: string;
+}
+
 export interface LandingMessages {
   locale: Locale;
   langSwitch: {
@@ -65,17 +158,25 @@ export interface LandingMessages {
   };
   layout: {
     menu: string;
-    navAbout: string;
-    navValues: string;
+    skipToContent: string;
+    navProblem: string;
+    navWhat: string;
     navFeatures: string;
     navDownload: string;
     navHowItWorks: string;
-    navBlog: string;
     getPacto: string;
     keywords: string;
     ogImageAlt: string;
     footerRights: string;
-    footerTerms: string;
+    footerTagline: string;
+    footerOwners: string;
+    footerColPacto: string;
+    footerColElsewhere: string;
+    footerBlog: string;
+    footerGithub: string;
+    footerYoutube: string;
+    footerFoss: string;
+    readTheDocs: string;
   };
   theme: {
     switchToDark: string;
@@ -93,26 +194,38 @@ export interface LandingMessages {
     noDownloads: string;
     downloadLink: string;
     yourOs: string;
+    copyDesktopLink: string;
+    copySuccess: string;
+    copyFailure: string;
   };
   home: {
     title: string;
     description: string;
+    heroKicker: string;
+    heroPoster: string;
+    heroPosterAccent: string;
+    heroTranslation: string;
     heroTitle: string;
+    heroTitleEm: string;
     heroSub: string;
     howItWorks: string;
-    aboutHiddenTitle: string;
     problemEyebrow: string;
     problemTitle: string;
     problemBody: string;
-    problemImgAlt: string;
+    problemCloseLead: string;
+    problemCloseRest: string;
+    problemBoardYourGroup: string;
+    problemBoardTheirPlatform: string;
+    problemBoardRows: Array<{ left: string; right: string }>;
+    problemBoardStamp: string;
     whatEyebrow: string;
     whatTitle: string;
     whatBody: string;
-    whatImgAlt: string;
-    valuesEyebrow: string;
-    valuesTitle: string;
-    valuesBody: string;
-    valueCards: Array<{ title: string; body: string }>;
+    whatAnatomy: Array<{ label: string; title: string; body: string }>;
+    movesTitle: string;
+    movesSub: string;
+    movesLink: string;
+    movesSteps: Array<{ title: string; body: string }>;
     featuresEyebrow: string;
     featuresTitle: string;
     featuresVideoAria: string;
@@ -120,16 +233,26 @@ export interface LandingMessages {
     downloadEyebrow: string;
     downloadTitle: string;
     downloadBody: string;
-    resourcesTitle: string;
-    resourcesBody: string;
+    downloadNote: string;
+    downloadBuildFromSource: string;
+    downloadPhoneEyebrow: string;
+    downloadPhoneTitle: string;
+    downloadMacArch: string;
+    downloadWinArch: string;
+    downloadLinuxArch: string;
     readDocs: string;
-    wargame: string;
+    trustTitle: string;
+    trustSub: string;
+    trustCards: Array<{ title: string; body: string; linkLabel?: string }>;
+    faqTitle: string;
+    faqItems: Array<{ question: string; answer: string; gasLink?: string }>;
   };
   howItWorks: {
     title: string;
     description: string;
     heading: string;
     lede: string;
+    heroKicker: string;
     tocLabel: string;
     toc: [string, string, string];
     bindingEyebrow: string;
@@ -188,31 +311,19 @@ export interface LandingMessages {
       gas: DiagramGas;
     };
   };
-  wargame: {
-    title: string;
-    description: string;
-    heading: string;
-    lede: string;
-    sections: Array<{
-      heading: string;
-      paragraphs?: string[];
-      items?: string[];
-    }>;
-    closingTitle: string;
-    closingBody: string;
-    readBlog: string;
-    backHome: string;
-    getPacto: string;
-    readDocs: string;
-  };
   blog: {
     title: string;
     description: string;
     heading: string;
     introduction: string;
     elsewhereHeading: string;
-    externalTitle: string;
     externalDescription: string;
     externalAction: string;
+  };
+  mocks: {
+    shared: MockShared;
+    hero: MockHero;
+    governance: MockGovernance;
+    dm: MockDm;
   };
 }

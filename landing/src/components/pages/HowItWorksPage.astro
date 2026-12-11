@@ -10,130 +10,139 @@ interface Props {
 }
 
 const { locale } = Astro.props;
-const h = getMessages(locale).howItWorks;
-const base = localePath(locale, '');
+const m = getMessages(locale);
+const h = m.howItWorks;
+const homeHref = localePath(locale, '');
 const docsHref = 'https://github.com/covenant-gov/pacto-app#readme';
-const blogHref = 'https://dpunk1.substack.com/p/building-the-network-state-substrate';
-const downloadHref = `${base}#download`;
+const blogHref = localePath(locale, 'blog/');
+const downloadHref = `${homeHref}#download`;
 ---
 
-<main class="how-page">
-  <h1>{h.heading}</h1>
-  <p class="lede">{h.lede}</p>
+<main id="main" class="how-page">
+  <section class="hiw-hero" data-theme="night" aria-labelledby="hiw-title">
+    <div class="container">
+      <p class="eyebrow">{h.heroKicker}</p>
+      <h1 class="display" id="hiw-title">{h.heading}</h1>
+      <p class="hiw-lede">{h.lede}</p>
+    </div>
+  </section>
 
-  <nav class="how-toc" aria-label={h.tocLabel}>
-    <p class="how-toc-label">{h.tocLabel}</p>
-    <ol class="how-toc-list">
-      <li><a href="#binding">{h.toc[0]}</a></li>
-      <li><a href="#governance">{h.toc[1]}</a></li>
-      <li><a href="#gas">{h.toc[2]}</a></li>
-    </ol>
+  <nav class="hiw-toc" data-theme="night" aria-label={h.tocLabel}>
+    <div class="container">
+      <span class="toc-label">{h.tocLabel}</span>
+      <a href="#binding">{h.toc[0]}</a>
+      <a href="#governance">{h.toc[1]}</a>
+      <a href="#gas">{h.toc[2]}</a>
+    </div>
   </nav>
 
-  <section id="binding" class="how-concept" aria-labelledby="concept-binding">
-    <p class="how-eyebrow">{h.bindingEyebrow}</p>
-    <h2 id="concept-binding">{h.bindingHeading}</h2>
-
-    <div class="how-subsection">
-      <h3>{h.twoNetworksTitle}</h3>
-      <p set:html={h.nostrP1} />
-      <p set:html={h.ethP1} />
-      <TwoNetworksDiagram locale={locale} />
-    </div>
-
-    <div class="how-subsection">
-      <h3>{h.governTitle}</h3>
-      <p set:html={h.governP1} />
-      <p>{h.governIntro}</p>
-      <ul class="how-govern-list">
-        <li set:html={h.governPeople} />
-        <li set:html={h.governApp} />
-        <li set:html={h.governAssets} />
-      </ul>
-      <p>{h.governP2}</p>
-    </div>
-
-    <div class="how-subsection">
-      <h3>{h.twoKeysTitle}</h3>
-      <p set:html={h.twoKeysP1} />
-      <p>{h.twoKeysP2}</p>
-    </div>
-
-    <div class="how-subsection">
-      <h3>{h.signTitle}</h3>
-      <p set:html={h.signP1} />
-      <p set:html={h.signP2} />
-      <MutualBindDiagram locale={locale} />
-    </div>
-  </section>
-
-  <section id="governance" class="how-concept" aria-labelledby="concept-gov-evolve">
-    <p class="how-eyebrow">{h.govEyebrow}</p>
-    <h2 id="concept-gov-evolve">{h.govHeading}</h2>
-    <p set:html={h.govP1} />
-    <p>{h.govP2}</p>
-    <p set:html={h.govP3} />
-
-    <h3>{h.twoPartyTitle}</h3>
-    <p>{h.twoPartyIntro}</p>
-    <ul class="how-govern-list">
-      {h.twoPartyList.map((item) => <li set:html={item} />)}
-    </ul>
-    <p>{h.twoPartyClose}</p>
-    <TwoPartySystemDiagram locale={locale} />
-
-    <h3>{h.treeTitle}</h3>
-    <p set:html={h.treeP1} />
-    <p set:html={h.treeP2} />
-    <figure class="how-shot concept-diagram" aria-labelledby="hats-tree-caption">
-      <div class="how-shot-frame">
-        <img
-          src={siteAssetUrl('assets/how-it-works-hats-tree.png')}
-          alt={h.hatsAlt}
-          width="1024"
-          height="957"
-          loading="lazy"
-        />
+  <section class="section" id="binding" aria-labelledby="concept-binding">
+    <div class="container hiw-grid">
+      <div class="hiw-side">
+        <span class="hiw-num">01 · {h.bindingEyebrow}</span>
+        <h2 class="display" id="concept-binding">{h.bindingHeading}</h2>
       </div>
-      <figcaption id="hats-tree-caption" class="concept-diagram-caption">
-        {h.hatsCaption}
-      </figcaption>
-    </figure>
-    <p class="how-concept-close" set:html={h.treeClose} />
-  </section>
+      <div class="prose">
+        <h3>{h.twoNetworksTitle}</h3>
+        <p set:html={h.nostrP1} />
+        <p set:html={h.ethP1} />
+        <TwoNetworksDiagram locale={locale} />
 
-  <section id="gas" class="how-concept" aria-labelledby="concept-gas">
-    <p class="how-eyebrow">{h.gasEyebrow}</p>
-    <h2 id="concept-gas">{h.gasHeading}</h2>
-    <p set:html={h.gasP1} />
-    <p set:html={h.gasPin} />
-    <p set:html={h.gasUsername} />
-    <p>{h.gasPoolsIntro}</p>
-    <ul class="how-govern-list">
-      <li set:html={h.gasPoolApp} />
-      <li set:html={h.gasPoolSquad} />
-    </ul>
-    <p set:html={h.gasEip} />
-    <GasSponsorshipDiagram locale={locale} />
-    <p set:html={h.gasNostr} />
-    <p>{h.gasSponsor}</p>
-    <p class="how-concept-close">{h.gasClose}</p>
-  </section>
+        <h3>{h.governTitle}</h3>
+        <p set:html={h.governP1} />
+        <p>{h.governIntro}</p>
+        <ul>
+          <li set:html={h.governPeople} />
+          <li set:html={h.governApp} />
+          <li set:html={h.governAssets} />
+        </ul>
+        <p>{h.governP2}</p>
 
-  <section class="how-closing">
-    <h2>{h.closingTitle}</h2>
-    <p>{h.closingBody}</p>
-    <div class="how-closing-actions">
-      <a class="btn btn-green" href={downloadHref}>{getMessages(locale).layout.getPacto}</a>
-      <a class="btn btn-blue" href={blogHref} target="_blank" rel="noopener noreferrer">
-        {h.readBlog}
-      </a>
-      <a class="btn btn-ghost-light" href={docsHref} target="_blank" rel="noopener noreferrer">
-        {getMessages(locale).home.readDocs}
-      </a>
+        <h3>{h.twoKeysTitle}</h3>
+        <p set:html={h.twoKeysP1} />
+        <p>{h.twoKeysP2}</p>
+
+        <h3>{h.signTitle}</h3>
+        <p set:html={h.signP1} />
+        <p set:html={h.signP2} />
+        <MutualBindDiagram locale={locale} />
+      </div>
     </div>
-    <p>
-      <a href={base}>{h.backHome}</a>
-    </p>
+  </section>
+
+  <section class="section" id="governance" data-theme="slate" aria-labelledby="concept-gov-evolve">
+    <div class="container hiw-grid">
+      <div class="hiw-side">
+        <span class="hiw-num">02 · {h.govEyebrow}</span>
+        <h2 class="display" id="concept-gov-evolve">{h.govHeading}</h2>
+      </div>
+      <div class="prose">
+        <p set:html={h.govP1} />
+        <p>{h.govP2}</p>
+        <p set:html={h.govP3} />
+
+        <h3>{h.twoPartyTitle}</h3>
+        <p>{h.twoPartyIntro}</p>
+        <ul>
+          {h.twoPartyList.map((item) => <li set:html={item} />)}
+        </ul>
+        <p>{h.twoPartyClose}</p>
+        <TwoPartySystemDiagram locale={locale} />
+
+        <h3>{h.treeTitle}</h3>
+        <p set:html={h.treeP1} />
+        <p set:html={h.treeP2} />
+        <figure class="hats" aria-labelledby="hats-tree-caption">
+          <img
+            src={siteAssetUrl('assets/how-it-works-hats-tree.png')}
+            alt={h.hatsAlt}
+            width="1024"
+            height="957"
+            loading="lazy"
+          />
+          <figcaption id="hats-tree-caption">{h.hatsCaption}</figcaption>
+        </figure>
+        <p set:html={h.treeClose} />
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="gas" aria-labelledby="concept-gas">
+    <div class="container hiw-grid">
+      <div class="hiw-side">
+        <span class="hiw-num">03 · {h.gasEyebrow}</span>
+        <h2 class="display" id="concept-gas">{h.gasHeading}</h2>
+      </div>
+      <div class="prose">
+        <p set:html={h.gasP1} />
+        <p set:html={h.gasPin} />
+        <p set:html={h.gasUsername} />
+        <p>{h.gasPoolsIntro}</p>
+        <ul>
+          <li set:html={h.gasPoolApp} />
+          <li set:html={h.gasPoolSquad} />
+        </ul>
+        <p set:html={h.gasEip} />
+        <GasSponsorshipDiagram locale={locale} />
+        <p set:html={h.gasNostr} />
+        <p>{h.gasSponsor}</p>
+        <p>{h.gasClose}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section closing" data-theme="night" aria-labelledby="hiw-closing-title">
+    <div class="container">
+      <h2 class="display" id="hiw-closing-title">{h.closingTitle}</h2>
+      <p class="hiw-lede">{h.closingBody}</p>
+      <div class="closing-actions">
+        <a class="btn btn--primary" href={downloadHref}>{m.layout.getPacto}</a>
+        <a class="btn btn--ghost" href={docsHref} target="_blank" rel="noopener noreferrer">
+          {m.home.readDocs}
+        </a>
+        <a class="btn btn--ghost" href={blogHref}>{h.readBlog}</a>
+      </div>
+      <a class="back-link" href={homeHref}>{h.backHome}</a>
+    </div>
   </section>
 </main>

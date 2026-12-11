@@ -1,10 +1,12 @@
 ---
 import Hero from '../Hero.astro';
-import About from '../About.astro';
-import Values from '../Values.astro';
+import Problem from '../Problem.astro';
+import WhatIsPacto from '../WhatIsPacto.astro';
+import ThreeMoves from '../ThreeMoves.astro';
 import Features from '../Features.astro';
+import Trust from '../Trust.astro';
 import DownloadCta from '../DownloadCta.astro';
-import Resources from '../Resources.astro';
+import Faq from '../Faq.astro';
 import SiteFooter from '../SiteFooter.astro';
 import { getMessages, localePath, type Locale } from '../../i18n';
 
@@ -14,17 +16,30 @@ interface Props {
 
 const { locale } = Astro.props;
 const m = getMessages(locale);
-const wargameHref = localePath(locale, 'wargame/');
 const howItWorksHref = localePath(locale, 'how-it-works/');
 ---
 
-<main>
-  <Hero howItWorksHref={howItWorksHref} home={m.home} getPacto={m.layout.getPacto} />
-  <About locale={locale} home={m.home} />
-  <Values howItWorksHref={howItWorksHref} home={m.home} getPacto={m.layout.getPacto} />
+<main id="main">
+  <Hero
+    locale={locale}
+    howItWorksHref={howItWorksHref}
+    home={m.home}
+    getPacto={m.layout.getPacto}
+  />
+  <div class="ticker" aria-hidden="true">
+    <div class="ticker-track">
+      <span>Ningún dueño</span><span>No owners</span><span>Solo nosotros</span><span>Just us</span>
+      <span>Ningún dueño</span><span>No owners</span><span>Solo nosotros</span><span>Just us</span>
+    </div>
+  </div>
+  <Problem home={m.home} />
+  <WhatIsPacto locale={locale} home={m.home} />
+  <ThreeMoves howItWorksHref={howItWorksHref} home={m.home} />
   <Features home={m.home} />
+  <Trust home={m.home} />
   <DownloadCta locale={locale} />
-  <Resources wargameHref={wargameHref} howItWorksHref={howItWorksHref} home={m.home} />
+  <Faq locale={locale} home={m.home} />
 </main>
 <SiteFooter locale={locale} />
 <script src="../../scripts/platform.ts"></script>
+<script src="../../scripts/reveal.ts"></script>

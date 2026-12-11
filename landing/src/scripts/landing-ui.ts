@@ -10,6 +10,9 @@ export interface LandingPlatformCopy {
   noDownloads: string;
   downloadLink: string;
   yourOs: string;
+  copyDesktopLink: string;
+  copySuccess: string;
+  copyFailure: string;
 }
 
 export interface LandingThemeCopy {
@@ -17,10 +20,15 @@ export interface LandingThemeCopy {
   switchToLight: string;
 }
 
+export interface LandingLayoutCopy {
+  getPacto: string;
+}
+
 export interface LandingUiPayload {
   locale: string;
   platform: LandingPlatformCopy;
   theme: LandingThemeCopy;
+  layout?: LandingLayoutCopy;
 }
 
 export function readLandingUi(): LandingUiPayload | null {

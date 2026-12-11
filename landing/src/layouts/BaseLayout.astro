@@ -40,11 +40,10 @@ const base = import.meta.env.BASE_URL.endsWith('/')
 
 const homeHref = localePath(locale, '');
 const howItWorksHref = localePath(locale, 'how-it-works/');
-const blogHref = localePath(locale, 'blog/');
 const langSwitchHref = localePath(otherLocale, logicalPath);
 
-const aboutHref = page === 'home' ? '#about' : `${homeHref}#about`;
-const valuesHref = page === 'home' ? '#values' : `${homeHref}#values`;
+const problemHref = page === 'home' ? '#problem' : `${homeHref}#problem`;
+const whatHref = page === 'home' ? '#what' : `${homeHref}#what`;
 const featuresHref = page === 'home' ? '#features' : `${homeHref}#features`;
 const downloadHref = page === 'home' ? '#download' : `${homeHref}#download`;
 
@@ -59,6 +58,7 @@ const clientUi = JSON.stringify({
   locale,
   platform: m.platform,
   theme: m.theme,
+  layout: { getPacto: m.layout.getPacto },
 });
 ---
 
@@ -88,9 +88,10 @@ const clientUi = JSON.stringify({
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:image:alt" content={ogImageAlt} />
-    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" content="#0A0E10" />
     <script is:inline define:vars={{ locale, logicalPath, langStorageKey: LANG_STORAGE_KEY, esBase: localePath('es', logicalPath) }}>
       (function () {
+        document.documentElement.classList.add('js');
         try {
           if (locale === 'en') {
             var stored = localStorage.getItem(langStorageKey);
@@ -106,11 +107,19 @@ const clientUi = JSON.stringify({
             }
           }
           var storedTheme = localStorage.getItem('pacto_landing_theme');
-          var theme = storedTheme === 'dark' ? 'dark' : 'light';
-          document.documentElement.dataset.theme = theme;
+          var prefersDark =
+            window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          var theme =
+            storedTheme === 'dark' || storedTheme === 'light'
+              ? storedTheme
+              : prefersDark
+                ? 'dark'
+                : 'light';
+          document.documentElement.dataset.mode = theme;
+          delete document.documentElement.dataset.theme;
           document.documentElement.style.colorScheme = theme;
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', theme === 'dark' ? '#141414' : '#ffffff');
+          if (meta) meta.setAttribute('content', '#0A0E10');
         } catch (e) {
           /* ignore */
         }
@@ -120,7 +129,7 @@ const clientUi = JSON.stringify({
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Geist+Mono:wght@400;500;600;700&family=Host+Grotesk:wght@300;400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap"
       rel="stylesheet"
     />
     <link rel="apple-touch-icon" sizes="180x180" href={`${base}assets/favicon/apple-icon-180x180.png?v=hands`} />
@@ -133,113 +142,115 @@ const clientUi = JSON.stringify({
     <script type="application/json" id="pacto-landing-ui" set:html={clientUi} />
   </head>
   <body class={bodyClass}>
-    <header class="site-header" id="siteHeader">
-      <nav class="site-nav" aria-label="Site">
-        <a class="site-nav-brand" href={homeHref}>
-          <img
-            class="site-nav-logo"
-            src={`${base}assets/logo-hands.jpg`}
-            alt=""
-            width="36"
-            height="33"
-          />
-          <span class="site-nav-brand-text">Pacto</span>
+    <a class="skip-link" href="#main">{m.layout.skipToContent}</a>
+    <header class="site-header" id="siteHeader" data-theme="night">
+      <div class="header-inner">
+        <a class="brand" href={homeHref}>
+          <span class="brand-mark" aria-hidden="true">P</span>
+          <span class="brand-name">PACTO</span>
         </a>
-        <button
-          type="button"
-          class="nav-toggle"
-          id="navToggle"
-          aria-expanded="false"
-          aria-controls="siteNavTabs"
-        >
-          {m.layout.menu}
-        </button>
-        <ul class="site-nav-tabs" id="siteNavTabs">
-          <li><a href={aboutHref}>{m.layout.navAbout}</a></li>
-          <li><a href={valuesHref}>{m.layout.navValues}</a></li>
-          <li><a href={featuresHref}>{m.layout.navFeatures}</a></li>
-          <li><a href={downloadHref}>{m.layout.navDownload}</a></li>
-          <li>
-            <a href={howItWorksHref} aria-current={page === 'how-it-works' ? 'page' : undefined}>
-              {m.layout.navHowItWorks}
-            </a>
-          </li>
-          <li>
-            <a href={blogHref} aria-current={page === 'blog' ? 'page' : undefined}>
-              {m.layout.navBlog}
-            </a>
-          </li>
-        </ul>
-        <div class="site-nav-actions">
-          <a
-            class="lang-toggle"
-            href={langSwitchHref}
-            aria-label={m.langSwitch.ariaLabel}
-            data-lang-target={m.langSwitch.targetLocale}
-          >
-            {m.langSwitch.label}
-          </a>
-          <button
-            type="button"
-            class="theme-toggle"
-            id="themeToggle"
-            aria-label={m.theme.switchToDark}
-            title={m.theme.switchToDark}
-          >
-            <svg
-              class="theme-icon-sun"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
+        <nav class="site-nav" id="siteNav" aria-label="Site">
+          <ul>
+            <li><a href={problemHref}>{m.layout.navProblem}</a></li>
+            <li><a href={whatHref}>{m.layout.navWhat}</a></li>
+            <li><a href={featuresHref}>{m.layout.navFeatures}</a></li>
+            <li>
+              <a href={howItWorksHref} aria-current={page === 'how-it-works' ? 'page' : undefined}>
+                {m.layout.navHowItWorks}
+              </a>
+            </li>
+            <li class="nav-mobile-only">
+              <a href={downloadHref}>{m.layout.navDownload}</a>
+            </li>
+          </ul>
+        </nav>
+        <div class="header-actions">
+          <div class="header-switches">
+            <button
+              type="button"
+              class="pill-switch theme-switch"
+              id="themeToggle"
+              aria-label={m.theme.switchToDark}
+              title={m.theme.switchToDark}
             >
-              <circle cx="12" cy="12" r="4"></circle>
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
-            </svg>
-            <svg
-              class="theme-icon-moon"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
+              <span class="ts-light" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <circle cx="12" cy="12" r="4"></circle>
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+                </svg>
+              </span>
+              <span class="ts-dark" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M21 14.5A8.5 8.5 0 1 1 9.5 3a7 7 0 0 0 11.5 11.5z"></path>
+                </svg>
+              </span>
+            </button>
+            <a
+              class="pill-switch lang-switch lang-toggle"
+              href={langSwitchHref}
+              aria-label={m.langSwitch.ariaLabel}
+              data-lang-target={m.langSwitch.targetLocale}
             >
-              <path d="M21 14.5A8.5 8.5 0 1 1 9.5 3a7 7 0 0 0 11.5 11.5z"></path>
-            </svg>
-          </button>
+              <span class="ls-en">EN</span>
+              <span class="ls-es">ES</span>
+            </a>
+          </div>
           <a
-            class="btn btn-green site-nav-cta js-download-btn"
+            class="btn btn--primary header-cta js-download-btn"
             href={downloadHref}
-            data-label-style="get"
+            data-label-style="nav"
             id="navGetPacto"
           >
             <span class="js-download-label">{m.layout.getPacto}</span>
           </a>
+          <button
+            type="button"
+            class="nav-toggle"
+            id="navToggle"
+            aria-expanded="false"
+            aria-controls="siteNav"
+          >
+            {m.layout.menu}
+          </button>
         </div>
-      </nav>
+      </div>
     </header>
     <slot />
     <script>
       import { initOverscrollBackground, initThemeToggle } from '../scripts/theme';
 
-      const header = document.getElementById('siteHeader');
       const toggle = document.getElementById('navToggle');
-      const tabs = document.getElementById('siteNavTabs');
-      if (header && toggle && tabs) {
+      const nav = document.getElementById('siteNav');
+      const closeNav = () => {
+        if (!toggle || !nav) return;
+        nav.classList.remove('is-open');
+        toggle.setAttribute('aria-expanded', 'false');
+      };
+      if (toggle && nav) {
         toggle.addEventListener('click', () => {
-          const open = header.classList.toggle('is-open');
-          toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+          const open = toggle.getAttribute('aria-expanded') === 'true';
+          toggle.setAttribute('aria-expanded', String(!open));
+          nav.classList.toggle('is-open', !open);
         });
-        tabs.querySelectorAll('a').forEach((link) => {
-          link.addEventListener('click', () => {
-            header.classList.remove('is-open');
-            toggle.setAttribute('aria-expanded', 'false');
-          });
+        nav.querySelectorAll('a').forEach((link) => {
+          link.addEventListener('click', closeNav);
+        });
+        document.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape') closeNav();
         });
       }
 

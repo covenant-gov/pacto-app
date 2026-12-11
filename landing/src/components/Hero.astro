@@ -1,29 +1,35 @@
 ---
+import type { Locale } from '../i18n';
 import type { LandingMessages } from '../i18n/types';
+import HeroAppMock from './mocks/HeroAppMock.astro';
 
 interface Props {
+  locale: Locale;
   howItWorksHref: string;
   home: LandingMessages['home'];
   getPacto: string;
 }
 
-const { howItWorksHref, home, getPacto } = Astro.props;
+const { locale, howItWorksHref, home, getPacto } = Astro.props;
+const posterLead = home.heroPoster.slice(0, home.heroPoster.lastIndexOf(home.heroPosterAccent));
+const taglineLead = home.heroTitle.slice(0, home.heroTitle.lastIndexOf(home.heroTitleEm));
 ---
 
-<section class="hero" aria-labelledby="hero-title">
-  <div class="section-inner">
-    <h1 class="hero-title" id="hero-title">{home.heroTitle}</h1>
-    <p class="hero-sub">{home.heroSub}</p>
-    <div class="hero-actions">
-      <a
-        class="btn btn-blue js-download-btn"
-        href="#download"
-        data-label-style="get"
-        id="heroGetPacto"
-      >
-        <span class="js-download-label">{getPacto}</span>
-      </a>
-      <a class="btn btn-ghost-light" href={howItWorksHref}>{home.howItWorks}</a>
+<section class="hero" id="top" aria-labelledby="hero-title">
+  <div class="hero-grid">
+    <div class="hero-copy">
+      <p class="hero-kicker">{home.heroKicker}</p>
+      <h1 class="display" id="hero-title">{posterLead}<span>{home.heroPosterAccent}</span></h1>
+      {locale === 'en' && <p class="hero-translation">{home.heroTranslation}</p>}
+      <p class="hero-tagline">{taglineLead}<em>{home.heroTitleEm}</em></p>
+      <p class="hero-sub">{home.heroSub}</p>
+      <div class="hero-actions">
+        <a class="btn btn--primary" href="#download" id="heroGetPacto">{getPacto}</a>
+        <a class="btn btn--ghost" href={howItWorksHref}>{home.howItWorks}</a>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <HeroAppMock locale={locale} />
     </div>
   </div>
 </section>

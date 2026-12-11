@@ -5,10 +5,10 @@ const BASE = '/pacto-app/';
 
 describe('siteAssetUrl', () => {
   it('keeps shared assets off the Spanish locale prefix', () => {
-    expect(siteAssetUrl('assets/about-problem.png', BASE)).toBe(
-      '/pacto-app/assets/about-problem.png',
+    expect(siteAssetUrl('assets/logo-hands.jpg', BASE)).toBe(
+      '/pacto-app/assets/logo-hands.jpg',
     );
-    expect(siteAssetUrl('assets/about-problem.png', BASE)).not.toContain('/es/assets/');
+    expect(siteAssetUrl('assets/logo-hands.jpg', BASE)).not.toContain('/es/assets/');
     expect(localePath('es', '', BASE)).toBe('/pacto-app/es/');
   });
 
