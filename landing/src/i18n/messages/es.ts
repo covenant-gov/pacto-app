@@ -470,10 +470,9 @@ export const es = {
     heading: 'El blog de Pacto',
     introduction: 'Actualizaciones, ideas e invitaciones para ayudar a dar forma a Pacto.',
     elsewhereHeading: 'Más de Pacto',
-    externalTitle: 'Building the Network-State Substrate',
     externalDescription:
-      'Las ideas detrás de Pacto: conectar comunicación privada con gobernanza comunitaria.',
-    externalAction: 'Leer en Substack',
+      'Ensayos y novedades del proyecto en Substack. Publicaremos nuevos textos cuando estén listos.',
+    externalAction: 'Ver en Substack',
   },
   mocks: {
     shared: {

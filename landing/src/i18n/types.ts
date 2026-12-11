@@ -343,7 +343,6 @@ export interface LandingMessages {
     heading: string;
     introduction: string;
     elsewhereHeading: string;
-    externalTitle: string;
     externalDescription: string;
     externalAction: string;
   };

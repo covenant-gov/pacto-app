@@ -103,9 +103,22 @@ export function initThemeToggle(button: HTMLElement | null) {
 
   applyAndLabel();
 
-  button.addEventListener('click', () => {
-    const resolved = toggleTheme();
-    updateToggleLabel(button, resolved);
+  button.addEventListener('click', (event) => {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const resolved = resolveTheme();
+    if (target.closest('.ts-dark') && resolved !== 'dark') {
+      writePreference('dark');
+      updateToggleLabel(button, applyTheme('dark'));
+      return;
+    }
+    if (target.closest('.ts-light') && resolved !== 'light') {
+      writePreference('light');
+      updateToggleLabel(button, applyTheme('light'));
+      return;
+    }
+    const next = toggleTheme();
+    updateToggleLabel(button, next);
   });
 }
 

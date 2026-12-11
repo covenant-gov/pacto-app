@@ -153,7 +153,8 @@ describe('v5 wargame and blog pages', () => {
 
   it('keeps Blog Substack as an external noopener action', () => {
     const source = readFileSync(join(here, '../components/pages/BlogIndexPage.astro'), 'utf8');
-    expect(source).toContain('https://dpunk1.substack.com/p/building-the-network-state-substrate');
+    expect(source).toContain('https://dpunk1.substack.com');
+    expect(source).not.toContain('building-the-network-state-substrate');
     expect(source).toContain('noopener noreferrer');
     expect(source).not.toMatch(/SiteFooter/);
   });

@@ -167,48 +167,50 @@ const clientUi = JSON.stringify({
           </ul>
         </nav>
         <div class="header-actions">
-          <button
-            type="button"
-            class="theme-toggle"
-            id="themeToggle"
-            aria-label={m.theme.switchToDark}
-            title={m.theme.switchToDark}
-          >
-            <svg
-              class="theme-icon-sun"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
+          <div class="header-switches">
+            <button
+              type="button"
+              class="pill-switch theme-switch"
+              id="themeToggle"
+              aria-label={m.theme.switchToDark}
+              title={m.theme.switchToDark}
             >
-              <circle cx="12" cy="12" r="4"></circle>
-              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
-            </svg>
-            <svg
-              class="theme-icon-moon"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
+              <span class="ts-light" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <circle cx="12" cy="12" r="4"></circle>
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
+                </svg>
+              </span>
+              <span class="ts-dark" aria-hidden="true">
+                <svg
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M21 14.5A8.5 8.5 0 1 1 9.5 3a7 7 0 0 0 11.5 11.5z"></path>
+                </svg>
+              </span>
+            </button>
+            <a
+              class="pill-switch lang-switch lang-toggle"
+              href={langSwitchHref}
+              aria-label={m.langSwitch.ariaLabel}
+              data-lang-target={m.langSwitch.targetLocale}
             >
-              <path d="M21 14.5A8.5 8.5 0 1 1 9.5 3a7 7 0 0 0 11.5 11.5z"></path>
-            </svg>
-          </button>
-          <a
-            class="lang-switch lang-toggle"
-            href={langSwitchHref}
-            aria-label={m.langSwitch.ariaLabel}
-            data-lang-target={m.langSwitch.targetLocale}
-          >
-            <span class="ls-en">EN</span>
-            <span class="ls-es">ES</span>
-          </a>
+              <span class="ls-en">EN</span>
+              <span class="ls-es">ES</span>
+            </a>
+          </div>
           <a
             class="btn btn--primary header-cta js-download-btn"
             href={downloadHref}
