@@ -106,6 +106,11 @@ export function previewCandidateUrl(raw: string, options: { stripTrackers?: bool
   return options.stripTrackers === false ? out : stripTrackingParamsFromUrl(out);
 }
 
+/** Squad-doc HTTP fetch target: drop the fragment and secret-named query pairs; keep trackers. */
+export function docFetchUrl(raw: string): string {
+  return previewCandidateUrl(raw, { stripTrackers: false });
+}
+
 /** Commons warning: non-empty fragment or a non-empty secret query value. Trackers alone do not count. */
 export function hasKeyedSecret(raw: string): boolean {
   const parts = splitHttpUrl(raw);

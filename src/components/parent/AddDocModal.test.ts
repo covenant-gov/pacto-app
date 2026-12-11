@@ -43,7 +43,7 @@ describe('AddDocModal', () => {
 
   it('sends without a confirm from the announcements group', async () => {
     render(AddDocModal, { props: { open: true, mlsGroupId: 'g-ann', parentId: 'p', initial: PREFILL, onclose: vi.fn() } });
-    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: /Everyone in the squad will be able to open it/ })).toBeNull();
     await fireEvent.click(screen.getByRole('button', { name: 'Add doc' }));
     await waitFor(() => expect(sendCalls()).toHaveLength(1));
   });
@@ -83,6 +83,38 @@ describe('AddDocModal', () => {
         parentId: 'p',
         docId: 'd1',
         doc: { url: 'https://example.com/a', title: 'A', channelId: null, note: 'n' },
+      },
+    ]);
+  });
+
+  it('fetches a preview only when opted in, then stores it on add', async () => {
+    invoke.mockImplementation((command: string) => {
+      if (command === 'fetch_squad_doc_preview') {
+        return Promise.resolve({ title: 'Meeting notes', faviconDataUrl: 'data:image/png;base64,AQID', status: 'ok' });
+      }
+      return Promise.resolve(null);
+    });
+    render(AddDocModal, {
+      props: {
+        open: true,
+        mlsGroupId: 'g-ann',
+        parentId: 'p',
+        initial: { url: 'https://cryptpad.fr/pad/#/2/pad/edit/k', title: '', channelId: null, note: null },
+        onclose: vi.fn(),
+      },
+    });
+    await fireEvent.click(screen.getByRole('checkbox', { name: /Fetch title and icon/ }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Add doc' }));
+    await waitFor(() => expect(sendCalls()).toHaveLength(1));
+    expect(invoke).toHaveBeenCalledWith('fetch_squad_doc_preview', { url: 'https://cryptpad.fr/pad/#/2/pad/edit/k' });
+    expect(sendCalls()[0]).toEqual([
+      'send_squad_doc_add',
+      {
+        mlsGroupId: 'g-ann',
+        parentId: 'p',
+        docId: expect.any(String),
+        doc: { url: 'https://cryptpad.fr/pad/#/2/pad/edit/k', title: 'Meeting notes', channelId: null, note: null },
+        preview: { title: 'Meeting notes', faviconDataUrl: 'data:image/png;base64,AQID' },
       },
     ]);
   });

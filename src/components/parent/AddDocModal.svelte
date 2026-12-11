@@ -5,11 +5,15 @@
   import Modal from '../ui/Modal.svelte';
   import { squads } from '../../stores/squads';
   import { showToast } from '../../stores/toast';
+  import InfoTip from '../ui/InfoTip.svelte';
+  import { TooltipProvider } from '$lib/components/ui/tooltip/index.js';
   import {
+    fetchSquadDocPreview,
     sendSquadDocAdd,
     sendSquadDocUpdate,
     type SquadDocDto,
     type SquadDocInput,
+    type SquadDocPreviewInput,
   } from '../../lib/api/squad-docs';
   import {
     squadDocFormValues,
@@ -56,6 +60,8 @@
   let squadConfirmed = $state(false);
   let saving = $state(false);
   let error = $state('');
+  let fetchPreview = $state(false);
+  let fetchingPreview = $state(false);
   /** Minted once per open so a retry reuses the id. */
   let draftId = '';
 
@@ -66,18 +72,20 @@
       squadConfirmed = false;
       error = '';
       saving = false;
+      fetchPreview = false;
+      fetchingPreview = false;
       draftId = editing?.id ?? crypto.randomUUID();
     });
   });
 
   function close(): void {
-    if (!saving) onclose();
+    if (!saving && !fetchingPreview) onclose();
   }
 
   async function submit(): Promise<void> {
-    if (saving) return;
+    if (saving || fetchingPreview) return;
     const invalid = validateSquadDocForm(values);
-    if (invalid) {
+    if (invalid && !(invalid === 'title' && fetchPreview && !isEdit)) {
       error = tFn(`docs.add.error.${invalid}`);
       return;
     }
@@ -91,6 +99,26 @@
       error = tFn('docs.add.errorNotReady');
       return;
     }
+    let preview: SquadDocPreviewInput | null = null;
+    if (!isEdit && fetchPreview) {
+      fetchingPreview = true;
+      error = '';
+      try {
+        const probe = await fetchSquadDocPreview(values.url.trim());
+        if (!values.title.trim() && probe.title) values.title = probe.title;
+        preview = { title: probe.title, faviconDataUrl: probe.faviconDataUrl };
+      } catch {
+        error = tFn('docs.add.fetchFailed');
+        fetchingPreview = false;
+        return;
+      }
+      fetchingPreview = false;
+      const stillInvalid = validateSquadDocForm(values);
+      if (stillInvalid) {
+        error = tFn(`docs.add.error.${stillInvalid}`);
+        return;
+      }
+    }
     const params = { mlsGroupId: gid, parentId: pid, docId: draftId, doc: squadDocInputFromForm(values) };
     saving = true;
     error = '';
@@ -99,7 +127,7 @@
         await sendSquadDocUpdate(params);
         showToast(tFn('docs.add.updated'));
       } else {
-        await sendSquadDocAdd(params);
+        await sendSquadDocAdd(preview ? { ...params, preview } : params);
         showToast(tFn('docs.add.published'));
       }
       saving = false;
@@ -112,7 +140,8 @@
 </script>
 
 {#if open}
-  <Modal {titleId} onClose={close} dismissible={!saving}>
+  <Modal {titleId} onClose={close} dismissible={!saving && !fetchingPreview}>
+    <TooltipProvider>
     <h2 id={titleId}>{isEdit ? $t('docs.add.editTitle') : $t('docs.add.title')}</h2>
     <form
       class="add-doc-form"
@@ -163,6 +192,14 @@
       ></textarea>
       <p class="field-hint">{$t('docs.add.privacyHint')}</p>
 
+      {#if !isEdit}
+        <label class="field-check">
+          <input type="checkbox" bind:checked={fetchPreview} disabled={saving || fetchingPreview} />
+          <span>{fetchingPreview ? $t('docs.add.fetching') : $t('docs.add.fetchPreview')}</span>
+          <InfoTip text={$t('docs.add.fetchPreviewTip')} ariaLabel={$t('docs.add.fetchPreviewAria')} />
+        </label>
+      {/if}
+
       {#if requireSquadConfirm && !isEdit}
         <label class="field-check">
           <input type="checkbox" bind:checked={squadConfirmed} disabled={saving} />
@@ -175,14 +212,14 @@
       {/if}
 
       <div class="modal-actions">
-        <button type="button" class="btn-secondary" disabled={saving} onclick={close}>
+        <button type="button" class="btn-secondary" disabled={saving || fetchingPreview} onclick={close}>
           {$t('docs.add.cancel')}
         </button>
         <button
           type="submit"
           class="btn-primary"
-          disabled={saving || (requireSquadConfirm && !isEdit && !squadConfirmed)}
-          aria-busy={saving}
+          disabled={saving || fetchingPreview || (requireSquadConfirm && !isEdit && !squadConfirmed)}
+          aria-busy={saving || fetchingPreview}
         >
           {#if saving}
             {$t('docs.add.saving')}
@@ -194,6 +231,7 @@
         </button>
       </div>
     </form>
+    </TooltipProvider>
   </Modal>
 {/if}
 
@@ -233,7 +271,7 @@
 
   .field-check {
     display: inline-flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 8px;
     margin: 12px 0 0;
     font-size: 0.875rem;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasKeyedSecret, isHttpUrl, maskDocUrl, previewCandidateUrl } from './mask-url';
+import { docFetchUrl, hasKeyedSecret, isHttpUrl, maskDocUrl, previewCandidateUrl } from './mask-url';
 
 /** Shared with the Rust suite: [input, maskDocUrl, previewCandidateUrl, hasKeyedSecret]. */
 const FIXTURES: [string, string, string, boolean][] = [
@@ -60,6 +60,19 @@ describe('previewCandidateUrl', () => {
     const raw = 'https://example.com/a?utm_source=x&code=1&b=2#f';
     expect(previewCandidateUrl(raw)).toBe('https://example.com/a?b=2');
     expect(previewCandidateUrl(raw, { stripTrackers: false })).toBe('https://example.com/a?utm_source=x&b=2');
+  });
+});
+
+describe('docFetchUrl', () => {
+  it('never keeps a CryptPad fragment on the request URL', () => {
+    const fetch = docFetchUrl('https://cryptpad.fr/pad/#/2/pad/edit/s3cretKey');
+    expect(fetch).toBe('https://cryptpad.fr/pad/');
+    expect(fetch).not.toContain('#');
+    expect(fetch).not.toContain('s3cretKey');
+  });
+
+  it('drops secret query pairs and the fragment together', () => {
+    expect(docFetchUrl('https://example.com/a?token=abc123&x=1#frag')).toBe('https://example.com/a?x=1');
   });
 });
 

@@ -146,6 +146,27 @@ describe('SquadDocsPanel', () => {
     expect(screen.queryByRole('button', { name: 'Remove Pad' })).toBeNull();
   });
 
+  it('checks a link on demand and never calls chat link preview', async () => {
+    state.docs = [doc('d1', 'Pad', { url: PAD, linkStatus: 'ok', lastCheckedAtMs: 1 })];
+    render(SquadDocsPanel, { props: { parentId: 'p', mlsGroupId: 'g' } });
+    await screen.findByText('OK');
+    await fireEvent.click(screen.getByRole('button', { name: 'Check whether Pad is still reachable' }));
+    await waitFor(() =>
+      expect(state.invoke).toHaveBeenCalledWith('check_squad_doc_link', { mlsGroupId: 'g', parentId: 'p', docId: 'd1' })
+    );
+    expect(state.invoke.mock.calls.map(([c]) => c)).not.toContain('fetch_msg_metadata');
+  });
+
+  it('marks a link broken from the card menu', async () => {
+    state.docs = [doc('d1', 'Pad')];
+    render(SquadDocsPanel, { props: { parentId: 'p', mlsGroupId: 'g' } });
+    await fireEvent.click(await screen.findByRole('button', { name: 'More actions for Pad' }));
+    await fireEvent.click(await screen.findByRole('menuitem', { name: 'Mark as broken' }));
+    await waitFor(() =>
+      expect(state.invoke).toHaveBeenCalledWith('mark_squad_doc_broken', { mlsGroupId: 'g', parentId: 'p', docId: 'd1' })
+    );
+  });
+
   it('removes only after the confirm for the author or an admin', async () => {
     state.docs = [doc('d1', 'Pad', { canEdit: true })];
     render(SquadDocsPanel, { props: { parentId: 'p', mlsGroupId: 'g' } });

@@ -13,6 +13,7 @@ use tauri::{AppHandle, Emitter, Runtime};
 
 use crate::nostr_tags;
 use crate::rumor::{ConversationType, RumorContext, RumorEvent, RumorProcessingResult};
+use crate::squad_doc_fetch::{self, valid_favicon_data_url, DocProbe, LinkStatus};
 use crate::squad_record_privilege::{admit, Kind as PrivilegeKind, Parked};
 use crate::squad_records::{
     self, card_message, signer_identity, store_local_card, with_conn, SquadGroupRole,
@@ -103,6 +104,7 @@ pub enum Op {
     Add,
     Update,
     Remove,
+    Health,
 }
 
 impl Op {
@@ -111,6 +113,7 @@ impl Op {
             Op::Add => "add",
             Op::Update => "update",
             Op::Remove => "remove",
+            Op::Health => "health",
         }
     }
 }
@@ -135,6 +138,14 @@ pub struct DocWire {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub added_by: Option<String>,
     pub updated_at_ms: i64,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preview_title: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub favicon_data_url: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub link_status: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub last_checked_at_ms: Option<i64>,
 }
 
 /// Validated doc fields.
@@ -157,6 +168,14 @@ pub struct SquadDocInput {
     pub note: Option<String>,
 }
 
+/// Optional preview captured on the adding device (never a remote favicon URL).
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SquadDocPreviewInput {
+    pub title: Option<String>,
+    pub favicon_data_url: Option<String>,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct SquadDocDto {
@@ -173,6 +192,10 @@ pub struct SquadDocDto {
     pub updated_at_ms: i64,
     pub updated_by_npub: String,
     pub can_edit: bool,
+    pub preview_title: Option<String>,
+    pub favicon_data_url: Option<String>,
+    pub link_status: Option<LinkStatus>,
+    pub last_checked_at_ms: Option<i64>,
 }
 
 // ---------------------------------------------------------------------------
@@ -261,6 +284,60 @@ fn doc_wire(
         note: f.and_then(|f| f.note.clone()),
         added_by: added_by.map(str::to_string),
         updated_at_ms,
+        preview_title: None,
+        favicon_data_url: None,
+        link_status: None,
+        last_checked_at_ms: None,
+    }
+}
+
+fn attach_preview(mut w: DocWire, preview: Option<&SquadDocPreviewInput>) -> DocWire {
+    let Some(preview) = preview else {
+        return w;
+    };
+    w.preview_title = preview
+        .title
+        .as_deref()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| s.chars().take(200).collect());
+    w.favicon_data_url = preview
+        .favicon_data_url
+        .as_deref()
+        .and_then(valid_favicon_data_url);
+    w
+}
+
+fn attach_row_preview(mut w: DocWire, row: &DocRow) -> DocWire {
+    w.preview_title = row.preview_title.clone();
+    w.favicon_data_url = row.favicon_data_url.clone();
+    w.link_status = row.link_status.map(|s| s.as_str().to_string());
+    w.last_checked_at_ms = row.last_checked_at_ms;
+    w
+}
+
+fn health_wire(
+    doc_id: &str,
+    parent_id: &str,
+    status: LinkStatus,
+    last_checked_at_ms: i64,
+) -> DocWire {
+    DocWire {
+        schema: SCHEMA.to_string(),
+        op: Op::Health,
+        id: doc_id.to_string(),
+        parent_id: parent_id.to_string(),
+        url: None,
+        title: None,
+        provider: None,
+        channel_id: None,
+        note: None,
+        added_by: None,
+        updated_at_ms: last_checked_at_ms,
+        preview_title: None,
+        favicon_data_url: None,
+        link_status: Some(status.as_str().to_string()),
+        last_checked_at_ms: Some(last_checked_at_ms),
     }
 }
 
@@ -314,11 +391,16 @@ struct DocRow {
     updated_at_ms: i64,
     updated_by_npub: String,
     hidden: bool,
+    preview_title: Option<String>,
+    favicon_data_url: Option<String>,
+    link_status: Option<LinkStatus>,
+    last_checked_at_ms: Option<i64>,
 }
 
 const DOC_COLUMNS: &str =
     "doc_id, parent_id, mls_group_id, url, title, provider, channel_id, note, \
-     author_npub, add_rumor_id, created_at_ms, updated_at_ms, updated_by_npub, hidden";
+     author_npub, add_rumor_id, created_at_ms, updated_at_ms, updated_by_npub, hidden, \
+     preview_title, favicon_data_url, link_status, last_checked_at_ms";
 
 fn row_from_sql(r: &rusqlite::Row<'_>) -> rusqlite::Result<DocRow> {
     let provider: String = r.get(5)?;
@@ -339,6 +421,13 @@ fn row_from_sql(r: &rusqlite::Row<'_>) -> rusqlite::Result<DocRow> {
         updated_at_ms: r.get(11)?,
         updated_by_npub: r.get(12)?,
         hidden: r.get(13)?,
+        preview_title: r.get(14)?,
+        favicon_data_url: r.get(15)?,
+        link_status: r
+            .get::<_, Option<String>>(16)?
+            .as_deref()
+            .and_then(LinkStatus::parse),
+        last_checked_at_ms: r.get(17)?,
     })
 }
 
@@ -438,6 +527,10 @@ pub fn apply_op(
             Some(row) => apply_remove(conn, &row, w, meta, role),
             None => queue(conn, w, meta, now_ms),
         },
+        Op::Health => match row {
+            Some(row) => apply_health(conn, &row, w, meta, role),
+            None => queue(conn, w, meta, now_ms),
+        },
     }
 }
 
@@ -453,8 +546,9 @@ fn insert_add(
     }
     conn.execute(
         "INSERT INTO squad_docs (doc_id, parent_id, mls_group_id, url, title, provider, channel_id, note,
-            author_npub, add_rumor_id, created_at_ms, updated_at_ms, updated_by_npub, hidden)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11, ?9, 0)",
+            author_npub, add_rumor_id, created_at_ms, updated_at_ms, updated_by_npub, hidden,
+            preview_title, favicon_data_url, link_status, last_checked_at_ms)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?11, ?9, 0, ?12, ?13, ?14, ?15)",
         params![
             w.id,
             w.parent_id,
@@ -467,6 +561,10 @@ fn insert_add(
             meta.signer_npub,
             meta.rumor_id,
             w.updated_at_ms,
+            w.preview_title,
+            w.favicon_data_url.as_deref().and_then(valid_favicon_data_url),
+            w.link_status.as_deref().and_then(LinkStatus::parse).map(|s| s.as_str()),
+            w.last_checked_at_ms,
         ],
     )
     .map_err(|e| format!("Failed to insert squad doc: {}", e))?;
@@ -531,6 +629,37 @@ fn apply_remove(
         params![row.doc_id, newer, w.updated_at_ms, meta.signer_npub],
     )
     .map_err(|e| format!("Failed to remove squad doc: {}", e))?;
+    Ok(Applied::Changed { inserted: false })
+}
+
+/// Any member; last `last_checked_at_ms` wins. Does not rewrite title, URL, or content stamp.
+fn apply_health(
+    conn: &Connection,
+    row: &DocRow,
+    w: &DocWire,
+    meta: &OpMeta<'_>,
+    role: SquadGroupRole,
+) -> Result<Applied, String> {
+    let Some(status) = w.link_status.as_deref().and_then(LinkStatus::parse) else {
+        return Ok(Applied::Ignored);
+    };
+    let checked = w.last_checked_at_ms.unwrap_or(w.updated_at_ms);
+    if !role.is_member
+        || row.mls_group_id != meta.mls_group_id
+        || row.parent_id != w.parent_id
+        || row.hidden
+        || checked < 0
+        || row
+            .last_checked_at_ms
+            .is_some_and(|stored| checked <= stored)
+    {
+        return Ok(Applied::Ignored);
+    }
+    conn.execute(
+        "UPDATE squad_docs SET link_status = ?2, last_checked_at_ms = ?3 WHERE doc_id = ?1",
+        params![row.doc_id, status.as_str(), checked],
+    )
+    .map_err(|e| format!("Failed to store squad doc health: {}", e))?;
     Ok(Applied::Changed { inserted: false })
 }
 
@@ -688,6 +817,10 @@ fn load_docs(
             created_at_ms: row.created_at_ms,
             updated_at_ms: row.updated_at_ms,
             updated_by_npub: row.updated_by_npub,
+            preview_title: row.preview_title,
+            favicon_data_url: row.favicon_data_url,
+            link_status: row.link_status,
+            last_checked_at_ms: row.last_checked_at_ms,
         })
         .collect())
 }
@@ -753,7 +886,7 @@ async fn apply_and_emit<R: Runtime>(
 fn needs_privilege_gate(op: Op) -> bool {
     match op {
         Op::Add => true,
-        Op::Update | Op::Remove => false,
+        Op::Update | Op::Remove | Op::Health => false,
     }
 }
 
@@ -957,6 +1090,7 @@ pub async fn send_squad_doc_add<R: Runtime>(
     parent_id: String,
     doc_id: String,
     doc: SquadDocInput,
+    preview: Option<SquadDocPreviewInput>,
 ) -> Result<(), String> {
     crate::migration::require_key_derivation_version_2_on_handle(&handle)?;
     ensure_announcements_group(&mls_group_id, &parent_id)?;
@@ -977,13 +1111,16 @@ pub async fn send_squad_doc_add<R: Runtime>(
         return Err("Doc id already in use".into());
     }
 
-    let w = doc_wire(
-        Op::Add,
-        &doc_id,
-        &parent_id,
-        Some(&fields),
-        Some(&npub),
-        now_ms(),
+    let w = attach_preview(
+        doc_wire(
+            Op::Add,
+            &doc_id,
+            &parent_id,
+            Some(&fields),
+            Some(&npub),
+            now_ms(),
+        ),
+        preview.as_ref(),
     );
     let rumor_id = send_wire(&mls_group_id, &parent_id, pk, &w, true).await?;
     let meta = OpMeta {
@@ -1057,6 +1194,84 @@ pub async fn send_squad_doc_remove<R: Runtime>(
     Ok(())
 }
 
+/// Visible stored row the caller can read as a member (health checks).
+fn member_row(
+    conn: &Connection,
+    mls_group_id: &str,
+    parent_id: &str,
+    doc_id: &str,
+    role: SquadGroupRole,
+) -> Result<DocRow, String> {
+    if !role.is_member {
+        return Err(err::NOT_MEMBER.into());
+    }
+    load_row(conn, doc_id)?
+        .filter(|row| row.parent_id == parent_id && row.mls_group_id == mls_group_id && !row.hidden)
+        .ok_or_else(|| err::NOT_FOUND.to_string())
+}
+
+async fn send_health<R: Runtime>(
+    handle: &AppHandle<R>,
+    mls_group_id: String,
+    parent_id: String,
+    doc_id: String,
+    status: LinkStatus,
+) -> Result<LinkStatus, String> {
+    crate::migration::require_key_derivation_version_2_on_handle(handle)?;
+    ensure_announcements_group(&mls_group_id, &parent_id)?;
+    let (pk, npub) = signer_identity().await?;
+    let role = squad_records::group_role(handle, &mls_group_id, &npub).await;
+    let row = with_conn(handle, |c| {
+        member_row(c, &mls_group_id, &parent_id, &doc_id, role)
+    })?;
+    let stamp = now_ms().max(row.last_checked_at_ms.unwrap_or(0).saturating_add(1));
+    let w = health_wire(&doc_id, &parent_id, status, stamp);
+    let rumor_id = send_wire(&mls_group_id, &parent_id, pk, &w, false).await?;
+    let meta = OpMeta {
+        rumor_id: &rumor_id,
+        mls_group_id: &mls_group_id,
+        signer_npub: &npub,
+    };
+    apply_and_emit(handle, &w, meta, role).await?;
+    Ok(status)
+}
+
+#[tauri::command]
+pub async fn fetch_squad_doc_preview(url: String) -> Result<DocProbe, String> {
+    squad_doc_fetch::probe_doc_url(&url, true).await
+}
+
+#[tauri::command]
+pub async fn check_squad_doc_link<R: Runtime>(
+    handle: AppHandle<R>,
+    mls_group_id: String,
+    parent_id: String,
+    doc_id: String,
+) -> Result<DocProbe, String> {
+    crate::migration::require_key_derivation_version_2_on_handle(&handle)?;
+    ensure_announcements_group(&mls_group_id, &parent_id)?;
+    let npub = signer_identity().await?.1;
+    let role = squad_records::group_role(&handle, &mls_group_id, &npub).await;
+    let row = with_conn(&handle, |c| {
+        member_row(c, &mls_group_id, &parent_id, &doc_id, role)
+    })?;
+    let probe = squad_doc_fetch::probe_doc_url(&row.fields.url, false).await?;
+    send_health(&handle, mls_group_id, parent_id, doc_id, probe.status).await?;
+    Ok(probe)
+}
+
+#[tauri::command]
+pub async fn mark_squad_doc_broken<R: Runtime>(
+    handle: AppHandle<R>,
+    mls_group_id: String,
+    parent_id: String,
+    doc_id: String,
+) -> Result<(), String> {
+    send_health(&handle, mls_group_id, parent_id, doc_id, LinkStatus::Broken)
+        .await
+        .map(|_| ())
+}
+
 struct DocRelayPlan {
     add: Option<DocWire>,
     update: Option<DocWire>,
@@ -1093,21 +1308,27 @@ fn doc_relay_plan(row: &DocRow, npub: &str) -> DocRelayPlan {
         return empty;
     }
     DocRelayPlan {
-        add: Some(doc_wire(
-            Op::Add,
-            &row.doc_id,
-            &row.parent_id,
-            Some(&row.fields),
-            Some(npub),
-            row.updated_at_ms,
+        add: Some(attach_row_preview(
+            doc_wire(
+                Op::Add,
+                &row.doc_id,
+                &row.parent_id,
+                Some(&row.fields),
+                Some(npub),
+                row.updated_at_ms,
+            ),
+            row,
         )),
-        update: Some(doc_wire(
-            Op::Update,
-            &row.doc_id,
-            &row.parent_id,
-            Some(&row.fields),
-            None,
-            row.updated_at_ms,
+        update: Some(attach_row_preview(
+            doc_wire(
+                Op::Update,
+                &row.doc_id,
+                &row.parent_id,
+                Some(&row.fields),
+                None,
+                row.updated_at_ms,
+            ),
+            row,
         )),
         remove: None,
     }
@@ -1323,6 +1544,79 @@ mod tests {
         assert!(row(&conn, "d1").hidden);
     }
 
+    fn health(id: &str, status: LinkStatus, ts: i64) -> DocWire {
+        health_wire(id, PARENT, status, ts)
+    }
+
+    #[test]
+    fn add_stores_preview_and_update_keeps_it() {
+        let conn = conn();
+        let mut w = add("d1", CRYPTPAD, ALICE, 100);
+        w.preview_title = Some("Fetched".into());
+        w.favicon_data_url = Some("data:image/png;base64,AQID".into());
+        ingest(&conn, &w, "r1", ALICE);
+        let stored = row(&conn, "d1");
+        assert_eq!(stored.preview_title.as_deref(), Some("Fetched"));
+        assert_eq!(
+            stored.favicon_data_url.as_deref(),
+            Some("data:image/png;base64,AQID")
+        );
+        ingest(&conn, &update("d1", TOKEN_URL, 200), "r2", ALICE);
+        let stored = row(&conn, "d1");
+        assert_eq!(stored.fields.url, TOKEN_URL);
+        assert_eq!(stored.preview_title.as_deref(), Some("Fetched"));
+        assert_eq!(
+            stored.favicon_data_url.as_deref(),
+            Some("data:image/png;base64,AQID")
+        );
+    }
+
+    #[test]
+    fn any_member_may_record_health_and_older_stamps_lose() {
+        let conn = conn();
+        ingest(&conn, &add("d1", CRYPTPAD, ALICE, 100), "r1", ALICE);
+        let (applied, card) = ingest(&conn, &health("d1", LinkStatus::NeedsLogin, 300), "r2", BOB);
+        assert!(applied.changed());
+        assert!(card.is_none());
+        let stored = row(&conn, "d1");
+        assert_eq!(stored.link_status, Some(LinkStatus::NeedsLogin));
+        assert_eq!(stored.last_checked_at_ms, Some(300));
+        assert_eq!(stored.updated_at_ms, 100);
+        assert_eq!(stored.fields.url, CRYPTPAD);
+
+        let (applied, _) = ingest(&conn, &health("d1", LinkStatus::NotFound, 200), "r3", ALICE);
+        assert_eq!(applied, Applied::Ignored);
+        assert_eq!(row(&conn, "d1").link_status, Some(LinkStatus::NeedsLogin));
+
+        ingest(&conn, &health("d1", LinkStatus::Broken, 400), "r4", ALICE);
+        assert_eq!(row(&conn, "d1").link_status, Some(LinkStatus::Broken));
+    }
+
+    #[test]
+    fn outsiders_cannot_record_health() {
+        let conn = conn();
+        ingest(&conn, &add("d1", CRYPTPAD, ALICE, 100), "r1", ALICE);
+        let (applied, _) = ingest(
+            &conn,
+            &health("d1", LinkStatus::Broken, 200),
+            "r2",
+            OUTSIDER,
+        );
+        assert_eq!(applied, Applied::Ignored);
+        assert_eq!(row(&conn, "d1").link_status, None);
+    }
+
+    #[test]
+    fn health_before_add_waits_then_applies() {
+        let conn = conn();
+        let (applied, _) = ingest(&conn, &health("d1", LinkStatus::Ok, 200), "r2", BOB);
+        assert_eq!(applied, Applied::Queued);
+        ingest(&conn, &add("d1", CRYPTPAD, ALICE, 100), "r1", ALICE);
+        let stored = row(&conn, "d1");
+        assert_eq!(stored.link_status, Some(LinkStatus::Ok));
+        assert_eq!(stored.last_checked_at_ms, Some(200));
+    }
+
     #[test]
     fn last_updated_at_wins_and_equal_keeps_stored() {
         let conn = conn();
@@ -1498,6 +1792,10 @@ mod tests {
             updated_at_ms: 200,
             updated_by_npub: updated_by.into(),
             hidden,
+            preview_title: None,
+            favicon_data_url: None,
+            link_status: None,
+            last_checked_at_ms: None,
         }
     }
 
@@ -1647,7 +1945,12 @@ mod tests {
 
         #[test]
         fn only_add_needs_the_privilege_gate() {
-            for (op, gated) in [(Op::Add, true), (Op::Update, false), (Op::Remove, false)] {
+            for (op, gated) in [
+                (Op::Add, true),
+                (Op::Update, false),
+                (Op::Remove, false),
+                (Op::Health, false),
+            ] {
                 assert_eq!(needs_privilege_gate(op), gated, "{op:?}");
             }
         }
