@@ -115,6 +115,34 @@ describe('v5 how it works copy', () => {
   });
 });
 
+describe('v5 wargame and blog pages', () => {
+  const here = dirname(fileURLToPath(import.meta.url));
+
+  it('keeps Wargame and Blog markup monolingual', () => {
+    const files = [
+      join(here, '../components/pages/WargamePage.astro'),
+      join(here, '../components/pages/BlogIndexPage.astro'),
+    ];
+    for (const file of files) {
+      expect(readFileSync(file, 'utf8'), file).not.toMatch(/l-en|l-es|data-type-switch/);
+    }
+  });
+
+  it('points Wargame Read Blog at the locale blog index', () => {
+    const source = readFileSync(join(here, '../components/pages/WargamePage.astro'), 'utf8');
+    expect(source).toContain("localePath(locale, 'blog/')");
+    expect(source).toContain("localePath(locale, 'how-it-works/')");
+    expect(source).not.toMatch(/substack/i);
+  });
+
+  it('keeps Blog Substack as an external noopener action', () => {
+    const source = readFileSync(join(here, '../components/pages/BlogIndexPage.astro'), 'utf8');
+    expect(source).toContain('https://dpunk1.substack.com/p/building-the-network-state-substrate');
+    expect(source).toContain('noopener noreferrer');
+    expect(source).not.toMatch(/SiteFooter/);
+  });
+});
+
 function catalogKeys(value: unknown, prefix = ''): string[] {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
     return prefix ? [prefix] : [];

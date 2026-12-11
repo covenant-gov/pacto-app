@@ -1,6 +1,5 @@
 ---
-import SiteFooter from '../SiteFooter.astro';
-import { getMessages, type Locale } from '../../i18n';
+import { getMessages, localePath, type Locale } from '../../i18n';
 
 interface Props {
   locale: Locale;
@@ -8,19 +7,52 @@ interface Props {
 
 const { locale } = Astro.props;
 const m = getMessages(locale);
+const b = m.blog;
+const h = m.howItWorks;
+const homeHref = localePath(locale, '');
+const docsHref = 'https://github.com/covenant-gov/pacto-app#readme';
+const wargameHref = localePath(locale, 'wargame/');
+const howItWorksHref = localePath(locale, 'how-it-works/');
+const downloadHref = `${homeHref}#download`;
+const substackHref = 'https://dpunk1.substack.com/p/building-the-network-state-substrate';
 ---
 
-<main id="main" class="rules-page blog-page">
-  <h1>{m.blog.heading}</h1>
-  <p class="lede">{m.blog.introduction}</p>
+<main id="main" class="how-page">
+  <section class="hiw-hero" data-theme="night" aria-labelledby="blog-title">
+    <div class="container">
+      <p class="eyebrow">{h.heroKicker}</p>
+      <h1 class="display" id="blog-title">{b.heading}</h1>
+      <p class="hiw-lede">{b.introduction}</p>
+    </div>
+  </section>
 
-  <section aria-labelledby="elsewhere-heading">
-    <h2 id="elsewhere-heading">{m.blog.elsewhereHeading}</h2>
-    <h3>{m.blog.externalTitle}</h3>
-    <p>{m.blog.externalDescription}</p>
-    <a href="https://dpunk1.substack.com/p/building-the-network-state-substrate" target="_blank" rel="noopener noreferrer">
-      {m.blog.externalAction}
-    </a>
+  <section class="section" aria-labelledby="elsewhere-heading">
+    <div class="container">
+      <h2 class="display section-title" id="elsewhere-heading">{b.elsewhereHeading}</h2>
+      <div class="prose">
+        <h3>{b.externalTitle}</h3>
+        <p>{b.externalDescription}</p>
+        <p>
+          <a class="btn btn--ghost" href={substackHref} target="_blank" rel="noopener noreferrer">
+            {b.externalAction}
+          </a>
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <section class="section closing" data-theme="night" aria-labelledby="blog-closing-title">
+    <div class="container">
+      <h2 class="display" id="blog-closing-title">{h.closingTitle}</h2>
+      <div class="closing-actions">
+        <a class="btn btn--primary" href={downloadHref}>{m.layout.getPacto}</a>
+        <a class="btn btn--ghost" href={docsHref} target="_blank" rel="noopener noreferrer">
+          {m.home.readDocs}
+        </a>
+        <a class="btn btn--ghost" href={wargameHref}>{m.home.wargame}</a>
+        <a class="btn btn--ghost" href={howItWorksHref}>{m.home.howItWorks}</a>
+      </div>
+      <a class="back-link" href={homeHref}>{h.backHome}</a>
+    </div>
   </section>
 </main>
-<SiteFooter locale={locale} />

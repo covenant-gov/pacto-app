@@ -8,46 +8,62 @@ interface Props {
 const { locale } = Astro.props;
 const m = getMessages(locale);
 const w = m.wargame;
-const base = localePath(locale, '');
+const h = m.howItWorks;
+const homeHref = localePath(locale, '');
 const docsHref = 'https://github.com/covenant-gov/pacto-app#readme';
-const blogHref = 'https://dpunk1.substack.com/p/building-the-network-state-substrate';
-const downloadHref = `${base}#download`;
+const blogHref = localePath(locale, 'blog/');
+const howItWorksHref = localePath(locale, 'how-it-works/');
+const downloadHref = `${homeHref}#download`;
 ---
 
-<main id="main" class="rules-page">
-  <h1>{w.heading}</h1>
-  <p class="lede">{w.lede}</p>
+<main id="main" class="how-page">
+  <section class="hiw-hero" data-theme="night" aria-labelledby="wargame-title">
+    <div class="container">
+      <p class="eyebrow">{h.heroKicker}</p>
+      <h1 class="display" id="wargame-title">{w.heading}</h1>
+      <p class="hiw-lede">{w.lede}</p>
+    </div>
+  </section>
 
   {
-    w.sections.map((section) => (
-      <section>
-        <h2>{section.heading}</h2>
-        {section.paragraphs?.map((p) => <p set:html={p} />)}
-        {section.items && (
-          <ul>
-            {section.items.map((item) => (
-              <li set:html={item} />
-            ))}
-          </ul>
-        )}
+    w.sections.map((section, i) => (
+      <section
+        class="section"
+        data-theme={i % 2 === 1 ? 'slate' : undefined}
+        aria-labelledby={`wargame-s${i}`}
+      >
+        <div class="container">
+          <h2 class="display section-title" id={`wargame-s${i}`}>
+            {section.heading}
+          </h2>
+          <div class="prose">
+            {section.paragraphs?.map((p) => <p set:html={p} />)}
+            {section.items && (
+              <ul>
+                {section.items.map((item) => (
+                  <li set:html={item} />
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
       </section>
     ))
   }
 
-  <section class="how-closing">
-    <h2>{w.closingTitle}</h2>
-    <p>{w.closingBody}</p>
-    <div class="how-closing-actions">
-      <a class="btn btn-green" href={downloadHref}>{w.getPacto}</a>
-      <a class="btn btn-blue" href={blogHref} target="_blank" rel="noopener noreferrer">
-        {w.readBlog}
-      </a>
-      <a class="btn btn-ghost-light" href={docsHref} target="_blank" rel="noopener noreferrer">
-        {w.readDocs}
-      </a>
+  <section class="section closing" data-theme="night" aria-labelledby="wargame-closing-title">
+    <div class="container">
+      <h2 class="display" id="wargame-closing-title">{w.closingTitle}</h2>
+      <p class="hiw-lede">{w.closingBody}</p>
+      <div class="closing-actions">
+        <a class="btn btn--primary" href={downloadHref}>{w.getPacto}</a>
+        <a class="btn btn--ghost" href={docsHref} target="_blank" rel="noopener noreferrer">
+          {w.readDocs}
+        </a>
+        <a class="btn btn--ghost" href={howItWorksHref}>{m.home.howItWorks}</a>
+        <a class="btn btn--ghost" href={blogHref}>{w.readBlog}</a>
+      </div>
+      <a class="back-link" href={homeHref}>{w.backHome}</a>
     </div>
-    <p>
-      <a href={base}>{w.backHome}</a>
-    </p>
   </section>
 </main>

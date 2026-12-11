@@ -600,8 +600,6 @@ html[data-mode="dark"] .theme-toggle .theme-icon-moon {
 }
 
 .btn--primary,
-.btn-green,
-.btn-blue,
 .btn-pink,
 .btn-yellow {
   color: var(--day-paper);
@@ -611,8 +609,6 @@ html[data-mode="dark"] .theme-toggle .theme-icon-moon {
 }
 
 .btn--primary:hover,
-.btn-green:hover,
-.btn-blue:hover,
 .btn-pink:hover,
 .btn-yellow:hover {
   color: var(--day-paper);
@@ -621,8 +617,6 @@ html[data-mode="dark"] .theme-toggle .theme-icon-moon {
 }
 
 [data-theme] .btn--primary,
-[data-theme] .btn-green,
-[data-theme] .btn-blue,
 [data-theme] .btn-pink,
 [data-theme] .btn-yellow {
   color: var(--p-on-brand);
@@ -632,8 +626,6 @@ html[data-mode="dark"] .theme-toggle .theme-icon-moon {
 }
 
 [data-theme] .btn--primary:hover,
-[data-theme] .btn-green:hover,
-[data-theme] .btn-blue:hover,
 [data-theme] .btn-pink:hover,
 [data-theme] .btn-yellow:hover {
   color: var(--p-on-brand);
@@ -642,16 +634,14 @@ html[data-mode="dark"] .theme-toggle .theme-icon-moon {
 }
 
 .btn--ghost,
-.btn-ghost,
-.btn-ghost-light {
+.btn-ghost {
   color: var(--fg, var(--day-ink));
   background: transparent;
   border-color: var(--button-border, var(--day-ink-strong));
 }
 
 .btn--ghost:hover,
-.btn-ghost:hover,
-.btn-ghost-light:hover {
+.btn-ghost:hover {
   background: var(--surface, var(--day-surface));
 }
 
@@ -687,14 +677,10 @@ html[data-mode="dark"] .theme-toggle .theme-icon-moon {
 
 .btn--primary .os-icon svg path,
 .btn--primary .os-icon svg polygon,
-.btn-green .os-icon svg path,
-.btn-green .os-icon svg polygon,
 .btn-pink .os-icon svg path,
 .btn-pink .os-icon svg polygon,
 .btn-yellow .os-icon svg path,
-.btn-yellow .os-icon svg polygon,
-.btn-blue .os-icon svg path,
-.btn-blue .os-icon svg polygon {
+.btn-yellow .os-icon svg polygon {
   fill: currentColor;
 }
 
@@ -1910,148 +1896,6 @@ html[data-mode="dark"] .theme-toggle .theme-icon-moon {
   text-underline-offset: 3px;
 }
 
-/* —— Wargame / rules page —— */
-.rules-page {
-  width: 100%;
-  max-width: 42rem;
-  margin: 0 auto;
-  padding: 2.5rem var(--pad) 4rem;
-  text-align: left;
-  color: var(--ink);
-  background: var(--surface-canvas);
-}
-
-.rules-page h1 {
-  font-size: 2rem;
-  font-weight: 700;
-  margin: 0 0 0.75rem;
-}
-
-.rules-page .lede {
-  font-size: 1.125rem;
-  line-height: 1.5;
-  color: var(--blue);
-  margin: 0 0 2rem;
-}
-
-.rules-page h2 {
-  font-size: 1.125rem;
-  font-weight: 600;
-  margin: 0 0 0.6rem;
-}
-
-.rules-page section {
-  margin-bottom: 1.75rem;
-}
-
-.rules-page p,
-.rules-page li {
-  font-size: 1rem;
-  line-height: 1.55;
-}
-
-.rules-page p {
-  margin: 0 0 0.75rem;
-}
-
-.rules-page ul {
-  margin: 0;
-  padding-left: 1.2rem;
-}
-
-.rules-page li {
-  margin-bottom: 0.45rem;
-}
-
-.rules-page code {
-  font-family: var(--font-label);
-  font-size: 0.9em;
-  padding: 0.1em 0.35em;
-  border-radius: 4px;
-  background: var(--surface-muted);
-  color: var(--ink);
-}
-
-.rules-page .how-closing {
-  margin-top: 0.5rem;
-  padding-top: 0.25rem;
-}
-
-.rules-page .how-closing h2 {
-  font-size: 1.5rem;
-  font-weight: 700;
-}
-
-.rules-page .how-closing-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin: 1rem 0 1.5rem;
-}
-
-.wargame-shell body,
-body.page-wargame {
-  background: var(--surface-canvas);
-}
-
-/* —— Blog —— */
-.blog-page a:not(.btn) {
-  color: inherit;
-  text-underline-offset: 0.2em;
-}
-
-.blog-page h1,
-.blog-page h2 {
-  text-wrap: balance;
-}
-
-.blog-page .blog-meta {
-  font-family: var(--font-label);
-  font-size: 0.8rem;
-  color: var(--ink-muted);
-}
-
-.blog-entry {
-  padding: 1.5rem 0 2rem;
-  margin-bottom: 2rem;
-  border-top: 1px solid var(--border-light);
-  border-bottom: 1px solid var(--border-light);
-}
-
-.blog-page .blog-entry h2 {
-  font-size: 1.5rem;
-}
-
-.blog-page h3 {
-  font-size: 1rem;
-  margin-bottom: 0.6rem;
-}
-
-.blog-notice {
-  padding: 1rem;
-  background: var(--surface-muted);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius);
-}
-
-.blog-notice p:last-child {
-  margin-bottom: 0;
-  color: var(--ink-muted);
-}
-
-.blog-image {
-  display: block;
-  width: 100%;
-  height: auto;
-  margin-bottom: 2rem;
-  border-radius: var(--radius);
-}
-
-.blog-page :focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 4px;
-}
-
 /* —— How it Works —— */
 .hiw-hero {
   padding-block: clamp(56px, 8vw, 110px) clamp(40px, 6vw, 72px);
@@ -2189,6 +2033,20 @@ body.page-wargame {
 
 .how-page .prose strong {
   font-weight: 800;
+}
+
+.how-page .prose code {
+  font-family: var(--font-label);
+  font-size: 0.9em;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  background: var(--day-surface);
+  color: var(--day-ink);
+}
+
+[data-theme] .how-page .prose code {
+  background: var(--p-surface);
+  color: var(--p-text);
 }
 
 .dg {
