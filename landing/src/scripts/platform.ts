@@ -90,12 +90,6 @@ function detectPlatform(input: DetectPlatformInput = {}): {
   const ontouchend =
     input.ontouchend ?? (typeof document !== 'undefined' && 'ontouchend' in document);
 
-  if (platform.includes('mac')) {
-    return { platform: 'macos', arch: 'aarch64', osLabel: MAC_OS_LABEL, filePattern: /\.dmg$/i };
-  }
-  if (platform.includes('win')) {
-    return { platform: 'windows', arch: detectArch(ua, platform), osLabel: 'Windows', filePattern: /\.(exe|msi)$/i };
-  }
   if (
     platform.includes('iphone') ||
     platform.includes('ipad') ||
@@ -103,6 +97,12 @@ function detectPlatform(input: DetectPlatformInput = {}): {
     (ua.includes('mac') && ontouchend)
   ) {
     return { platform: 'ios', arch: null, osLabel: 'iOS', filePattern: null };
+  }
+  if (platform.includes('mac')) {
+    return { platform: 'macos', arch: 'aarch64', osLabel: MAC_OS_LABEL, filePattern: /\.dmg$/i };
+  }
+  if (platform.includes('win')) {
+    return { platform: 'windows', arch: detectArch(ua, platform), osLabel: 'Windows', filePattern: /\.(exe|msi)$/i };
   }
   if (platform.includes('linux') || platform.includes('x11')) {
     const arch = detectArch(ua, platform);
@@ -184,11 +184,13 @@ function getBestAsset(
     return pickByExt(matches, /\.exe$/i) ?? pickByExt(matches, /\.msi$/i) ?? matches[0];
   }
 
-  const wantsAppImage = filePattern.test('pkg.AppImage');
-  const wantsDeb = filePattern.test('pkg.deb');
-  const wantsRpm = filePattern.test('pkg.rpm');
-  if (wantsAppImage && wantsDeb && !wantsRpm) {
-    return pickByExt(matches, /\.AppImage$/i) ?? pickByExt(matches, /\.deb$/i) ?? matches[0];
+  if (filePattern.test('pkg.AppImage')) {
+    return (
+      pickByExt(matches, /\.AppImage$/i) ??
+      pickByExt(matches, /\.deb$/i) ??
+      pickByExt(matches, /\.rpm$/i) ??
+      matches[0]
+    );
   }
 
   return matches[0];
@@ -393,10 +395,12 @@ function fallbackCopy(): boolean {
   ta.style.position = 'fixed';
   ta.style.left = '-9999px';
   document.body.appendChild(ta);
-  ta.select();
-  const ok = document.execCommand('copy');
-  ta.remove();
-  return ok;
+  try {
+    ta.select();
+    return document.execCommand('copy');
+  } finally {
+    ta.remove();
+  }
 }
 
 async function copyDesktopLink(opts?: {

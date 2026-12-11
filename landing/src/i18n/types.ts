@@ -169,7 +169,6 @@ export interface LandingMessages {
     keywords: string;
     ogImageAlt: string;
     footerRights: string;
-    footerTerms: string;
     footerTagline: string;
     footerOwners: string;
     footerColPacto: string;

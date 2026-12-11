@@ -22,7 +22,6 @@ export const es = {
     ogImageAlt:
       'Pacto: mensajería privada y gobernanza comunitaria. Tu comunidad. Tus reglas. Tus datos.',
     footerRights: '2026 Pacto. Todos los derechos reservados.',
-    footerTerms: 'Términos de servicio',
     footerTagline: 'Tu comunidad. Tus reglas. Tus datos.',
     footerOwners: 'Ningún dueño, solo nosotros.',
     footerColPacto: 'Pacto',
@@ -169,7 +168,7 @@ export const es = {
     downloadEyebrow: 'Descargar Pacto',
     downloadTitle: 'Empieza a usar Pacto hoy',
     downloadBody:
-      'Ya disponible en macOS, Linux y Windows. También puedes tomar el código fuente y compilarlo tú mismo.',
+      'Ya disponible en macOS (Apple Silicon), Linux y Windows. También puedes tomar el código fuente y compilarlo tú mismo.',
     downloadNote: 'Por ahora solo para escritorio. Todavía no hay app móvil.',
     downloadBuildFromSource: 'Compilar desde el código',
     downloadPhoneEyebrow: '¿Estás en el celular?',
@@ -221,7 +220,8 @@ export const es = {
       },
       {
         question: '¿Y en el celular?',
-        answer: 'Todavía no. Por ahora Pacto es solo para escritorio: macOS, Windows y Linux.',
+        answer:
+          'Todavía no. Por ahora Pacto es solo para escritorio: macOS (Apple Silicon), Windows y Linux.',
       },
       {
         question: '¿Mi grupo lo puede usar en español?',

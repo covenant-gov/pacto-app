@@ -270,6 +270,9 @@ describe('v5 home mid and lower copy', () => {
     expect(home.faqItems).toHaveLength(6);
     expect(home.faqItems[0]?.answer).not.toMatch(/license/i);
     expect(home.faqItems[2]?.gasLink).toBe('How free gas works');
+    expect(home.faqItems[3]?.answer).toBe(
+      'Not yet. Pacto is desktop-only for now, on macOS (Apple Silicon), Windows, and Linux.',
+    );
     expect(home.faqItems.map((item) => item.question)).not.toContain('How do I know the build is real?');
   });
 
@@ -286,10 +289,16 @@ describe('v5 home mid and lower copy', () => {
     expect(home.faqItems).toHaveLength(6);
     expect(home.faqItems[0]?.answer).not.toMatch(/licencia/i);
     expect(home.faqItems[2]?.gasLink).toBe('Así funciona el gas gratis');
+    expect(home.faqItems[3]?.answer).toBe(
+      'Todavía no. Por ahora Pacto es solo para escritorio: macOS (Apple Silicon), Windows y Linux.',
+    );
   });
 
   it('locks English download and platform copy', () => {
     const { home, platform } = getMessages('en');
+    expect(home.downloadBody).toBe(
+      'Live now on macOS (Apple Silicon), Linux, and Windows. You can also grab the source and build it yourself.',
+    );
     expect(home.downloadNote).toBe('Desktop only for now. No mobile app yet.');
     expect(home.downloadBuildFromSource).toBe('Build from source');
     expect(home.downloadPhoneEyebrow).toBe('On your phone?');
@@ -307,6 +316,9 @@ describe('v5 home mid and lower copy', () => {
 
   it('locks Spanish download and platform copy', () => {
     const { home, platform } = getMessages('es');
+    expect(home.downloadBody).toBe(
+      'Ya disponible en macOS (Apple Silicon), Linux y Windows. También puedes tomar el código fuente y compilarlo tú mismo.',
+    );
     expect(home.downloadNote).toBe('Por ahora solo para escritorio. Todavía no hay app móvil.');
     expect(home.downloadBuildFromSource).toBe('Compilar desde el código');
     expect(home.downloadPhoneEyebrow).toBe('¿Estás en el celular?');

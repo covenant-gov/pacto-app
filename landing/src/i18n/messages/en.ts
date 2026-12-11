@@ -22,7 +22,6 @@ export const en = {
     ogImageAlt:
       'Pacto: private messaging and community governance. Your community. Your rules. Your data.',
     footerRights: '2026 Pacto. All rights reserved.',
-    footerTerms: 'Terms of Service',
     footerTagline: 'Your community. Your rules. Your data.',
     footerOwners: 'No owners, just us.',
     footerColPacto: 'Pacto',
@@ -168,7 +167,7 @@ export const en = {
     downloadEyebrow: 'Download Pacto',
     downloadTitle: 'Start using Pacto today',
     downloadBody:
-      'Live now on macOS, Linux, and Windows. You can also grab the source and build it yourself.',
+      'Live now on macOS (Apple Silicon), Linux, and Windows. You can also grab the source and build it yourself.',
     downloadNote: 'Desktop only for now. No mobile app yet.',
     downloadBuildFromSource: 'Build from source',
     downloadPhoneEyebrow: 'On your phone?',
@@ -220,7 +219,8 @@ export const en = {
       },
       {
         question: 'What about mobile?',
-        answer: 'Not yet. Pacto is desktop-only for now, on macOS, Windows, and Linux.',
+        answer:
+          'Not yet. Pacto is desktop-only for now, on macOS (Apple Silicon), Windows, and Linux.',
       },
       {
         question: 'Can my group use it in Spanish?',

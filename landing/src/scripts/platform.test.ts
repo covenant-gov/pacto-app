@@ -50,6 +50,7 @@ describe('detectPlatform macOS', () => {
       userAgent:
         'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
       platform: 'MacIntel',
+      ontouchend: false,
     });
     expect(detected.platform).toBe('macos');
     expect(detected.arch).toBe('aarch64');
@@ -61,10 +62,23 @@ describe('detectPlatform macOS', () => {
     const detected = detectPlatform({
       userAgent: 'Mozilla/5.0 (Macintosh; Mac OS X 14_0) AppleWebKit/605.1.15',
       platform: 'Mac',
+      ontouchend: false,
     });
     expect(detected.osLabel).toBe('macOS (Apple Silicon)');
     expect(detected.arch).toBe('aarch64');
     expect(detected.osLabel).not.toMatch(/Intel/i);
+  });
+
+  it('treats MacIntel with touch as iOS (iPad desktop mode)', () => {
+    const detected = detectPlatform({
+      userAgent:
+        'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15',
+      platform: 'MacIntel',
+      ontouchend: true,
+    });
+    expect(detected.platform).toBe('ios');
+    expect(detected.arch).toBeNull();
+    expect(detected.filePattern).toBeNull();
   });
 });
 
@@ -81,6 +95,20 @@ describe('getBestAsset', () => {
 
   it('prefers Linux AppImage then .deb for the card pattern', () => {
     expect(getBestAsset(mixedAssets, /\.(AppImage|deb)$/i, null)?.name).toBe(
+      'pacto_0.8.2_amd64.AppImage',
+    );
+  });
+
+  it('prefers AppImage over rpm for the auto-detect Linux pattern', () => {
+    const linuxDetect = [
+      asset('pacto_0.8.2_amd64.rpm', 'x86_64', { platform: 'linux' }),
+      asset('pacto_0.8.2_amd64.deb', 'x86_64', { platform: 'linux' }),
+      asset('pacto_0.8.2_amd64.AppImage', 'x86_64', {
+        platform: 'linux',
+        url: 'https://example.com/linux.AppImage',
+      }),
+    ];
+    expect(getBestAsset(linuxDetect, /\.(AppImage|deb|rpm|tar\.gz|tgz)$/i, null)?.name).toBe(
       'pacto_0.8.2_amd64.AppImage',
     );
   });
