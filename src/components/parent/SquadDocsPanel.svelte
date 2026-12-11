@@ -57,6 +57,8 @@
   let removingId = $state<string | null>(null);
   let checkingId = $state<string | null>(null);
   let markingBrokenId = $state<string | null>(null);
+  let checkGen = 0;
+  let markGen = 0;
   let actionError = $state('');
 
   const pid = $derived(parentId.trim());
@@ -93,6 +95,8 @@
     removingId = null;
     checkingId = null;
     markingBrokenId = null;
+    checkGen += 1;
+    markGen += 1;
     actionError = '';
   });
 
@@ -203,37 +207,41 @@
 
   async function checkLink(doc: SquadDocDto): Promise<void> {
     if (checkingId || !gid || !pid) return;
+    const gen = ++checkGen;
     const from = pid;
     const id = doc.id;
     checkingId = id;
     actionError = '';
     try {
       await checkSquadDocLink({ mlsGroupId: gid, parentId: pid, docId: id });
-      if (from === pid && checkingId === id) showToast(get(t)('docs.card.checked'));
+      if (gen !== checkGen || from !== pid) return;
+      showToast(get(t)('docs.card.checked'));
     } catch (e) {
-      if (from !== pid || checkingId !== id) return;
+      if (gen !== checkGen || from !== pid) return;
       const tFn = get(t);
       actionError = squadRecordErrorMessage(e, tFn, tFn('docs.card.checkFailed'));
     } finally {
-      if (from === pid && checkingId === id) checkingId = null;
+      if (gen === checkGen) checkingId = null;
     }
   }
 
   async function markBroken(doc: SquadDocDto): Promise<void> {
     if (markingBrokenId || !gid || !pid) return;
+    const gen = ++markGen;
     const from = pid;
     const id = doc.id;
     markingBrokenId = id;
     actionError = '';
     try {
       await markSquadDocBroken({ mlsGroupId: gid, parentId: pid, docId: id });
-      if (from === pid && markingBrokenId === id) showToast(get(t)('docs.card.markedBroken'));
+      if (gen !== markGen || from !== pid) return;
+      showToast(get(t)('docs.card.markedBroken'));
     } catch (e) {
-      if (from !== pid || markingBrokenId !== id) return;
+      if (gen !== markGen || from !== pid) return;
       const tFn = get(t);
       actionError = squadRecordErrorMessage(e, tFn, tFn('docs.card.markBrokenFailed'));
     } finally {
-      if (from === pid && markingBrokenId === id) markingBrokenId = null;
+      if (gen === markGen) markingBrokenId = null;
     }
   }
 

@@ -146,6 +146,40 @@ describe('SquadDocsPanel', () => {
     expect(screen.queryByRole('button', { name: 'Remove Pad' })).toBeNull();
   });
 
+  it('does not clear a newer check when an older one finishes after a squad round-trip', async () => {
+    const pending: Array<(value: unknown) => void> = [];
+    state.invoke.mockImplementation((command: string) => {
+      if (command === 'list_squad_docs') return Promise.resolve(state.docs);
+      if (command === 'check_squad_doc_link') {
+        return new Promise((resolve) => {
+          pending.push(resolve);
+        });
+      }
+      return Promise.resolve(null);
+    });
+    state.docs = [doc('d1', 'Pad')];
+    const { rerender } = render(SquadDocsPanel, { props: { parentId: 'p', mlsGroupId: 'g' } });
+    await fireEvent.click(await screen.findByRole('button', { name: 'Check whether Pad is still reachable' }));
+    await waitFor(() => expect(pending).toHaveLength(1));
+
+    state.docs = [];
+    await rerender({ parentId: 'q', mlsGroupId: 'h' });
+    state.docs = [doc('d1', 'Pad')];
+    await rerender({ parentId: 'p', mlsGroupId: 'g' });
+    const check = await screen.findByRole('button', { name: 'Check whether Pad is still reachable' });
+    expect((check as HTMLButtonElement).disabled).toBe(false);
+    await fireEvent.click(check);
+    await waitFor(() => expect(pending).toHaveLength(2));
+    expect((check as HTMLButtonElement).disabled).toBe(true);
+
+    pending[0]?.({ title: null, faviconDataUrl: null, status: 'ok' });
+    await new Promise((r) => setTimeout(r, 20));
+    expect((check as HTMLButtonElement).disabled).toBe(true);
+
+    pending[1]?.({ title: null, faviconDataUrl: null, status: 'ok' });
+    await waitFor(() => expect((check as HTMLButtonElement).disabled).toBe(false));
+  });
+
   it('disables every Check button while one check is in flight', async () => {
     let finish: ((value: unknown) => void) | undefined;
     state.invoke.mockImplementation((command: string) => {

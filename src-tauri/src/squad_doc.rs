@@ -511,7 +511,7 @@ pub fn apply_op(
                     Ok(Applied::Replay)
                 }
                 Some(_) => Ok(Applied::Ignored),
-                None => insert_add(conn, w, fields, meta, role),
+                None => insert_add(conn, w, fields, meta, role, now_ms),
             }
         }
         Op::Update => {
@@ -528,7 +528,7 @@ pub fn apply_op(
             None => queue(conn, w, meta, now_ms),
         },
         Op::Health => match row {
-            Some(row) => apply_health(conn, &row, w, meta, role),
+            Some(row) => apply_health(conn, &row, w, meta, role, now_ms),
             None => queue(conn, w, meta, now_ms),
         },
     }
@@ -540,6 +540,7 @@ fn insert_add(
     f: DocFields,
     meta: &OpMeta<'_>,
     role: SquadGroupRole,
+    now_ms: i64,
 ) -> Result<Applied, String> {
     if !may_add(role) {
         return Ok(Applied::Ignored);
@@ -564,7 +565,7 @@ fn insert_add(
             w.preview_title,
             w.favicon_data_url.as_deref().and_then(valid_favicon_data_url),
             w.link_status.as_deref().and_then(LinkStatus::parse).map(|s| s.as_str()),
-            w.last_checked_at_ms,
+            w.last_checked_at_ms.filter(|t| stamp_acceptable(*t, now_ms)),
         ],
     )
     .map_err(|e| format!("Failed to insert squad doc: {}", e))?;
@@ -639,6 +640,7 @@ fn apply_health(
     w: &DocWire,
     meta: &OpMeta<'_>,
     role: SquadGroupRole,
+    now_ms: i64,
 ) -> Result<Applied, String> {
     let Some(status) = w.link_status.as_deref().and_then(LinkStatus::parse) else {
         return Ok(Applied::Ignored);
@@ -648,7 +650,7 @@ fn apply_health(
         || row.mls_group_id != meta.mls_group_id
         || row.parent_id != w.parent_id
         || row.hidden
-        || checked < 0
+        || !stamp_acceptable(checked, now_ms)
         || row
             .last_checked_at_ms
             .is_some_and(|stored| checked <= stored)
@@ -1590,6 +1592,20 @@ mod tests {
 
         ingest(&conn, &health("d1", LinkStatus::Broken, 400), "r4", ALICE);
         assert_eq!(row(&conn, "d1").link_status, Some(LinkStatus::Broken));
+    }
+
+    #[test]
+    fn health_stamp_beyond_clock_skew_is_ignored() {
+        let conn = conn();
+        ingest(&conn, &add("d1", CRYPTPAD, ALICE, 100), "r1", ALICE);
+        let mut frozen = health("d1", LinkStatus::Broken, 200);
+        frozen.updated_at_ms = 200;
+        frozen.last_checked_at_ms = Some(i64::MAX);
+        assert_eq!(ingest(&conn, &frozen, "r2", BOB).0, Applied::Ignored);
+        assert_eq!(row(&conn, "d1").link_status, None);
+        ingest(&conn, &health("d1", LinkStatus::Ok, 300), "r3", BOB);
+        assert_eq!(row(&conn, "d1").link_status, Some(LinkStatus::Ok));
+        assert_eq!(row(&conn, "d1").last_checked_at_ms, Some(300));
     }
 
     #[test]
