@@ -56,6 +56,99 @@ export interface DiagramGas {
   caption: string;
 }
 
+export interface MockShared {
+  live: string;
+  wargame: string;
+  tabStatus: string;
+  tabGovernance: string;
+  tabTreasury: string;
+  tabCrew: string;
+  e2e: string;
+  captionNightWatch: string;
+}
+
+export interface MockHero {
+  aria: string;
+  crumbSquad: string;
+  crumbChannel: string;
+  searchHint: string;
+  bellCount: string;
+  railLabel: string;
+  squadName: string;
+  chanAnnouncements: string;
+  chanAnnouncementsBadge: string;
+  chanGovernance: string;
+  chanGeneral: string;
+  chanSeeds: string;
+  createChannel: string;
+  partnerSquads: string;
+  pairWithSquad: string;
+  title: string;
+  meta1: string;
+  meta2: string;
+  proposalTag: string;
+  proposalTitle: string;
+  votesFor: string;
+  votesAgainst: string;
+  timeLeft: string;
+  voteAgainst: string;
+  voteFor: string;
+  msg1Name: string;
+  msg1Time: string;
+  msg1Body: string;
+  msg2Name: string;
+  msg2Time: string;
+  msg2Body: string;
+  composer: string;
+  enterToSend: string;
+  caption1: string;
+  caption2: string;
+}
+
+export interface MockGovernance {
+  aria: string;
+  title: string;
+  meta: string;
+  topHatName: string;
+  topHatWearer: string;
+  of1: string;
+  taName: string;
+  taWearer: string;
+  submitProposal: string;
+  voteMode: string;
+  qmName: string;
+  qmWearer: string;
+  proposeOffboard: string;
+  mutinyName: string;
+  mutinyWearer: string;
+  startMutiny: string;
+  crewName: string;
+  crewWearer: string;
+  crewCount: string;
+  captainName: string;
+  captainWearer: string;
+  caption2: string;
+}
+
+export interface MockDm {
+  aria: string;
+  crumbSection: string;
+  crumbName: string;
+  bellCount: string;
+  friends: string;
+  friendAna: string;
+  friendMateo: string;
+  friendSofia: string;
+  threadTitle: string;
+  msg1Name: string;
+  msg1Time: string;
+  msg1Body: string;
+  msg2Name: string;
+  msg2Time: string;
+  msg2Body: string;
+  composer: string;
+}
+
 export interface LandingMessages {
   locale: Locale;
   langSwitch: {
@@ -224,5 +317,11 @@ export interface LandingMessages {
     externalTitle: string;
     externalDescription: string;
     externalAction: string;
+  };
+  mocks: {
+    shared: MockShared;
+    hero: MockHero;
+    governance: MockGovernance;
+    dm: MockDm;
   };
 }

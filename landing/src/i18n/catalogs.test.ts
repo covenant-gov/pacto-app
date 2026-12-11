@@ -87,3 +87,56 @@ describe('two-party diagram edge emphasis', () => {
     expect(d.mutinyLineHtml).toContain('class="edge-mutiny"');
   });
 });
+
+function catalogKeys(value: unknown, prefix = ''): string[] {
+  if (value === null || typeof value !== 'object' || Array.isArray(value)) {
+    return prefix ? [prefix] : [];
+  }
+  return Object.entries(value as Record<string, unknown>).flatMap(([key, nested]) =>
+    catalogKeys(nested, prefix ? `${prefix}.${key}` : key),
+  );
+}
+
+describe('v5 app mocks', () => {
+  it('keeps English and Spanish mocks keys in parity', () => {
+    expect(catalogKeys(getMessages('es').mocks)).toEqual(catalogKeys(getMessages('en').mocks));
+  });
+
+  it('locks English mock chrome and scene copy', () => {
+    const { shared, hero, dm } = getMessages('en').mocks;
+    expect(hero.proposalTitle).toBe('Hold the neighborhood assembly every first Thursday');
+    expect(hero.voteFor).toBe('Vote for');
+    expect(shared.e2e).toBe('End-to-end encrypted');
+    expect(dm.friends).toBe('Friends');
+  });
+
+  it('locks Spanish mock chrome', () => {
+    const { shared, hero, dm } = getMessages('es').mocks;
+    expect(hero.crumbChannel).toBe('Gobernanza');
+    expect(shared.live).toBe('En vivo');
+    expect(shared.e2e).toBe('Cifrado de extremo a extremo');
+    expect(dm.friends).toBe('Amigos');
+  });
+
+  it('keeps proper names in Spanish', () => {
+    const { hero, governance, dm } = getMessages('es').mocks;
+    expect(hero.crumbSquad).toBe('Huerta Común');
+    expect(hero.msg1Name).toBe('Lucía');
+    expect(hero.msg2Name).toBe('Mateo');
+    expect(governance.captainWearer).toBe('Lucía');
+    expect(governance.title).toBe('# squad-wargame');
+    expect(dm.friendAna).toBe('Ana');
+    expect(dm.friendMateo).toBe('Mateo');
+    expect(dm.friendSofia).toBe('Sofía');
+  });
+
+  it('keeps mock markup non-interactive and monolingual', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const dir = join(here, '../components/mocks');
+    const files = ['HeroAppMock.astro', 'GovernanceAppMock.astro', 'DmAppMock.astro'];
+    for (const name of files) {
+      const source = readFileSync(join(dir, name), 'utf8');
+      expect(source, name).not.toMatch(/<a[\s>]|<button[\s>]|<input[\s>]|href=|l-en|l-es|data-type-switch/);
+    }
+  });
+});
