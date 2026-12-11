@@ -159,10 +159,28 @@ fn privacy_client_builder() -> Result<reqwest::ClientBuilder, String> {
         .default_headers(privacy_headers()))
 }
 
+/// Follow only when the hop is a public http(s) URL with no leftover secrets or userinfo.
+fn redirect_target_ok(url: &url::Url) -> bool {
+    if fetch_host_blocked(url) || !url.username().is_empty() || url.password().is_some() {
+        return false;
+    }
+    let Ok(stripped) = doc_fetch_url(url.as_str()) else {
+        return false;
+    };
+    let Ok(clean) = url::Url::parse(&stripped) else {
+        return false;
+    };
+    clean.scheme() == url.scheme()
+        && clean.host() == url.host()
+        && clean.port() == url.port()
+        && clean.path() == url.path()
+        && clean.query() == url.query()
+}
+
 fn privacy_client() -> Result<reqwest::Client, String> {
     privacy_client_builder()?
         .redirect(reqwest::redirect::Policy::custom(|attempt| {
-            if attempt.previous().len() >= 5 || fetch_host_blocked(attempt.url()) {
+            if attempt.previous().len() >= 5 || !redirect_target_ok(attempt.url()) {
                 attempt.error("blocked redirect")
             } else {
                 attempt.follow()
@@ -341,7 +359,14 @@ fn take_limited_chunk(
         return Ok(false);
     }
     out.extend_from_slice(data);
-    Ok(out.len() < max)
+    if out.len() >= max {
+        return if reject_overflow {
+            Err("truncated".into())
+        } else {
+            Ok(false)
+        };
+    }
+    Ok(true)
 }
 
 async fn read_limited(
@@ -529,15 +554,24 @@ mod tests {
         assert_eq!(fetch, "https://example.com/a");
         assert!(!fetch.contains("user"));
         assert!(!fetch.contains("pass"));
+        let odd = doc_fetch_url("http:user:pass@example.com/doc").expect("strip");
+        assert_eq!(odd, "http://example.com/doc");
+        let slash = doc_fetch_url("http://good.com\\@evil.com/pad").expect("strip");
+        assert!(slash.starts_with("http://good.com/"), "{slash}");
+        assert!(!slash.starts_with("http://evil.com"), "{slash}");
     }
 
     #[test]
     fn favicon_read_rejects_overflow_html_read_truncates() {
         let mut fav = Vec::new();
         assert_eq!(take_limited_chunk(&mut fav, &[1], 2, true), Ok(true));
-        assert_eq!(take_limited_chunk(&mut fav, &[2], 2, true), Ok(false));
         assert_eq!(
-            take_limited_chunk(&mut fav, &[3], 2, true),
+            take_limited_chunk(&mut fav, &[2], 2, true),
+            Err("truncated".into())
+        );
+        let mut exact = Vec::new();
+        assert_eq!(
+            take_limited_chunk(&mut exact, &[1, 2], 2, true),
             Err("truncated".into())
         );
         let mut html = Vec::new();
@@ -546,6 +580,20 @@ mod tests {
             Ok(false)
         );
         assert_eq!(html, vec![1, 2]);
+    }
+
+    #[test]
+    fn redirect_hops_drop_secrets_and_private_hosts() {
+        let ok = url::Url::parse("https://docs.example.com/pad").unwrap();
+        assert!(redirect_target_ok(&ok));
+        let token = url::Url::parse("https://docs.example.com/pad?token=abc").unwrap();
+        assert!(!redirect_target_ok(&token));
+        let user = url::Url::parse("https://user:pass@docs.example.com/pad").unwrap();
+        assert!(!redirect_target_ok(&user));
+        let loopback = url::Url::parse("http://127.0.0.1/pad").unwrap();
+        assert!(!redirect_target_ok(&loopback));
+        let tracker = url::Url::parse("https://docs.example.com/pad?x=1").unwrap();
+        assert!(redirect_target_ok(&tracker));
     }
 
     #[test]

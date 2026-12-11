@@ -199,6 +199,12 @@ describe('SquadDocsPanel', () => {
     await fireEvent.click(checkPad);
     await waitFor(() => expect((checkNotes as HTMLButtonElement).disabled).toBe(true));
     expect((checkPad as HTMLButtonElement).disabled).toBe(true);
+    expect(
+      (screen.getByRole('button', { name: 'More actions for Pad' }) as HTMLButtonElement).disabled
+    ).toBe(true);
+    expect(
+      (screen.getByRole('button', { name: 'More actions for Notes' }) as HTMLButtonElement).disabled
+    ).toBe(true);
     finish?.({ title: null, faviconDataUrl: null, status: 'ok' });
     await waitFor(() => expect((checkNotes as HTMLButtonElement).disabled).toBe(false));
   });
@@ -243,6 +249,13 @@ describe('SquadDocsPanel', () => {
         (screen.getByRole('button', { name: 'More actions for Notes' }) as HTMLButtonElement).disabled
       ).toBe(true)
     );
+    expect(
+      (screen.getByRole('button', { name: 'More actions for Pad' }) as HTMLButtonElement).disabled
+    ).toBe(true);
+    expect(
+      (screen.getByRole('button', { name: 'Check whether Pad is still reachable' }) as HTMLButtonElement)
+        .disabled
+    ).toBe(true);
     finish?.(null);
     await waitFor(() =>
       expect(

@@ -181,24 +181,19 @@ pub fn mask_doc_url(raw: &str) -> String {
     out
 }
 
-/// Drop `user:pass@` from the authority so fetch URLs never send basic-auth.
+/// Drop userinfo using the parsed host/path so `http:user@host` and `\@` cannot retarget.
 fn drop_userinfo(prefix: &str) -> String {
-    let Some(scheme) = prefix.find("://") else {
+    let Ok(mut parsed) = url::Url::parse(prefix) else {
         return prefix.to_string();
     };
-    let rest_at = scheme + 3;
-    let rest = &prefix[rest_at..];
-    let slash = rest.find('/').unwrap_or(rest.len());
-    let authority = &rest[..slash];
-    let Some(at) = authority.rfind('@') else {
+    if parsed.scheme() != "http" && parsed.scheme() != "https" {
         return prefix.to_string();
-    };
-    format!(
-        "{}{}{}",
-        &prefix[..rest_at],
-        &authority[at + 1..],
-        &rest[slash..]
-    )
+    }
+    let _ = parsed.set_username("");
+    let _ = parsed.set_password(None);
+    parsed.set_query(None);
+    parsed.set_fragment(None);
+    parsed.to_string()
 }
 
 fn rebuild_without(raw: &str, drop_trackers: bool) -> String {

@@ -210,7 +210,7 @@
   }
 
   async function checkLink(doc: SquadDocDto): Promise<void> {
-    if (checkingId || !gid || !pid) return;
+    if (checkingId || markingBrokenId || !gid || !pid) return;
     const gen = ++checkGen;
     const from = pid;
     const id = doc.id;
@@ -231,7 +231,8 @@
   }
 
   async function markBroken(doc: SquadDocDto): Promise<void> {
-    if (markingBrokenId || !gid || !pid) return;
+    if (checkingId || markingBrokenId || !gid || !pid) return;
+    checkGen += 1;
     const gen = ++markGen;
     const from = pid;
     const id = doc.id;
@@ -341,7 +342,7 @@
                   type="button"
                   class="doc-card-check"
                   aria-label={$t('docs.card.checkAria', { values: { title: doc.title } })}
-                  disabled={checkingId != null || !gid}
+                  disabled={checkingId != null || markingBrokenId != null || !gid}
                   aria-busy={checkingId === doc.id}
                   onclick={() => void checkLink(doc)}
                 >
@@ -349,12 +350,12 @@
                 </button>
                 <MoreActionsMenu
                   ariaLabel={$t('docs.card.moreAria', { values: { title: doc.title } })}
-                  disabled={markingBrokenId != null || !gid}
+                  disabled={checkingId != null || markingBrokenId != null || !gid}
                   items={[
                     {
                       id: 'broken',
                       label: $t('docs.card.markBroken'),
-                      disabled: markingBrokenId != null,
+                      disabled: checkingId != null || markingBrokenId != null,
                       onSelect: () => void markBroken(doc),
                     },
                   ]}

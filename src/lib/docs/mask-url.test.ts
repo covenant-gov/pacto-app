@@ -83,6 +83,13 @@ describe('docFetchUrl', () => {
 
   it('drops userinfo so basic-auth never reaches the request', () => {
     expect(docFetchUrl('https://user:pass@example.com/a#frag')).toBe('https://example.com/a');
+    expect(docFetchUrl('http:user:pass@example.com/doc')).toBe('http://example.com/doc');
+  });
+
+  it('keeps the WHATWG host when a backslash sits before @', () => {
+    const fetch = docFetchUrl('http://good.com\\@evil.com/pad');
+    expect(fetch.startsWith('http://good.com/')).toBe(true);
+    expect(fetch.startsWith('http://evil.com')).toBe(false);
   });
 });
 

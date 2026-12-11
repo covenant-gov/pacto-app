@@ -73,17 +73,19 @@ function splitPair(part: string): { name: string; value: string } {
   return eq === -1 ? { name: part, value: '' } : { name: part.slice(0, eq), value: part.slice(eq + 1) };
 }
 
-/** Drop `user:pass@` from the authority so fetch URLs never send basic-auth. */
+/** Drop userinfo using the WHATWG host/path so `http:user@host` and `\\@` cannot retarget. */
 function dropUserinfo(prefix: string): string {
-  const scheme = prefix.indexOf('://');
-  if (scheme < 0) return prefix;
-  const restAt = scheme + 3;
-  const rest = prefix.slice(restAt);
-  const slash = rest.indexOf('/');
-  const authority = slash < 0 ? rest : rest.slice(0, slash);
-  const at = authority.lastIndexOf('@');
-  if (at < 0) return prefix;
-  return prefix.slice(0, restAt) + authority.slice(at + 1) + (slash < 0 ? '' : rest.slice(slash));
+  try {
+    const parsed = new URL(prefix);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return prefix;
+    parsed.username = '';
+    parsed.password = '';
+    parsed.hash = '';
+    parsed.search = '';
+    return parsed.origin + parsed.pathname;
+  } catch {
+    return prefix;
+  }
 }
 
 /** Display form: non-empty fragment → `#••••`; secret or tracker values → `name=••••`. Non-http(s) unchanged. */
