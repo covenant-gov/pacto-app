@@ -1,18 +1,19 @@
 ---
-/**
- * Mutual signatures: each key attests ownership of the other → cross-network identity.
- */
+import { getMessages, type Locale } from '../../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const d = getMessages(locale).howItWorks.diagrams.mutualBind;
 ---
 
 <figure class="concept-diagram" aria-labelledby="mutual-bind-caption">
-  <div
-    class="mutual-bind"
-    role="img"
-    aria-label="Nostr key and Ethereum key each sign ownership of the other, forming one cross-network identity"
-  >
+  <div class="mutual-bind" role="img" aria-label={d.ariaLabel}>
     <div class="bind-key bind-key--nostr">
-      <span class="bind-key-name">Nostr key</span>
-      <span class="bind-key-hint">Communication identity</span>
+      <span class="bind-key-name">{d.nostrKey}</span>
+      <span class="bind-key-hint">{d.nostrHint}</span>
     </div>
 
     <div class="bind-arrows" aria-hidden="true">
@@ -38,7 +39,7 @@
           marker-end="url(#bind-arrowhead)"
         />
         <text x="60" y="14" text-anchor="middle" class="bind-arrow-label">
-          signs: I own this Ethereum key
+          {d.arrowTop}
         </text>
         <path
           class="bind-arrow-bottom"
@@ -49,29 +50,26 @@
           marker-end="url(#bind-arrowhead)"
         />
         <text x="60" y="74" text-anchor="middle" class="bind-arrow-label">
-          signs: I own this Nostr key
+          {d.arrowBottom}
         </text>
       </svg>
       <div class="bind-arrows-stack">
-        <p class="bind-step">Nostr key signs: “I own this Ethereum key”</p>
-        <p class="bind-step">Ethereum key signs: “I own this Nostr key”</p>
+        <p class="bind-step">{d.stepNostr}</p>
+        <p class="bind-step">{d.stepEth}</p>
       </div>
     </div>
 
     <div class="bind-key bind-key--eth">
-      <span class="bind-key-name">Ethereum key</span>
-      <span class="bind-key-hint">Governance identity</span>
+      <span class="bind-key-name">{d.ethKey}</span>
+      <span class="bind-key-hint">{d.ethHint}</span>
     </div>
 
     <div class="bind-result">
-      <span class="bind-result-label">Cross-network identity</span>
-      <span class="bind-result-body">
-        Private chat on Nostr · people, app, and assets governable on Ethereum
-      </span>
+      <span class="bind-result-label">{d.resultLabel}</span>
+      <span class="bind-result-body">{d.resultBody}</span>
     </div>
   </div>
   <figcaption id="mutual-bind-caption" class="concept-diagram-caption">
-    Signing means proving control of a key with cryptography — not a password you type into a
-    website. Each key vouching for the other ties the two networks to one person.
+    {d.caption}
   </figcaption>
 </figure>

@@ -1,0 +1,17 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import BlogIndexPage from '../../../components/pages/BlogIndexPage.astro';
+import { getMessages } from '../../../i18n';
+
+const m = getMessages('es');
+---
+
+<BaseLayout
+  title={m.blog.title}
+  description={m.blog.description}
+  locale="es"
+  logicalPath="blog/"
+  page="blog"
+>
+  <BlogIndexPage locale="es" />
+</BaseLayout>

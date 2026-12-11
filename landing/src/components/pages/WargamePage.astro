@@ -1,0 +1,53 @@
+---
+import { getMessages, localePath, type Locale } from '../../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const m = getMessages(locale);
+const w = m.wargame;
+const base = localePath(locale, '');
+const docsHref = 'https://github.com/covenant-gov/pacto-app#readme';
+const blogHref = 'https://dpunk1.substack.com/p/building-the-network-state-substrate';
+const downloadHref = `${base}#download`;
+---
+
+<main class="rules-page">
+  <h1>{w.heading}</h1>
+  <p class="lede">{w.lede}</p>
+
+  {
+    w.sections.map((section) => (
+      <section>
+        <h2>{section.heading}</h2>
+        {section.paragraphs?.map((p) => <p set:html={p} />)}
+        {section.items && (
+          <ul>
+            {section.items.map((item) => (
+              <li set:html={item} />
+            ))}
+          </ul>
+        )}
+      </section>
+    ))
+  }
+
+  <section class="how-closing">
+    <h2>{w.closingTitle}</h2>
+    <p>{w.closingBody}</p>
+    <div class="how-closing-actions">
+      <a class="btn btn-green" href={downloadHref}>{w.getPacto}</a>
+      <a class="btn btn-blue" href={blogHref} target="_blank" rel="noopener noreferrer">
+        {w.readBlog}
+      </a>
+      <a class="btn btn-ghost-light" href={docsHref} target="_blank" rel="noopener noreferrer">
+        {w.readDocs}
+      </a>
+    </div>
+    <p>
+      <a href={base}>{w.backHome}</a>
+    </p>
+  </section>
+</main>

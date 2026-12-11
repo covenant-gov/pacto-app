@@ -30,7 +30,7 @@
 	"profile.copyAccountId": "Copiar ID de Pacto",
 	"profile.copy": "Copiar",
 	"profile.copied": "Copiado",
-	"profile.exportSeedPhrase": "Exportar frase semilla",
+	"profile.exportSeedPhrase": "Exportar frase de recuperación",
 	"profile.exportAll": "Exportar todo",
 	"profile.noProfileLoaded": "No se cargó ningún perfil",
 	"profile.noUserLoggedIn": "No hay usuario conectado",

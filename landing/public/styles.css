@@ -182,6 +182,29 @@ html[data-theme="dark"] .site-nav-logo {
   flex-shrink: 0;
 }
 
+.lang-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.25rem;
+  height: 2.25rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--border-light);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.lang-toggle:hover {
+  background: var(--surface-chip);
+}
+
 .theme-toggle {
   display: inline-flex;
   align-items: center;
@@ -491,38 +514,6 @@ html[data-theme="dark"] .theme-toggle .theme-icon-moon {
   width: 64px;
   height: 64px;
   opacity: 0.7;
-}
-
-/* —— Blog banner —— */
-.blog-banner {
-  background: var(--surface-muted);
-}
-
-.blog-banner-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1.25rem;
-  max-width: var(--max);
-  margin: 0 auto;
-  padding: 0.85rem var(--pad);
-  width: 100%;
-}
-
-.blog-banner-copy {
-  margin: 0;
-  font-size: clamp(1.15rem, 2.2vw, 1.35rem);
-  line-height: 1.35;
-  color: var(--ink);
-}
-
-.blog-banner-lead {
-  color: var(--ink-muted);
-  font-weight: 500;
-}
-
-.blog-banner-title {
-  font-weight: 700;
 }
 
 /* —— Values —— */
@@ -1092,86 +1083,6 @@ body.page-how-it-works {
 .blog-page :focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 4px;
-}
-
-/* —— Logo contest announcement —— */
-.logo-contest-page section[id] {
-  scroll-margin-top: 7.5rem;
-}
-
-.logo-contest-page h3 {
-  font-size: 1rem;
-  font-weight: 600;
-  margin: 1rem 0 0.4rem;
-}
-
-.logo-contest-page .contest-notice {
-  background: var(--surface-muted);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius);
-  padding: 1.25rem;
-  color: var(--ink);
-}
-
-.logo-contest-page .contest-notice p:last-child {
-  margin-bottom: 0;
-  color: var(--ink-muted);
-}
-
-.logo-contest-page .contest-steps {
-  list-style: decimal;
-  margin: 1rem 0;
-  padding-left: 1.5rem;
-}
-
-.logo-contest-page .contest-steps li {
-  padding-left: 0.3rem;
-  margin-bottom: 1.25rem;
-}
-
-.logo-contest-page .contest-steps h3 {
-  margin-top: 0;
-}
-
-.logo-contest-page .contest-template {
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-  user-select: text;
-  font-family: var(--font-label);
-  font-size: 0.875rem;
-  line-height: 1.6;
-  color: var(--ink);
-  background: var(--surface-muted);
-  border: 1px solid var(--border-light);
-  border-radius: var(--radius-sm);
-  padding: 1rem;
-  margin: 0.75rem 0 1rem;
-}
-
-.logo-contest-page :focus-visible {
-  outline: 2px solid var(--ink);
-  outline-offset: 4px;
-}
-
-.contest-banner .btn {
-  flex-shrink: 0;
-}
-
-.contest-download-callout {
-  margin-top: 1.25rem;
-  color: var(--ink-muted);
-  font-size: 0.95rem;
-}
-
-.contest-download-callout a {
-  color: inherit;
-  text-underline-offset: 0.2em;
-}
-
-@media (max-width: 900px) {
-  .logo-contest-page section[id] {
-    scroll-margin-top: 8.5rem;
-  }
 }
 
 /* —— How it Works —— */
@@ -1849,11 +1760,6 @@ body.page-how-it-works {
   .resources-row,
   .feature-grid {
     grid-template-columns: 1fr;
-  }
-
-  .blog-banner-inner {
-    flex-direction: column;
-    align-items: flex-start;
   }
 
   .split-flip .split-copy,

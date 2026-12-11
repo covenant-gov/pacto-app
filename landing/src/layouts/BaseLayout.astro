@@ -1,14 +1,21 @@
 ---
-import { logoContestContent } from '../content/logo-contest';
-import { blogContent } from '../content/blog';
+import {
+  absolutePageUrl,
+  alternateLocale,
+  getMessages,
+  LANG_STORAGE_KEY,
+  localePath,
+  type Locale,
+  type LandingPageId,
+} from '../i18n';
 
 interface Props {
   title: string;
   description: string;
-  /** Path under the site base, e.g. `` or `wargame/`. */
-  path?: string;
-  /** Homepage uses in-page anchors; other values are separate routes. */
-  page?: 'home' | 'wargame' | 'how-it-works' | 'logo-contest' | 'blog';
+  locale?: Locale;
+  /** Path under locale, e.g. `` or `how-it-works/`. */
+  logicalPath?: string;
+  page?: LandingPageId;
   ogImagePath?: string;
   ogImageAlt?: string;
 }
@@ -16,69 +23,90 @@ interface Props {
 const {
   title,
   description,
-  path = '',
+  locale = 'en',
+  logicalPath = '',
   page = 'home',
   ogImagePath = 'assets/og-image.jpg',
-  ogImageAlt = 'Pacto — private messaging and community governance. Your community. Your rules. Your data.',
+  ogImageAlt: ogImageAltProp,
 } = Astro.props;
 
+const m = getMessages(locale);
+const ogImageAlt = ogImageAltProp ?? m.layout.ogImageAlt;
+const otherLocale = alternateLocale(locale);
+const origin = 'https://covenant-gov.github.io';
 const base = import.meta.env.BASE_URL.endsWith('/')
   ? import.meta.env.BASE_URL
   : `${import.meta.env.BASE_URL}/`;
-const origin = 'https://covenant-gov.github.io';
-const canonical = new URL(path, `${origin}${base}`).href;
-const ogImage = new URL(ogImagePath, `${origin}${base}`).href;
-const homeHref = base;
-const howItWorksHref = `${base}how-it-works/`;
-const contestHref = `${base}logo-contest/`;
+
+const homeHref = localePath(locale, '');
+const howItWorksHref = localePath(locale, 'how-it-works/');
+const blogHref = localePath(locale, 'blog/');
+const langSwitchHref = localePath(otherLocale, logicalPath);
 
 const aboutHref = page === 'home' ? '#about' : `${homeHref}#about`;
 const valuesHref = page === 'home' ? '#values' : `${homeHref}#values`;
 const featuresHref = page === 'home' ? '#features' : `${homeHref}#features`;
 const downloadHref = page === 'home' ? '#download' : `${homeHref}#download`;
 
-const bodyClass =
-  page === 'home' ? undefined : `page-${page}`;
+const canonical = absolutePageUrl(locale, logicalPath);
+const hreflangEn = absolutePageUrl('en', logicalPath);
+const hreflangEs = absolutePageUrl('es', logicalPath);
+const ogImage = new URL(ogImagePath, `${origin}${base}`).href;
+
+const bodyClass = page === 'home' ? undefined : `page-${page}`;
+
+const clientUi = JSON.stringify({
+  locale,
+  platform: m.platform,
+  theme: m.theme,
+});
 ---
 
-<html lang="en">
+<html lang={locale} data-landing-locale={locale}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content={description} />
-    <meta
-      name="keywords"
-      content="Pacto, private messenger, encrypted messaging, end-to-end encryption, decentralized, privacy, secure messaging, open source, no metadata, no KYC, no ads, free messaging, wargame, governance, nostr, ethereum"
-    />
+    <meta name="keywords" content={m.layout.keywords} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={canonical} />
     <link rel="canonical" href={canonical} />
+    <link rel="alternate" hreflang="en" href={hreflangEn} />
+    <link rel="alternate" hreflang="es" href={hreflangEs} />
+    <link rel="alternate" hreflang="x-default" href={hreflangEn} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Pacto" />
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta
-      property="og:image:alt"
-      content={ogImageAlt}
-    />
+    <meta property="og:image:alt" content={ogImageAlt} />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:site" content="@pacto_app" />
     <meta name="twitter:creator" content="@pacto_app" />
     <meta name="twitter:title" content={title} />
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
-    <meta
-      name="twitter:image:alt"
-      content={ogImageAlt}
-    />
+    <meta name="twitter:image:alt" content={ogImageAlt} />
     <meta name="theme-color" content="#ffffff" />
-    <script is:inline>
+    <script is:inline define:vars={{ locale, logicalPath, langStorageKey: LANG_STORAGE_KEY, esBase: localePath('es', logicalPath) }}>
       (function () {
         try {
-          var stored = localStorage.getItem('pacto_landing_theme');
-          var theme = stored === 'dark' ? 'dark' : 'light';
+          if (locale === 'en') {
+            var stored = localStorage.getItem(langStorageKey);
+            var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+            var navigationType =
+              (nav && nav.type) ||
+              (performance.navigation && performance.navigation.type === 2
+                ? 'back_forward'
+                : 'navigate');
+            if (stored === 'es' && navigationType !== 'back_forward') {
+              window.location.replace(esBase);
+              return;
+            }
+          }
+          var storedTheme = localStorage.getItem('pacto_landing_theme');
+          var theme = storedTheme === 'dark' ? 'dark' : 'light';
           document.documentElement.dataset.theme = theme;
           document.documentElement.style.colorScheme = theme;
           var meta = document.querySelector('meta[name="theme-color"]');
@@ -102,6 +130,7 @@ const bodyClass =
     <link rel="shortcut icon" href={`${base}assets/favicon/favicon.ico?v=hands`} />
     <link rel="manifest" href={`${base}assets/favicon/manifest.json`} />
     <link rel="stylesheet" href={`${base}styles.css`} />
+    <script type="application/json" id="pacto-landing-ui" set:html={clientUi} />
   </head>
   <body class={bodyClass}>
     <header class="site-header" id="siteHeader">
@@ -123,42 +152,39 @@ const bodyClass =
           aria-expanded="false"
           aria-controls="siteNavTabs"
         >
-          Menu
+          {m.layout.menu}
         </button>
         <ul class="site-nav-tabs" id="siteNavTabs">
-          <li><a href={aboutHref}>About Pacto</a></li>
-          <li><a href={valuesHref}>Our Values</a></li>
-          <li><a href={featuresHref}>The Features</a></li>
-          <li><a href={downloadHref}>Download</a></li>
+          <li><a href={aboutHref}>{m.layout.navAbout}</a></li>
+          <li><a href={valuesHref}>{m.layout.navValues}</a></li>
+          <li><a href={featuresHref}>{m.layout.navFeatures}</a></li>
+          <li><a href={downloadHref}>{m.layout.navDownload}</a></li>
           <li>
-            <a
-              href={howItWorksHref}
-              aria-current={page === 'how-it-works' ? 'page' : undefined}
-            >
-              How it Works
+            <a href={howItWorksHref} aria-current={page === 'how-it-works' ? 'page' : undefined}>
+              {m.layout.navHowItWorks}
             </a>
           </li>
           <li>
-            <a
-              href={contestHref}
-              aria-current={page === 'logo-contest' ? 'page' : undefined}
-            >
-              {logoContestContent.navLabel}
-            </a>
-          </li>
-          <li>
-            <a href={`${base}blog/`} aria-current={page === 'blog' ? 'page' : undefined}>
-              {blogContent.navLabel}
+            <a href={blogHref} aria-current={page === 'blog' ? 'page' : undefined}>
+              {m.layout.navBlog}
             </a>
           </li>
         </ul>
         <div class="site-nav-actions">
+          <a
+            class="lang-toggle"
+            href={langSwitchHref}
+            aria-label={m.langSwitch.ariaLabel}
+            data-lang-target={m.langSwitch.targetLocale}
+          >
+            {m.langSwitch.label}
+          </a>
           <button
             type="button"
             class="theme-toggle"
             id="themeToggle"
-            aria-label="Switch to dark mode"
-            title="Switch to dark mode"
+            aria-label={m.theme.switchToDark}
+            title={m.theme.switchToDark}
           >
             <svg
               class="theme-icon-sun"
@@ -192,7 +218,7 @@ const bodyClass =
             data-label-style="get"
             id="navGetPacto"
           >
-            <span class="js-download-label">Get Pacto</span>
+            <span class="js-download-label">{m.layout.getPacto}</span>
           </a>
         </div>
       </nav>
@@ -216,6 +242,19 @@ const bodyClass =
           });
         });
       }
+
+      document.querySelectorAll<HTMLAnchorElement>('.lang-toggle').forEach((link) => {
+        link.addEventListener('click', () => {
+          const target = link.getAttribute('data-lang-target');
+          if (target === 'en' || target === 'es') {
+            try {
+              localStorage.setItem('pacto_landing_lang', target);
+            } catch {
+              /* ignore */
+            }
+          }
+        });
+      });
 
       initThemeToggle(document.getElementById('themeToggle'));
       initOverscrollBackground();

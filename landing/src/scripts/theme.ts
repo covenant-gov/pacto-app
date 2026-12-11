@@ -60,8 +60,20 @@ export function toggleTheme(): ResolvedTheme {
 }
 
 export function updateToggleLabel(button: HTMLElement, resolved: ResolvedTheme) {
-  const label =
-    resolved === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+  let label = resolved === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+  try {
+    const el = document.getElementById('pacto-landing-ui');
+    if (el?.textContent) {
+      const ui = JSON.parse(el.textContent) as {
+        theme?: { switchToDark?: string; switchToLight?: string };
+      };
+      if (ui.theme?.switchToDark && ui.theme?.switchToLight) {
+        label = resolved === 'dark' ? ui.theme.switchToLight : ui.theme.switchToDark;
+      }
+    }
+  } catch {
+    /* ignore */
+  }
   button.setAttribute('aria-label', label);
   button.setAttribute('title', label);
 }

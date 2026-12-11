@@ -1,37 +1,17 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Hero from '../components/Hero.astro';
-import About from '../components/About.astro';
-import BlogBanner from '../components/BlogBanner.astro';
-import LogoContestBanner from '../components/LogoContestBanner.astro';
-import Values from '../components/Values.astro';
-import Features from '../components/Features.astro';
-import DownloadCta from '../components/DownloadCta.astro';
-import Resources from '../components/Resources.astro';
-import SiteFooter from '../components/SiteFooter.astro';
+import HomePage from '../components/pages/HomePage.astro';
+import { getMessages } from '../i18n';
 
-const base = import.meta.env.BASE_URL.endsWith('/')
-  ? import.meta.env.BASE_URL
-  : `${import.meta.env.BASE_URL}/`;
-const wargameHref = `${base}wargame/`;
-const howItWorksHref = `${base}how-it-works/`;
+const m = getMessages('en');
 ---
 
 <BaseLayout
-  title="Pacto"
-  description="Pacto is private messaging plus real governance: encrypted chats, on-chain proposals, and shared treasury — your community, your rules, your data."
+  title={m.home.title}
+  description={m.home.description}
+  locale="en"
+  logicalPath=""
   page="home"
 >
-  <main>
-    <Hero howItWorksHref={howItWorksHref} />
-    <LogoContestBanner contestHref={`${base}logo-contest/`} />
-    <About />
-    <BlogBanner />
-    <Values howItWorksHref={howItWorksHref} />
-    <Features />
-    <DownloadCta />
-    <Resources wargameHref={wargameHref} howItWorksHref={howItWorksHref} />
-  </main>
-  <SiteFooter base={base} howItWorksHref={howItWorksHref} />
-  <script src="../scripts/platform.ts"></script>
+  <HomePage locale="en" />
 </BaseLayout>

@@ -1,28 +1,30 @@
 ---
-const base = import.meta.env.BASE_URL.endsWith('/')
-  ? import.meta.env.BASE_URL
-  : `${import.meta.env.BASE_URL}/`;
+import { siteAssetUrl, type Locale } from '../i18n';
+import type { LandingMessages } from '../i18n/types';
+
+interface Props {
+  locale: Locale;
+  home: LandingMessages['home'];
+}
+
+const { home } = Astro.props;
 ---
 
 <section class="about" id="about" aria-labelledby="about-title">
   <div class="section-inner">
-    <h2 class="visually-hidden" id="about-title">About Pacto</h2>
+    <h2 class="visually-hidden" id="about-title">{home.aboutHiddenTitle}</h2>
 
     <div class="split">
       <div class="split-copy">
-        <p class="eyebrow">The Problem</p>
-        <h3 class="section-title">Don't give your data away</h3>
-        <p class="section-body">
-          Most community tools trade convenience for control. Your chats, member lists, and group
-          decisions live on someone else's servers — readable, sellable, and one policy change away
-          from disappearing. That is the wrong bargain for groups that need to organize privately.
-        </p>
+        <p class="eyebrow">{home.problemEyebrow}</p>
+        <h3 class="section-title">{home.problemTitle}</h3>
+        <p class="section-body">{home.problemBody}</p>
       </div>
       <div class="split-media">
         <div class="media-frame">
           <img
-            src={`${base}assets/about-problem.png`}
-            alt="Pacto squad chat discussing private, governable community use cases"
+            src={siteAssetUrl('assets/about-problem.png')}
+            alt={home.problemImgAlt}
             width="967"
             height="849"
             loading="lazy"
@@ -33,19 +35,15 @@ const base = import.meta.env.BASE_URL.endsWith('/')
 
     <div class="split split-flip">
       <div class="split-copy">
-        <p class="eyebrow">What is Pacto</p>
-        <h3 class="section-title">A communication tool for your community</h3>
-        <p class="section-body">
-          Pacto is infrastructure for communities that want encrypted messaging, on-chain voting,
-          and a shared treasury — without middlemen holding the keys. You run the group; the
-          protocol carries the messages and records the decisions.
-        </p>
+        <p class="eyebrow">{home.whatEyebrow}</p>
+        <h3 class="section-title">{home.whatTitle}</h3>
+        <p class="section-body">{home.whatBody}</p>
       </div>
       <div class="split-media">
         <div class="media-frame">
           <img
-            src={`${base}assets/about-what-is-pacto.png`}
-            alt="Pacto squad wargame governance tree with roles, proposals, and on-chain crew"
+            src={siteAssetUrl('assets/about-what-is-pacto.png')}
+            alt={home.whatImgAlt}
             width="1024"
             height="1022"
             loading="lazy"

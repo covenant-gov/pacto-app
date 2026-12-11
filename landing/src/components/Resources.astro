@@ -1,33 +1,33 @@
 ---
+import type { LandingMessages } from '../i18n/types';
+
 interface Props {
   wargameHref: string;
   howItWorksHref: string;
+  home: LandingMessages['home'];
 }
 
-const { wargameHref, howItWorksHref } = Astro.props;
+const { wargameHref, howItWorksHref, home } = Astro.props;
 const docsHref = 'https://github.com/covenant-gov/pacto-app#readme';
 ---
 
 <section class="resources" id="resources" aria-labelledby="resources-title">
   <div class="section-inner">
     <div class="resources-row">
-      <h2 class="section-title" id="resources-title">Everything you need to get started</h2>
+      <h2 class="section-title" id="resources-title">{home.resourcesTitle}</h2>
       <div class="resources-copy">
-        <p class="section-body">
-          From setup to governance flows to managing your treasury, our docs walk you through every
-          part of Pacto so you're never guessing.
-        </p>
+        <p class="section-body">{home.resourcesBody}</p>
         <div class="resources-links">
-          <a class="btn btn-yellow" href={howItWorksHref}>How it Works</a>
+          <a class="btn btn-yellow" href={howItWorksHref}>{home.howItWorks}</a>
           <a
             class="btn btn-ghost-light"
             href={docsHref}
             target="_blank"
             rel="noopener noreferrer"
           >
-            Read the Docs
+            {home.readDocs}
           </a>
-          <a class="btn btn-ghost-light" href={wargameHref}>Wargame</a>
+          <a class="btn btn-ghost-light" href={wargameHref}>{home.wargame}</a>
         </div>
       </div>
     </div>
