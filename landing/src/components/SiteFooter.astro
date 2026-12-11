@@ -1,5 +1,5 @@
 ---
-import { getMessages, localePath, siteAssetUrl, type Locale } from '../i18n';
+import { getMessages, localePath, type Locale } from '../i18n';
 
 interface Props {
   locale: Locale;
@@ -10,56 +10,78 @@ const m = getMessages(locale);
 const home = localePath(locale, '');
 const howItWorksHref = localePath(locale, 'how-it-works/');
 const blogHref = localePath(locale, 'blog/');
+const wargameHref = localePath(locale, 'wargame/');
 const githubHref = 'https://github.com/covenant-gov/pacto-app';
 const youtubeHref = 'https://www.youtube.com/@Pacto0x';
+const docsHref = `${githubHref}#readme`;
 ---
 
-<footer class="site-footer">
-  <div class="section-inner">
-    <div class="footer-brand">
-      <img
-        class="footer-logo"
-        src={siteAssetUrl('assets/logo-hands.jpg')}
-        alt=""
-        width="160"
-        height="145"
-      />
-      <div class="footer-wordmark">PACTO</div>
-    </div>
-    <ul class="footer-nav">
-      <li><a class="c-blue" href={`${home}#about`}>{m.layout.navAbout}</a></li>
-      <li><a class="c-pink" href={`${home}#values`}>{m.layout.navValues}</a></li>
-      <li><a class="c-green" href={`${home}#features`}>{m.layout.navFeatures}</a></li>
-      <li><a class="c-yellow" href={`${home}#download`}>{m.layout.navDownload}</a></li>
-      <li>
-        <a class="c-white" href={howItWorksHref}>{m.layout.navHowItWorks}</a>
-      </li>
-      <li><a class="c-white" href={blogHref}>{m.layout.navBlog}</a></li>
-    </ul>
-    <div class="footer-social">
-      <a href={githubHref} target="_blank" rel="noopener noreferrer" aria-label="GitHub">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            fill="currentColor"
-            d="M12 1.27a10.73 10.73 0 0 0-3.39 20.9c.54.1.73-.23.73-.52v-1.84c-3 .65-3.63-1.44-3.63-1.44-.49-1.24-1.2-1.57-1.2-1.57-.98-.67.07-.66.07-.66 1.08.08 1.65 1.11 1.65 1.11.96 1.65 2.52 1.17 3.13.9.1-.7.38-1.17.69-1.44-2.39-.27-4.9-1.2-4.9-5.32 0-1.18.42-2.14 1.11-2.9-.11-.27-.48-1.37.11-2.85 0 0 .9-.29 2.96 1.1a10.3 10.3 0 0 1 5.38 0c2.05-1.39 2.95-1.1 2.95-1.1.6 1.48.22 2.58.11 2.85.69.76 1.11 1.72 1.11 2.9 0 4.13-2.52 5.05-4.92 5.32.39.33.73.99.73 2v2.96c0 .29.19.63.74.52A10.73 10.73 0 0 0 12 1.27z"
-          ></path>
-        </svg>
-      </a>
-      <a href={youtubeHref} target="_blank" rel="noopener noreferrer" aria-label="YouTube">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            fill="currentColor"
-            d="M23.5 6.2a3.02 3.02 0 0 0-2.12-2.14C19.54 3.5 12 3.5 12 3.5s-7.54 0-9.38.56A3.02 3.02 0 0 0 .5 6.2 31.6 31.6 0 0 0 0 12a31.6 31.6 0 0 0 .5 5.8 3.02 3.02 0 0 0 2.12 2.14C4.46 20.5 12 20.5 12 20.5s7.54 0 9.38-.56a3.02 3.02 0 0 0 2.12-2.14A31.6 31.6 0 0 0 24 12a31.6 31.6 0 0 0-.5-5.8zM9.75 15.52V8.48L15.82 12l-6.07 3.52z"
-          ></path>
-        </svg>
-      </a>
+<footer class="footer" data-theme="night">
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a class="footer-brand-link" href={home}>
+          <span class="brand-mark" aria-hidden="true">P</span>
+          <span class="brand-name">PACTO</span>
+        </a>
+        <p class="footer-tagline">{m.layout.footerTagline}</p>
+        <p class="footer-owners">{m.layout.footerOwners}</p>
+        <div class="footer-social">
+          <a href={githubHref} target="_blank" rel="noopener noreferrer" aria-label={m.layout.footerGithub}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M12 1.27a10.73 10.73 0 0 0-3.39 20.9c.54.1.73-.23.73-.52v-1.84c-3 .65-3.63-1.44-3.63-1.44-.49-1.24-1.2-1.57-1.2-1.57-.98-.67.07-.66.07-.66 1.08.08 1.65 1.11 1.65 1.11.96 1.65 2.52 1.17 3.13.9.1-.7.38-1.17.69-1.44-2.39-.27-4.9-1.2-4.9-5.32 0-1.18.42-2.14 1.11-2.9-.11-.27-.48-1.37.11-2.85 0 0 .9-.29 2.96 1.1a10.3 10.3 0 0 1 5.38 0c2.05-1.39 2.95-1.1 2.95-1.1.6 1.48.22 2.58.11 2.85.69.76 1.11 1.72 1.11 2.9 0 4.13-2.52 5.05-4.92 5.32.39.33.73.99.73 2v2.96c0 .29.19.63.74.52A10.73 10.73 0 0 0 12 1.27z"
+              ></path>
+            </svg>
+          </a>
+          <a href={youtubeHref} target="_blank" rel="noopener noreferrer" aria-label={m.layout.footerYoutube}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                fill="currentColor"
+                d="M23.5 6.2a3.02 3.02 0 0 0-2.12-2.14C19.54 3.5 12 3.5 12 3.5s-7.54 0-9.38.56A3.02 3.02 0 0 0 .5 6.2 31.6 31.6 0 0 0 0 12a31.6 31.6 0 0 0 .5 5.8 3.02 3.02 0 0 0 2.12 2.14C4.46 20.5 12 20.5 12 20.5s7.54 0 9.38-.56a3.02 3.02 0 0 0 2.12-2.14A31.6 31.6 0 0 0 24 12a31.6 31.6 0 0 0-.5-5.8zM9.75 15.52V8.48L15.82 12l-6.07 3.52z"
+              ></path>
+            </svg>
+          </a>
+        </div>
+      </div>
+      <div class="footer-links">
+        <nav class="footer-col" aria-labelledby="footer-col-pacto">
+          <h2 id="footer-col-pacto">{m.layout.footerColPacto}</h2>
+          <ul>
+            <li><a href={`${home}#problem`}>{m.layout.navProblem}</a></li>
+            <li><a href={`${home}#what`}>{m.layout.navWhat}</a></li>
+            <li><a href={`${home}#values`}>{m.layout.navValues}</a></li>
+            <li><a href={`${home}#features`}>{m.layout.navFeatures}</a></li>
+            <li><a href={`${home}#download`}>{m.layout.navDownload}</a></li>
+            <li><a href={howItWorksHref}>{m.layout.navHowItWorks}</a></li>
+          </ul>
+        </nav>
+        <nav class="footer-col" aria-labelledby="footer-col-elsewhere">
+          <h2 id="footer-col-elsewhere">{m.layout.footerColElsewhere}</h2>
+          <ul>
+            <li><a href={blogHref}>{m.layout.footerBlog}</a></li>
+            <li><a href={wargameHref}>{m.home.wargame}</a></li>
+            <li>
+              <a href={docsHref} target="_blank" rel="noopener noreferrer">{m.layout.readTheDocs}</a>
+            </li>
+            <li>
+              <a href={githubHref} target="_blank" rel="noopener noreferrer">{m.layout.footerGithub}</a>
+            </li>
+            <li>
+              <a href={youtubeHref} target="_blank" rel="noopener noreferrer">{m.layout.footerYoutube}</a>
+            </li>
+          </ul>
+        </nav>
+      </div>
     </div>
     <div class="footer-bottom">
       <p>{m.layout.footerRights}</p>
       <div class="footer-legal">
-        <a href={`${githubHref}#readme`} target="_blank" rel="noopener noreferrer">
+        <a href={docsHref} target="_blank" rel="noopener noreferrer">
           {m.layout.footerTerms}
         </a>
+        <span>{m.layout.footerFoss}</span>
       </div>
     </div>
   </div>

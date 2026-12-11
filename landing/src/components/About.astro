@@ -10,14 +10,12 @@ interface Props {
 const { home } = Astro.props;
 ---
 
-<section class="about" id="about" aria-labelledby="about-title">
+<section class="about" id="problem" data-theme="night" aria-labelledby="problem-title">
   <div class="section-inner">
-    <h2 class="visually-hidden" id="about-title">{home.aboutHiddenTitle}</h2>
-
     <div class="split">
       <div class="split-copy">
         <p class="eyebrow">{home.problemEyebrow}</p>
-        <h3 class="section-title">{home.problemTitle}</h3>
+        <h2 class="section-title" id="problem-title">{home.problemTitle}</h2>
         <p class="section-body">{home.problemBody}</p>
       </div>
       <div class="split-media">
@@ -32,11 +30,15 @@ const { home } = Astro.props;
         </div>
       </div>
     </div>
+  </div>
+</section>
 
+<section class="about" id="what" aria-labelledby="what-title">
+  <div class="section-inner">
     <div class="split split-flip">
       <div class="split-copy">
         <p class="eyebrow">{home.whatEyebrow}</p>
-        <h3 class="section-title">{home.whatTitle}</h3>
+        <h2 class="section-title" id="what-title">{home.whatTitle}</h2>
         <p class="section-body">{home.whatBody}</p>
       </div>
       <div class="split-media">
@@ -53,17 +55,3 @@ const { home } = Astro.props;
     </div>
   </div>
 </section>
-
-<style>
-  .visually-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-  }
-</style>

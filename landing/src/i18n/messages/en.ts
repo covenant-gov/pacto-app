@@ -9,12 +9,13 @@ export const en = {
   },
   layout: {
     menu: 'Menu',
-    navAbout: 'About Pacto',
-    navValues: 'Our Values',
-    navFeatures: 'The Features',
+    skipToContent: 'Skip to content',
+    navProblem: 'Problem',
+    navWhat: 'What is Pacto',
+    navValues: 'Values',
+    navFeatures: 'Features',
     navDownload: 'Download',
-    navHowItWorks: 'How it Works',
-    navBlog: 'Blog',
+    navHowItWorks: 'How it works',
     getPacto: 'Get Pacto',
     keywords:
       'Pacto, private messenger, encrypted messaging, end-to-end encryption, decentralized, privacy, secure messaging, open source, no metadata, no KYC, no ads, free messaging, wargame, governance, nostr, ethereum',
@@ -22,6 +23,15 @@ export const en = {
       'Pacto: private messaging and community governance. Your community. Your rules. Your data.',
     footerRights: '2026 Pacto. All rights reserved.',
     footerTerms: 'Terms of Service',
+    footerTagline: 'Your community. Your rules. Your data.',
+    footerOwners: 'No owners, just us.',
+    footerColPacto: 'Pacto',
+    footerColElsewhere: 'Elsewhere',
+    footerBlog: 'Blog',
+    footerGithub: 'GitHub',
+    footerYoutube: 'YouTube',
+    footerFoss: 'Free and open source · desktop',
+    readTheDocs: 'Read the Docs',
   },
   theme: {
     switchToDark: 'Switch to dark mode',
@@ -49,7 +59,7 @@ export const en = {
       'Pacto is private messaging plus real governance: built so nobody can read your messages, freeze your funds, or shut down your group.',
     howItWorks: 'How it Works',
     aboutHiddenTitle: 'About Pacto',
-    problemEyebrow: 'The Problem',
+    problemEyebrow: 'Problem',
     problemTitle: "Don't give your data away",
     problemBody:
       "Most community tools trade convenience for control. Your chats, member lists, and group decisions live on someone else's servers — readable, sellable, and one policy change away from disappearing. That is the wrong bargain for groups that need to organize privately.",
@@ -60,7 +70,7 @@ export const en = {
       'Pacto is infrastructure for communities that want encrypted messaging, on-chain voting, and a shared treasury — without middlemen holding the keys. You run the group; the protocol carries the messages and records the decisions.',
     whatImgAlt:
       'Pacto squad wargame governance tree with roles, proposals, and on-chain crew',
-    valuesEyebrow: 'Our Values',
+    valuesEyebrow: 'Values',
     valuesTitle: 'This is what we stand for',
     valuesBody: 'We stand by these principles every time we build something new for Pacto.',
     valueCards: [
@@ -81,7 +91,7 @@ export const en = {
         body: 'Pacto is infrastructure for organizing and governing together. It is not a speculative token game or engagement farm.',
       },
     ],
-    featuresEyebrow: 'The Features',
+    featuresEyebrow: 'Features',
     featuresTitle: 'Use Pacto for what really matters to you',
     featuresVideoAria: 'Video placeholder',
     featureCards: [

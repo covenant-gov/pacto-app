@@ -9,7 +9,7 @@ const { locale } = Astro.props;
 const m = getMessages(locale);
 ---
 
-<section class="download" id="download" aria-labelledby="download-title">
+<section class="download" id="download" data-theme="night" aria-labelledby="download-title">
   <div class="section-inner">
     <p class="eyebrow">{m.home.downloadEyebrow}</p>
     <h2 class="section-title" id="download-title">{m.home.downloadTitle}</h2>

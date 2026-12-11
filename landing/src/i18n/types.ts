@@ -65,17 +65,27 @@ export interface LandingMessages {
   };
   layout: {
     menu: string;
-    navAbout: string;
+    skipToContent: string;
+    navProblem: string;
+    navWhat: string;
     navValues: string;
     navFeatures: string;
     navDownload: string;
     navHowItWorks: string;
-    navBlog: string;
     getPacto: string;
     keywords: string;
     ogImageAlt: string;
     footerRights: string;
     footerTerms: string;
+    footerTagline: string;
+    footerOwners: string;
+    footerColPacto: string;
+    footerColElsewhere: string;
+    footerBlog: string;
+    footerGithub: string;
+    footerYoutube: string;
+    footerFoss: string;
+    readTheDocs: string;
   };
   theme: {
     switchToDark: string;

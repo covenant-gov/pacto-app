@@ -10,7 +10,7 @@ const { locale } = Astro.props;
 const m = getMessages(locale);
 ---
 
-<main class="rules-page blog-page">
+<main id="main" class="rules-page blog-page">
   <h1>{m.blog.heading}</h1>
   <p class="lede">{m.blog.introduction}</p>
 

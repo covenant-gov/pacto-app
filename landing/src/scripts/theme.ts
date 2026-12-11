@@ -1,46 +1,61 @@
 const STORAGE_KEY = 'pacto_landing_theme';
-const THEME_COLOR_LIGHT = '#ffffff';
-const THEME_COLOR_DARK = '#141414';
+const THEME_COLOR = '#0A0E10';
+const OVERSCROLL_TOP = '#0E1418';
+const OVERSCROLL_BOTTOM = '#0A0E10';
 
 export type ThemePreference = 'light' | 'dark';
 export type ResolvedTheme = 'light' | 'dark';
 
+/** Stored light/dark wins; otherwise OS preference; otherwise light. */
+export function resolvePreference(
+  stored: string | null,
+  prefersDark: boolean
+): ResolvedTheme {
+  if (stored === 'dark' || stored === 'light') return stored;
+  return prefersDark ? 'dark' : 'light';
+}
+
+function prefersDarkScheme(): boolean {
+  return (
+    typeof window !== 'undefined' &&
+    Boolean(window.matchMedia?.('(prefers-color-scheme: dark)').matches)
+  );
+}
+
 export function readPreference(): ThemePreference {
+  let stored: string | null = null;
   try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored === 'dark' || stored === 'light') return stored;
+    stored = localStorage.getItem(STORAGE_KEY);
   } catch {
     /* ignore */
   }
-  return 'light';
+  return resolvePreference(stored, prefersDarkScheme());
 }
 
 export function resolveTheme(preference: ThemePreference = readPreference()): ResolvedTheme {
   return preference;
 }
 
-export function syncThemeColor(resolved: ResolvedTheme) {
+export function syncThemeColor() {
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) {
-    meta.setAttribute('content', resolved === 'dark' ? THEME_COLOR_DARK : THEME_COLOR_LIGHT);
-  }
+  if (meta) meta.setAttribute('content', THEME_COLOR);
 }
 
-/** Root bg is what rubber-band overscroll paints; match nav at top, footer at bottom. */
+/** Root bg is what rubber-band overscroll paints; match night bands at top and footer at bottom. */
 export function syncOverscrollBackground() {
   const root = document.documentElement;
   const maxScroll = Math.max(0, root.scrollHeight - window.innerHeight);
   const nearBottom = maxScroll > 0 && window.scrollY >= maxScroll - 8;
-  root.style.backgroundColor = nearBottom
-    ? 'var(--surface-inverted)'
-    : 'var(--surface-canvas)';
+  root.style.backgroundColor = nearBottom ? OVERSCROLL_BOTTOM : OVERSCROLL_TOP;
 }
 
 export function applyTheme(preference: ThemePreference = readPreference()): ResolvedTheme {
   const resolved = resolveTheme(preference);
-  document.documentElement.dataset.theme = resolved;
-  document.documentElement.style.colorScheme = resolved;
-  syncThemeColor(resolved);
+  const root = document.documentElement;
+  root.dataset.mode = resolved;
+  delete root.dataset.theme;
+  root.style.colorScheme = resolved;
+  syncThemeColor();
   syncOverscrollBackground();
   return resolved;
 }

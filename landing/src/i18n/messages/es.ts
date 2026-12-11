@@ -9,12 +9,13 @@ export const es = {
   },
   layout: {
     menu: 'Menú',
-    navAbout: 'Acerca de Pacto',
-    navValues: 'Nuestros valores',
+    skipToContent: 'Saltar al contenido',
+    navProblem: 'Problema',
+    navWhat: 'Qué es Pacto',
+    navValues: 'Valores',
     navFeatures: 'Funciones',
     navDownload: 'Descargar',
     navHowItWorks: 'Cómo funciona',
-    navBlog: 'Blog',
     getPacto: 'Descargar Pacto',
     keywords:
       'Pacto, mensajería privada, cifrado de extremo a extremo, descentralizado, privacidad, mensajería segura, código abierto, sin metadatos, sin KYC, sin anuncios, gobernanza, nostr, ethereum, wargame',
@@ -22,6 +23,15 @@ export const es = {
       'Pacto: mensajería privada y gobernanza comunitaria. Tu comunidad. Tus reglas. Tus datos.',
     footerRights: '2026 Pacto. Todos los derechos reservados.',
     footerTerms: 'Términos de servicio',
+    footerTagline: 'Tu comunidad. Tus reglas. Tus datos.',
+    footerOwners: 'Ningún dueño, solo nosotros.',
+    footerColPacto: 'Pacto',
+    footerColElsewhere: 'Más',
+    footerBlog: 'Blog',
+    footerGithub: 'GitHub',
+    footerYoutube: 'YouTube',
+    footerFoss: 'Software libre · escritorio',
+    readTheDocs: 'Leer la documentación',
   },
   theme: {
     switchToDark: 'Cambiar a modo oscuro',
@@ -50,7 +60,7 @@ export const es = {
       'Pacto es mensajería privada con gobernanza real: pensado para que nadie lea tus mensajes, congele tus fondos ni cierre tu grupo.',
     howItWorks: 'Cómo funciona',
     aboutHiddenTitle: 'Acerca de Pacto',
-    problemEyebrow: 'El problema',
+    problemEyebrow: 'Problema',
     problemTitle: 'No regales tus datos',
     problemBody:
       'La mayoría de herramientas para comunidades cambian comodidad por control. Tus chats, listas de integrantes y decisiones del grupo viven en servidores de otra persona, legibles, vendibles y a un cambio de política de desaparecer. Ese trato no sirve para grupos que necesitan organizarse en privado.',
@@ -62,7 +72,7 @@ export const es = {
       'Pacto es infraestructura para comunidades que quieren mensajería cifrada, votaciones en la cadena de bloques y un tesoro compartido, sin intermediarios que tengan las llaves. Tú diriges el grupo; el protocolo lleva los mensajes y registra las decisiones.',
     whatImgAlt:
       'Árbol de gobernanza Wargame de un escuad de Pacto con roles, propuestas y tripulación en cadena',
-    valuesEyebrow: 'Nuestros valores',
+    valuesEyebrow: 'Valores',
     valuesTitle: 'Esto es lo que defendemos',
     valuesBody: 'Cada vez que construimos algo nuevo en Pacto, partimos de estos principios.',
     valueCards: [
