@@ -9,7 +9,7 @@ const { locale } = Astro.props;
 const d = getMessages(locale).howItWorks.diagrams.twoNetworks;
 ---
 
-<figure class="dg" role="group" aria-label={d.ariaLabel}>
+<figure class="dg" aria-label={d.ariaLabel}>
   <div class="dg-row">
     <div class="dg-box dg-nostr">
       <strong>{d.nostrLabel}</strong>

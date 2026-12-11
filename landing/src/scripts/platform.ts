@@ -1,4 +1,4 @@
-type Platform = 'macos' | 'windows' | 'linux' | 'ios' | 'other';
+type Platform = 'macos' | 'windows' | 'linux' | 'ios' | 'android' | 'other';
 
 interface ReleaseAsset {
   name: string;
@@ -122,7 +122,7 @@ function detectPlatform(input: DetectPlatformInput = {}): {
     return { platform: 'windows', arch: detectArch(ua, platform), osLabel: 'Windows', filePattern: /\.(exe|msi)$/i };
   }
   if (ua.includes('android')) {
-    return { platform: 'ios', arch: null, osLabel: 'iOS', filePattern: null };
+    return { platform: 'android', arch: null, osLabel: 'Android', filePattern: null };
   }
   if (platform.includes('linux') || platform.includes('x11')) {
     const arch = detectArch(ua, platform);
@@ -143,12 +143,16 @@ function detectPlatform(input: DetectPlatformInput = {}): {
   };
 }
 
+function noDesktopBuild(platform: Platform): boolean {
+  return platform === 'ios' || platform === 'android';
+}
+
 function fullDownloadLabel(
   osLabel: string,
   platform: Platform,
   copy: PlatformCopy | null = readPlatformCopy()
 ): string {
-  if (platform === 'ios') return copy?.comingSoon ?? 'Coming Soon';
+  if (noDesktopBuild(platform)) return copy?.comingSoon ?? 'Coming Soon';
   const t = copy?.getPactoFor ?? 'Get Pacto for {os}';
   return t.replace('{os}', osLabel);
 }
@@ -160,7 +164,7 @@ export function labelFor(
   opts?: { navLabel?: string; copy?: PlatformCopy | null }
 ): string {
   const copy = opts?.copy ?? readPlatformCopy();
-  if (platform === 'ios') return copy?.comingSoon ?? 'Coming Soon';
+  if (noDesktopBuild(platform)) return copy?.comingSoon ?? 'Coming Soon';
   if (style === 'nav') return opts?.navLabel ?? readLayoutGetPacto();
   if (style === 'download') {
     const t = copy?.downloadFor ?? 'Download for {os}';
@@ -244,7 +248,7 @@ function wireDownloadButtons(
 ) {
   const buttons = document.querySelectorAll<HTMLAnchorElement>('.js-download-btn');
   const href =
-    platform === 'ios'
+    noDesktopBuild(platform)
       ? '#'
       : getBestAsset(manifest.assets, filePattern, arch)?.url ||
         manifest.releaseUrl ||
@@ -275,7 +279,7 @@ function wireDownloadButtons(
       continue;
     }
 
-    if (platform === 'ios') {
+    if (noDesktopBuild(platform)) {
       btn.href = '#';
       btn.style.cursor = 'default';
       btn.addEventListener('click', (e) => {

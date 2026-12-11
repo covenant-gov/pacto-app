@@ -157,7 +157,8 @@ describe('detectPlatform macOS', () => {
       platform: 'Linux armv8l',
       ontouchend: true,
     });
-    expect(detected.platform).toBe('ios');
+    expect(detected.platform).toBe('android');
+    expect(detected.osLabel).toBe('Android');
     expect(detected.arch).toBeNull();
     expect(detected.filePattern).toBeNull();
   });

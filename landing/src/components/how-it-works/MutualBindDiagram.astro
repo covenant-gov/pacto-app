@@ -9,7 +9,7 @@ const { locale } = Astro.props;
 const d = getMessages(locale).howItWorks.diagrams.mutualBind;
 ---
 
-<figure class="dg" role="group" aria-label={d.ariaLabel}>
+<figure class="dg" aria-label={d.ariaLabel}>
   <div class="dg-bind">
     <div class="dg-box">
       <strong>{d.nostrKey}</strong>
