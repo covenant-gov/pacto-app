@@ -124,7 +124,7 @@ export const es = {
       'Cómo Pacto une Nostr y Ethereum, cómo un grupo puede cambiar a su capitán con un motín y cómo Pacto paga tu gas.',
     heading: 'Cómo funciona',
     lede:
-      'Pacto usa dos redes. Tus chats van por Nostr y se mantienen privados. Las reglas de tu grupo y su dinero compartido viven en Ethereum, donde cualquiera puede revisarlos. Con una sola frase de recuperación (también llamada frase semilla) obtienes una llave para cada red, y las dos llaves se respaldan entre sí. Si tu grupo se queda pequeño para su primer líder, la tripulación puede votar para sacarlo. Además, Pacto paga tus costos de transacción, así que no necesitas comprar criptomonedas para empezar.',
+      'Pacto usa dos redes. Tus chats van por Nostr y se mantienen privados. Las reglas de tu grupo y su dinero compartido viven en Ethereum, donde cualquiera puede revisarlos. Con una sola frase de recuperación (también llamada frase semilla) obtienes una llave para cada red, y las dos llaves se respaldan entre sí. Si tu grupo se queda pequeño para su primer líder, la tripulación puede votar para sacarlo. Además, Pacto puede pagar los costos de transacción elegibles, así que no necesitas comprar criptomonedas para empezar.',
     tocLabel: 'En esta página',
     toc: ['Nostr y Ethereum', 'Cambiar de líder', 'Gas gratis'],
     bindingEyebrow: 'Una identidad en dos redes',
@@ -190,7 +190,7 @@ export const es = {
     gasP1:
       'El <strong>gas</strong> es la tarifa que cobra Ethereum por procesar una transacción. Se paga en ETH. En Pacto, tú no lo pagas.',
     gasPin:
-      'Abre Pacto, define un <strong>PIN</strong> y listo. La app crea tu llave de <strong>Nostr</strong> y tu llave de <strong>Ethereum</strong> en tu dispositivo y las cifra ahí mismo. Esta billetera integrada funciona en las dos redes. No necesitas una extensión del navegador, una frase de recuperación ni nada de ETH para empezar.',
+      'Abre Pacto, define un <strong>PIN</strong> y listo. La app crea tu llave de <strong>Nostr</strong> y tu llave de <strong>Ethereum</strong> en tu dispositivo y las cifra ahí mismo. Esta billetera integrada funciona en las dos redes. No necesitas una extensión del navegador, anotar primero una frase de recuperación ni nada de ETH para empezar.',
     gasUsername:
       'Después reclamas un <strong>nombre de usuario</strong> único. Al reclamarlo se crea (<em>mint</em>) un NFT, un token único, en tu cuenta. Ese NFT es tu <strong>pase de gas</strong>: tenerlo te hace elegible para el <strong>patrocinio de gas</strong>. Con él, muchas acciones de Pacto se ejecutan sin que tengas ETH, incluidas las acciones en los contratos del árbol de Hats de tu grupo.',
     gasPoolsIntro: 'Dos fondos pagan las acciones patrocinadas:',
@@ -275,7 +275,7 @@ export const es = {
         tierSquadLabel: 'Fondo del escuad',
         tierSquadBody: 'Cada escuad puede crear su propio patrocinador desde la app',
         caption:
-          'Obtienes una billetera que funciona en las dos redes, y Pacto paga el gas. Nunca tienes que comprar ETH para empezar.',
+          'Obtienes una billetera que funciona en las dos redes, y las acciones patrocinadas se pagan del fondo de toda la app o del fondo del escuad. Nunca tienes que comprar ETH para empezar.',
       },
     },
   },

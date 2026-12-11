@@ -122,7 +122,7 @@ export const en = {
       'How Pacto links Nostr and Ethereum, how a group can replace its captain by mutiny, and how Pacto pays your gas fees.',
     heading: 'How it Works',
     lede:
-      "Pacto uses two networks. Your chats run on Nostr, so they stay private. Your group's rules and shared money live on Ethereum, where anyone can check them. One recovery phrase gives you a key for each network, and the two keys vouch for each other. If your group outgrows its first leader, the crew can vote that leader out. Pacto also pays your transaction fees, so you don't need to buy crypto to start.",
+      "Pacto uses two networks. Your chats run on Nostr, so they stay private. Your group's rules and shared money live on Ethereum, where anyone can check them. One recovery phrase gives you a key for each network, and the two keys vouch for each other. If your group outgrows its first leader, the crew can vote that leader out. Pacto can pay eligible transaction fees, so you don't need to buy crypto to start.",
     tocLabel: 'On this page',
     toc: ['Nostr and Ethereum', 'Changing leaders', 'Free gas'],
     bindingEyebrow: 'One identity on two networks',
@@ -188,7 +188,7 @@ export const en = {
     gasP1:
       "<strong>Gas</strong> is the fee Ethereum charges to process a transaction. It's paid in ETH. In Pacto, you don't pay it.",
     gasPin:
-      "Open Pacto, set a <strong>PIN</strong>, and you're in. The app creates your <strong>Nostr</strong> key and your <strong>Ethereum</strong> key on your device and encrypts them there. This built-in wallet works on both networks. You don't need a browser extension, a seed phrase, or any ETH to begin.",
+      "Open Pacto, set a <strong>PIN</strong>, and you're in. The app creates your <strong>Nostr</strong> key and your <strong>Ethereum</strong> key on your device and encrypts them there. This built-in wallet works on both networks. You don't need a browser extension, to write down a recovery phrase first, or any ETH to begin.",
     gasUsername:
       'Next, you claim a unique <strong>username</strong>. Claiming it mints an NFT (a unique token) to your account. That NFT is your <strong>gas pass</strong>: holding it makes you eligible for <strong>gas sponsorship</strong>. With it, many Pacto actions run without you holding any ETH, including actions on the contracts in your group\'s Hats tree.',
     gasPoolsIntro: 'Two pools pay for sponsored actions:',
@@ -272,7 +272,7 @@ export const en = {
         tierSquadLabel: 'Squad pool',
         tierSquadBody: 'Each squad can set up its own sponsor in the app',
         caption:
-          'You get a wallet that works on both networks, and Pacto pays the gas. You never have to buy ETH to get started.',
+          'You get a wallet that works on both networks, and sponsored actions are paid from the app-wide pool or a squad pool. You never have to buy ETH to get started.',
       },
     },
   },
