@@ -7,20 +7,20 @@
 use std::collections::HashMap;
 
 use nostr_sdk::prelude::*;
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{Connection, OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Runtime};
 
+use crate::TAURI_APP;
 use crate::nostr_tags;
 use crate::rumor::{ConversationType, RumorContext, RumorEvent, RumorProcessingResult};
-use crate::squad_doc_fetch::{self, valid_favicon_data_url, DocProbe, LinkStatus};
-use crate::squad_record_privilege::{admit, Kind as PrivilegeKind, Parked};
+use crate::squad_doc_fetch::{self, DocProbe, LinkStatus, valid_favicon_data_url};
+use crate::squad_record_privilege::{Kind as PrivilegeKind, Parked, admit};
 use crate::squad_records::{
-    self, card_message, signer_identity, store_local_card, with_conn, SquadGroupRole,
-    SQUAD_DOC_D_TAG,
+    self, SQUAD_DOC_D_TAG, SquadGroupRole, card_message, signer_identity, store_local_card,
+    with_conn,
 };
 use crate::url_secrets::mask_doc_url;
-use crate::TAURI_APP;
 
 const SCHEMA: &str = "pacto.squad_doc.v1";
 const REPLICA_UPDATED_EVENT: &str = "squad_doc_replica_updated";
@@ -397,8 +397,7 @@ struct DocRow {
     last_checked_at_ms: Option<i64>,
 }
 
-const DOC_COLUMNS: &str =
-    "doc_id, parent_id, mls_group_id, url, title, provider, channel_id, note, \
+const DOC_COLUMNS: &str = "doc_id, parent_id, mls_group_id, url, title, provider, channel_id, note, \
      author_npub, add_rumor_id, created_at_ms, updated_at_ms, updated_by_npub, hidden, \
      preview_title, favicon_data_url, link_status, last_checked_at_ms";
 
@@ -1257,9 +1256,20 @@ pub async fn check_squad_doc_link<R: Runtime>(
     let row = with_conn(&handle, |c| {
         member_row(c, &mls_group_id, &parent_id, &doc_id, role)
     })?;
-    let probe = squad_doc_fetch::probe_doc_url(&row.fields.url, false).await?;
-    send_health(&handle, mls_group_id, parent_id, doc_id, probe.status).await?;
+    let url = row.fields.url.clone();
+    let probe = squad_doc_fetch::probe_doc_url(&url, false).await?;
+    let still = with_conn(&handle, |c| {
+        member_row(c, &mls_group_id, &parent_id, &doc_id, role)
+    })?;
+    if health_url_unchanged(&still.fields.url, &url) {
+        send_health(&handle, mls_group_id, parent_id, doc_id, probe.status).await?;
+    }
     Ok(probe)
+}
+
+/// Skip writing health when the stored URL changed while the probe was in flight.
+fn health_url_unchanged(stored: &str, probed: &str) -> bool {
+    stored == probed
 }
 
 #[tauri::command]
@@ -1595,6 +1605,18 @@ mod tests {
     }
 
     #[test]
+    fn health_is_skipped_when_the_url_changed_during_the_probe() {
+        assert!(health_url_unchanged(
+            "https://cryptpad.fr/pad/#/old",
+            "https://cryptpad.fr/pad/#/old"
+        ));
+        assert!(!health_url_unchanged(
+            "https://cryptpad.fr/pad/#/new",
+            "https://cryptpad.fr/pad/#/old"
+        ));
+    }
+
+    #[test]
     fn health_stamp_beyond_clock_skew_is_ignored() {
         let conn = conn();
         ingest(&conn, &add("d1", CRYPTPAD, ALICE, 100), "r1", ALICE);
@@ -1926,7 +1948,7 @@ mod tests {
             binding_decision, certify_peer_share, eventually, mark_sweep_done, parked_count,
             reset_drain_throttle, seed_members, settle, setup,
         };
-        use crate::squad_record_privilege::{admit_with, drain_with, Kind, Parked};
+        use crate::squad_record_privilege::{Kind, Parked, admit_with, drain_with};
 
         fn payload(id: &str, ts: i64) -> String {
             serde_json::to_string(&add(id, CRYPTPAD, ALICE, ts)).expect("json")

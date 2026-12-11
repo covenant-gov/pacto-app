@@ -181,12 +181,32 @@ pub fn mask_doc_url(raw: &str) -> String {
     out
 }
 
+/// Drop `user:pass@` from the authority so fetch URLs never send basic-auth.
+fn drop_userinfo(prefix: &str) -> String {
+    let Some(scheme) = prefix.find("://") else {
+        return prefix.to_string();
+    };
+    let rest_at = scheme + 3;
+    let rest = &prefix[rest_at..];
+    let slash = rest.find('/').unwrap_or(rest.len());
+    let authority = &rest[..slash];
+    let Some(at) = authority.rfind('@') else {
+        return prefix.to_string();
+    };
+    format!(
+        "{}{}{}",
+        &prefix[..rest_at],
+        &authority[at + 1..],
+        &rest[slash..]
+    )
+}
+
 fn rebuild_without(raw: &str, drop_trackers: bool) -> String {
     let Some(s) = split_http(raw) else {
         return raw.to_string();
     };
     let mut out = String::with_capacity(raw.len());
-    out.push_str(s.prefix);
+    out.push_str(&drop_userinfo(s.prefix));
     let kept = s
         .query
         .into_iter()
@@ -292,6 +312,12 @@ mod tests {
             "https://example.com/a?token%zz=abc",
             "https://example.com/a?token%zz=abc",
             false,
+        ),
+        (
+            "https://user:pass@example.com/a#frag",
+            "https://user:pass@example.com/a#••••",
+            "https://example.com/a",
+            true,
         ),
     ];
 

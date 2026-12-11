@@ -204,6 +204,13 @@ describe('SquadDocsPanel', () => {
   });
 
   it('checks a link on demand and never calls chat link preview', async () => {
+    state.invoke.mockImplementation((command: string) => {
+      if (command === 'list_squad_docs') return Promise.resolve(state.docs);
+      if (command === 'check_squad_doc_link') {
+        return Promise.resolve({ title: null, faviconDataUrl: null, status: 'not_found' });
+      }
+      return Promise.resolve(null);
+    });
     state.docs = [doc('d1', 'Pad', { url: PAD, linkStatus: 'ok', lastCheckedAtMs: 1 })];
     render(SquadDocsPanel, { props: { parentId: 'p', mlsGroupId: 'g' } });
     await screen.findByText('OK');
@@ -211,6 +218,8 @@ describe('SquadDocsPanel', () => {
     await waitFor(() =>
       expect(state.invoke).toHaveBeenCalledWith('check_squad_doc_link', { mlsGroupId: 'g', parentId: 'p', docId: 'd1' })
     );
+    await waitFor(() => expect(screen.getByText('404')).toBeTruthy());
+    expect(screen.queryByText('OK')).toBeNull();
     expect(state.invoke.mock.calls.map(([c]) => c)).not.toContain('fetch_msg_metadata');
   });
 
@@ -243,13 +252,16 @@ describe('SquadDocsPanel', () => {
   });
 
   it('marks a link broken from the card menu', async () => {
-    state.docs = [doc('d1', 'Pad')];
+    state.docs = [doc('d1', 'Pad', { linkStatus: 'ok' })];
     render(SquadDocsPanel, { props: { parentId: 'p', mlsGroupId: 'g' } });
+    await screen.findByText('OK');
     await fireEvent.click(await screen.findByRole('button', { name: 'More actions for Pad' }));
     await fireEvent.click(await screen.findByRole('menuitem', { name: 'Mark as broken' }));
     await waitFor(() =>
       expect(state.invoke).toHaveBeenCalledWith('mark_squad_doc_broken', { mlsGroupId: 'g', parentId: 'p', docId: 'd1' })
     );
+    await waitFor(() => expect(screen.getByText('Broken')).toBeTruthy());
+    expect(screen.queryByText('OK')).toBeNull();
   });
 
   it('removes only after the confirm for the author or an admin', async () => {

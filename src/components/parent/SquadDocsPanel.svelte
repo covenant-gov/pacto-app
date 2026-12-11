@@ -205,6 +205,10 @@
     }
   }
 
+  function patchDoc(id: string, patch: Partial<SquadDocDto>): void {
+    docs = docs.map((row) => (row.id === id ? { ...row, ...patch } : row));
+  }
+
   async function checkLink(doc: SquadDocDto): Promise<void> {
     if (checkingId || !gid || !pid) return;
     const gen = ++checkGen;
@@ -213,8 +217,9 @@
     checkingId = id;
     actionError = '';
     try {
-      await checkSquadDocLink({ mlsGroupId: gid, parentId: pid, docId: id });
+      const probe = await checkSquadDocLink({ mlsGroupId: gid, parentId: pid, docId: id });
       if (gen !== checkGen || from !== pid) return;
+      patchDoc(id, { linkStatus: probe.status, lastCheckedAtMs: Date.now() });
       showToast(get(t)('docs.card.checked'));
     } catch (e) {
       if (gen !== checkGen || from !== pid) return;
@@ -235,6 +240,7 @@
     try {
       await markSquadDocBroken({ mlsGroupId: gid, parentId: pid, docId: id });
       if (gen !== markGen || from !== pid) return;
+      patchDoc(id, { linkStatus: 'broken', lastCheckedAtMs: Date.now() });
       showToast(get(t)('docs.card.markedBroken'));
     } catch (e) {
       if (gen !== markGen || from !== pid) return;

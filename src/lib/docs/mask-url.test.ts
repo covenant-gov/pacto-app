@@ -32,6 +32,12 @@ const FIXTURES: [string, string, string, boolean][] = [
     true,
   ],
   ['https://example.com/a?token%zz=abc', 'https://example.com/a?token%zz=abc', 'https://example.com/a?token%zz=abc', false],
+  [
+    'https://user:pass@example.com/a#frag',
+    'https://user:pass@example.com/a#••••',
+    'https://example.com/a',
+    true,
+  ],
 ];
 
 describe('shared mask fixtures', () => {
@@ -73,6 +79,10 @@ describe('docFetchUrl', () => {
 
   it('drops secret query pairs and the fragment together', () => {
     expect(docFetchUrl('https://example.com/a?token=abc123&x=1#frag')).toBe('https://example.com/a?x=1');
+  });
+
+  it('drops userinfo so basic-auth never reaches the request', () => {
+    expect(docFetchUrl('https://user:pass@example.com/a#frag')).toBe('https://example.com/a');
   });
 });
 

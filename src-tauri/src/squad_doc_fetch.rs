@@ -7,8 +7,8 @@
 use std::net::{Ipv4Addr, Ipv6Addr};
 use std::time::Duration;
 
-use base64::{engine::general_purpose, Engine as _};
-use reqwest::header::{HeaderMap, HeaderValue, ACCEPT};
+use base64::{Engine as _, engine::general_purpose};
+use reqwest::header::{ACCEPT, HeaderMap, HeaderValue};
 use scraper::{Html, Selector};
 use serde::{Deserialize, Serialize};
 
@@ -108,6 +108,31 @@ fn ipv4_blocked(ip: Ipv4Addr) -> bool {
         || matches!(ip.octets(), [100, b, ..] if (64..128).contains(&b))
 }
 
+/// IPv4 carried in mapped, NAT64 well-known (`64:ff9b::/96`), or 6to4 (`2002::/16`).
+fn ipv6_embedded_v4(ip: Ipv6Addr) -> Option<Ipv4Addr> {
+    if let Some(v4) = ip.to_ipv4_mapped() {
+        return Some(v4);
+    }
+    let s = ip.segments();
+    if s[0] == 0x64 && s[1] == 0xff9b && s[2] == 0 && s[3] == 0 && s[4] == 0 && s[5] == 0 {
+        return Some(Ipv4Addr::new(
+            (s[6] >> 8) as u8,
+            s[6] as u8,
+            (s[7] >> 8) as u8,
+            s[7] as u8,
+        ));
+    }
+    if s[0] == 0x2002 {
+        return Some(Ipv4Addr::new(
+            (s[1] >> 8) as u8,
+            s[1] as u8,
+            (s[2] >> 8) as u8,
+            s[2] as u8,
+        ));
+    }
+    None
+}
+
 fn ipv6_blocked(ip: Ipv6Addr) -> bool {
     if ip.is_loopback() || ip.is_unspecified() || ip.is_unicast_link_local() {
         return true;
@@ -115,7 +140,7 @@ fn ipv6_blocked(ip: Ipv6Addr) -> bool {
     if ip.segments()[0] & 0xfe00 == 0xfc00 {
         return true;
     }
-    ip.to_ipv4_mapped().is_some_and(ipv4_blocked)
+    ipv6_embedded_v4(ip).is_some_and(ipv4_blocked)
 }
 
 pub fn classify_http_status(code: u16) -> LinkStatus {
@@ -180,11 +205,7 @@ fn clip_title(raw: &str) -> Option<String> {
         }
         out.push(ch);
     }
-    if out.is_empty() {
-        None
-    } else {
-        Some(out)
-    }
+    if out.is_empty() { None } else { Some(out) }
 }
 
 /// Title and same-document favicon href from an HTML snippet. No network.
@@ -294,19 +315,47 @@ pub fn valid_favicon_data_url(raw: &str) -> Option<String> {
     Some(trimmed.to_string())
 }
 
-async fn read_limited(response: reqwest::Response, max: usize) -> Result<Vec<u8>, String> {
+/// `Ok(true)` keep reading, `Ok(false)` stop (cap hit, silent), `Err` if overflow is refused.
+fn take_limited_chunk(
+    out: &mut Vec<u8>,
+    data: &[u8],
+    max: usize,
+    reject_overflow: bool,
+) -> Result<bool, String> {
+    if data.is_empty() {
+        return Ok(true);
+    }
+    let room = max.saturating_sub(out.len());
+    if room == 0 {
+        return if reject_overflow {
+            Err("truncated".into())
+        } else {
+            Ok(false)
+        };
+    }
+    if data.len() > room {
+        if reject_overflow {
+            return Err("truncated".into());
+        }
+        out.extend_from_slice(&data[..room]);
+        return Ok(false);
+    }
+    out.extend_from_slice(data);
+    Ok(out.len() < max)
+}
+
+async fn read_limited(
+    response: reqwest::Response,
+    max: usize,
+    reject_overflow: bool,
+) -> Result<Vec<u8>, String> {
     let mut out = Vec::new();
     let mut response = response;
     loop {
         let chunk = response.chunk().await.map_err(|e| e.to_string())?;
         match chunk {
             Some(data) => {
-                let take = max.saturating_sub(out.len());
-                if take == 0 {
-                    break;
-                }
-                out.extend_from_slice(&data[..take.min(data.len())]);
-                if out.len() >= max {
+                if !take_limited_chunk(&mut out, &data, max, reject_overflow)? {
                     break;
                 }
             }
@@ -339,7 +388,8 @@ pub async fn probe_doc_url(raw_url: &str, with_favicon: bool) -> Result<DocProbe
         });
     }
     let page_url = page_url_after_redirect(&fetch_url, response.url().as_str());
-    let bytes = match html_bytes_for_ok_status(read_limited(response, MAX_HTML_BYTES).await) {
+    let bytes = match html_bytes_for_ok_status(read_limited(response, MAX_HTML_BYTES, false).await)
+    {
         Ok(bytes) => bytes,
         Err(status) => {
             return Ok(DocProbe {
@@ -407,7 +457,7 @@ async fn fetch_favicon(client: &reqwest::Client, page_url: &str, href: &str) -> 
         .and_then(|v| v.to_str().ok())
         .unwrap_or("image/x-icon")
         .to_string();
-    let bytes = read_limited(response, MAX_FAVICON_BYTES).await.ok()?;
+    let bytes = read_limited(response, MAX_FAVICON_BYTES, true).await.ok()?;
     favicon_data_url(&content_type, &bytes)
 }
 
@@ -464,7 +514,38 @@ mod tests {
         assert!(doc_fetch_url("http://192.168.1.9/pad").is_err());
         assert!(doc_fetch_url("http://10.0.0.1/pad").is_err());
         assert!(doc_fetch_url("http://[::1]/pad").is_err());
+        assert!(doc_fetch_url("http://[::ffff:127.0.0.1]/pad").is_err());
+        assert!(doc_fetch_url("http://[64:ff9b::c0a8:101]/pad").is_err());
+        assert!(doc_fetch_url("http://[64:ff9b::a9fe:a9fe]/pad").is_err());
+        assert!(doc_fetch_url("http://[2002:c0a8:101::1]/pad").is_err());
+        assert!(doc_fetch_url("http://[64:ff9b::808:808]/pad").is_ok());
+        assert!(doc_fetch_url("http://[2002:808:808::1]/pad").is_ok());
         assert!(doc_fetch_url("https://cryptpad.fr/pad").is_ok());
+    }
+
+    #[test]
+    fn userinfo_never_reaches_the_fetch_url() {
+        let fetch = doc_fetch_url("https://user:pass@example.com/a#frag").expect("strip");
+        assert_eq!(fetch, "https://example.com/a");
+        assert!(!fetch.contains("user"));
+        assert!(!fetch.contains("pass"));
+    }
+
+    #[test]
+    fn favicon_read_rejects_overflow_html_read_truncates() {
+        let mut fav = Vec::new();
+        assert_eq!(take_limited_chunk(&mut fav, &[1], 2, true), Ok(true));
+        assert_eq!(take_limited_chunk(&mut fav, &[2], 2, true), Ok(false));
+        assert_eq!(
+            take_limited_chunk(&mut fav, &[3], 2, true),
+            Err("truncated".into())
+        );
+        let mut html = Vec::new();
+        assert_eq!(
+            take_limited_chunk(&mut html, &[1, 2, 3], 2, false),
+            Ok(false)
+        );
+        assert_eq!(html, vec![1, 2]);
     }
 
     #[test]

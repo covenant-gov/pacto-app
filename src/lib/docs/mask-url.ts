@@ -73,6 +73,19 @@ function splitPair(part: string): { name: string; value: string } {
   return eq === -1 ? { name: part, value: '' } : { name: part.slice(0, eq), value: part.slice(eq + 1) };
 }
 
+/** Drop `user:pass@` from the authority so fetch URLs never send basic-auth. */
+function dropUserinfo(prefix: string): string {
+  const scheme = prefix.indexOf('://');
+  if (scheme < 0) return prefix;
+  const restAt = scheme + 3;
+  const rest = prefix.slice(restAt);
+  const slash = rest.indexOf('/');
+  const authority = slash < 0 ? rest : rest.slice(0, slash);
+  const at = authority.lastIndexOf('@');
+  if (at < 0) return prefix;
+  return prefix.slice(0, restAt) + authority.slice(at + 1) + (slash < 0 ? '' : rest.slice(slash));
+}
+
 /** Display form: non-empty fragment → `#••••`; secret or tracker values → `name=••••`. Non-http(s) unchanged. */
 export function maskDocUrl(raw: string): string {
   const parts = splitHttpUrl(raw);
@@ -98,7 +111,7 @@ export function maskDocUrl(raw: string): string {
 export function previewCandidateUrl(raw: string, options: { stripTrackers?: boolean } = {}): string {
   const parts = splitHttpUrl(raw);
   if (!parts) return raw;
-  let out = parts.prefix;
+  let out = dropUserinfo(parts.prefix);
   if (parts.query != null) {
     const kept = parts.query.split('&').filter((part) => !isSecretQueryName(splitPair(part).name));
     if (kept.some((part) => part !== '')) out += `?${kept.join('&')}`;
