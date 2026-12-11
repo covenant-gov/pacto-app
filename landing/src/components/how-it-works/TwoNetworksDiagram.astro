@@ -1,18 +1,19 @@
 ---
-/**
- * Side-by-side: Nostr (private chat) vs Ethereum (governance, access control, finance).
- */
+import { getMessages, type Locale } from '../../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const d = getMessages(locale).howItWorks.diagrams.twoNetworks;
 ---
 
 <figure class="concept-diagram" aria-labelledby="two-networks-caption">
-  <div
-    class="two-networks"
-    role="img"
-    aria-label="Nostr handles private chat. Ethereum handles governance, access control, and finance."
-  >
+  <div class="two-networks" role="img" aria-label={d.ariaLabel}>
     <div class="network-panel network-panel--nostr">
-      <p class="network-panel-label">Nostr</p>
-      <p class="network-panel-role">Open messaging network</p>
+      <p class="network-panel-label">{d.nostrLabel}</p>
+      <p class="network-panel-role">{d.nostrRole}</p>
       <svg class="network-panel-icon" viewBox="0 0 64 64" width="48" height="48" aria-hidden="true">
         <circle cx="32" cy="32" r="22" fill="none" stroke="currentColor" stroke-width="2.5" />
         <path
@@ -24,12 +25,12 @@
         />
         <circle cx="32" cy="28" r="4" fill="currentColor" />
       </svg>
-      <p class="network-panel-outcome">Private chat</p>
+      <p class="network-panel-outcome">{d.nostrOutcome}</p>
     </div>
     <div class="network-plus" aria-hidden="true">+</div>
     <div class="network-panel network-panel--eth">
-      <p class="network-panel-label">Ethereum</p>
-      <p class="network-panel-role">Public ledger that can't be edited</p>
+      <p class="network-panel-label">{d.ethLabel}</p>
+      <p class="network-panel-role">{d.ethRole}</p>
       <svg class="network-panel-icon" viewBox="0 0 64 64" width="48" height="48" aria-hidden="true">
         <path
           d="M32 8 L48 32 L32 56 L16 32 Z"
@@ -41,14 +42,13 @@
         <path d="M16 32 H48" stroke="currentColor" stroke-width="2" opacity="0.5" />
       </svg>
       <ul class="network-panel-stack">
-        <li>Governance</li>
-        <li>Access control</li>
-        <li>Finance</li>
+        <li>{d.stack[0]}</li>
+        <li>{d.stack[1]}</li>
+        <li>{d.stack[2]}</li>
       </ul>
     </div>
   </div>
   <figcaption id="two-networks-caption" class="concept-diagram-caption">
-    Nostr carries your chats. Ethereum records how the group decides, who can do what, and who owns
-    the shared funds.
+    {d.caption}
   </figcaption>
 </figure>

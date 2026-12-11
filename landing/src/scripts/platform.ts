@@ -17,6 +17,32 @@ interface ReleaseManifest {
   assets: ReleaseAsset[];
 }
 
+function readPlatformCopy() {
+  try {
+    const el = document.getElementById('pacto-landing-ui');
+    if (el?.textContent) {
+      const ui = JSON.parse(el.textContent) as {
+        platform?: {
+          comingSoon?: string;
+          getPactoFor?: string;
+          downloadFor?: string;
+          yourOs?: string;
+          platformNote?: string;
+          platformNoteUnavailable?: string;
+          showAllDownloads?: string;
+          hideAllDownloads?: string;
+          noDownloads?: string;
+          downloadLink?: string;
+        };
+      };
+      return ui.platform ?? null;
+    }
+  } catch {
+    /* ignore */
+  }
+  return null;
+}
+
 const osIcons: Record<string, string> = {
   Windows:
     '<svg xmlns="http://www.w3.org/2000/svg" height="88" width="88" viewBox="0 0 88 88"><path d="M0 12.402l35.687-4.86.016 34.423-35.67.203zm35.67 33.529l.028 34.453L.028 75.48.026 45.7zm4.326-39.025L87.314 0v41.527l-47.318.376zm47.329 39.349l-.011 41.34-47.318-6.678-.066-34.739z"/></svg>',
@@ -71,13 +97,24 @@ function detectPlatform(): {
       filePattern: /\.(AppImage|deb|rpm|tar\.gz|tgz)$/i,
     };
   }
-  return { platform: 'other', arch: null, osLabel: 'your OS', filePattern: null };
+  const copy = readPlatformCopy();
+  return {
+    platform: 'other',
+    arch: null,
+    osLabel: copy?.yourOs ?? 'your OS',
+    filePattern: null,
+  };
 }
 
 function labelFor(style: string | null, osLabel: string, platform: Platform): string {
-  if (platform === 'ios') return 'Coming Soon';
-  if (style === 'download') return `Download for ${osLabel}`;
-  return `Get Pacto for ${osLabel}`;
+  const copy = readPlatformCopy();
+  if (platform === 'ios') return copy?.comingSoon ?? 'Coming Soon';
+  if (style === 'download') {
+    const t = copy?.downloadFor ?? 'Download for {os}';
+    return t.replace('{os}', osLabel);
+  }
+  const t = copy?.getPactoFor ?? 'Get Pacto for {os}';
+  return t.replace('{os}', osLabel);
 }
 
 async function loadManifest(): Promise<ReleaseManifest> {
@@ -219,7 +256,8 @@ function populateAllDownloads(manifest: ReleaseManifest, detected: Platform) {
   if (assets.length === 0) {
     const empty = document.createElement('p');
     empty.className = 'downloads-empty';
-    empty.textContent = 'No downloads available';
+    const copy = readPlatformCopy();
+    empty.textContent = copy?.noDownloads ?? 'No downloads available';
     list.appendChild(empty);
     return;
   }
@@ -257,7 +295,8 @@ function populateAllDownloads(manifest: ReleaseManifest, detected: Platform) {
     const downloadLink = document.createElement('a');
     downloadLink.href = asset.url;
     downloadLink.className = 'download-link';
-    downloadLink.textContent = 'Download';
+    const copy = readPlatformCopy();
+    downloadLink.textContent = copy?.downloadLink ?? 'Download';
     downloadLink.target = '_blank';
     downloadLink.rel = 'noopener noreferrer';
     links.appendChild(downloadLink);
@@ -289,8 +328,10 @@ async function init(): Promise<void> {
 
     wireDownloadButtons(manifest, platform, arch, osLabel, filePattern);
 
+    const copy = readPlatformCopy();
     if (platformNote) {
-      platformNote.textContent = 'Available for Windows, macOS & Linux';
+      platformNote.textContent =
+        copy?.platformNote ?? 'Available for Windows, macOS & Linux';
     }
 
     if (toggleBtn && downloadsList) {
@@ -298,7 +339,9 @@ async function init(): Promise<void> {
       toggleBtn.addEventListener('click', () => {
         isOpen = !isOpen;
         downloadsList.classList.toggle('open', isOpen);
-        toggleBtn.textContent = isOpen ? 'Hide all downloads' : 'Show all Downloads';
+        toggleBtn.textContent = isOpen
+          ? (copy?.hideAllDownloads ?? 'Hide all downloads')
+          : (copy?.showAllDownloads ?? 'Show all Downloads');
         if (isOpen && downloadsList.children.length === 0) {
           populateAllDownloads(manifest, platform);
         }
@@ -312,8 +355,11 @@ async function init(): Promise<void> {
       btn.target = '_blank';
       btn.rel = 'noopener noreferrer';
     });
+    const copy = readPlatformCopy();
     if (platformNote) {
-      platformNote.textContent = 'Release data unavailable. View all releases on GitHub.';
+      platformNote.textContent =
+        copy?.platformNoteUnavailable ??
+        'Release data unavailable. View all releases on GitHub.';
     }
     if (toggleBtn) toggleBtn.disabled = true;
   }

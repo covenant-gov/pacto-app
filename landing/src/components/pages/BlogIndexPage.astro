@@ -1,0 +1,26 @@
+---
+import SiteFooter from '../SiteFooter.astro';
+import { getMessages, type Locale } from '../../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const m = getMessages(locale);
+---
+
+<main class="rules-page blog-page">
+  <h1>{m.blog.heading}</h1>
+  <p class="lede">{m.blog.introduction}</p>
+
+  <section aria-labelledby="elsewhere-heading">
+    <h2 id="elsewhere-heading">{m.blog.elsewhereHeading}</h2>
+    <h3>{m.blog.externalTitle}</h3>
+    <p>{m.blog.externalDescription}</p>
+    <a href="https://dpunk1.substack.com/p/building-the-network-state-substrate" target="_blank" rel="noopener noreferrer">
+      {m.blog.externalAction}
+    </a>
+  </section>
+</main>
+<SiteFooter locale={locale} />

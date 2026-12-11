@@ -1,0 +1,358 @@
+import type { LandingMessages } from '../types';
+
+export const en = {
+  locale: 'en',
+  langSwitch: {
+    label: 'ES',
+    ariaLabel: 'Cambiar a español',
+    targetLocale: 'es',
+  },
+  layout: {
+    menu: 'Menu',
+    navAbout: 'About Pacto',
+    navValues: 'Our Values',
+    navFeatures: 'The Features',
+    navDownload: 'Download',
+    navHowItWorks: 'How it Works',
+    navBlog: 'Blog',
+    getPacto: 'Get Pacto',
+    keywords:
+      'Pacto, private messenger, encrypted messaging, end-to-end encryption, decentralized, privacy, secure messaging, open source, no metadata, no KYC, no ads, free messaging, wargame, governance, nostr, ethereum',
+    ogImageAlt:
+      'Pacto: private messaging and community governance. Your community. Your rules. Your data.',
+    footerRights: '2026 Pacto. All rights reserved.',
+    footerTerms: 'Terms of Service',
+  },
+  theme: {
+    switchToDark: 'Switch to dark mode',
+    switchToLight: 'Switch to light mode',
+  },
+  platform: {
+    comingSoon: 'Coming Soon',
+    getPactoFor: 'Get Pacto for {os}',
+    downloadFor: 'Download for {os}',
+    downloadForYourOs: 'Download for your OS',
+    showAllDownloads: 'Show all Downloads',
+    hideAllDownloads: 'Hide all downloads',
+    platformNote: 'Available for Windows, macOS & Linux',
+    platformNoteUnavailable: 'Release data unavailable. View all releases on GitHub.',
+    noDownloads: 'No downloads available',
+    downloadLink: 'Download',
+    yourOs: 'your OS',
+  },
+  home: {
+    title: 'Pacto',
+    description:
+      'Pacto is private messaging plus real governance: encrypted chats, on-chain proposals, and shared treasury. Your community, your rules, your data.',
+    heroTitle: 'Your community. Your rules. Your data.',
+    heroSub:
+      'Pacto is private messaging plus real governance: built so nobody can read your messages, freeze your funds, or shut down your group.',
+    howItWorks: 'How it Works',
+    aboutHiddenTitle: 'About Pacto',
+    problemEyebrow: 'The Problem',
+    problemTitle: "Don't give your data away",
+    problemBody:
+      "Most community tools trade convenience for control. Your chats, member lists, and group decisions live on someone else's servers — readable, sellable, and one policy change away from disappearing. That is the wrong bargain for groups that need to organize privately.",
+    problemImgAlt: 'Pacto squad chat discussing private, governable community use cases',
+    whatEyebrow: 'What is Pacto',
+    whatTitle: 'A communication tool for your community',
+    whatBody:
+      'Pacto is infrastructure for communities that want encrypted messaging, on-chain voting, and a shared treasury — without middlemen holding the keys. You run the group; the protocol carries the messages and records the decisions.',
+    whatImgAlt:
+      'Pacto squad wargame governance tree with roles, proposals, and on-chain crew',
+    valuesEyebrow: 'Our Values',
+    valuesTitle: 'This is what we stand for',
+    valuesBody: 'We stand by these principles every time we build something new for Pacto.',
+    valueCards: [
+      {
+        title: 'Private by design, not by promise.',
+        body: 'End-to-end encryption and metadata-protected groups mean your conversations stay between members — not on a server that can be mined or subpoenaed.',
+      },
+      {
+        title: 'Resistant to shutdown: no one holds the kill switch.',
+        body: 'No central host can freeze your community. Relays and on-chain state keep coordination alive even when a single operator goes dark.',
+      },
+      {
+        title: 'Governed by you: every big decision, on-chain and visible.',
+        body: 'Proposals and votes settle on chain so authority is explicit, auditable, and owned by the group — not buried in an admin panel.',
+      },
+      {
+        title: 'Made for doing things, not for speculating.',
+        body: 'Pacto is infrastructure for organizing and governing together. It is not a speculative token game or engagement farm.',
+      },
+    ],
+    featuresEyebrow: 'The Features',
+    featuresTitle: 'Use Pacto for what really matters to you',
+    featuresVideoAria: 'Video placeholder',
+    featureCards: [
+      {
+        title: 'End-to-end encrypted chat',
+        body: 'Direct messages and group channels stay private between participants, with encryption that is the default — not an optional mode.',
+      },
+      {
+        title: 'On-chain proposals & voting',
+        body: 'Group decisions are proposed, voted, and recorded on chain so outcomes are durable and hard to rewrite after the fact.',
+      },
+      {
+        title: 'Transparent treasury management',
+        body: 'Shared funds move with visible rules and on-chain history, so the community can track what was authorized and what was spent.',
+      },
+      {
+        title: 'Censorship resistance, baked in',
+        body: 'Without a single central server holding your group hostage, shutting one operator down does not erase the community.',
+      },
+    ],
+    downloadEyebrow: 'Download Pacto',
+    downloadTitle: 'Start using Pacto today',
+    downloadBody:
+      'Live now on macOS, Linux, and Windows. You can also grab the source and build it yourself.',
+    resourcesTitle: 'Everything you need to get started',
+    resourcesBody:
+      "From setup to governance flows to managing your treasury, our docs walk you through every part of Pacto so you're never guessing.",
+    readDocs: 'Read the Docs',
+    wargame: 'Wargame',
+    blogBannerAria: 'Featured article',
+    blogBannerLead: 'New on the blog:',
+    blogBannerTitle: 'Help shape Pacto’s next identity: introducing the logo contest',
+    blogBannerAction: 'Read Blog',
+  },
+  howItWorks: {
+    title: 'How it Works · Pacto',
+    description:
+      'How Pacto links Nostr and Ethereum, how a group can replace its captain by mutiny, and how Pacto pays your gas fees.',
+    heading: 'How it Works',
+    lede:
+      "Pacto uses two networks. Your chats run on Nostr, so they stay private. Your group's rules and shared money live on Ethereum, where anyone can check them. One recovery phrase gives you a key for each network, and the two keys vouch for each other. If your group outgrows its first leader, the crew can vote that leader out. Pacto also pays your transaction fees, so you don't need to buy crypto to start.",
+    tocLabel: 'On this page',
+    toc: ['Nostr and Ethereum', 'Changing leaders', 'Free gas'],
+    bindingEyebrow: 'One identity on two networks',
+    bindingHeading: 'How Pacto links Nostr and Ethereum',
+    twoNetworksTitle: 'Two networks, two jobs',
+    nostrP1:
+      '<strong>Nostr</strong> is an open network for sending messages. Independent servers called relays pass messages along, and no single company runs them. Pacto uses Nostr for chats and groups. They are hard to censor and hard to read in secret.',
+    ethP1:
+      '<strong>Ethereum</strong> is a public blockchain. Think of it as a shared record that anyone can read and nobody can quietly edit. It can keep track of votes, permissions, and balances. Pacto uses Ethereum for three things: <strong>governance</strong> (how the group makes decisions), <strong>access control</strong> (who is allowed to do what), and <strong>finance</strong> (the group\'s shared money). Anyone can check those rules and balances.',
+    governTitle: 'What can a group govern?',
+    governP1:
+      'In most DAO tools, whoever holds the most tokens wins the vote, and the only thing being voted on is the treasury. (A DAO is an online group that makes decisions by on-chain vote.) That\'s useful, but it\'s a narrow idea of governance. Pacto also lets you govern who\'s in the group, what roles they hold, and what they can do in the app.',
+    governIntro: 'A Pacto group can govern three things:',
+    governPeople:
+      '<strong>People.</strong> Who belongs to the group, who holds which role, and how those roles change.',
+    governApp:
+      '<strong>The app.</strong> What each member can do in the app comes from access rules on Ethereum. If the group changes the rules, the app changes with them.',
+    governAssets:
+      "<strong>Assets.</strong> The group's treasury and other shared resources follow the same rules as the people who use them.",
+    governP2:
+      'Most online groups meet on servers that a company owns, and the company sets the rules. In Pacto, the group sets the rules for the app it uses to organize.',
+    twoKeysTitle: 'Two keys, one person',
+    twoKeysP1:
+      'On Nostr, you act with a <strong>Nostr key</strong>. On Ethereum, you act with an <strong>Ethereum key</strong>. A key is a secret that lets you sign actions as yourself. The Pacto app creates both keys from one <strong>recovery phrase</strong>, the list of words that backs up your account. You only have one thing to back up.',
+    twoKeysP2:
+      "The two networks don't know about each other, though. On their own, nobody can tell that a chat identity and an Ethereum account belong to the same person. Pacto solves this by binding the two keys together.",
+    signTitle: 'Each key signs the other',
+    signP1:
+      '<strong>Signing</strong> means using a private key to create a proof that you control it. The proof doesn\'t reveal the key.',
+    signP2:
+      'In the app, your Nostr key signs a message that says you own a specific Ethereum key. Your Ethereum key signs a message that says you own that Nostr key. Once each key has vouched for the other, anyone can check that the chat identity and the Ethereum account belong to the same person. We call this a <strong>cross-network identity</strong>. You chat privately on Nostr, and you take part in governance on Ethereum, as one person.',
+    govEyebrow: 'Built on Hats Protocol',
+    govHeading: 'Leadership that can change',
+    govP1:
+      '<strong>Pacto Gov</strong> is Pacto\'s governance system. It works like a pirate ship, with a <strong>Captain</strong> and a <strong>Crew</strong>. You can also read it as a startup, with a founder and contributors. A clear leader helps a new group move fast, so Pacto starts that way on purpose.',
+    govP2:
+      'Groups change as they grow. What works for five people often stops working at fifty. Most organizations have no on-chain way to change who is in charge.',
+    govP3:
+      "Pacto has <strong>mutiny</strong>. A mutiny happens when the crew passes a mutiny vote at the squad's quorum. Each squad sets its own quorum, which can be a majority or lower. Whoever leads can be replaced.",
+    twoPartyTitle: 'The two-party system',
+    twoPartyIntro: 'The captain and the crew each have powers over the other:',
+    twoPartyList: [
+      'The captain picks the crew.',
+      'The captain and the crew can both make proposals.',
+      'The crew votes on proposals and on spending from the treasury. A vote needs a <strong>quorum</strong> to count, which is the minimum share of the crew that has to take part.',
+      'The captain can approve or veto what the crew passes.',
+      'The crew can mutiny against the captain.',
+    ],
+    twoPartyClose: 'All of this runs inside one Hats tree.',
+    treeTitle: 'One tree for people and contracts',
+    treeP1:
+      'Hats Protocol organizes roles in a tree. In Pacto, you can see the whole governance setup and the people in it on one screen. The tree shows the top hat, the treasury, the quartermaster (which manages the crew list), mutiny, the captain, and the crew.',
+    treeP2:
+      'A role in Hats is called a hat, and whoever holds it is the wearer. A wearer can be a person, using their linked Ethereum identity. A wearer can also be a smart contract, such as the Treasury Safe, the Mutiny module, or the Quartermaster. People and contracts use the same tree and the same rules.',
+    hatsAlt:
+      'Hats tree explorer showing Top hat with Treasury Safe, Treasury Authority, Quartermaster with Crew wearers, and Mutiny module above Captain and Squad Admin',
+    hatsCaption:
+      'The Hats tree lists every role, who wears it, and which contracts are involved. People and smart contracts appear in the same org chart, on Ethereum.',
+    treeClose:
+      "The captain hat doesn't have to stay with one person. When the captain is a person, the hat sits on an <strong>EOA</strong> (externally owned account, which is a regular wallet controlled by one person). The crew can replace that account with another person, with a <strong>multisig</strong> (a wallet that needs several people to approve each action), or with any other smart contract. The captain hat can go to whichever on-chain account the crew picks next.",
+    gasEyebrow: 'EIP-7702 · built-in wallet',
+    gasHeading: 'Free gas for members',
+    gasP1:
+      "<strong>Gas</strong> is the fee Ethereum charges to process a transaction. It's paid in ETH. In Pacto, you don't pay it.",
+    gasPin:
+      "Open Pacto, set a <strong>PIN</strong>, and you're in. The app creates your <strong>Nostr</strong> key and your <strong>Ethereum</strong> key on your device and encrypts them there. This built-in wallet works on both networks. You don't need a browser extension, a seed phrase, or any ETH to begin.",
+    gasUsername:
+      'Next, you claim a unique <strong>username</strong>. Claiming it mints an NFT (a unique token) to your account. That NFT is your <strong>gas pass</strong>: holding it makes you eligible for <strong>gas sponsorship</strong>. With it, many Pacto actions run without you holding any ETH, including actions on the contracts in your group\'s Hats tree.',
+    gasPoolsIntro: 'Two pools pay for sponsored actions:',
+    gasPoolApp: 'The <strong>app-wide pool</strong> covers onboarding and protocol actions.',
+    gasPoolSquad:
+      'Each squad (a Pacto group) can set up its own <strong>squad sponsor</strong>, so the group pays gas for its members.',
+    gasEip:
+      "Both pools use Pacto's custom <strong>EIP-7702</strong> account. EIP-7702 is an Ethereum feature that lets a regular account run smart-contract code. Because of it, the same key you already have can send sponsored <strong>UserOps</strong>, which are transaction requests that a sponsor pays for.",
+    gasNostr:
+      "Pacto can afford a gas pool because chats run on <strong>Nostr</strong>, a network of independent relays, and not on a company's cloud. Pacto doesn't pay for a Discord- or Slack-sized server fleet to keep your chats alive. That leaves room in the budget to pay on-chain gas, so organizers can start governing right away.",
+    gasSponsor:
+      'If the core team ever stops topping up the app-wide pool, squads can still set up their own sponsor from the app and keep their members active. Sponsorship is a normal feature of the app, and any squad can run it.',
+    gasClose:
+      "A governable app can still be easy to use if you've never touched crypto. You set a PIN, your keys stay on your device, you pick a username, and Pacto pays the gas.",
+    closingTitle: 'Next steps',
+    closingBody:
+      'That covers the main ideas. For setup and developer details, see the GitHub docs. To try the app, download Pacto.',
+    readBlog: 'Read Blog',
+    backHome: '← Back to Pacto',
+    diagrams: {
+      twoNetworks: {
+        ariaLabel:
+          'Nostr handles private chat. Ethereum handles governance, access control, and finance.',
+        nostrLabel: 'Nostr',
+        nostrRole: 'Open messaging network',
+        nostrOutcome: 'Private chat',
+        ethLabel: 'Ethereum',
+        ethRole: "Public ledger that can't be edited",
+        stack: ['Governance', 'Access control', 'Finance'],
+        caption:
+          'Nostr carries your chats. Ethereum records how the group decides, who can do what, and who owns the shared funds.',
+      },
+      mutualBind: {
+        ariaLabel:
+          'Your Nostr key and your Ethereum key each sign a message saying you own the other. Together they form one cross-network identity.',
+        nostrKey: 'Nostr key',
+        nostrHint: 'Your chat identity',
+        ethKey: 'Ethereum key',
+        ethHint: 'Your governance identity',
+        arrowTop: 'signs: I own this Ethereum key',
+        arrowBottom: 'signs: I own this Nostr key',
+        stepNostr: 'Nostr key signs: “I own this Ethereum key”',
+        stepEth: 'Ethereum key signs: “I own this Nostr key”',
+        resultLabel: 'Cross-network identity',
+        resultBody: 'Private chat on Nostr · governance on Ethereum',
+        caption:
+          'Signing proves you control a key without revealing it. When each key vouches for the other, both networks point to the same person.',
+      },
+      twoParty: {
+        ariaLabel:
+          'The captain picks the crew. The captain and the crew can both make proposals. The crew votes, and a quorum is required. The captain can approve or veto. The crew can mutiny against the captain.',
+        captainName: 'Captain',
+        captainHint: 'Founder or leader',
+        crewName: 'Crew',
+        crewHint: 'Contributors',
+        edges: [
+          'The captain picks the crew',
+          'The captain and the crew can both make proposals',
+          'The crew votes on proposals and the treasury (needs a quorum)',
+          'The captain can approve or veto',
+        ],
+        mutinyLineHtml:
+          'The crew can <strong class="edge-mutiny">mutiny</strong> against the captain',
+        resultLabel: 'The captain can always be replaced',
+        resultBody:
+          'A new group needs a captain at first. When the community outgrows that setup, the crew can use mutiny to choose a new one.',
+        caption:
+          'Inside one Hats tree, the captain and the crew keep each other in check. If the leadership stops working for the group, the crew can use mutiny to replace it.',
+      },
+      gas: {
+        ariaLabel:
+          'Setting a PIN creates your keys on your device. Claiming a username mints an NFT, your gas pass, that makes you eligible for gas sponsorship. Sponsored actions are paid from the app-wide pool or a squad pool, using EIP-7702.',
+        step1Title: 'Set a PIN',
+        step1Body: 'Your Nostr and Ethereum keys are created on your device and encrypted',
+        step2Title: 'Claim a username',
+        step2Body: 'This mints an NFT, your gas pass, that makes you eligible for free gas',
+        step3Title: 'Take action',
+        step3Body: 'EIP-7702 sponsors the gas for eligible Pacto actions',
+        tierGlobalLabel: 'App-wide pool',
+        tierGlobalBody: 'Pays for eligible members and protocol actions',
+        tierSquadLabel: 'Squad pool',
+        tierSquadBody: 'Each squad can set up its own sponsor in the app',
+        caption:
+          'You get a wallet that works on both networks, and Pacto pays the gas. You never have to buy ETH to get started.',
+      },
+    },
+  },
+  wargame: {
+    title: 'Wargame · Pacto',
+    description:
+      'Rules for Pacto war-game mode: same governance protocol, accelerated timings, Sepolia only.',
+    heading: 'Wargame',
+    lede:
+      'Practice Pacto Gov on the Sepolia test network. It uses the same rules as real governance, but timers are shorter and nothing you do here affects a real group.',
+    sections: [
+      {
+        heading: 'Same protocol, not the live stack',
+        paragraphs: [
+          'War-game mode runs the same on-chain governance as production. It does <strong>not</strong> replace real gov. Practice lives on <strong>WarGameRegistry</strong>. Production stays on <strong>NavePirataRegistry</strong>, the Launchpad “Deployed” slot, and the <code>pacto_gov</code> singleton.',
+          'If you start a new practice game, the old one ends. Your real treasury and captain stay as they are.',
+        ],
+      },
+      {
+        heading: 'Two channels',
+        items: [
+          '<code>squad-dashboard</code>: real governance and treasury.',
+          '<code>squad-wargame</code>: play hub. It appears after the first war-game deploy and stays as a virtual row (not a separate chat group).',
+        ],
+      },
+      {
+        heading: 'Timings',
+        items: [
+          '<strong>War-game default:</strong> 5 minutes for crew-change delay and proposal expiry. Customizable down to 1 minute.',
+          '<strong>Production default:</strong> 7 days for both.',
+          'Those two knobs also seed mutiny expiry and crew-offboard expiry at deploy.',
+        ],
+      },
+      {
+        heading: 'Crew votes (Treasury Authority)',
+        paragraphs: [
+          'Treasury proposals use one of two crew-vote modes. You can switch them in the app; flipping mode is itself a two-body proposal.',
+        ],
+        items: [
+          '<strong>Majority (51%):</strong> passes when 2 × yeas &gt; snapshot. Abstain counts against.',
+          '<strong>Quorum (30% default):</strong> passes when at least that share of the snapshot votes <em>and</em> yeas exceed nays.',
+        ],
+      },
+      {
+        heading: 'What the switch does not change',
+      },
+      {
+        heading: 'How a round works',
+        items: [
+          'Sepolia only. Real gov can use any configured network.',
+          'One Active war-game stack at a time.',
+          'Retire and redeploy as often as you like.',
+          'Any member can start. The starter is captain for the round.',
+          'After deploy, the captain may randomize from Mutiny (Governance → Captain).',
+          'Typical loop: start, propose, vote, mutiny if you need a new captain. Video, if you use it, stays out of band.',
+        ],
+      },
+    ],
+    mutinyItem:
+      "<strong>Mutiny</strong> passes when the crew passes the mutiny vote at the squad's quorum. Each squad sets its own quorum, which can be a majority (51%) or lower. Mutiny does not depend on the Treasury Authority vote-mode switch, and there is no extra vote delay, so it executes as soon as yeas reach the quorum. It <strong>does expire</strong> after the proposal-expiry window (5 minutes in war-game, 7 days in production). After the deadline, anyone can expire a stuck mutiny so a failed round does not pin the squad.",
+    offboardItem:
+      '<strong>Crew-led offboard</strong> is always quorum-of-cast on Quartermaster, independent of the Treasury Authority switch.',
+    closingTitle: 'Next steps',
+    closingBody:
+      'Those are the core ideas. For setup and developer detail, use the GitHub docs. To try the app, download Pacto.',
+    readBlog: 'Read Blog',
+    backHome: '← Back to Pacto',
+    getPacto: 'Get Pacto',
+    readDocs: 'Read the Docs',
+  },
+  blog: {
+    title: 'Blog · Pacto',
+    description:
+      'News and ideas from Pacto: private communication, community governance and the people shaping the project.',
+    heading: 'The Pacto blog',
+    introduction: 'Updates, ideas and invitations to help shape Pacto.',
+    elsewhereHeading: 'More from Pacto',
+    externalTitle: 'Building the Network-State Substrate',
+    externalDescription:
+      'The ideas behind Pacto: connecting private communication with community governance.',
+    externalAction: 'Read on Substack',
+  },
+} satisfies LandingMessages;

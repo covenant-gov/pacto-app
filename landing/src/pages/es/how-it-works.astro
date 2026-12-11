@@ -1,0 +1,19 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import HowItWorksPage from '../../components/pages/HowItWorksPage.astro';
+import SiteFooter from '../../components/SiteFooter.astro';
+import { getMessages } from '../../i18n';
+
+const m = getMessages('es');
+---
+
+<BaseLayout
+  title={m.howItWorks.title}
+  description={m.howItWorks.description}
+  locale="es"
+  logicalPath="how-it-works/"
+  page="how-it-works"
+>
+  <HowItWorksPage locale="es" />
+  <SiteFooter locale="es" />
+</BaseLayout>

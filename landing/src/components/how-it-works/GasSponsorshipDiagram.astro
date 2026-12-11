@@ -1,47 +1,47 @@
 ---
-/**
- * PIN → local keys → username gas pass → sponsored actions.
- */
+import { getMessages, type Locale } from '../../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const d = getMessages(locale).howItWorks.diagrams.gas;
 ---
 
 <figure class="concept-diagram" aria-labelledby="onboard-sponsor-caption">
-  <div
-    class="onboard-flow"
-    role="img"
-    aria-label="Setting a PIN creates your keys on your device. Claiming a username mints an NFT, your gas pass, that makes you eligible for gas sponsorship. Sponsored actions are paid from the app-wide pool or a squad pool, using EIP-7702."
-  >
+  <div class="onboard-flow" role="img" aria-label={d.ariaLabel}>
     <ol class="onboard-steps">
       <li class="onboard-step">
         <span class="onboard-step-num">1</span>
-        <span class="onboard-step-title">Set a PIN</span>
-        <span class="onboard-step-body">Your Nostr and Ethereum keys are created on your device and encrypted</span>
+        <span class="onboard-step-title">{d.step1Title}</span>
+        <span class="onboard-step-body">{d.step1Body}</span>
       </li>
       <li class="onboard-step">
         <span class="onboard-step-num">2</span>
-        <span class="onboard-step-title">Claim a username</span>
-        <span class="onboard-step-body">This mints an NFT, your gas pass, that makes you eligible for free gas</span>
+        <span class="onboard-step-title">{d.step2Title}</span>
+        <span class="onboard-step-body">{d.step2Body}</span>
       </li>
       <li class="onboard-step">
         <span class="onboard-step-num">3</span>
-        <span class="onboard-step-title">Take action</span>
-        <span class="onboard-step-body">EIP-7702 sponsors the gas for eligible Pacto actions</span>
+        <span class="onboard-step-title">{d.step3Title}</span>
+        <span class="onboard-step-body">{d.step3Body}</span>
       </li>
     </ol>
 
     <div class="sponsor-tiers">
       <div class="sponsor-tier sponsor-tier--global">
-        <span class="sponsor-tier-label">App-wide pool</span>
-        <span class="sponsor-tier-body">Pays for eligible members and protocol actions</span>
+        <span class="sponsor-tier-label">{d.tierGlobalLabel}</span>
+        <span class="sponsor-tier-body">{d.tierGlobalBody}</span>
       </div>
       <div class="sponsor-tier-plus" aria-hidden="true">+</div>
       <div class="sponsor-tier sponsor-tier--squad">
-        <span class="sponsor-tier-label">Squad pool</span>
-        <span class="sponsor-tier-body">Each squad can set up its own sponsor in the app</span>
+        <span class="sponsor-tier-label">{d.tierSquadLabel}</span>
+        <span class="sponsor-tier-body">{d.tierSquadBody}</span>
       </div>
     </div>
   </div>
   <figcaption id="onboard-sponsor-caption" class="concept-diagram-caption">
-    You get a wallet that works on both networks, and Pacto pays the gas. You never have to buy ETH to
-    get started.
+    {d.caption}
   </figcaption>
 </figure>

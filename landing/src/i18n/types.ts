@@ -1,0 +1,224 @@
+export type Locale = 'en' | 'es';
+
+export type LandingPageId = 'home' | 'wargame' | 'how-it-works' | 'blog';
+
+export interface DiagramTwoNetworks {
+  ariaLabel: string;
+  nostrLabel: string;
+  nostrRole: string;
+  nostrOutcome: string;
+  ethLabel: string;
+  ethRole: string;
+  stack: [string, string, string];
+  caption: string;
+}
+
+export interface DiagramMutualBind {
+  ariaLabel: string;
+  nostrKey: string;
+  nostrHint: string;
+  ethKey: string;
+  ethHint: string;
+  arrowTop: string;
+  arrowBottom: string;
+  stepNostr: string;
+  stepEth: string;
+  resultLabel: string;
+  resultBody: string;
+  caption: string;
+}
+
+export interface DiagramTwoParty {
+  ariaLabel: string;
+  captainName: string;
+  captainHint: string;
+  crewName: string;
+  crewHint: string;
+  edges: [string, string, string, string];
+  mutinyLineHtml: string;
+  resultLabel: string;
+  resultBody: string;
+  caption: string;
+}
+
+export interface DiagramGas {
+  ariaLabel: string;
+  step1Title: string;
+  step1Body: string;
+  step2Title: string;
+  step2Body: string;
+  step3Title: string;
+  step3Body: string;
+  tierGlobalLabel: string;
+  tierGlobalBody: string;
+  tierSquadLabel: string;
+  tierSquadBody: string;
+  caption: string;
+}
+
+export interface LandingMessages {
+  locale: Locale;
+  langSwitch: {
+    label: string;
+    ariaLabel: string;
+    targetLocale: Locale;
+  };
+  layout: {
+    menu: string;
+    navAbout: string;
+    navValues: string;
+    navFeatures: string;
+    navDownload: string;
+    navHowItWorks: string;
+    navBlog: string;
+    getPacto: string;
+    keywords: string;
+    ogImageAlt: string;
+    footerRights: string;
+    footerTerms: string;
+  };
+  theme: {
+    switchToDark: string;
+    switchToLight: string;
+  };
+  platform: {
+    comingSoon: string;
+    getPactoFor: string;
+    downloadFor: string;
+    downloadForYourOs: string;
+    showAllDownloads: string;
+    hideAllDownloads: string;
+    platformNote: string;
+    platformNoteUnavailable: string;
+    noDownloads: string;
+    downloadLink: string;
+    yourOs: string;
+  };
+  home: {
+    title: string;
+    description: string;
+    heroTitle: string;
+    heroSub: string;
+    howItWorks: string;
+    aboutHiddenTitle: string;
+    problemEyebrow: string;
+    problemTitle: string;
+    problemBody: string;
+    problemImgAlt: string;
+    whatEyebrow: string;
+    whatTitle: string;
+    whatBody: string;
+    whatImgAlt: string;
+    valuesEyebrow: string;
+    valuesTitle: string;
+    valuesBody: string;
+    valueCards: Array<{ title: string; body: string }>;
+    featuresEyebrow: string;
+    featuresTitle: string;
+    featuresVideoAria: string;
+    featureCards: Array<{ title: string; body: string }>;
+    downloadEyebrow: string;
+    downloadTitle: string;
+    downloadBody: string;
+    resourcesTitle: string;
+    resourcesBody: string;
+    readDocs: string;
+    wargame: string;
+    blogBannerAria: string;
+    blogBannerLead: string;
+    blogBannerTitle: string;
+    blogBannerAction: string;
+  };
+  howItWorks: {
+    title: string;
+    description: string;
+    heading: string;
+    lede: string;
+    tocLabel: string;
+    toc: [string, string, string];
+    bindingEyebrow: string;
+    bindingHeading: string;
+    twoNetworksTitle: string;
+    nostrP1: string;
+    ethP1: string;
+    governTitle: string;
+    governP1: string;
+    governIntro: string;
+    governPeople: string;
+    governApp: string;
+    governAssets: string;
+    governP2: string;
+    twoKeysTitle: string;
+    twoKeysP1: string;
+    twoKeysP2: string;
+    signTitle: string;
+    signP1: string;
+    signP2: string;
+    govEyebrow: string;
+    govHeading: string;
+    govP1: string;
+    govP2: string;
+    govP3: string;
+    twoPartyTitle: string;
+    twoPartyIntro: string;
+    twoPartyList: [string, string, string, string, string];
+    twoPartyClose: string;
+    treeTitle: string;
+    treeP1: string;
+    treeP2: string;
+    hatsAlt: string;
+    hatsCaption: string;
+    treeClose: string;
+    gasEyebrow: string;
+    gasHeading: string;
+    gasP1: string;
+    gasPin: string;
+    gasUsername: string;
+    gasPoolsIntro: string;
+    gasPoolApp: string;
+    gasPoolSquad: string;
+    gasEip: string;
+    gasNostr: string;
+    gasSponsor: string;
+    gasClose: string;
+    closingTitle: string;
+    closingBody: string;
+    readBlog: string;
+    backHome: string;
+    diagrams: {
+      twoNetworks: DiagramTwoNetworks;
+      mutualBind: DiagramMutualBind;
+      twoParty: DiagramTwoParty;
+      gas: DiagramGas;
+    };
+  };
+  wargame: {
+    title: string;
+    description: string;
+    heading: string;
+    lede: string;
+    sections: Array<{
+      heading: string;
+      paragraphs?: string[];
+      items?: string[];
+    }>;
+    mutinyItem: string;
+    offboardItem: string;
+    closingTitle: string;
+    closingBody: string;
+    readBlog: string;
+    backHome: string;
+    getPacto: string;
+    readDocs: string;
+  };
+  blog: {
+    title: string;
+    description: string;
+    heading: string;
+    introduction: string;
+    elsewhereHeading: string;
+    externalTitle: string;
+    externalDescription: string;
+    externalAction: string;
+  };
+}

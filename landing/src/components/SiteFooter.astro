@@ -1,12 +1,15 @@
 ---
-import { blogContent } from '../content/blog';
+import { getMessages, localePath, type Locale } from '../i18n';
 
 interface Props {
-  base: string;
-  howItWorksHref: string;
+  locale: Locale;
 }
 
-const { base, howItWorksHref } = Astro.props;
+const { locale } = Astro.props;
+const m = getMessages(locale);
+const home = localePath(locale, '');
+const howItWorksHref = localePath(locale, 'how-it-works/');
+const blogHref = localePath(locale, 'blog/');
 const githubHref = 'https://github.com/covenant-gov/pacto-app';
 const youtubeHref = 'https://www.youtube.com/@Pacto0x';
 ---
@@ -16,7 +19,7 @@ const youtubeHref = 'https://www.youtube.com/@Pacto0x';
     <div class="footer-brand">
       <img
         class="footer-logo"
-        src={`${base}assets/logo-hands.jpg`}
+        src={`${home}assets/logo-hands.jpg`}
         alt=""
         width="160"
         height="145"
@@ -24,14 +27,14 @@ const youtubeHref = 'https://www.youtube.com/@Pacto0x';
       <div class="footer-wordmark">PACTO</div>
     </div>
     <ul class="footer-nav">
-      <li><a class="c-blue" href={`${base}#about`}>About Pacto</a></li>
-      <li><a class="c-pink" href={`${base}#values`}>Our Values</a></li>
-      <li><a class="c-green" href={`${base}#features`}>The Features</a></li>
-      <li><a class="c-yellow" href={`${base}#download`}>Download</a></li>
+      <li><a class="c-blue" href={`${home}#about`}>{m.layout.navAbout}</a></li>
+      <li><a class="c-pink" href={`${home}#values`}>{m.layout.navValues}</a></li>
+      <li><a class="c-green" href={`${home}#features`}>{m.layout.navFeatures}</a></li>
+      <li><a class="c-yellow" href={`${home}#download`}>{m.layout.navDownload}</a></li>
       <li>
-        <a class="c-white" href={howItWorksHref}>How it Works</a>
+        <a class="c-white" href={howItWorksHref}>{m.layout.navHowItWorks}</a>
       </li>
-      <li><a class="c-white" href={`${base}blog/`}>{blogContent.navLabel}</a></li>
+      <li><a class="c-white" href={blogHref}>{m.layout.navBlog}</a></li>
     </ul>
     <div class="footer-social">
       <a href={githubHref} target="_blank" rel="noopener noreferrer" aria-label="GitHub">
@@ -52,14 +55,10 @@ const youtubeHref = 'https://www.youtube.com/@Pacto0x';
       </a>
     </div>
     <div class="footer-bottom">
-      <p>2026 Pacto. All rights reserved.</p>
+      <p>{m.layout.footerRights}</p>
       <div class="footer-legal">
-        <a
-          href={`${githubHref}#readme`}
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Terms of Service
+        <a href={`${githubHref}#readme`} target="_blank" rel="noopener noreferrer">
+          {m.layout.footerTerms}
         </a>
       </div>
     </div>

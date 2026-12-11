@@ -1,54 +1,41 @@
 ---
-/**
- * Two-party Pacto Gov loop: captain ↔ crew with proposals and mutiny.
- */
+import { getMessages, type Locale } from '../../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const d = getMessages(locale).howItWorks.diagrams.twoParty;
 ---
 
 <figure class="concept-diagram" aria-labelledby="two-party-caption">
-  <div
-    class="two-party"
-    role="img"
-    aria-label="The captain picks the crew. The captain and the crew can both make proposals. The crew votes, and a quorum is required. The captain can approve or veto. The crew can mutiny against the captain."
-  >
+  <div class="two-party" role="img" aria-label={d.ariaLabel}>
     <div class="two-party-roles">
       <div class="party-box party-box--captain">
-        <span class="party-box-name">Captain</span>
-        <span class="party-box-hint">Founder or leader</span>
+        <span class="party-box-name">{d.captainName}</span>
+        <span class="party-box-hint">{d.captainHint}</span>
       </div>
       <div class="party-box party-box--crew">
-        <span class="party-box-name">Crew</span>
-        <span class="party-box-hint">Contributors</span>
+        <span class="party-box-name">{d.crewName}</span>
+        <span class="party-box-hint">{d.crewHint}</span>
       </div>
     </div>
 
     <ul class="two-party-edges">
-      <li>
-        The captain picks the crew
-      </li>
-      <li>
-        The captain and the crew can both make proposals
-      </li>
-      <li>
-        The crew votes on proposals and the treasury (needs a quorum)
-      </li>
-      <li>
-        The captain can approve or veto
-      </li>
-      <li class="two-party-edges-mutiny">
-        The crew can <strong class="edge-mutiny">mutiny</strong> against the captain
-      </li>
+      <li>{d.edges[0]}</li>
+      <li>{d.edges[1]}</li>
+      <li>{d.edges[2]}</li>
+      <li>{d.edges[3]}</li>
+      <li class="two-party-edges-mutiny" set:html={d.mutinyLineHtml} />
     </ul>
 
     <div class="two-party-result">
-      <span class="two-party-result-label">The captain can always be replaced</span>
-      <span class="two-party-result-body">
-        A new group needs a captain at first. When the community outgrows that setup, the crew can use
-        mutiny to choose a new one.
-      </span>
+      <span class="two-party-result-label">{d.resultLabel}</span>
+      <span class="two-party-result-body">{d.resultBody}</span>
     </div>
   </div>
   <figcaption id="two-party-caption" class="concept-diagram-caption">
-    Inside one Hats tree, the captain and the crew keep each other in check. If the leadership stops
-    working for the group, the crew can use mutiny to replace it.
+    {d.caption}
   </figcaption>
 </figure>
