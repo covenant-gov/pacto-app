@@ -204,34 +204,36 @@
   async function checkLink(doc: SquadDocDto): Promise<void> {
     if (checkingId || !gid || !pid) return;
     const from = pid;
-    checkingId = doc.id;
+    const id = doc.id;
+    checkingId = id;
     actionError = '';
     try {
-      await checkSquadDocLink({ mlsGroupId: gid, parentId: pid, docId: doc.id });
-      if (from === pid) showToast(get(t)('docs.card.checked'));
+      await checkSquadDocLink({ mlsGroupId: gid, parentId: pid, docId: id });
+      if (from === pid && checkingId === id) showToast(get(t)('docs.card.checked'));
     } catch (e) {
-      if (from !== pid) return;
+      if (from !== pid || checkingId !== id) return;
       const tFn = get(t);
       actionError = squadRecordErrorMessage(e, tFn, tFn('docs.card.checkFailed'));
     } finally {
-      if (from === pid) checkingId = null;
+      if (from === pid && checkingId === id) checkingId = null;
     }
   }
 
   async function markBroken(doc: SquadDocDto): Promise<void> {
     if (markingBrokenId || !gid || !pid) return;
     const from = pid;
-    markingBrokenId = doc.id;
+    const id = doc.id;
+    markingBrokenId = id;
     actionError = '';
     try {
-      await markSquadDocBroken({ mlsGroupId: gid, parentId: pid, docId: doc.id });
-      if (from === pid) showToast(get(t)('docs.card.markedBroken'));
+      await markSquadDocBroken({ mlsGroupId: gid, parentId: pid, docId: id });
+      if (from === pid && markingBrokenId === id) showToast(get(t)('docs.card.markedBroken'));
     } catch (e) {
-      if (from !== pid) return;
+      if (from !== pid || markingBrokenId !== id) return;
       const tFn = get(t);
       actionError = squadRecordErrorMessage(e, tFn, tFn('docs.card.markBrokenFailed'));
     } finally {
-      if (from === pid) markingBrokenId = null;
+      if (from === pid && markingBrokenId === id) markingBrokenId = null;
     }
   }
 
@@ -325,7 +327,7 @@
                   type="button"
                   class="doc-card-check"
                   aria-label={$t('docs.card.checkAria', { values: { title: doc.title } })}
-                  disabled={checkingId === doc.id || !gid}
+                  disabled={checkingId != null || !gid}
                   aria-busy={checkingId === doc.id}
                   onclick={() => void checkLink(doc)}
                 >
@@ -333,12 +335,12 @@
                 </button>
                 <MoreActionsMenu
                   ariaLabel={$t('docs.card.moreAria', { values: { title: doc.title } })}
-                  disabled={markingBrokenId === doc.id || !gid}
+                  disabled={markingBrokenId != null || !gid}
                   items={[
                     {
                       id: 'broken',
                       label: $t('docs.card.markBroken'),
-                      disabled: markingBrokenId === doc.id,
+                      disabled: markingBrokenId != null,
                       onSelect: () => void markBroken(doc),
                     },
                   ]}

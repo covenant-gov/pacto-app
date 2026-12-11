@@ -93,14 +93,31 @@ pub fn classify_http_status(code: u16) -> LinkStatus {
     }
 }
 
-fn privacy_client() -> Result<reqwest::Client, String> {
-    crate::net_transport::http_client_builder()?
+fn privacy_client_builder() -> Result<reqwest::ClientBuilder, String> {
+    Ok(crate::net_transport::http_client_builder()?
         .timeout(REQUEST_TIMEOUT)
-        .redirect(reqwest::redirect::Policy::limited(5))
         .referer(false)
-        .default_headers(privacy_headers())
+        .default_headers(privacy_headers()))
+}
+
+fn privacy_client() -> Result<reqwest::Client, String> {
+    privacy_client_builder()?
+        .redirect(reqwest::redirect::Policy::limited(5))
         .build()
         .map_err(|e| e.to_string())
+}
+
+fn favicon_client() -> Result<reqwest::Client, String> {
+    privacy_client_builder()?
+        .redirect(reqwest::redirect::Policy::none())
+        .build()
+        .map_err(|e| e.to_string())
+}
+
+fn same_origin(a: &url::Url, b: &url::Url) -> bool {
+    a.scheme() == b.scheme()
+        && a.host() == b.host()
+        && a.port_or_known_default() == b.port_or_known_default()
 }
 
 fn privacy_headers() -> HeaderMap {
@@ -149,32 +166,44 @@ pub fn parse_preview_html(html: &str, page_url: &str) -> (Option<String>, Option
         }
     }
 
-    let mut favicon_href = None;
+    let mut candidates = Vec::new();
     if let Ok(sel) = Selector::parse("link[rel]") {
-        let mut candidates = Vec::new();
         for link in document.select(&sel) {
             let rel = link.value().attr("rel").unwrap_or("").to_ascii_lowercase();
-            if !(rel.contains("icon")) {
+            if !rel.contains("icon") {
                 continue;
             }
             if let Some(href) = link.value().attr("href") {
                 candidates.push((href.to_string(), rel));
             }
         }
-        favicon_href = candidates
-            .iter()
-            .find(|(_, rel)| rel.contains("apple-touch-icon"))
-            .or_else(|| {
-                candidates
-                    .iter()
-                    .find(|(href, _)| href.to_ascii_lowercase().contains(".png"))
-            })
-            .or_else(|| candidates.first())
-            .map(|(href, _)| href.clone());
     }
 
-    let favicon_url = favicon_href.and_then(|href| resolve_url(page_url, &href));
+    let favicon_url = ranked_favicon_hrefs(&candidates)
+        .into_iter()
+        .find_map(|href| resolve_url(page_url, href));
     (title, favicon_url)
+}
+
+fn ranked_favicon_hrefs(candidates: &[(String, String)]) -> Vec<&str> {
+    let mut out = Vec::new();
+    if let Some((href, _)) = candidates
+        .iter()
+        .find(|(_, rel)| rel.contains("apple-touch-icon"))
+    {
+        out.push(href.as_str());
+    }
+    for (href, _) in candidates {
+        if href.to_ascii_lowercase().contains(".png") && !out.contains(&href.as_str()) {
+            out.push(href.as_str());
+        }
+    }
+    for (href, _) in candidates {
+        if !out.contains(&href.as_str()) {
+            out.push(href.as_str());
+        }
+    }
+    out
 }
 
 fn resolve_url(base: &str, href: &str) -> Option<String> {
@@ -182,12 +211,12 @@ fn resolve_url(base: &str, href: &str) -> Option<String> {
     if href.is_empty() {
         return None;
     }
-    let resolved = url::Url::parse(base).ok()?.join(href).ok()?;
-    if !matches!(resolved.scheme(), "http" | "https") {
+    let base_url = url::Url::parse(base).ok()?;
+    let resolved = base_url.join(href).ok()?;
+    if !matches!(resolved.scheme(), "http" | "https") || !same_origin(&base_url, &resolved) {
         return None;
     }
-    let raw = resolved.to_string();
-    doc_fetch_url(&raw).ok()
+    doc_fetch_url(resolved.as_str()).ok()
 }
 
 fn favicon_data_url(content_type: &str, bytes: &[u8]) -> Option<String> {
@@ -195,8 +224,8 @@ fn favicon_data_url(content_type: &str, bytes: &[u8]) -> Option<String> {
         return None;
     }
     let mime = content_type
-        .split(';')
-        .next()
+        .split_once(';')
+        .map(|(m, _)| m)
         .unwrap_or(content_type)
         .trim()
         .to_ascii_lowercase();
@@ -275,9 +304,11 @@ pub async fn probe_doc_url(raw_url: &str, with_favicon: bool) -> Result<DocProbe
     let html = String::from_utf8_lossy(&bytes);
     let (title, favicon_url) = parse_preview_html(&html, &fetch_url);
     let favicon_data_url = if with_favicon {
-        match favicon_url {
-            Some(href) => fetch_favicon(&client, &href).await,
-            None => fetch_favicon(&client, &format!("{}/favicon.ico", origin(&fetch_url))).await,
+        if let Ok(icon_client) = favicon_client() {
+            let href = favicon_url.unwrap_or_else(|| format!("{}/favicon.ico", origin(&fetch_url)));
+            fetch_favicon(&icon_client, &fetch_url, &href).await
+        } else {
+            None
         }
     } else {
         None
@@ -302,8 +333,13 @@ fn origin(url: &str) -> String {
         .unwrap_or_default()
 }
 
-async fn fetch_favicon(client: &reqwest::Client, href: &str) -> Option<String> {
+async fn fetch_favicon(client: &reqwest::Client, page_url: &str, href: &str) -> Option<String> {
     let fetch_url = doc_fetch_url(href).ok()?;
+    let page = url::Url::parse(page_url).ok()?;
+    let icon = url::Url::parse(&fetch_url).ok()?;
+    if !same_origin(&page, &icon) {
+        return None;
+    }
     let response = client.get(&fetch_url).send().await.ok()?;
     if !response.status().is_success() {
         return None;
@@ -388,7 +424,33 @@ mod tests {
         "#;
         let (title, favicon) = parse_preview_html(html, "https://docs.example.com/pad/#secret");
         assert_eq!(title.as_deref(), Some("Meeting notes"));
-        assert_eq!(favicon.as_deref(), Some("https://cdn.example.com/a.png"));
+        assert_eq!(
+            favicon.as_deref(),
+            Some("https://docs.example.com/favicon.ico")
+        );
+    }
+
+    #[test]
+    fn favicon_href_must_share_the_page_origin() {
+        let html = r#"
+            <html><head>
+            <link rel="icon" href="https://tracker.example/pixel.png">
+            <link rel="apple-touch-icon" href="//cdn.example.com/a.png">
+            </head></html>
+        "#;
+        let (_, favicon) = parse_preview_html(html, "https://docs.example.com/pad");
+        assert_eq!(favicon, None);
+        assert_eq!(
+            resolve_url("https://docs.example.com/a", "/icons/app.png").as_deref(),
+            Some("https://docs.example.com/icons/app.png")
+        );
+        assert_eq!(
+            resolve_url(
+                "https://docs.example.com/a",
+                "https://cdn.example.com/a.png"
+            ),
+            None
+        );
     }
 
     #[test]

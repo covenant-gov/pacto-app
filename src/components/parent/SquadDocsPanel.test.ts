@@ -146,6 +146,29 @@ describe('SquadDocsPanel', () => {
     expect(screen.queryByRole('button', { name: 'Remove Pad' })).toBeNull();
   });
 
+  it('disables every Check button while one check is in flight', async () => {
+    let finish: ((value: unknown) => void) | undefined;
+    state.invoke.mockImplementation((command: string) => {
+      if (command === 'list_squad_docs') return Promise.resolve(state.docs);
+      if (command === 'check_squad_doc_link') {
+        return new Promise((resolve) => {
+          finish = resolve;
+        });
+      }
+      return Promise.resolve(null);
+    });
+    state.docs = [doc('d1', 'Pad'), doc('d2', 'Notes')];
+    render(SquadDocsPanel, { props: { parentId: 'p', mlsGroupId: 'g' } });
+    await screen.findByText('Pad');
+    const checkPad = screen.getByRole('button', { name: 'Check whether Pad is still reachable' });
+    const checkNotes = screen.getByRole('button', { name: 'Check whether Notes is still reachable' });
+    await fireEvent.click(checkPad);
+    await waitFor(() => expect((checkNotes as HTMLButtonElement).disabled).toBe(true));
+    expect((checkPad as HTMLButtonElement).disabled).toBe(true);
+    finish?.({ title: null, faviconDataUrl: null, status: 'ok' });
+    await waitFor(() => expect((checkNotes as HTMLButtonElement).disabled).toBe(false));
+  });
+
   it('checks a link on demand and never calls chat link preview', async () => {
     state.docs = [doc('d1', 'Pad', { url: PAD, linkStatus: 'ok', lastCheckedAtMs: 1 })];
     render(SquadDocsPanel, { props: { parentId: 'p', mlsGroupId: 'g' } });
@@ -155,6 +178,34 @@ describe('SquadDocsPanel', () => {
       expect(state.invoke).toHaveBeenCalledWith('check_squad_doc_link', { mlsGroupId: 'g', parentId: 'p', docId: 'd1' })
     );
     expect(state.invoke.mock.calls.map(([c]) => c)).not.toContain('fetch_msg_metadata');
+  });
+
+  it('disables mark-as-broken on every card while one mark is in flight', async () => {
+    let finish: ((value: unknown) => void) | undefined;
+    state.invoke.mockImplementation((command: string) => {
+      if (command === 'list_squad_docs') return Promise.resolve(state.docs);
+      if (command === 'mark_squad_doc_broken') {
+        return new Promise((resolve) => {
+          finish = resolve;
+        });
+      }
+      return Promise.resolve(null);
+    });
+    state.docs = [doc('d1', 'Pad'), doc('d2', 'Notes')];
+    render(SquadDocsPanel, { props: { parentId: 'p', mlsGroupId: 'g' } });
+    await fireEvent.click(await screen.findByRole('button', { name: 'More actions for Pad' }));
+    await fireEvent.click(await screen.findByRole('menuitem', { name: 'Mark as broken' }));
+    await waitFor(() =>
+      expect(
+        (screen.getByRole('button', { name: 'More actions for Notes' }) as HTMLButtonElement).disabled
+      ).toBe(true)
+    );
+    finish?.(null);
+    await waitFor(() =>
+      expect(
+        (screen.getByRole('button', { name: 'More actions for Notes' }) as HTMLButtonElement).disabled
+      ).toBe(false)
+    );
   });
 
   it('marks a link broken from the card menu', async () => {

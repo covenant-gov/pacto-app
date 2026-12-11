@@ -43,6 +43,8 @@ describe('AddDocModal', () => {
 
   it('sends without a confirm from the announcements group', async () => {
     render(AddDocModal, { props: { open: true, mlsGroupId: 'g-ann', parentId: 'p', initial: PREFILL, onclose: vi.fn() } });
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+    expect(screen.getByRole('checkbox', { name: /Fetch title and icon/ })).toBeTruthy();
     expect(screen.queryByRole('checkbox', { name: /Everyone in the squad will be able to open it/ })).toBeNull();
     await fireEvent.click(screen.getByRole('button', { name: 'Add doc' }));
     await waitFor(() => expect(sendCalls()).toHaveLength(1));
