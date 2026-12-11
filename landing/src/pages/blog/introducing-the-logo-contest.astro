@@ -2,12 +2,10 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SiteFooter from '../../components/SiteFooter.astro';
 import { blogContent, logoContestPost as post } from '../../content/blog';
-import { logoContestContent } from '../../content/logo-contest';
 
 const base = import.meta.env.BASE_URL.endsWith('/')
   ? import.meta.env.BASE_URL
   : `${import.meta.env.BASE_URL}/`;
-const contestHref = `${base}logo-contest/`;
 ---
 
 <BaseLayout
@@ -16,7 +14,7 @@ const contestHref = `${base}logo-contest/`;
   path={post.path}
   page="blog"
   ogImagePath="assets/logo-contest-og.png"
-  ogImageAlt={logoContestContent.social.imageAlt}
+  ogImageAlt={post.ogImageAlt}
 >
   <main class="rules-page blog-page">
     <article aria-labelledby="post-heading">
@@ -27,16 +25,13 @@ const contestHref = `${base}logo-contest/`;
         <p class="lede">{post.introduction}</p>
       </header>
       <aside class="blog-notice" aria-labelledby="post-status">
-        <p id="post-status"><strong>{logoContestContent.status}</strong></p>
-        <p>{logoContestContent.notice}</p>
+        <p id="post-status"><strong>{post.status}</strong></p>
+        <p>{post.endedNotice}</p>
       </aside>
-      <div class="how-closing-actions">
-        <a class="btn btn-green" href={contestHref}>{post.contestAction}</a>
-      </div>
       <img
         class="blog-image"
         src={`${base}assets/logo-contest-og.png`}
-        alt={logoContestContent.social.imageAlt}
+        alt={post.ogImageAlt}
         width="1200"
         height="630"
       />
@@ -49,10 +44,6 @@ const contestHref = `${base}logo-contest/`;
       <section class="how-closing" aria-labelledby="post-next-heading">
         <h2 id="post-next-heading">{post.closingHeading}</h2>
         <p>{post.closing}</p>
-        <div class="how-closing-actions">
-          <a class="btn btn-green" href={contestHref}>{post.contestAction}</a>
-          <a class="btn btn-ghost-light" href={`${contestHref}#rules`}>{post.rulesAction}</a>
-        </div>
       </section>
     </article>
   </main>

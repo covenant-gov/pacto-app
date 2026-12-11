@@ -22,41 +22,46 @@ export const blogContent = {
 export const logoContestPost = {
   path: 'blog/introducing-the-logo-contest/',
   title: 'Help shape Pacto’s next identity: introducing the logo contest',
-  description: 'A community logo contest is coming soon. Explore the design brief for Pacto’s next identity, with voluntary participation and no cash prize. Entries are not open yet.',
+  description:
+    'Announcing a volunteer community logo contest to explore design directions for Pacto’s next identity. The contest has ended; this post is kept as context for what we asked of entrants.',
   category: 'Community · Design',
-  introduction: 'A community should have a symbol it can make its own. We’re preparing a volunteer logo contest to help shape Pacto’s next identity—and inviting designers and community members to explore the brief before entries open.',
+  status: 'Contest ended',
+  endedNotice:
+    'The logo contest is over. Pacto’s current website and app logo are unchanged until a final selection, rights agreement, and shipped assets are complete.',
+  ogImageAlt: 'Pacto logo contest announcement. Design Pacto’s next identity.',
+  introduction:
+    'A community should have a symbol it can make its own. We ran a volunteer logo contest to explore directions for Pacto’s next identity and published this announcement when we were preparing the brief and rules.',
   sections: [
     {
       heading: 'A mark for private collective action',
       paragraphs: [
         'Pacto brings private conversations, community governance and shared resources together. It is built for people who want to organize without handing their personal data to a centralized platform or passing KYC.',
-        'The next logo should express that purpose: privacy, trust, collective action and community ownership. We’re looking for a simple, distinctive symbol—not a miniature diagram of the technology underneath. The current logo is context, not a template to copy; a handshake is not required.',
+        'We asked for a simple, distinctive symbol—not a miniature diagram of the technology underneath. The logo in use at the time was context, not a template to copy; a handshake was not required.',
       ],
     },
     {
       heading: 'One symbol, from favicon to desktop',
       paragraphs: [
-        'The selected design is intended to become Pacto’s website logo, desktop app icon and in-app identity. It needs to stay recognizable at 16px and 32px, work in monochrome, and hold up on both light and dark backgrounds.',
-        'The planned brief asks for original, entrant-created artwork: editable SVGs in color and one-color versions, a 1024×1024 PNG preview, and a short explanation of the idea. Up to three concepts per entrant are planned. The contest page contains the full file requirements and rules, including the restriction on AI-generated final logo artwork.',
+        'The intended winning design would become Pacto’s website logo, desktop app icon and in-app identity. It needed to stay recognizable at 16px and 32px, work in monochrome, and hold up on both light and dark backgrounds.',
+        'The brief called for original, entrant-created artwork: editable SVGs in color and one-color versions, a 1024×1024 PNG preview, and a short explanation of the idea. Up to three concepts per entrant were allowed. We also restricted AI-generated final logo artwork.',
       ],
     },
     {
       heading: 'Volunteer participation, with clear expectations',
       paragraphs: [
-        'This is not a paid commission. Participation is voluntary and free, and there is no cash prize. The intended reward is adoption of the selected design and public creator credit, subject to completing the disclosed rights agreement and final assets.',
-        'Entrants keep their copyrights. The planned submission permission covers evaluation and limited public display of previews with chosen credit; it does not let Pacto adopt non-winning artwork as its brand. Only the selected logo requires a separate written rights agreement before adoption. Final terms and the named organizer will be published before entries open.',
+        'This was not a paid commission. Participation was voluntary and free, with no cash prize. The intended reward was adoption of the selected design and public creator credit, subject to completing the disclosed rights agreement and final assets.',
+        'Entrants kept their copyrights. Submission permission covered evaluation and limited public display of previews with chosen credit; it did not let Pacto adopt non-winning artwork as its brand. Only a selected logo would require a separate written rights agreement before adoption.',
       ],
     },
     {
       heading: 'A contest inside the community',
       paragraphs: [
-        'Submissions are planned for the Pacto Design Squad’s #logo-contest channel. When joining is available, participants will need a Pacto account and approved Squad membership. Pseudonyms are welcome, and nobody should share a recovery phrase or private key to take part.',
-        'The planned process gives entrants 30 days after opening, followed by screening and a shortlist, seven days of advisory community feedback, and a final ranked selection by maintainers within the next seven days. No calendar dates have been announced. The Squad and channel are still being prepared, so this post is not an invitation to submit today.',
+        'Submissions were planned for the Pacto Design Squad’s #logo-contest channel. Participants would need a Pacto account and approved Squad membership. Pseudonyms were welcome, and nobody should share a recovery phrase or private key to take part.',
+        'The planned timeline gave entrants 30 days after opening, followed by screening and a shortlist, seven days of advisory community feedback, and a final ranked selection by maintainers within the next seven days. That window has now closed.',
       ],
     },
   ],
-  closingHeading: 'Start with the brief',
-  closing: 'Read the contest page for the complete brief, planned rules and submission steps. That page is the source for confirmed dates, organizer contact and joining details when they are ready. For now, explore the direction, share the announcement, and check back before submitting any work.',
-  contestAction: 'Visit the logo contest page',
-  rulesAction: 'Read the planned rules',
+  closingHeading: 'What’s next',
+  closing:
+    'This announcement remains on the blog as context for the design direction we shared with the community. Pacto’s public logo in the app and on the website stays the same until maintainers complete selection, legal clearance, and asset delivery.',
 } as const;

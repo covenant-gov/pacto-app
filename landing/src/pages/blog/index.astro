@@ -2,7 +2,6 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import SiteFooter from '../../components/SiteFooter.astro';
 import { blogContent as content, logoContestPost } from '../../content/blog';
-import { logoContestContent } from '../../content/logo-contest';
 
 const base = import.meta.env.BASE_URL.endsWith('/')
   ? import.meta.env.BASE_URL
@@ -20,7 +19,7 @@ const base = import.meta.env.BASE_URL.endsWith('/')
         <a href={`${base}${logoContestPost.path}`}>{logoContestPost.title}</a>
       </h2>
       <p>{logoContestPost.introduction}</p>
-      <p><strong>{logoContestContent.status}</strong></p>
+      <p><strong>{logoContestPost.status}</strong></p>
       <a class="btn btn-green" href={`${base}${logoContestPost.path}`}>{content.readArticle}</a>
     </article>
 

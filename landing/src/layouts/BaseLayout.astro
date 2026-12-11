@@ -1,5 +1,4 @@
 ---
-import { logoContestContent } from '../content/logo-contest';
 import { blogContent } from '../content/blog';
 
 interface Props {
@@ -8,7 +7,7 @@ interface Props {
   /** Path under the site base, e.g. `` or `wargame/`. */
   path?: string;
   /** Homepage uses in-page anchors; other values are separate routes. */
-  page?: 'home' | 'wargame' | 'how-it-works' | 'logo-contest' | 'blog';
+  page?: 'home' | 'wargame' | 'how-it-works' | 'blog';
   ogImagePath?: string;
   ogImageAlt?: string;
 }
@@ -30,7 +29,6 @@ const canonical = new URL(path, `${origin}${base}`).href;
 const ogImage = new URL(ogImagePath, `${origin}${base}`).href;
 const homeHref = base;
 const howItWorksHref = `${base}how-it-works/`;
-const contestHref = `${base}logo-contest/`;
 
 const aboutHref = page === 'home' ? '#about' : `${homeHref}#about`;
 const valuesHref = page === 'home' ? '#values' : `${homeHref}#values`;
@@ -136,14 +134,6 @@ const bodyClass =
               aria-current={page === 'how-it-works' ? 'page' : undefined}
             >
               How it Works
-            </a>
-          </li>
-          <li>
-            <a
-              href={contestHref}
-              aria-current={page === 'logo-contest' ? 'page' : undefined}
-            >
-              {logoContestContent.navLabel}
             </a>
           </li>
           <li>
