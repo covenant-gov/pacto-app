@@ -18,7 +18,8 @@ const downloadHref = `${base}#download`;
   <main class="rules-page">
     <h1>Wargame</h1>
     <p class="lede">
-      Practice Pacto Gov on Sepolia. Same protocol as real governance, faster clocks, throwaway stack.
+      Practice Pacto Gov on the Sepolia test network. It uses the same rules as real governance, but
+      timers are shorter and nothing you do here affects a real group.
     </p>
 
     <section>
@@ -31,7 +32,8 @@ const downloadHref = `${base}#download`;
         <code>pacto_gov</code> singleton.
       </p>
       <p>
-        Redeploy retires the previous Active game. It does not unwind a real treasury or captain.
+        If you start a new practice game, the old one ends. Your real treasury and captain stay as they
+        are.
       </p>
     </section>
 
@@ -39,10 +41,10 @@ const downloadHref = `${base}#download`;
       <h2>Two channels</h2>
       <ul>
         <li>
-          <code>squad-dashboard</code> — real governance and treasury.
+          <code>squad-dashboard</code>: real governance and treasury.
         </li>
         <li>
-          <code>squad-wargame</code> — play hub. It appears after the first war-game deploy and stays
+          <code>squad-wargame</code>: play hub. It appears after the first war-game deploy and stays
           as a virtual row (not a separate chat group).
         </li>
       </ul>
@@ -86,8 +88,10 @@ const downloadHref = `${base}#download`;
       <h2>What the switch does not change</h2>
       <ul>
         <li>
-          <strong>Mutiny</strong> is always 51% of the snapshot, with no extra vote delay — execute
-          as soon as yeas hit the threshold. It <strong>does expire</strong> after the
+          <strong>Mutiny</strong> passes when the crew passes the mutiny vote at the squad's quorum.
+          Each squad sets its own quorum, which can be a majority (51%) or lower. Mutiny does not depend
+          on the Treasury Authority vote-mode switch, and there is no extra vote delay, so it executes
+          as soon as yeas reach the quorum. It <strong>does expire</strong> after the
           proposal-expiry window (5 minutes in war-game, 7 days in production). After the deadline,
           anyone can expire a stuck mutiny so a failed round does not pin the squad.
         </li>
