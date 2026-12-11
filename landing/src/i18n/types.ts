@@ -198,8 +198,6 @@ export interface LandingMessages {
       paragraphs?: string[];
       items?: string[];
     }>;
-    mutinyItem: string;
-    offboardItem: string;
     closingTitle: string;
     closingBody: string;
     readBlog: string;

@@ -3,7 +3,7 @@ import TwoNetworksDiagram from '../how-it-works/TwoNetworksDiagram.astro';
 import MutualBindDiagram from '../how-it-works/MutualBindDiagram.astro';
 import TwoPartySystemDiagram from '../how-it-works/TwoPartySystemDiagram.astro';
 import GasSponsorshipDiagram from '../how-it-works/GasSponsorshipDiagram.astro';
-import { getMessages, localePath, type Locale } from '../../i18n';
+import { getMessages, localePath, siteAssetUrl, type Locale } from '../../i18n';
 
 interface Props {
   locale: Locale;
@@ -88,7 +88,7 @@ const downloadHref = `${base}#download`;
     <figure class="how-shot concept-diagram" aria-labelledby="hats-tree-caption">
       <div class="how-shot-frame">
         <img
-          src={`${base}assets/how-it-works-hats-tree.png`}
+          src={siteAssetUrl('assets/how-it-works-hats-tree.png')}
           alt={h.hatsAlt}
           width="1024"
           height="957"

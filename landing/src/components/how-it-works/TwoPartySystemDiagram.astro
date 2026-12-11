@@ -23,10 +23,10 @@ const d = getMessages(locale).howItWorks.diagrams.twoParty;
     </div>
 
     <ul class="two-party-edges">
-      <li>{d.edges[0]}</li>
-      <li>{d.edges[1]}</li>
-      <li>{d.edges[2]}</li>
-      <li>{d.edges[3]}</li>
+      <li set:html={d.edges[0]} />
+      <li set:html={d.edges[1]} />
+      <li set:html={d.edges[2]} />
+      <li set:html={d.edges[3]} />
       <li class="two-party-edges-mutiny" set:html={d.mutinyLineHtml} />
     </ul>
 

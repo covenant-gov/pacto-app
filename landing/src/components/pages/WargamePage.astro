@@ -19,32 +19,19 @@ const downloadHref = `${base}#download`;
   <p class="lede">{w.lede}</p>
 
   {
-    w.sections.map((section, index) => {
-      if (index === 4) {
-        return (
-          <section>
-            <h2>{section.heading}</h2>
-            <ul>
-              <li set:html={w.mutinyItem} />
-              <li set:html={w.offboardItem} />
-            </ul>
-          </section>
-        );
-      }
-      return (
-        <section>
-          <h2>{section.heading}</h2>
-          {section.paragraphs?.map((p) => <p set:html={p} />)}
-          {section.items && (
-            <ul>
-              {section.items.map((item) => (
-                <li set:html={item} />
-              ))}
-            </ul>
-          )}
-        </section>
-      );
-    })
+    w.sections.map((section) => (
+      <section>
+        <h2>{section.heading}</h2>
+        {section.paragraphs?.map((p) => <p set:html={p} />)}
+        {section.items && (
+          <ul>
+            {section.items.map((item) => (
+              <li set:html={item} />
+            ))}
+          </ul>
+        )}
+      </section>
+    ))
   }
 
   <section class="how-closing">

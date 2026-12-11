@@ -5,7 +5,15 @@ import { es } from './messages/es';
 const catalogs: Record<Locale, LandingMessages> = { en, es };
 
 export type { Locale, LandingMessages, LandingPageId } from './types';
-export { localePath, absolutePageUrl, alternateLocale, localePrefix } from './paths';
+export {
+  localePath,
+  absolutePageUrl,
+  alternateLocale,
+  localePrefix,
+  siteBase,
+  siteAssetUrl,
+} from './paths';
+export { landingNavigationType, shouldReplaceEnglishWithSpanish } from './lang-redirect';
 
 export function getMessages(locale: Locale): LandingMessages {
   return catalogs[locale];

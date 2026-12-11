@@ -241,13 +241,13 @@ export const en = {
         crewName: 'Crew',
         crewHint: 'Contributors',
         edges: [
-          'The captain picks the crew',
-          'The captain and the crew can both make proposals',
-          'The crew votes on proposals and the treasury (needs a quorum)',
-          'The captain can approve or veto',
+          'The <span class="edge-from">captain</span> picks the <span class="edge-to">crew</span>',
+          'The <span class="edge-from">captain</span> and the <span class="edge-from">crew</span> can both make <span class="edge-to">proposals</span>',
+          'The <span class="edge-from">crew</span> votes on <span class="edge-to">proposals and the treasury</span> (needs a quorum)',
+          'The <span class="edge-from">captain</span> can <span class="edge-to">approve or veto</span>',
         ],
         mutinyLineHtml:
-          'The crew can <strong class="edge-mutiny">mutiny</strong> against the captain',
+          'The <span class="edge-from">crew</span> can <strong class="edge-mutiny">mutiny</strong> against the <span class="edge-to">captain</span>',
         resultLabel: 'The captain can always be replaced',
         resultBody:
           'A new group needs a captain at first. When the community outgrows that setup, the crew can use mutiny to choose a new one.',
@@ -314,6 +314,10 @@ export const en = {
       },
       {
         heading: 'What the switch does not change',
+        items: [
+          "<strong>Mutiny</strong> is always 51% of the snapshot, independent of the Treasury Authority vote-mode switch. There is no extra vote delay, so it executes as soon as yeas hit 51%. It <strong>does expire</strong> after the proposal-expiry window (5 minutes in war-game, 7 days in production). After the deadline, anyone can expire a stuck mutiny so a failed round does not pin the squad.",
+          '<strong>Crew-led offboard</strong> is always quorum-of-cast on Quartermaster, independent of the Treasury Authority switch.',
+        ],
       },
       {
         heading: 'How a round works',
@@ -327,10 +331,6 @@ export const en = {
         ],
       },
     ],
-    mutinyItem:
-      "<strong>Mutiny</strong> is always 51% of the snapshot, independent of the Treasury Authority vote-mode switch. There is no extra vote delay, so it executes as soon as yeas hit 51%. It <strong>does expire</strong> after the proposal-expiry window (5 minutes in war-game, 7 days in production). After the deadline, anyone can expire a stuck mutiny so a failed round does not pin the squad.",
-    offboardItem:
-      '<strong>Crew-led offboard</strong> is always quorum-of-cast on Quartermaster, independent of the Treasury Authority switch.',
     closingTitle: 'Next steps',
     closingBody:
       'Those are the core ideas. For setup and developer detail, use the GitHub docs. To try the app, download Pacto.',

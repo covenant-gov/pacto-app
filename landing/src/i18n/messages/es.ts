@@ -244,13 +244,13 @@ export const es = {
         crewName: 'Tripulación',
         crewHint: 'Quienes contribuyen',
         edges: [
-          'El capitán elige a la tripulación',
-          'El capitán y la tripulación pueden hacer propuestas',
-          'La tripulación vota las propuestas y el tesoro (se necesita quórum)',
-          'El capitán puede aprobar o vetar',
+          'El <span class="edge-from">capitán</span> elige a la <span class="edge-to">tripulación</span>',
+          'El <span class="edge-from">capitán</span> y la <span class="edge-from">tripulación</span> pueden hacer <span class="edge-to">propuestas</span>',
+          'La <span class="edge-from">tripulación</span> vota las <span class="edge-to">propuestas y el tesoro</span> (se necesita quórum)',
+          'El <span class="edge-from">capitán</span> puede <span class="edge-to">aprobar o vetar</span>',
         ],
         mutinyLineHtml:
-          'La tripulación puede hacer un <strong class="edge-mutiny">motín</strong> contra el capitán',
+          'La <span class="edge-from">tripulación</span> puede hacer un <strong class="edge-mutiny">motín</strong> contra el <span class="edge-to">capitán</span>',
         resultLabel: 'Al capitán siempre se le puede reemplazar',
         resultBody:
           'Un grupo nuevo necesita un capitán al principio. Cuando la comunidad ya no cabe en ese esquema, la tripulación puede usar el motín para elegir a otro.',
@@ -317,6 +317,10 @@ export const es = {
       },
       {
         heading: 'Lo que el interruptor no cambia',
+        items: [
+          'Un <strong>motín</strong> siempre es el 51 % de la instantánea, independiente del interruptor de modo de voto del Treasury Authority. No hay retraso extra de votación, así que se ejecuta en cuanto los votos a favor llegan al 51 %. <strong>Sí expira</strong> después de la ventana de expiración de propuestas (5 minutos en war-game, 7 días en producción). Después del plazo, cualquiera puede expirar un motín atascado para que una ronda fallida no bloquee el escuad.',
+          'La <strong>baja liderada por la tripulación</strong> siempre es quórum de votos emitidos en Quartermaster, independiente del interruptor del Treasury Authority.',
+        ],
       },
       {
         heading: 'Cómo funciona una ronda',
@@ -330,10 +334,6 @@ export const es = {
         ],
       },
     ],
-    mutinyItem:
-      'Un <strong>motín</strong> siempre es el 51 % de la instantánea, independiente del interruptor de modo de voto del Treasury Authority. No hay retraso extra de votación, así que se ejecuta en cuanto los votos a favor llegan al 51 %. <strong>Sí expira</strong> después de la ventana de expiración de propuestas (5 minutos en war-game, 7 días en producción). Después del plazo, cualquiera puede expirar un motín atascado para que una ronda fallida no bloquee el escuad.',
-    offboardItem:
-      'La <strong>baja liderada por la tripulación</strong> siempre es quórum de votos emitidos en Quartermaster, independiente del interruptor del Treasury Authority.',
     closingTitle: 'Próximos pasos',
     closingBody:
       'Esas son las ideas principales. Para la configuración y el detalle para desarrolladores, usa la documentación en GitHub. Para probar la app, descarga Pacto.',

@@ -94,7 +94,13 @@ const clientUi = JSON.stringify({
         try {
           if (locale === 'en') {
             var stored = localStorage.getItem(langStorageKey);
-            if (stored === 'es') {
+            var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+            var navigationType =
+              (nav && nav.type) ||
+              (performance.navigation && performance.navigation.type === 2
+                ? 'back_forward'
+                : 'navigate');
+            if (stored === 'es' && navigationType !== 'back_forward') {
               window.location.replace(esBase);
               return;
             }

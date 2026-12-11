@@ -7,12 +7,25 @@ export function localePrefix(locale: Locale): string {
   return locale === 'es' ? 'es/' : '';
 }
 
+export function siteBase(baseUrl: string = import.meta.env.BASE_URL): string {
+  return baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+}
+
+/** Shared files under `public/` — never locale-prefixed. */
+export function siteAssetUrl(
+  relativePath: string,
+  baseUrl: string = import.meta.env.BASE_URL,
+): string {
+  return `${siteBase(baseUrl)}${relativePath.replace(/^\//, '')}`;
+}
+
 /** Path segment after site base, e.g. `how-it-works/` or `` for home. */
-export function localePath(locale: Locale, logicalPath = ''): string {
-  const base = import.meta.env.BASE_URL.endsWith('/')
-    ? import.meta.env.BASE_URL
-    : `${import.meta.env.BASE_URL}/`;
-  return `${base}${localePrefix(locale)}${logicalPath}`;
+export function localePath(
+  locale: Locale,
+  logicalPath = '',
+  baseUrl: string = import.meta.env.BASE_URL,
+): string {
+  return `${siteBase(baseUrl)}${localePrefix(locale)}${logicalPath}`;
 }
 
 export function absolutePageUrl(locale: Locale, logicalPath = ''): string {
