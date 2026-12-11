@@ -97,6 +97,68 @@ function catalogKeys(value: unknown, prefix = ''): string[] {
   );
 }
 
+describe('v5 home top copy', () => {
+  it('keeps English and Spanish home keys in parity', () => {
+    expect(catalogKeys(getMessages('es').home)).toEqual(catalogKeys(getMessages('en').home));
+  });
+
+  it('locks English hero, problem board, anatomy and moves copy', () => {
+    const { home } = getMessages('en');
+    expect(home.heroKicker).toBe('Private messaging + governance');
+    expect(home.heroPoster).toBe('Ningún dueño, solo nosotros.');
+    expect(home.heroPosterAccent).toBe('solo nosotros.');
+    expect(home.heroTranslation).toBe('No owners, just us.');
+    expect(home.heroTitle).toBe('Your community. Your rules. Your data.');
+    expect(home.heroTitleEm).toBe('Your data.');
+    expect(home.problemCloseLead).toBe('Pacto starts from a different assumption:');
+    expect(home.problemBoardStamp).toBe('One policy change from gone.');
+    expect(home.problemBoardRows).toEqual([
+      { left: 'Chats', right: 'Readable' },
+      { left: 'Member lists', right: 'Sellable' },
+      { left: 'Group decisions', right: 'Revocable' },
+    ]);
+    expect(home.whatAnatomy).toHaveLength(4);
+    expect(home.whatAnatomy[0]?.title).toBe('Talk without a middleman.');
+    expect(home.whatAnatomy[3]?.label).toBe('Treasury');
+    expect(home.movesTitle).toBe("Three moves. Then you're organizing.");
+    expect(home.movesLink).toBe('Read How it Works →');
+    expect(home.movesSteps).toHaveLength(3);
+    expect(home).not.toHaveProperty('aboutHiddenTitle');
+    expect(home).not.toHaveProperty('problemImgAlt');
+    expect(home).not.toHaveProperty('whatImgAlt');
+  });
+
+  it('locks Spanish hero, problem board, anatomy and moves copy', () => {
+    const { home } = getMessages('es');
+    expect(home.heroKicker).toBe('Mensajería privada + gobernanza');
+    expect(home.heroPoster).toBe('Ningún dueño, solo nosotros.');
+    expect(home.heroTranslation).toBe('');
+    expect(home.heroTitleEm).toBe('Tus datos.');
+    expect(home.problemCloseLead).toBe('Pacto parte de otra idea:');
+    expect(home.problemBoardYourGroup).toBe('Tu grupo');
+    expect(home.problemBoardStamp).toBe('A un cambio de política de desaparecer.');
+    expect(home.problemBoardRows[1]).toEqual({
+      left: 'Listas de integrantes',
+      right: 'Vendibles',
+    });
+    expect(home.whatAnatomy[1]?.label).toBe('Propuestas');
+    expect(home.whatAnatomy[3]?.title).toBe('Manejen la plata juntos.');
+    expect(home.movesTitle).toBe('Tres pasos y ya están organizados.');
+    expect(home.movesLink).toBe('Lee Cómo funciona →');
+    expect(home.movesSteps[0]?.title).toBe('Crea un escuad.');
+  });
+
+  it('keeps home section markup monolingual', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const dir = join(here, '../components');
+    const files = ['Hero.astro', 'Problem.astro', 'WhatIsPacto.astro', 'ThreeMoves.astro'];
+    for (const name of files) {
+      const source = readFileSync(join(dir, name), 'utf8');
+      expect(source, name).not.toMatch(/l-en|l-es|data-type-switch/);
+    }
+  });
+});
+
 describe('v5 app mocks', () => {
   it('keeps English and Spanish mocks keys in parity', () => {
     expect(catalogKeys(getMessages('es').mocks)).toEqual(catalogKeys(getMessages('en').mocks));

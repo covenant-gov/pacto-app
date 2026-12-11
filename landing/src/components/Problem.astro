@@ -1,0 +1,40 @@
+---
+import type { LandingMessages } from '../i18n/types';
+
+interface Props {
+  home: LandingMessages['home'];
+}
+
+const { home } = Astro.props;
+---
+
+<section class="section" id="problem" data-theme="night" aria-labelledby="problem-title">
+  <div class="container">
+    <div class="problem-grid">
+      <div class="reveal">
+        <p class="eyebrow">{home.problemEyebrow}</p>
+        <h2 class="display section-title problem-title" id="problem-title">{home.problemTitle}</h2>
+        <p class="section-copy">{home.problemBody}</p>
+        <p class="section-copy">
+          <strong>{home.problemCloseLead}</strong>
+          {' '}{home.problemCloseRest}
+        </p>
+      </div>
+      <div class="risk-board reveal">
+        <div class="risk-board-head">
+          <span>{home.problemBoardYourGroup}</span>
+          <span>{home.problemBoardTheirPlatform}</span>
+        </div>
+        <ul class="risk-list">
+          {home.problemBoardRows.map((row) => (
+            <li>
+              <strong>{row.left}</strong>
+              <span>{row.right}</span>
+            </li>
+          ))}
+        </ul>
+        <p class="risk-stamp">{home.problemBoardStamp}</p>
+      </div>
+    </div>
+  </div>
+</section>

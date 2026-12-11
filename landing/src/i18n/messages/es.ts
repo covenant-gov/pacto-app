@@ -55,23 +55,72 @@ export const es = {
     title: 'Pacto',
     description:
       'Pacto es mensajería privada con gobernanza real: chats cifrados, propuestas en la cadena de bloques y tesoro compartido. Tu comunidad, tus reglas, tus datos.',
+    heroKicker: 'Mensajería privada + gobernanza',
+    heroPoster: 'Ningún dueño, solo nosotros.',
+    heroPosterAccent: 'solo nosotros.',
+    heroTranslation: '',
     heroTitle: 'Tu comunidad. Tus reglas. Tus datos.',
+    heroTitleEm: 'Tus datos.',
     heroSub:
       'Pacto es mensajería privada con gobernanza real: pensado para que nadie lea tus mensajes, congele tus fondos ni cierre tu grupo.',
     howItWorks: 'Cómo funciona',
-    aboutHiddenTitle: 'Acerca de Pacto',
     problemEyebrow: 'Problema',
     problemTitle: 'No regales tus datos',
     problemBody:
       'La mayoría de herramientas para comunidades cambian comodidad por control. Tus chats, listas de integrantes y decisiones del grupo viven en servidores de otra persona, legibles, vendibles y a un cambio de política de desaparecer. Ese trato no sirve para grupos que necesitan organizarse en privado.',
-    problemImgAlt:
-      'Chat de un escuad de Pacto hablando de casos de uso comunitarios privados y gobernables',
+    problemCloseLead: 'Pacto parte de otra idea:',
+    problemCloseRest: 'el grupo es la institución, no un inquilino.',
+    problemBoardYourGroup: 'Tu grupo',
+    problemBoardTheirPlatform: 'Su plataforma',
+    problemBoardRows: [
+      { left: 'Chats', right: 'Legibles' },
+      { left: 'Listas de integrantes', right: 'Vendibles' },
+      { left: 'Decisiones del grupo', right: 'Revocables' },
+    ],
+    problemBoardStamp: 'A un cambio de política de desaparecer.',
     whatEyebrow: 'Qué es Pacto',
     whatTitle: 'Una herramienta de comunicación para tu comunidad',
     whatBody:
       'Pacto es infraestructura para comunidades que quieren mensajería cifrada, votaciones en la cadena de bloques y un tesoro compartido, sin intermediarios que tengan las llaves. Tú diriges el grupo; el protocolo lleva los mensajes y registra las decisiones.',
-    whatImgAlt:
-      'Árbol de gobernanza Wargame de un escuad de Pacto con roles, propuestas y tripulación en cadena',
+    whatAnatomy: [
+      {
+        label: 'Chat',
+        title: 'Habla sin intermediarios.',
+        body: 'Cifrado por defecto. Lo que dices se queda entre quienes están en la sala.',
+      },
+      {
+        label: 'Propuestas',
+        title: 'Lleva la pregunta al grupo.',
+        body: 'Sin hilos enterrados, sin un admin que decida por todos.',
+      },
+      {
+        label: 'Voto',
+        title: 'Haz visible la decisión.',
+        body: 'Cada decisión grande queda en cadena y es del grupo.',
+      },
+      {
+        label: 'Tesoro',
+        title: 'Manejen la plata juntos.',
+        body: 'Recojan, gasten y auditen juntos, con las cuentas abiertas.',
+      },
+    ],
+    movesTitle: 'Tres pasos y ya están organizados.',
+    movesSub: 'Empiecen en pequeño. Mantengan su propia forma.',
+    movesLink: 'Lee Cómo funciona →',
+    movesSteps: [
+      {
+        title: 'Crea un escuad.',
+        body: 'Ponle nombre, define las reglas e invita a las primeras personas.',
+      },
+      {
+        title: 'Conversen y decidan.',
+        body: 'Chateen en privado, escriban propuestas y voten cuando importa.',
+      },
+      {
+        title: 'Mantengan los fondos a la vista.',
+        body: 'Cada movimiento del tesoro queda a la vista del grupo.',
+      },
+    ],
     valuesEyebrow: 'Valores',
     valuesTitle: 'Esto es lo que defendemos',
     valuesBody: 'Cada vez que construimos algo nuevo en Pacto, partimos de estos principios.',

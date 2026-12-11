@@ -54,22 +54,72 @@ export const en = {
     title: 'Pacto',
     description:
       'Pacto is private messaging plus real governance: encrypted chats, on-chain proposals, and shared treasury. Your community, your rules, your data.',
+    heroKicker: 'Private messaging + governance',
+    heroPoster: 'Ningún dueño, solo nosotros.',
+    heroPosterAccent: 'solo nosotros.',
+    heroTranslation: 'No owners, just us.',
     heroTitle: 'Your community. Your rules. Your data.',
+    heroTitleEm: 'Your data.',
     heroSub:
       'Pacto is private messaging plus real governance: built so nobody can read your messages, freeze your funds, or shut down your group.',
     howItWorks: 'How it Works',
-    aboutHiddenTitle: 'About Pacto',
     problemEyebrow: 'Problem',
     problemTitle: "Don't give your data away",
     problemBody:
       "Most community tools trade convenience for control. Your chats, member lists, and group decisions live on someone else's servers — readable, sellable, and one policy change away from disappearing. That is the wrong bargain for groups that need to organize privately.",
-    problemImgAlt: 'Pacto squad chat discussing private, governable community use cases',
+    problemCloseLead: 'Pacto starts from a different assumption:',
+    problemCloseRest: 'the group is the institution, not a tenant.',
+    problemBoardYourGroup: 'Your group',
+    problemBoardTheirPlatform: 'Their platform',
+    problemBoardRows: [
+      { left: 'Chats', right: 'Readable' },
+      { left: 'Member lists', right: 'Sellable' },
+      { left: 'Group decisions', right: 'Revocable' },
+    ],
+    problemBoardStamp: 'One policy change from gone.',
     whatEyebrow: 'What is Pacto',
     whatTitle: 'A communication tool for your community',
     whatBody:
       'Pacto is infrastructure for communities that want encrypted messaging, on-chain voting, and a shared treasury — without middlemen holding the keys. You run the group; the protocol carries the messages and records the decisions.',
-    whatImgAlt:
-      'Pacto squad wargame governance tree with roles, proposals, and on-chain crew',
+    whatAnatomy: [
+      {
+        label: 'Chat',
+        title: 'Talk without a middleman.',
+        body: 'Encrypted by default. Your words stay between the people in the room.',
+      },
+      {
+        label: 'Proposals',
+        title: 'Put the question to the group.',
+        body: 'No buried threads, no admin deciding for everyone.',
+      },
+      {
+        label: 'Vote',
+        title: 'Make the decision visible.',
+        body: 'Every big call is recorded on chain and owned by the group.',
+      },
+      {
+        label: 'Treasury',
+        title: 'Hold the money together.',
+        body: 'Collect, spend, and audit together, with the books open.',
+      },
+    ],
+    movesTitle: "Three moves. Then you're organizing.",
+    movesSub: 'Start small. Keep your own shape.',
+    movesLink: 'Read How it Works →',
+    movesSteps: [
+      {
+        title: 'Start a squad.',
+        body: 'Name it, set the rules, invite the first people.',
+      },
+      {
+        title: 'Talk and decide.',
+        body: 'Chat privately, write proposals, vote when it matters.',
+      },
+      {
+        title: 'Keep shared funds in view.',
+        body: 'Every treasury move stays visible to the group.',
+      },
+    ],
     valuesEyebrow: 'Values',
     valuesTitle: 'This is what we stand for',
     valuesBody: 'We stand by these principles every time we build something new for Pacto.',

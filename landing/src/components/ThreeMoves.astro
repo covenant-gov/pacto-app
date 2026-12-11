@@ -1,0 +1,30 @@
+---
+import type { LandingMessages } from '../i18n/types';
+
+interface Props {
+  howItWorksHref: string;
+  home: LandingMessages['home'];
+}
+
+const { howItWorksHref, home } = Astro.props;
+---
+
+<section class="section" id="how" data-theme="slate" aria-labelledby="how-title">
+  <div class="container">
+    <div class="how-grid">
+      <div class="how-intro reveal">
+        <h2 class="display section-title" id="how-title">{home.movesTitle}</h2>
+        <p class="section-copy">{home.movesSub}</p>
+        <a class="steps-link" href={howItWorksHref}>{home.movesLink}</a>
+      </div>
+      <ol class="steps">
+        {home.movesSteps.map((step) => (
+          <li class="reveal">
+            <h3>{step.title}</h3>
+            <p>{step.body}</p>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </div>
+</section>

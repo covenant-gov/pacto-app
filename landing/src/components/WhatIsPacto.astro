@@ -1,0 +1,45 @@
+---
+import type { Locale } from '../i18n';
+import type { LandingMessages } from '../i18n/types';
+import GovernanceAppMock from './mocks/GovernanceAppMock.astro';
+
+interface Props {
+  locale: Locale;
+  home: LandingMessages['home'];
+}
+
+const { locale, home } = Astro.props;
+
+const anatomyClass = [
+  'anatomy-cell anatomy-cell--wide anatomy-cell--crimson reveal',
+  'anatomy-cell anatomy-cell--narrow anatomy-cell--blue anatomy-cell--tint reveal',
+  'anatomy-cell anatomy-cell--narrow anatomy-cell--green reveal',
+  'anatomy-cell anatomy-cell--wide anatomy-cell--tint reveal',
+];
+---
+
+<section class="section" id="what" aria-labelledby="what-title">
+  <div class="container">
+    <div class="what-grid">
+      <div class="reveal">
+        <p class="eyebrow">{home.whatEyebrow}</p>
+        <h2 class="display section-title" id="what-title">{home.whatTitle}</h2>
+        <p class="section-copy">{home.whatBody}</p>
+      </div>
+      <div class="reveal">
+        <GovernanceAppMock locale={locale} />
+      </div>
+    </div>
+    <div class="anatomy-grid">
+      {home.whatAnatomy.map((cell, i) => (
+        <article class={anatomyClass[i]}>
+          <p class="mono">{cell.label}</p>
+          <div>
+            <h3>{cell.title}</h3>
+            <p>{cell.body}</p>
+          </div>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>

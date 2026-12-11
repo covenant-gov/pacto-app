@@ -91,6 +91,7 @@ const clientUi = JSON.stringify({
     <meta name="theme-color" content="#0A0E10" />
     <script is:inline define:vars={{ locale, logicalPath, langStorageKey: LANG_STORAGE_KEY, esBase: localePath('es', logicalPath) }}>
       (function () {
+        document.documentElement.classList.add('js');
         try {
           if (locale === 'en') {
             var stored = localStorage.getItem(langStorageKey);
