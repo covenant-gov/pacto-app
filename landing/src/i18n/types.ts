@@ -196,6 +196,9 @@ export interface LandingMessages {
     noDownloads: string;
     downloadLink: string;
     yourOs: string;
+    copyDesktopLink: string;
+    copySuccess: string;
+    copyFailure: string;
   };
   home: {
     title: string;
@@ -236,6 +239,13 @@ export interface LandingMessages {
     downloadEyebrow: string;
     downloadTitle: string;
     downloadBody: string;
+    downloadNote: string;
+    downloadBuildFromSource: string;
+    downloadPhoneEyebrow: string;
+    downloadPhoneTitle: string;
+    downloadMacArch: string;
+    downloadWinArch: string;
+    downloadLinuxArch: string;
     resourcesTitle: string;
     resourcesBody: string;
     readDocs: string;

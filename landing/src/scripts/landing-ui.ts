@@ -10,6 +10,9 @@ export interface LandingPlatformCopy {
   noDownloads: string;
   downloadLink: string;
   yourOs: string;
+  copyDesktopLink: string;
+  copySuccess: string;
+  copyFailure: string;
 }
 
 export interface LandingThemeCopy {

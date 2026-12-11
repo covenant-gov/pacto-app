@@ -1466,51 +1466,177 @@ html[data-mode="dark"] .theme-toggle .theme-icon-moon {
 }
 
 /* —— Download —— */
-.download {
-  background: var(--bg);
-  text-align: center;
+.download-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(280px, 0.9fr);
+  gap: clamp(28px, 5vw, 64px);
+  align-items: end;
+  margin-bottom: 30px;
 }
 
-.download .section-body {
-  margin: 0 auto 1.75rem;
-  color: var(--ink-muted);
+.download-head .section-copy {
+  margin: 0;
 }
 
-.download-actions {
+.download-note {
+  max-width: 58ch;
+  margin: 22px 0 0;
+  padding-top: 14px;
+  color: var(--fg-2);
+  border-top: 1px solid var(--border);
+  font-size: 1rem;
+  line-height: 1.55;
+}
+
+.download-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.16fr) minmax(280px, 0.84fr);
+  gap: clamp(28px, 4vw, 48px);
+  align-items: start;
+}
+
+.platform-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.platform-grid--3 {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+
+.platform-link {
+  min-height: 108px;
+  padding: 16px 18px;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 16px;
+  align-content: center;
+  color: var(--fg);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
+  text-decoration: none;
+  transition:
+    background-color 180ms var(--ease),
+    border-color 180ms var(--ease),
+    transform 180ms var(--ease);
+}
+
+.platform-grid--3 .platform-link {
+  min-height: 74px;
+  padding: 12px 18px;
+}
+
+.platform-link:hover {
+  background: var(--surface-2);
+  border-color: var(--control, var(--p-control));
+}
+
+.platform-link:active {
+  transform: translateY(1px);
+}
+
+.platform-name {
+  grid-column: 1;
+  color: var(--fg);
+  font-family: var(--disp);
+  font-size: calc(clamp(1.85rem, 3.2vw, 2.7rem) * var(--k));
+  line-height: 0.92;
+  text-transform: uppercase;
+}
+
+.platform-arch {
+  grid-column: 1;
+  color: var(--muted);
+  font-family: "DM Mono", monospace;
+  font-size: 9px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.platform-action {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  padding: 5px 7px;
+  color: var(--p-on-brand);
+  background: var(--p-brand);
+  border-radius: var(--r-chip);
+  font-family: "DM Mono", monospace;
+  font-size: 8px;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.download-extra {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.85rem;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  margin-top: 18px;
+  font-size: 0.95rem;
+}
+
+.download-extra a,
+.download-extra button {
+  color: var(--p-brand);
+  font: inherit;
+  font-weight: 700;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.download-extra button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .platform-note {
-  font-size: 0.9rem;
-  color: var(--text-eyebrow);
+  margin: 12px 0 0;
+  font-size: 0.85rem;
+  color: var(--muted);
 }
 
-.all-downloads {
-  width: min(100%, 420px);
+.phone-note {
+  margin-top: 14px;
+  padding: clamp(18px, 3vw, 28px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 18px 28px;
+  align-items: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r-card);
 }
 
-.all-downloads-toggle {
-  background: var(--surface-chip);
-  border: none;
-  color: var(--ink);
-  font-size: 0.9rem;
-  font-weight: 600;
-  cursor: pointer;
-  padding: 0.65rem 1.1rem;
-  border-radius: 999px;
-  transition: opacity 0.2s ease;
+.phone-note h3 {
+  max-width: 27ch;
+  margin: 8px 0 0;
+  color: var(--fg);
+  font-family: var(--disp);
+  font-size: calc(clamp(1.8rem, 3vw, 2.5rem) * var(--k));
+  font-weight: 400;
+  line-height: 0.96;
+  text-transform: uppercase;
 }
 
-.all-downloads-toggle:hover {
-  opacity: 0.85;
-}
-
-.all-downloads-toggle:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+.copy-status {
+  grid-column: 1 / -1;
+  min-height: 1.3em;
+  margin: 0;
+  color: var(--brand);
+  font-family: "DM Mono", monospace;
+  font-size: 9px;
+  letter-spacing: 0.03em;
+  line-height: 1.4;
+  text-transform: uppercase;
 }
 
 .downloads-list {
@@ -2647,10 +2773,26 @@ body.page-how-it-works {
   .what-grid,
   .how-grid,
   .values-head,
+  .download-head,
+  .download-layout,
   .resources-row,
   .footer-grid,
   .footer-links {
     grid-template-columns: 1fr;
+  }
+
+  .platform-grid,
+  .platform-grid--3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .phone-note {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  .phone-note .btn {
+    justify-self: start;
   }
 
   .split-flip .split-copy,
@@ -2768,14 +2910,12 @@ body.page-how-it-works {
   }
 
   .hero-actions .btn,
-  .values-actions .btn,
-  .download-actions .btn {
+  .values-actions .btn {
     width: 100%;
   }
 
   .hero-actions,
-  .values-actions,
-  .download-actions {
+  .values-actions {
     width: 100%;
   }
 

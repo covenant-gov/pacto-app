@@ -17,6 +17,20 @@ interface ReleaseManifest {
   assets: ReleaseAsset[];
 }
 
+export type DetectPlatformInput = {
+  userAgent?: string;
+  platform?: string;
+  ontouchend?: boolean;
+};
+
+const RELEASES_URL = 'https://github.com/covenant-gov/pacto-app/releases';
+const MAC_OS_LABEL = 'macOS (Apple Silicon)';
+const CARD_PATTERNS: Record<'macos' | 'windows' | 'linux', RegExp> = {
+  macos: /\.dmg$/i,
+  windows: /\.(exe|msi)$/i,
+  linux: /\.(AppImage|deb)$/i,
+};
+
 function readPlatformCopy() {
   try {
     const el = document.getElementById('pacto-landing-ui');
@@ -33,6 +47,8 @@ function readPlatformCopy() {
           hideAllDownloads?: string;
           noDownloads?: string;
           downloadLink?: string;
+          copySuccess?: string;
+          copyFailure?: string;
         };
       };
       return ui.platform ?? null;
@@ -52,43 +68,44 @@ const osIcons: Record<string, string> = {
     '<svg xmlns="http://www.w3.org/2000/svg" version="1.1" viewBox="0 0 800 800"><path d="M143.3729,749.0272c41.2542,4.9268,87.6064,31.6514,126.3972,36.3696,38.9994,4.9243,51.0679-26.5583,51.0679-26.5583,0,0,43.8864-9.8113,90.025-10.9412,46.1834-1.2938,89.9009,9.6052,89.9009,9.6052,0,0,8.4778,19.4165,24.3035,27.8943,15.8257,8.6417,49.8983,9.8113,71.736-13.1959,21.8799-23.1736,80.256-52.3642,113.0348-70.611,32.9874-18.2891,26.9333-46.1809,6.223-54.6587-20.7102-8.4753-37.6633-21.8377-36.3696-47.4771,1.1274-25.4284-18.2891-42.3815-18.2891-42.3815,0,0,16.9953-55.9525,1.1696-102.3022-15.8257-46.1387-68.021-120.3405-108.1478-176.1266-40.1267-55.9525-6.0566-120.5491-42.5901-203.1021C475.2959-7.1355,380.5527-2.2484,329.4847,32.9913c-51.0679,35.2422-35.411,122.6-49.0632,180.0879-12.6266,52.4874-55.3279,79.1176-86.7133,114.9958-32.0112,36.4946-51.8174,91.6835-42.8425,155.1978,3.3455,23.3186,14.8365,54.4335,35.9775,88.7015C188.3014,590.5306,225.0191,639.0531,252.7438,672.8981,279.3791,705.437,284.2617,719.4266,300.0874,728.5622zM343.2987,247.1836c-7.4491,12.7578-17.5867,24.3035-30.7629,33.1876-10.2484,7.0421-22.0995,12.1627-34.9605,14.649-1.0052,8.2273-1.4208,16.7469-1.4208,25.5552,0,74.0299,42.0112,132.0099,97.6158,132.0099,55.2448,0,97.6158-57.98,97.6158-132.0099,0-8.8083-0.4156-17.3279-1.4208-25.5552-12.861-2.4863-24.7122-7.6069-34.9605-14.649-13.1763-8.8841-23.3138-20.4298-30.7629-33.1876-12.6791,4.8725-26.4748,7.5433-40.9121,7.5433S355.9778,252.0561,343.2987,247.1836z"/></svg>',
 };
 
-function detectPlatform(): {
+function detectArch(ua: string, platform: string): string | null {
+  if (ua.includes('aarch64') || ua.includes('arm64') || platform.includes('aarch64') || platform.includes('arm64')) {
+    return 'aarch64';
+  }
+  if (ua.includes('x86_64') || ua.includes('x64') || ua.includes('amd64') || platform.includes('x86_64')) {
+    return 'x86_64';
+  }
+  return null;
+}
+
+function detectPlatform(input: DetectPlatformInput = {}): {
   platform: Platform;
   arch: string | null;
   osLabel: string;
   filePattern: RegExp | null;
 } {
-  const ua = (navigator.userAgent || '').toLowerCase();
-  const platform = (navigator.platform || '').toLowerCase();
-
-  function detectArch(): string | null {
-    if (ua.includes('aarch64') || ua.includes('arm64') || platform.includes('aarch64') || platform.includes('arm64')) {
-      return 'aarch64';
-    }
-    if (ua.includes('x86_64') || ua.includes('x64') || ua.includes('amd64') || platform.includes('x86_64')) {
-      return 'x86_64';
-    }
-    return null;
-  }
+  const nav = typeof navigator !== 'undefined' ? navigator : undefined;
+  const ua = (input.userAgent ?? nav?.userAgent ?? '').toLowerCase();
+  const platform = (input.platform ?? nav?.platform ?? '').toLowerCase();
+  const ontouchend =
+    input.ontouchend ?? (typeof document !== 'undefined' && 'ontouchend' in document);
 
   if (platform.includes('mac')) {
-    const arch = detectArch();
-    const archLabel = arch === 'aarch64' ? ' (Apple Silicon)' : arch === 'x86_64' ? ' (Intel)' : '';
-    return { platform: 'macos', arch, osLabel: `macOS${archLabel}`, filePattern: /\.dmg$/i };
+    return { platform: 'macos', arch: 'aarch64', osLabel: MAC_OS_LABEL, filePattern: /\.dmg$/i };
   }
   if (platform.includes('win')) {
-    return { platform: 'windows', arch: detectArch(), osLabel: 'Windows', filePattern: /\.(exe|msi)$/i };
+    return { platform: 'windows', arch: detectArch(ua, platform), osLabel: 'Windows', filePattern: /\.(exe|msi)$/i };
   }
   if (
     platform.includes('iphone') ||
     platform.includes('ipad') ||
     platform.includes('ipod') ||
-    (ua.includes('mac') && 'ontouchend' in document)
+    (ua.includes('mac') && ontouchend)
   ) {
     return { platform: 'ios', arch: null, osLabel: 'iOS', filePattern: null };
   }
   if (platform.includes('linux') || platform.includes('x11')) {
-    const arch = detectArch();
+    const arch = detectArch(ua, platform);
     const archLabel = arch === 'aarch64' ? ' (ARM64)' : arch === 'x86_64' ? ' (x64)' : '';
     return {
       platform: 'linux',
@@ -97,7 +114,7 @@ function detectPlatform(): {
       filePattern: /\.(AppImage|deb|rpm|tar\.gz|tgz)$/i,
     };
   }
-  const copy = readPlatformCopy();
+  const copy = typeof document !== 'undefined' ? readPlatformCopy() : null;
   return {
     platform: 'other',
     arch: null,
@@ -127,16 +144,54 @@ async function loadManifest(): Promise<ReleaseManifest> {
 }
 
 function getReleasesPageUrl(): string {
-  return 'https://github.com/covenant-gov/pacto-app/releases';
+  return RELEASES_URL;
 }
 
-function getBestAsset(assets: ReleaseAsset[], filePattern: RegExp | null, arch: string | null): ReleaseAsset | null {
+function isIntelMacDmg(name: string): boolean {
+  if (!/\.dmg$/i.test(name)) return false;
+  const lower = name.toLowerCase();
+  return lower.includes('x86_64') || lower.includes('x64') || lower.includes('amd64');
+}
+
+function listedReleaseAssets(assets: ReleaseAsset[]): ReleaseAsset[] {
+  return assets.filter(
+    (a) =>
+      !(a.name.endsWith('.sig') || a.name.endsWith('.txt') || a.name.endsWith('.json')) &&
+      !isIntelMacDmg(a.name)
+  );
+}
+
+function pickByExt(matches: ReleaseAsset[], ext: RegExp): ReleaseAsset | undefined {
+  return matches.find((a) => ext.test(a.name));
+}
+
+function getBestAsset(
+  assets: ReleaseAsset[],
+  filePattern: RegExp | null,
+  arch: string | null
+): ReleaseAsset | null {
   if (!filePattern) return null;
-  const matches = assets.filter((a) => filePattern.test(a.name));
-  if (arch && matches.some((a) => a.arch === arch)) {
-    return matches.find((a) => a.arch === arch) || null;
+  let matches = assets.filter((a) => filePattern.test(a.name));
+  if (matches.some((a) => /\.dmg$/i.test(a.name))) {
+    matches = matches.filter((a) => a.arch === 'aarch64' && !isIntelMacDmg(a.name));
   }
-  return matches[0] || null;
+  if (arch && matches.some((a) => a.arch === arch)) {
+    matches = matches.filter((a) => a.arch === arch);
+  }
+  if (matches.length === 0) return null;
+
+  if (filePattern.test('installer.exe') || filePattern.test('installer.msi')) {
+    return pickByExt(matches, /\.exe$/i) ?? pickByExt(matches, /\.msi$/i) ?? matches[0];
+  }
+
+  const wantsAppImage = filePattern.test('pkg.AppImage');
+  const wantsDeb = filePattern.test('pkg.deb');
+  const wantsRpm = filePattern.test('pkg.rpm');
+  if (wantsAppImage && wantsDeb && !wantsRpm) {
+    return pickByExt(matches, /\.AppImage$/i) ?? pickByExt(matches, /\.deb$/i) ?? matches[0];
+  }
+
+  return matches[0];
 }
 
 function clearOsIcons(btn: HTMLElement) {
@@ -190,6 +245,21 @@ function wireDownloadButtons(
   }
 }
 
+function wirePlatformCards(manifest: ReleaseManifest | null) {
+  const fallback = manifest?.releaseUrl || getReleasesPageUrl();
+  const cards = document.querySelectorAll<HTMLAnchorElement>('[data-platform-card]');
+  for (const card of cards) {
+    const kind = card.getAttribute('data-platform-card');
+    const pattern =
+      kind === 'macos' || kind === 'windows' || kind === 'linux' ? CARD_PATTERNS[kind] : null;
+    const arch = kind === 'macos' ? 'aarch64' : null;
+    const asset = manifest && pattern ? getBestAsset(manifest.assets, pattern, arch) : null;
+    card.href = asset?.url || fallback;
+    card.target = '_blank';
+    card.rel = 'noopener noreferrer';
+  }
+}
+
 function simplifyFilename(name: string): { platform: string; variant: string | null } {
   const arch = name.includes('aarch64') || name.includes('arm64')
     ? 'ARM64'
@@ -220,7 +290,7 @@ function getDisplayPlatform(name: string): string {
 function createOSIconElement(platformName: string): HTMLElement {
   const el = document.createElement('div');
   el.className = 'os-icon';
-  const key = platformName === 'Mac Silicon' || platformName === 'Mac Intel' ? 'macOS' : platformName;
+  const key = platformName === 'Mac Silicon' ? 'macOS' : platformName;
   el.innerHTML = osIcons[key] || osIcons.Linux;
   return el;
 }
@@ -249,9 +319,7 @@ function populateAllDownloads(manifest: ReleaseManifest, detected: Platform) {
   const list = document.getElementById('downloadsList');
   if (!list) return;
 
-  const assets = manifest.assets.filter(
-    (a) => !(a.name.endsWith('.sig') || a.name.endsWith('.txt') || a.name.endsWith('.json'))
-  );
+  const assets = listedReleaseAssets(manifest.assets);
 
   if (assets.length === 0) {
     const empty = document.createElement('p');
@@ -317,7 +385,77 @@ function populateAllDownloads(manifest: ReleaseManifest, detected: Platform) {
   }
 }
 
+function fallbackCopy(): boolean {
+  if (typeof document === 'undefined') return false;
+  const ta = document.createElement('textarea');
+  ta.value = getReleasesPageUrl();
+  ta.setAttribute('readonly', '');
+  ta.style.position = 'fixed';
+  ta.style.left = '-9999px';
+  document.body.appendChild(ta);
+  ta.select();
+  const ok = document.execCommand('copy');
+  ta.remove();
+  return ok;
+}
+
+async function copyDesktopLink(opts?: {
+  clipboardWriteText?: ((text: string) => Promise<void>) | null;
+  fallbackCopy?: () => boolean;
+}): Promise<boolean> {
+  const url = getReleasesPageUrl();
+  const write =
+    opts && 'clipboardWriteText' in opts
+      ? opts.clipboardWriteText
+      : typeof navigator !== 'undefined'
+        ? navigator.clipboard?.writeText?.bind(navigator.clipboard)
+        : undefined;
+  if (write) {
+    try {
+      await write(url);
+      return true;
+    } catch {
+      /* fall through */
+    }
+  }
+  try {
+    return (opts?.fallbackCopy ?? fallbackCopy)();
+  } catch {
+    return false;
+  }
+}
+
+function setCopyStatus(ok: boolean) {
+  const copy = readPlatformCopy();
+  const status = document.querySelector('[data-copy-status]');
+  if (!status) return;
+  status.textContent = ok
+    ? (copy?.copySuccess ?? 'Link copied. Paste it into a message to yourself.')
+    : (copy?.copyFailure ?? 'Copy failed. The link is github.com/covenant-gov/pacto-app/releases');
+}
+
+function wireCopyLink() {
+  const buttons = document.querySelectorAll('[data-copy-link]');
+  for (const btn of buttons) {
+    btn.addEventListener('click', () => {
+      void copyDesktopLink().then(setCopyStatus);
+    });
+  }
+}
+
+function setDownloadFallbackHrefs() {
+  const fallback = getReleasesPageUrl();
+  document.querySelectorAll<HTMLAnchorElement>('.js-download-btn').forEach((btn) => {
+    btn.href = fallback;
+    btn.target = '_blank';
+    btn.rel = 'noopener noreferrer';
+  });
+  wirePlatformCards(null);
+}
+
 async function init(): Promise<void> {
+  wireCopyLink();
+
   const toggleBtn = document.getElementById('toggleDownloads') as HTMLButtonElement | null;
   const downloadsList = document.getElementById('downloadsList');
   const platformNote = document.getElementById('platformNote');
@@ -327,11 +465,12 @@ async function init(): Promise<void> {
     const { platform, arch, osLabel, filePattern } = detectPlatform();
 
     wireDownloadButtons(manifest, platform, arch, osLabel, filePattern);
+    wirePlatformCards(manifest);
 
     const copy = readPlatformCopy();
     if (platformNote) {
       platformNote.textContent =
-        copy?.platformNote ?? 'Available for Windows, macOS & Linux';
+        copy?.platformNote ?? 'Available for Windows, macOS (Apple Silicon) & Linux';
     }
 
     if (toggleBtn && downloadsList) {
@@ -349,12 +488,7 @@ async function init(): Promise<void> {
     }
   } catch (error) {
     console.error('Failed to load release manifest:', error);
-    const fallback = getReleasesPageUrl();
-    document.querySelectorAll<HTMLAnchorElement>('.js-download-btn').forEach((btn) => {
-      btn.href = fallback;
-      btn.target = '_blank';
-      btn.rel = 'noopener noreferrer';
-    });
+    setDownloadFallbackHrefs();
     const copy = readPlatformCopy();
     if (platformNote) {
       platformNote.textContent =
@@ -373,4 +507,14 @@ if (typeof document !== 'undefined') {
   }
 }
 
-export { detectPlatform, loadManifest, simplifyFilename, getDisplayPlatform };
+export {
+  copyDesktopLink,
+  detectPlatform,
+  getBestAsset,
+  getDisplayPlatform,
+  isIntelMacDmg,
+  listedReleaseAssets,
+  loadManifest,
+  populateAllDownloads,
+  simplifyFilename,
+};

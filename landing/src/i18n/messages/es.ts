@@ -44,12 +44,15 @@ export const es = {
     downloadForYourOs: 'Descargar para tu sistema',
     showAllDownloads: 'Ver todas las descargas',
     hideAllDownloads: 'Ocultar descargas',
-    platformNote: 'Disponible para Windows, macOS y Linux',
+    platformNote: 'Disponible para Windows, macOS (Apple Silicon) y Linux',
     platformNoteUnavailable:
       'No pudimos cargar las versiones. Mira todas las versiones en GitHub.',
     noDownloads: 'No hay descargas disponibles',
     downloadLink: 'Descargar',
     yourOs: 'tu sistema',
+    copyDesktopLink: 'Copiar enlace',
+    copySuccess: 'Enlace copiado. Pégalo en un mensaje para ti.',
+    copyFailure: 'No se pudo copiar. El enlace es github.com/covenant-gov/pacto-app/releases',
   },
   home: {
     title: 'Pacto',
@@ -167,6 +170,13 @@ export const es = {
     downloadTitle: 'Empieza a usar Pacto hoy',
     downloadBody:
       'Ya disponible en macOS, Linux y Windows. También puedes tomar el código fuente y compilarlo tú mismo.',
+    downloadNote: 'Por ahora solo para escritorio. Todavía no hay app móvil.',
+    downloadBuildFromSource: 'Compilar desde el código',
+    downloadPhoneEyebrow: '¿Estás en el celular?',
+    downloadPhoneTitle: 'Envíate el enlace de escritorio.',
+    downloadMacArch: 'Apple Silicon',
+    downloadWinArch: 'Escritorio · x64',
+    downloadLinuxArch: 'AppImage · .deb',
     resourcesTitle: 'Todo lo que necesitas para empezar',
     resourcesBody:
       'Desde la configuración hasta los flujos de gobernanza y la gestión del tesoro, la documentación te guía en cada parte de Pacto para que no adivines.',

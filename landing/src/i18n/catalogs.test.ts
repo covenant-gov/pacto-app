@@ -161,15 +161,29 @@ describe('v5 home top copy', () => {
       'Trust.astro',
       'Resources.astro',
       'Faq.astro',
+      'DownloadCta.astro',
     ];
     for (const name of files) {
       const source = readFileSync(join(dir, name), 'utf8');
       expect(source, name).not.toMatch(/l-en|l-es|data-type-switch/);
     }
   });
+
+  it('keeps DownloadCta free of Intel and the old single CTA', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const source = readFileSync(join(here, '../components/DownloadCta.astro'), 'utf8');
+    expect(source).not.toMatch(/Intel/i);
+    expect(source).not.toMatch(/downloadBtn|js-download-btn/);
+    expect(source).toMatch(/data-platform-card="macos"/);
+    expect(source).toMatch(/data-copy-link/);
+  });
 });
 
 describe('v5 home mid and lower copy', () => {
+  it('keeps platform catalogs in English/Spanish parity', () => {
+    expect(catalogKeys(getMessages('es').platform)).toEqual(catalogKeys(getMessages('en').platform));
+  });
+
   it('keeps Trust and FAQ keys in English/Spanish parity', () => {
     const keys = (locale: 'en' | 'es') =>
       catalogKeys(getMessages(locale).home).filter((key) => key.startsWith('trust') || key.startsWith('faq'));
@@ -208,6 +222,38 @@ describe('v5 home mid and lower copy', () => {
     expect(home.faqItems).toHaveLength(6);
     expect(home.faqItems[0]?.answer).not.toMatch(/licencia/i);
     expect(home.faqItems[2]?.gasLink).toBe('Así funciona el gas gratis');
+  });
+
+  it('locks English download and platform copy', () => {
+    const { home, platform } = getMessages('en');
+    expect(home.downloadNote).toBe('Desktop only for now. No mobile app yet.');
+    expect(home.downloadBuildFromSource).toBe('Build from source');
+    expect(home.downloadPhoneEyebrow).toBe('On your phone?');
+    expect(home.downloadPhoneTitle).toBe('Send the desktop link to yourself.');
+    expect(home.downloadMacArch).toBe('Apple Silicon');
+    expect(home.downloadWinArch).toBe('Desktop · x64');
+    expect(home.downloadLinuxArch).toBe('AppImage · .deb');
+    expect(platform.platformNote).toBe('Available for Windows, macOS (Apple Silicon) & Linux');
+    expect(platform.copyDesktopLink).toBe('Copy desktop link');
+    expect(platform.copySuccess).toBe('Link copied. Paste it into a message to yourself.');
+    expect(platform.copyFailure).toBe(
+      'Copy failed. The link is github.com/covenant-gov/pacto-app/releases',
+    );
+  });
+
+  it('locks Spanish download and platform copy', () => {
+    const { home, platform } = getMessages('es');
+    expect(home.downloadNote).toBe('Por ahora solo para escritorio. Todavía no hay app móvil.');
+    expect(home.downloadBuildFromSource).toBe('Compilar desde el código');
+    expect(home.downloadPhoneEyebrow).toBe('¿Estás en el celular?');
+    expect(home.downloadPhoneTitle).toBe('Envíate el enlace de escritorio.');
+    expect(home.downloadWinArch).toBe('Escritorio · x64');
+    expect(platform.platformNote).toBe('Disponible para Windows, macOS (Apple Silicon) y Linux');
+    expect(platform.copyDesktopLink).toBe('Copiar enlace');
+    expect(platform.copySuccess).toBe('Enlace copiado. Pégalo en un mensaje para ti.');
+    expect(platform.copyFailure).toBe(
+      'No se pudo copiar. El enlace es github.com/covenant-gov/pacto-app/releases',
+    );
   });
 });
 
