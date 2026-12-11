@@ -7,7 +7,9 @@ import {
   detectPlatform,
   getBestAsset,
   isIntelMacDmg,
+  labelFor,
   listedReleaseAssets,
+  preservesSectionLink,
 } from './platform';
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -43,6 +45,73 @@ const mixedAssets = [
   }),
   asset('pacto_0.8.2_amd64.deb', 'x86_64', { platform: 'linux' }),
 ];
+
+const platformCopy = {
+  comingSoon: 'Coming Soon',
+  getPactoFor: 'Get Pacto for {os}',
+  downloadFor: 'Download for {os}',
+};
+
+function sectionLinkBtn(attrs: { style?: string; href?: string; headerCta?: boolean }) {
+  return {
+    getAttribute(name: string) {
+      if (name === 'data-label-style') return attrs.style ?? null;
+      if (name === 'href') return attrs.href ?? '';
+      return null;
+    },
+    classList: { contains: (c: string) => c === 'header-cta' && Boolean(attrs.headerCta) },
+  };
+}
+
+describe('preservesSectionLink', () => {
+  it('keeps nav and header anchors on the download section', () => {
+    expect(preservesSectionLink(sectionLinkBtn({ style: 'nav', href: '#download' }))).toBe(true);
+    expect(preservesSectionLink(sectionLinkBtn({ headerCta: true, href: '/es/#download' }))).toBe(
+      true,
+    );
+  });
+
+  it('keeps in-page download anchors from release wiring', () => {
+    expect(preservesSectionLink(sectionLinkBtn({ style: 'get', href: '#download' }))).toBe(true);
+    expect(
+      preservesSectionLink(sectionLinkBtn({ style: 'get', href: '/pacto-app/es/#download' })),
+    ).toBe(true);
+  });
+
+  it('allows release wiring for the primary download cta', () => {
+    expect(
+      preservesSectionLink(
+        sectionLinkBtn({ style: 'get', href: 'https://github.com/covenant-gov/pacto-app/releases' }),
+      ),
+    ).toBe(false);
+  });
+});
+
+describe('labelFor', () => {
+  it('keeps the short nav label without os details', () => {
+    expect(
+      labelFor('nav', 'macOS (Apple Silicon)', 'macos', {
+        navLabel: 'Get Pacto',
+        copy: platformCopy,
+      }),
+    ).toBe('Get Pacto');
+    expect(
+      labelFor('nav', 'macOS (Apple Silicon)', 'macos', {
+        navLabel: 'Descargar Pacto',
+        copy: platformCopy,
+      }),
+    ).toBe('Descargar Pacto');
+  });
+
+  it('expands get and download styles with the os label', () => {
+    expect(
+      labelFor('get', 'macOS (Apple Silicon)', 'macos', { copy: platformCopy }),
+    ).toBe('Get Pacto for macOS (Apple Silicon)');
+    expect(labelFor('download', 'Windows', 'windows', { copy: platformCopy })).toBe(
+      'Download for Windows',
+    );
+  });
+});
 
 describe('detectPlatform macOS', () => {
   it('labels Intel Mac UA as Apple Silicon, never Intel', () => {

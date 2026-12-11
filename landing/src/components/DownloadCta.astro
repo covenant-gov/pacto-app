@@ -26,41 +26,16 @@ const repoHref = 'https://github.com/covenant-gov/pacto-app';
     </div>
     <div class="download-layout">
       <div>
-        <div class="platform-grid platform-grid--3">
-          <a
-            class="platform-link reveal"
-            data-platform-card="macos"
-            href={releasesHref}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <span class="platform-name">macOS</span>
-            <span class="platform-arch">{m.home.downloadMacArch}</span>
-            <span class="platform-action">{m.platform.downloadLink}</span>
-          </a>
-          <a
-            class="platform-link reveal"
-            data-platform-card="windows"
-            href={releasesHref}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <span class="platform-name">Windows</span>
-            <span class="platform-arch">{m.home.downloadWinArch}</span>
-            <span class="platform-action">{m.platform.downloadLink}</span>
-          </a>
-          <a
-            class="platform-link reveal"
-            data-platform-card="linux"
-            href={releasesHref}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <span class="platform-name">Linux</span>
-            <span class="platform-arch">{m.home.downloadLinuxArch}</span>
-            <span class="platform-action">{m.platform.downloadLink}</span>
-          </a>
-        </div>
+        <a
+          class="btn btn--primary download-primary js-download-btn reveal"
+          href={releasesHref}
+          data-label-style="get"
+          id="downloadPrimaryBtn"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span class="js-download-label">{m.layout.getPacto}</span>
+        </a>
         <div class="download-extra">
           <button type="button" id="toggleDownloads">{m.platform.showAllDownloads}</button>
           <a href={repoHref} target="_blank" rel="noopener noreferrer">

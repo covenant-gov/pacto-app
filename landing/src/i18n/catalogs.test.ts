@@ -24,6 +24,13 @@ describe('wargame switch-exceptions copy', () => {
 });
 
 describe('v5 layout copy', () => {
+  it('keeps a short nav download CTA in BaseLayout', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const source = readFileSync(join(here, '../layouts/BaseLayout.astro'), 'utf8');
+    expect(source).toMatch(/data-label-style="nav"/);
+    expect(source).toMatch(/layout: \{ getPacto: m\.layout\.getPacto \}/);
+  });
+
   it('uses the locked English nav labels', () => {
     const { layout, home } = getMessages('en');
     expect(layout.navProblem).toBe('Problem');
@@ -233,12 +240,13 @@ describe('v5 home top copy', () => {
     }
   });
 
-  it('keeps DownloadCta free of Intel and the old single CTA', () => {
+  it('keeps DownloadCta on a single os-detect primary cta', () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const source = readFileSync(join(here, '../components/DownloadCta.astro'), 'utf8');
     expect(source).not.toMatch(/Intel/i);
-    expect(source).not.toMatch(/downloadBtn|js-download-btn/);
-    expect(source).toMatch(/data-platform-card="macos"/);
+    expect(source).not.toMatch(/data-platform-card/);
+    expect(source).toMatch(/id="downloadPrimaryBtn"/);
+    expect(source).toMatch(/js-download-btn/);
     expect(source).toMatch(/data-copy-link/);
   });
 });

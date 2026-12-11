@@ -59,6 +59,7 @@ const clientUi = JSON.stringify({
   locale,
   platform: m.platform,
   theme: m.theme,
+  layout: { getPacto: m.layout.getPacto },
 });
 ---
 
@@ -211,7 +212,7 @@ const clientUi = JSON.stringify({
           <a
             class="btn btn--primary header-cta js-download-btn"
             href={downloadHref}
-            data-label-style="get"
+            data-label-style="nav"
             id="navGetPacto"
           >
             <span class="js-download-label">{m.layout.getPacto}</span>
