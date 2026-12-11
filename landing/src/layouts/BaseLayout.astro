@@ -44,7 +44,6 @@ const langSwitchHref = localePath(otherLocale, logicalPath);
 
 const problemHref = page === 'home' ? '#problem' : `${homeHref}#problem`;
 const whatHref = page === 'home' ? '#what' : `${homeHref}#what`;
-const valuesHref = page === 'home' ? '#values' : `${homeHref}#values`;
 const featuresHref = page === 'home' ? '#features' : `${homeHref}#features`;
 const downloadHref = page === 'home' ? '#download' : `${homeHref}#download`;
 
@@ -155,7 +154,6 @@ const clientUi = JSON.stringify({
             <li><a href={problemHref}>{m.layout.navProblem}</a></li>
             <li><a href={whatHref}>{m.layout.navWhat}</a></li>
             <li><a href={featuresHref}>{m.layout.navFeatures}</a></li>
-            <li><a href={valuesHref}>{m.layout.navValues}</a></li>
             <li>
               <a href={howItWorksHref} aria-current={page === 'how-it-works' ? 'page' : undefined}>
                 {m.layout.navHowItWorks}

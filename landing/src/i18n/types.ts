@@ -161,7 +161,6 @@ export interface LandingMessages {
     skipToContent: string;
     navProblem: string;
     navWhat: string;
-    navValues: string;
     navFeatures: string;
     navDownload: string;
     navHowItWorks: string;
@@ -227,9 +226,6 @@ export interface LandingMessages {
     movesSub: string;
     movesLink: string;
     movesSteps: Array<{ title: string; body: string }>;
-    valuesEyebrow: string;
-    valuesTitle: string;
-    valueCards: Array<{ title: string; body: string }>;
     featuresEyebrow: string;
     featuresTitle: string;
     featuresVideoAria: string;

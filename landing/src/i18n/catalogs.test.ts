@@ -20,7 +20,6 @@ describe('v5 layout copy', () => {
     expect(layout.navProblem).toBe('Problem');
     expect(layout.navWhat).toBe('What is Pacto');
     expect(layout.navFeatures).toBe('Features');
-    expect(layout.navValues).toBe('Values');
     expect(layout.navHowItWorks).toBe('How it works');
     expect(layout.navDownload).toBe('Download');
     expect(layout.skipToContent).toBe('Skip to content');
@@ -28,7 +27,6 @@ describe('v5 layout copy', () => {
     expect(layout.footerOwners).toBe('No owners, just us.');
     expect(layout.footerFoss).toBe('Free and open source · desktop');
     expect(home.problemEyebrow).toBe('Problem');
-    expect(home.valuesEyebrow).toBe('Values');
     expect(home.featuresEyebrow).toBe('Features');
     expect(layout).not.toHaveProperty('navAbout');
     expect(layout).not.toHaveProperty('navBlog');
@@ -39,7 +37,6 @@ describe('v5 layout copy', () => {
     expect(layout.navProblem).toBe('Problema');
     expect(layout.navWhat).toBe('Qué es Pacto');
     expect(layout.navFeatures).toBe('Funciones');
-    expect(layout.navValues).toBe('Valores');
     expect(layout.navHowItWorks).toBe('Cómo funciona');
     expect(layout.navDownload).toBe('Descargar');
     expect(layout.skipToContent).toBe('Saltar al contenido');
@@ -48,7 +45,6 @@ describe('v5 layout copy', () => {
     expect(layout.footerFoss).toBe('Software libre · escritorio');
     expect(layout.footerTagline).toBe('Tu comunidad. Tus reglas. Tus datos.');
     expect(home.problemEyebrow).toBe('Problema');
-    expect(home.valuesEyebrow).toBe('Valores');
     expect(home.featuresEyebrow).toBe('Funciones');
   });
 });
@@ -201,7 +197,6 @@ describe('v5 home top copy', () => {
       'WhatIsPacto.astro',
       'ThreeMoves.astro',
       'Features.astro',
-      'Values.astro',
       'Trust.astro',
       'Faq.astro',
       'DownloadCta.astro',

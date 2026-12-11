@@ -12,7 +12,6 @@ export const en = {
     skipToContent: 'Skip to content',
     navProblem: 'Problem',
     navWhat: 'What is Pacto',
-    navValues: 'Values',
     navFeatures: 'Features',
     navDownload: 'Download',
     navHowItWorks: 'How it works',
@@ -120,26 +119,6 @@ export const en = {
       {
         title: 'Keep shared funds in view.',
         body: 'Every treasury move stays visible to the group.',
-      },
-    ],
-    valuesEyebrow: 'Values',
-    valuesTitle: 'This is what we stand for',
-    valueCards: [
-      {
-        title: 'Private by design, not by promise.',
-        body: 'End-to-end encryption and metadata-protected groups mean your conversations stay between members — not on a server that can be mined or subpoenaed.',
-      },
-      {
-        title: 'Resistant to shutdown: no one holds the kill switch.',
-        body: 'No central host can freeze your community. Relays and on-chain state keep coordination alive even when a single operator goes dark.',
-      },
-      {
-        title: 'Governed by you: every big decision, on-chain and visible.',
-        body: 'Proposals and votes settle on chain so authority is explicit, auditable, and owned by the group — not buried in an admin panel.',
-      },
-      {
-        title: 'Made for doing things, not for speculating.',
-        body: 'Pacto is infrastructure for organizing and governing together. It is not a speculative token game or engagement farm.',
       },
     ],
     featuresEyebrow: 'Features',

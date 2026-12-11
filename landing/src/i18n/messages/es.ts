@@ -12,7 +12,6 @@ export const es = {
     skipToContent: 'Saltar al contenido',
     navProblem: 'Problema',
     navWhat: 'Qué es Pacto',
-    navValues: 'Valores',
     navFeatures: 'Funciones',
     navDownload: 'Descargar',
     navHowItWorks: 'Cómo funciona',
@@ -121,26 +120,6 @@ export const es = {
       {
         title: 'Mantengan los fondos a la vista.',
         body: 'Cada movimiento del tesoro queda a la vista del grupo.',
-      },
-    ],
-    valuesEyebrow: 'Valores',
-    valuesTitle: 'Esto es lo que defendemos',
-    valueCards: [
-      {
-        title: 'Privado por diseño, no por promesa.',
-        body: 'El cifrado de extremo a extremo y los grupos con metadatos protegidos mantienen las conversaciones entre integrantes, no en un servidor que se pueda minar o solicitar por subpoena.',
-      },
-      {
-        title: 'Resistente al apagón: nadie tiene el interruptor.',
-        body: 'Ningún anfitrión central puede congelar tu comunidad. Los relés y el estado en cadena mantienen viva la coordinación aunque un operador se caiga.',
-      },
-      {
-        title: 'Gobernado por ti: cada decisión grande, en cadena y visible.',
-        body: 'Las propuestas y votaciones quedan en cadena para que la autoridad sea explícita, auditable y del grupo, no escondida en un panel de administración.',
-      },
-      {
-        title: 'Hecho para hacer cosas, no para especular.',
-        body: 'Pacto es infraestructura para organizarse y gobernar juntos. No es un juego de tokens ni una granja de engagement.',
       },
     ],
     featuresEyebrow: 'Funciones',

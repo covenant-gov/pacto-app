@@ -1220,7 +1220,6 @@ html[data-mode="dark"] .theme-switch .ts-dark {
 #problem,
 #what,
 #how,
-#values,
 #features,
 #trust,
 #download,
@@ -1321,63 +1320,6 @@ html[data-mode="dark"] .theme-switch .ts-dark {
   display: block;
   width: 72px;
   height: 72px;
-}
-
-/* —— Values —— */
-.manifesto .section-title {
-  max-width: none;
-}
-
-.manifesto-list {
-  margin: clamp(38px, 5vw, 62px) 0 0;
-  padding: 0;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0 clamp(32px, 5vw, 68px);
-  list-style: none;
-}
-
-.manifesto-item {
-  padding: 22px 0 34px;
-  border-top: 1px solid var(--border);
-}
-
-.manifesto-tag {
-  color: var(--brand);
-}
-
-.manifesto-num {
-  color: var(--p-brand);
-  font-family: "DM Mono", monospace;
-  font-size: 12px;
-}
-
-.manifesto-item:nth-child(2) .manifesto-tag {
-  color: var(--poster-blue);
-}
-
-.manifesto-item:nth-child(3) .manifesto-tag {
-  color: var(--brand);
-}
-
-.manifesto-item:nth-child(4) .manifesto-tag {
-  color: var(--poster-blue);
-}
-
-.manifesto-item h3 {
-  margin: 14px 0 10px;
-  color: var(--fg);
-  font-family: var(--disp);
-  font-size: calc(clamp(2.1rem, 3.8vw, 3.5rem) * var(--k));
-  font-weight: 400;
-  line-height: 0.92;
-  text-transform: uppercase;
-}
-
-.manifesto-item p {
-  max-width: 47ch;
-  margin: 0;
-  color: var(--fg-2);
 }
 
 /* —— Features —— */
@@ -2307,7 +2249,6 @@ html[data-mode="dark"] .theme-switch .ts-dark {
     grid-template-columns: minmax(0, 1fr) minmax(310px, 0.9fr);
   }
 
-  .manifesto-list,
   .trust-grid {
     grid-template-columns: 1fr;
   }
