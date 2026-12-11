@@ -48,6 +48,7 @@ describe('AddDocModal', () => {
     expect(screen.queryByRole('checkbox', { name: /Everyone in the squad will be able to open it/ })).toBeNull();
     await fireEvent.click(screen.getByRole('button', { name: 'Add doc' }));
     await waitFor(() => expect(sendCalls()).toHaveLength(1));
+    expect(invoke.mock.calls.map(([c]) => c)).not.toContain('fetch_squad_doc_preview');
   });
 
   it('rejects a non-http link without sending', async () => {
@@ -109,6 +110,7 @@ describe('AddDocModal', () => {
     await fireEvent.click(screen.getByRole('button', { name: 'Add doc' }));
     await waitFor(() => expect(sendCalls()).toHaveLength(1));
     expect(invoke).toHaveBeenCalledWith('fetch_squad_doc_preview', { url: 'https://cryptpad.fr/pad/#/2/pad/edit/k' });
+    expect(invoke.mock.calls.filter(([c]) => c === 'fetch_squad_doc_preview')).toHaveLength(1);
     expect(sendCalls()[0]).toEqual([
       'send_squad_doc_add',
       {
@@ -119,5 +121,35 @@ describe('AddDocModal', () => {
         preview: { title: 'Meeting notes', faviconDataUrl: 'data:image/png;base64,AQID' },
       },
     ]);
+  });
+
+  it('saves the URL that was fetched even if the field is edited during the request', async () => {
+    let finish: ((value: unknown) => void) | undefined;
+    invoke.mockImplementation((command: string) => {
+      if (command === 'fetch_squad_doc_preview') {
+        return new Promise((resolve) => {
+          finish = resolve;
+        });
+      }
+      return Promise.resolve(null);
+    });
+    render(AddDocModal, {
+      props: {
+        open: true,
+        mlsGroupId: 'g-ann',
+        parentId: 'p',
+        initial: { url: 'https://example.com/a', title: 'Pad', channelId: null, note: null },
+        onclose: vi.fn(),
+      },
+    });
+    await fireEvent.click(screen.getByRole('checkbox', { name: /Fetch title and icon/ }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Add doc' }));
+    const urlInput = screen.getByLabelText('Link') as HTMLInputElement;
+    expect(urlInput.disabled).toBe(true);
+    await fireEvent.input(urlInput, { target: { value: 'https://evil.example/b' } });
+    finish?.({ title: 'From A', faviconDataUrl: null, status: 'ok' });
+    await waitFor(() => expect(sendCalls()).toHaveLength(1));
+    expect(invoke).toHaveBeenCalledWith('fetch_squad_doc_preview', { url: 'https://example.com/a' });
+    expect((sendCalls()[0][1] as { doc: { url: string } }).doc.url).toBe('https://example.com/a');
   });
 });

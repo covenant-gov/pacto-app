@@ -99,12 +99,13 @@
       error = tFn('docs.add.errorNotReady');
       return;
     }
+    const url = values.url.trim();
     let preview: SquadDocPreviewInput | null = null;
     if (!isEdit && fetchPreview) {
       fetchingPreview = true;
       error = '';
       try {
-        const probe = await fetchSquadDocPreview(values.url.trim());
+        const probe = await fetchSquadDocPreview(url);
         if (!values.title.trim() && probe.title) values.title = probe.title;
         preview = { title: probe.title, faviconDataUrl: probe.faviconDataUrl };
       } catch {
@@ -113,13 +114,18 @@
         return;
       }
       fetchingPreview = false;
-      const stillInvalid = validateSquadDocForm(values);
+      const stillInvalid = validateSquadDocForm({ ...values, url });
       if (stillInvalid) {
         error = tFn(`docs.add.error.${stillInvalid}`);
         return;
       }
     }
-    const params = { mlsGroupId: gid, parentId: pid, docId: draftId, doc: squadDocInputFromForm(values) };
+    const params = {
+      mlsGroupId: gid,
+      parentId: pid,
+      docId: draftId,
+      doc: { ...squadDocInputFromForm(values), url },
+    };
     saving = true;
     error = '';
     try {
@@ -157,7 +163,7 @@
         type="url"
         class="field-input"
         bind:value={values.url}
-        disabled={saving}
+        disabled={saving || fetchingPreview}
         autocomplete="off"
         placeholder={$t('docs.add.urlPlaceholder')}
       />
@@ -168,13 +174,13 @@
         type="text"
         class="field-input"
         bind:value={values.title}
-        disabled={saving}
+        disabled={saving || fetchingPreview}
         autocomplete="off"
         placeholder={$t('docs.add.titlePlaceholder')}
       />
 
       <label class="field-label" for="doc-channel">{$t('docs.add.channelLabel')}</label>
-      <select id="doc-channel" class="field-input" bind:value={values.channelId} disabled={saving}>
+      <select id="doc-channel" class="field-input" bind:value={values.channelId} disabled={saving || fetchingPreview}>
         <option value="">{$t('docs.add.channelNone')}</option>
         {#each channelOptions as option (option.groupId)}
           <option value={option.groupId}>#{option.name}</option>
@@ -186,7 +192,7 @@
         id="doc-note"
         class="field-input field-textarea"
         bind:value={values.note}
-        disabled={saving}
+        disabled={saving || fetchingPreview}
         rows="3"
         placeholder={$t('docs.add.notePlaceholder')}
       ></textarea>
@@ -202,7 +208,7 @@
 
       {#if requireSquadConfirm && !isEdit}
         <label class="field-check">
-          <input type="checkbox" bind:checked={squadConfirmed} disabled={saving} />
+          <input type="checkbox" bind:checked={squadConfirmed} disabled={saving || fetchingPreview} />
           {$t('docs.add.squadConfirm')}
         </label>
       {/if}

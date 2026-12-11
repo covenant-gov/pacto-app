@@ -4,6 +4,7 @@
 //! that setting is on), sends no cookies or Referer, and never includes the
 //! URL fragment or secret-named query pairs.
 
+use std::net::{Ipv4Addr, Ipv6Addr};
 use std::time::Duration;
 
 use base64::{engine::general_purpose, Engine as _};
@@ -78,10 +79,43 @@ pub fn doc_fetch_url(raw: &str) -> Result<String, String> {
     }
     let parsed = url::Url::parse(&stripped).map_err(|_| "squad_doc_invalid_url".to_string())?;
     let http = matches!(parsed.scheme(), "http" | "https");
-    if !http || parsed.host_str().is_none_or(|h| h.is_empty()) {
+    if !http || parsed.host_str().is_none_or(|h| h.is_empty()) || fetch_host_blocked(&parsed) {
         return Err("squad_doc_invalid_url".into());
     }
     Ok(stripped)
+}
+
+/// Loopback, RFC1918, link-local, and localhost names. Hostnames are not
+/// resolved here so Tor SOCKS DNS is not bypassed.
+fn fetch_host_blocked(parsed: &url::Url) -> bool {
+    match parsed.host() {
+        Some(url::Host::Domain(host)) => {
+            let host = host.trim_end_matches('.').to_ascii_lowercase();
+            host == "localhost" || host.ends_with(".localhost") || host.ends_with(".local")
+        }
+        Some(url::Host::Ipv4(ip)) => ipv4_blocked(ip),
+        Some(url::Host::Ipv6(ip)) => ipv6_blocked(ip),
+        None => true,
+    }
+}
+
+fn ipv4_blocked(ip: Ipv4Addr) -> bool {
+    ip.is_loopback()
+        || ip.is_private()
+        || ip.is_link_local()
+        || ip.is_unspecified()
+        || ip.is_broadcast()
+        || matches!(ip.octets(), [100, b, ..] if (64..128).contains(&b))
+}
+
+fn ipv6_blocked(ip: Ipv6Addr) -> bool {
+    if ip.is_loopback() || ip.is_unspecified() || ip.is_unicast_link_local() {
+        return true;
+    }
+    if ip.segments()[0] & 0xfe00 == 0xfc00 {
+        return true;
+    }
+    ip.to_ipv4_mapped().is_some_and(ipv4_blocked)
 }
 
 pub fn classify_http_status(code: u16) -> LinkStatus {
@@ -102,7 +136,13 @@ fn privacy_client_builder() -> Result<reqwest::ClientBuilder, String> {
 
 fn privacy_client() -> Result<reqwest::Client, String> {
     privacy_client_builder()?
-        .redirect(reqwest::redirect::Policy::limited(5))
+        .redirect(reqwest::redirect::Policy::custom(|attempt| {
+            if attempt.previous().len() >= 5 || fetch_host_blocked(attempt.url()) {
+                attempt.error("blocked redirect")
+            } else {
+                attempt.follow()
+            }
+        }))
         .build()
         .map_err(|e| e.to_string())
 }
@@ -298,15 +338,23 @@ pub async fn probe_doc_url(raw_url: &str, with_favicon: bool) -> Result<DocProbe
             status,
         });
     }
-    let bytes = read_limited(response, MAX_HTML_BYTES)
-        .await
-        .unwrap_or_default();
+    let page_url = page_url_after_redirect(&fetch_url, response.url().as_str());
+    let bytes = match html_bytes_for_ok_status(read_limited(response, MAX_HTML_BYTES).await) {
+        Ok(bytes) => bytes,
+        Err(status) => {
+            return Ok(DocProbe {
+                title: None,
+                favicon_data_url: None,
+                status,
+            });
+        }
+    };
     let html = String::from_utf8_lossy(&bytes);
-    let (title, favicon_url) = parse_preview_html(&html, &fetch_url);
+    let (title, favicon_url) = parse_preview_html(&html, &page_url);
     let favicon_data_url = if with_favicon {
         if let Ok(icon_client) = favicon_client() {
-            let href = favicon_url.unwrap_or_else(|| format!("{}/favicon.ico", origin(&fetch_url)));
-            fetch_favicon(&icon_client, &fetch_url, &href).await
+            let href = favicon_url.unwrap_or_else(|| format!("{}/favicon.ico", origin(&page_url)));
+            fetch_favicon(&icon_client, &page_url, &href).await
         } else {
             None
         }
@@ -318,6 +366,15 @@ pub async fn probe_doc_url(raw_url: &str, with_favicon: bool) -> Result<DocProbe
         favicon_data_url,
         status,
     })
+}
+
+fn html_bytes_for_ok_status(body: Result<Vec<u8>, String>) -> Result<Vec<u8>, LinkStatus> {
+    body.map_err(|_| LinkStatus::Unreachable)
+}
+
+/// Favicon relative hrefs follow the URL after redirects, not the typed link.
+fn page_url_after_redirect(requested: &str, final_url: &str) -> String {
+    doc_fetch_url(final_url).unwrap_or_else(|_| requested.to_string())
 }
 
 fn origin(url: &str) -> String {
@@ -398,6 +455,42 @@ mod tests {
         // Unparseable input is returned unchanged by strip_fetch_secrets; the
         // leftover `#` must still fail closed so a CryptPad key cannot slip through.
         assert!(doc_fetch_url("not a url#/2/pad/edit/s3cretKey").is_err());
+    }
+
+    #[test]
+    fn private_and_loopback_hosts_are_refused() {
+        assert!(doc_fetch_url("http://127.0.0.1/pad").is_err());
+        assert!(doc_fetch_url("http://localhost/pad").is_err());
+        assert!(doc_fetch_url("http://192.168.1.9/pad").is_err());
+        assert!(doc_fetch_url("http://10.0.0.1/pad").is_err());
+        assert!(doc_fetch_url("http://[::1]/pad").is_err());
+        assert!(doc_fetch_url("https://cryptpad.fr/pad").is_ok());
+    }
+
+    #[test]
+    fn dropped_body_on_ok_status_is_unreachable() {
+        assert_eq!(
+            html_bytes_for_ok_status(Err("eof".into())),
+            Err(LinkStatus::Unreachable)
+        );
+        assert_eq!(
+            html_bytes_for_ok_status(Ok(b"<html>".to_vec())).unwrap(),
+            b"<html>"
+        );
+    }
+
+    #[test]
+    fn favicon_base_follows_the_redirected_page() {
+        assert_eq!(
+            page_url_after_redirect("https://t.co/x", "https://docs.example.com/pad/"),
+            "https://docs.example.com/pad/"
+        );
+        let html = r#"<html><head><link rel="icon" href="icon.png"></head></html>"#;
+        let (_, favicon) = parse_preview_html(html, "https://docs.example.com/pad/");
+        assert_eq!(
+            favicon.as_deref(),
+            Some("https://docs.example.com/pad/icon.png")
+        );
     }
 
     #[test]
