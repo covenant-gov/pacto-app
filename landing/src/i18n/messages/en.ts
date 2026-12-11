@@ -171,6 +171,57 @@ export const en = {
       "From setup to governance flows to managing your treasury, our docs walk you through every part of Pacto so you're never guessing.",
     readDocs: 'Read the Docs',
     wargame: 'Wargame',
+    trustTitle: 'Trust is a structure, not a slogan.',
+    trustSub: "You don't have to take our word for it.",
+    trustCards: [
+      {
+        title: 'Open source',
+        body: 'Read the code and the commits. See what the app actually does.',
+        linkLabel: 'covenant-gov/pacto-app',
+      },
+      {
+        title: 'Signed builds',
+        body: 'Download from the official release page and check the signature before you install.',
+        linkLabel: 'Verify a release',
+      },
+      {
+        title: 'No central server to seize',
+        body: "Chats ride on independent Nostr relays; rules and funds live on Ethereum. Your group doesn't depend on one server staying friendly.",
+      },
+    ],
+    trustBlogCallout: 'Learn more at our blog',
+    faqTitle: 'Questions before you move your group.',
+    faqItems: [
+      {
+        question: 'Is Pacto free?',
+        answer:
+          'Yes. Pacto is FOSS: free and open-source software. Free to use, free to read, free to fork. No catch.',
+      },
+      {
+        question: 'Where do messages live?',
+        answer:
+          'On Nostr, an open network of independent relays. Messages are end-to-end encrypted, so the people in the conversation hold the keys, not a company.',
+      },
+      {
+        question: 'Do I need crypto to start?',
+        answer:
+          'No. Set a PIN and claim a username, and eligible actions get sponsored gas.',
+        gasLink: 'How free gas works',
+      },
+      {
+        question: 'What about mobile?',
+        answer: 'Not yet. Pacto is desktop-only for now, on macOS, Windows, and Linux.',
+      },
+      {
+        question: 'Can my group use it in Spanish?',
+        answer: 'Yes. Spanish is a first language here, not an afterthought.',
+      },
+      {
+        question: 'Is this a token project?',
+        answer:
+          'No. Pacto is for private messaging, real governance, and shared funds. It is not a speculation game.',
+      },
+    ],
   },
   howItWorks: {
     title: 'How it Works · Pacto',

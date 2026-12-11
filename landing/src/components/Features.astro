@@ -1,5 +1,4 @@
 ---
-import AccentCube from './AccentCube.astro';
 import type { LandingMessages } from '../i18n/types';
 
 interface Props {
@@ -7,26 +6,29 @@ interface Props {
 }
 
 const { home } = Astro.props;
-const accents = ['blue', 'pink', 'green', 'yellow'] as const;
 ---
 
-<section class="features" id="features" aria-labelledby="features-title">
-  <div class="section-inner">
-    <p class="eyebrow">{home.featuresEyebrow}</p>
-    <h2 class="section-title" id="features-title">{home.featuresTitle}</h2>
-
-    <div class="video-placeholder" role="img" aria-label={home.featuresVideoAria}>
-      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <circle cx="12" cy="12" r="10" fill="currentColor" opacity="0.2" />
-        <path d="M10 8.5v7l6-3.5-6-3.5z" />
-      </svg>
+<section class="section" id="features" aria-labelledby="features-title">
+  <div class="container">
+    <div class="section-lead reveal">
+      <p class="eyebrow">{home.featuresEyebrow}</p>
+      <h2 class="display section-title" id="features-title">{home.featuresTitle}</h2>
     </div>
-
+    <div class="features-media reveal">
+      <div class="video-placeholder" role="img" aria-label={home.featuresVideoAria}>
+        <span class="video-placeholder-play" aria-hidden="true">
+          <svg viewBox="0 0 72 72">
+            <circle cx="36" cy="36" r="34" fill="none" stroke="currentColor" stroke-width="2"></circle>
+            <path d="M30 24v24l20-12z" fill="currentColor"></path>
+          </svg>
+        </span>
+      </div>
+    </div>
     <div class="feature-grid">
       {
-        home.featureCards.map((f, i) => (
-          <article class="feature-card">
-            <AccentCube accent={accents[i] ?? 'blue'} />
+        home.featureCards.map((f) => (
+          <article class="feature reveal">
+            <span class="feature-swatch" aria-hidden="true"></span>
             <h3>{f.title}</h3>
             <p>{f.body}</p>
           </article>

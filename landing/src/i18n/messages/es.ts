@@ -172,6 +172,57 @@ export const es = {
       'Desde la configuración hasta los flujos de gobernanza y la gestión del tesoro, la documentación te guía en cada parte de Pacto para que no adivines.',
     readDocs: 'Leer la documentación',
     wargame: 'Wargame',
+    trustTitle: 'La confianza es estructura, no eslogan.',
+    trustSub: 'No tienes que creernos a ciegas.',
+    trustCards: [
+      {
+        title: 'Código abierto',
+        body: 'Lee el código y los commits. Mira lo que la app hace de verdad.',
+        linkLabel: 'covenant-gov/pacto-app',
+      },
+      {
+        title: 'Compilaciones firmadas',
+        body: 'Descarga desde la página oficial y verifica la firma antes de instalar.',
+        linkLabel: 'Verificar una versión',
+      },
+      {
+        title: 'Ningún servidor central que confiscar',
+        body: 'Los chats viajan por relés independientes de Nostr; las reglas y los fondos viven en Ethereum. Tu grupo no depende de que un servidor siga siendo amable.',
+      },
+    ],
+    trustBlogCallout: 'Conoce más en nuestro blog',
+    faqTitle: 'Preguntas antes de mudar a tu grupo.',
+    faqItems: [
+      {
+        question: '¿Pacto es gratis?',
+        answer:
+          'Sí. Pacto es software libre y de código abierto. Gratis para usar, para leer y para modificar. Sin letra pequeña.',
+      },
+      {
+        question: '¿Dónde viven los mensajes?',
+        answer:
+          'En Nostr, una red abierta de relés independientes. Los mensajes van cifrados de extremo a extremo: las llaves las tienen quienes conversan, no una empresa.',
+      },
+      {
+        question: '¿Necesito cripto para empezar?',
+        answer:
+          'No. Pones un PIN, reclamas tu nombre de usuario y las acciones elegibles tienen gas patrocinado.',
+        gasLink: 'Así funciona el gas gratis',
+      },
+      {
+        question: '¿Y en el celular?',
+        answer: 'Todavía no. Por ahora Pacto es solo para escritorio: macOS, Windows y Linux.',
+      },
+      {
+        question: '¿Mi grupo lo puede usar en español?',
+        answer: 'Sí. Aquí el español es un idioma principal, no una traducción de último momento.',
+      },
+      {
+        question: '¿Es un proyecto de tokens?',
+        answer:
+          'No. Pacto es para mensajería privada, gobernanza real y fondos compartidos. No es un juego de especulación.',
+      },
+    ],
   },
   howItWorks: {
     title: 'Cómo funciona · Pacto',

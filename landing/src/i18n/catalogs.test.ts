@@ -151,11 +151,63 @@ describe('v5 home top copy', () => {
   it('keeps home section markup monolingual', () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const dir = join(here, '../components');
-    const files = ['Hero.astro', 'Problem.astro', 'WhatIsPacto.astro', 'ThreeMoves.astro'];
+    const files = [
+      'Hero.astro',
+      'Problem.astro',
+      'WhatIsPacto.astro',
+      'ThreeMoves.astro',
+      'Features.astro',
+      'Values.astro',
+      'Trust.astro',
+      'Resources.astro',
+      'Faq.astro',
+    ];
     for (const name of files) {
       const source = readFileSync(join(dir, name), 'utf8');
       expect(source, name).not.toMatch(/l-en|l-es|data-type-switch/);
     }
+  });
+});
+
+describe('v5 home mid and lower copy', () => {
+  it('keeps Trust and FAQ keys in English/Spanish parity', () => {
+    const keys = (locale: 'en' | 'es') =>
+      catalogKeys(getMessages(locale).home).filter((key) => key.startsWith('trust') || key.startsWith('faq'));
+    expect(keys('es')).toEqual(keys('en'));
+  });
+
+  it('locks English Trust and FAQ copy', () => {
+    const { home } = getMessages('en');
+    expect(home.trustTitle).toBe('Trust is a structure, not a slogan.');
+    expect(home.trustSub).toBe("You don't have to take our word for it.");
+    expect(home.trustCards).toHaveLength(3);
+    expect(home.trustCards.map((card) => card.title)).toEqual([
+      'Open source',
+      'Signed builds',
+      'No central server to seize',
+    ]);
+    expect(home.trustCards[0]?.linkLabel).toBe('covenant-gov/pacto-app');
+    expect(home.trustBlogCallout).toBe('Learn more at our blog');
+    expect(home.faqTitle).toBe('Questions before you move your group.');
+    expect(home.faqItems).toHaveLength(6);
+    expect(home.faqItems[0]?.answer).not.toMatch(/license/i);
+    expect(home.faqItems[2]?.gasLink).toBe('How free gas works');
+    expect(home.faqItems.map((item) => item.question)).not.toContain('How do I know the build is real?');
+  });
+
+  it('locks Spanish Trust and FAQ copy', () => {
+    const { home } = getMessages('es');
+    expect(home.trustTitle).toBe('La confianza es estructura, no eslogan.');
+    expect(home.trustCards.map((card) => card.title)).toEqual([
+      'Código abierto',
+      'Compilaciones firmadas',
+      'Ningún servidor central que confiscar',
+    ]);
+    expect(home.trustBlogCallout).toBe('Conoce más en nuestro blog');
+    expect(home.trustCards[1]?.linkLabel).toBe('Verificar una versión');
+    expect(home.faqItems).toHaveLength(6);
+    expect(home.faqItems[0]?.answer).not.toMatch(/licencia/i);
+    expect(home.faqItems[2]?.gasLink).toBe('Así funciona el gas gratis');
   });
 });
 

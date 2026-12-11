@@ -240,6 +240,12 @@ export interface LandingMessages {
     resourcesBody: string;
     readDocs: string;
     wargame: string;
+    trustTitle: string;
+    trustSub: string;
+    trustCards: Array<{ title: string; body: string; linkLabel?: string }>;
+    trustBlogCallout: string;
+    faqTitle: string;
+    faqItems: Array<{ question: string; answer: string; gasLink?: string }>;
   };
   howItWorks: {
     title: string;

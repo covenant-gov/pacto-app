@@ -1,5 +1,4 @@
 ---
-import AccentCube from './AccentCube.astro';
 import type { LandingMessages } from '../i18n/types';
 
 interface Props {
@@ -10,36 +9,38 @@ interface Props {
 
 const { howItWorksHref, home, getPacto } = Astro.props;
 
-const accents = ['blue', 'pink', 'green', 'yellow'] as const;
+const nums = ['01', '02', '03', '04'] as const;
 ---
 
-<section class="values" id="values" data-theme="night" aria-labelledby="values-title">
-  <div class="section-inner">
-    <div class="values-grid">
+<section class="section manifesto" id="values" data-theme="night" aria-labelledby="values-title">
+  <div class="container">
+    <div class="values-head reveal">
       <div>
         <p class="eyebrow">{home.valuesEyebrow}</p>
-        <h2 class="section-title" id="values-title">{home.valuesTitle}</h2>
-        <p class="section-body">{home.valuesBody}</p>
+        <h2 class="display section-title" id="values-title">{home.valuesTitle}</h2>
+      </div>
+      <div>
+        <p class="manifesto-intro">{home.valuesBody}</p>
         <div class="values-actions">
-          <a class="btn btn-pink js-download-btn" href="#download" data-label-style="get">
+          <a class="btn btn--primary js-download-btn" href="#download" data-label-style="get">
             <span class="js-download-label">{getPacto}</span>
           </a>
-          <a class="btn btn-ghost-light" href={howItWorksHref}>{home.howItWorks}</a>
+          <a class="btn btn--ghost" href={howItWorksHref}>{home.howItWorks}</a>
         </div>
       </div>
-      <div class="value-cards">
-        {
-          home.valueCards.map((v, i) => (
-            <article class="value-card">
-              <AccentCube accent={accents[i] ?? 'blue'} />
-              <div>
-                <h3>{v.title}</h3>
-                <p>{v.body}</p>
-              </div>
-            </article>
-          ))
-        }
-      </div>
     </div>
+    <ul class="manifesto-list">
+      {
+        home.valueCards.map((v, i) => (
+          <li class="manifesto-item reveal">
+            <p class="mono manifesto-tag">
+              <span class="manifesto-num">{nums[i]}</span>
+            </p>
+            <h3>{v.title}</h3>
+            <p>{v.body}</p>
+          </li>
+        ))
+      }
+    </ul>
   </div>
 </section>
