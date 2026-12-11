@@ -239,6 +239,7 @@ export const es = {
     description:
       'Cómo Pacto une Nostr y Ethereum, cómo un grupo puede cambiar a su capitán con un motín y cómo Pacto paga tu gas.',
     heading: 'Cómo funciona',
+    heroKicker: 'Pacto',
     lede:
       'Pacto usa dos redes. Tus chats van por Nostr y se mantienen privados. Las reglas de tu grupo y su dinero compartido viven en Ethereum, donde cualquiera puede revisarlos. Con una sola frase de recuperación obtienes una llave para cada red, y las dos llaves se respaldan entre sí. Si tu grupo se queda pequeño para su primer líder, la tripulación puede votar para sacarlo. Después de reclamar un nombre de usuario, Pacto paga tus costos de transacción, así que no necesitas comprar criptomonedas para empezar.',
     tocLabel: 'En esta página',

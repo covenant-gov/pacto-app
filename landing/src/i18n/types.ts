@@ -262,6 +262,7 @@ export interface LandingMessages {
     description: string;
     heading: string;
     lede: string;
+    heroKicker: string;
     tocLabel: string;
     toc: [string, string, string];
     bindingEyebrow: string;

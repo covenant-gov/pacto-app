@@ -9,67 +9,24 @@ const { locale } = Astro.props;
 const d = getMessages(locale).howItWorks.diagrams.mutualBind;
 ---
 
-<figure class="concept-diagram" aria-labelledby="mutual-bind-caption">
-  <div class="mutual-bind" role="img" aria-label={d.ariaLabel}>
-    <div class="bind-key bind-key--nostr">
-      <span class="bind-key-name">{d.nostrKey}</span>
-      <span class="bind-key-hint">{d.nostrHint}</span>
+<figure class="dg" role="group" aria-label={d.ariaLabel}>
+  <div class="dg-bind">
+    <div class="dg-box">
+      <strong>{d.nostrKey}</strong>
+      <small>{d.nostrHint}</small>
     </div>
-
-    <div class="bind-arrows" aria-hidden="true">
-      <svg class="bind-arrows-svg" viewBox="0 0 120 80" width="120" height="80">
-        <defs>
-          <marker
-            id="bind-arrowhead"
-            markerWidth="8"
-            markerHeight="8"
-            refX="6"
-            refY="4"
-            orient="auto"
-          >
-            <path d="M0 0 L8 4 L0 8 Z" fill="currentColor" />
-          </marker>
-        </defs>
-        <path
-          class="bind-arrow-top"
-          d="M8 22 H100"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          marker-end="url(#bind-arrowhead)"
-        />
-        <text x="60" y="14" text-anchor="middle" class="bind-arrow-label">
-          {d.arrowTop}
-        </text>
-        <path
-          class="bind-arrow-bottom"
-          d="M112 58 H20"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          marker-end="url(#bind-arrowhead)"
-        />
-        <text x="60" y="74" text-anchor="middle" class="bind-arrow-label">
-          {d.arrowBottom}
-        </text>
-      </svg>
-      <div class="bind-arrows-stack">
-        <p class="bind-step">{d.stepNostr}</p>
-        <p class="bind-step">{d.stepEth}</p>
-      </div>
+    <div class="dg-arrows">
+      <span>{d.arrowTop}</span>
+      <span>{d.arrowBottom}</span>
     </div>
-
-    <div class="bind-key bind-key--eth">
-      <span class="bind-key-name">{d.ethKey}</span>
-      <span class="bind-key-hint">{d.ethHint}</span>
-    </div>
-
-    <div class="bind-result">
-      <span class="bind-result-label">{d.resultLabel}</span>
-      <span class="bind-result-body">{d.resultBody}</span>
+    <div class="dg-box">
+      <strong>{d.ethKey}</strong>
+      <small>{d.ethHint}</small>
     </div>
   </div>
-  <figcaption id="mutual-bind-caption" class="concept-diagram-caption">
-    {d.caption}
-  </figcaption>
+  <div class="dg-result">
+    <strong>{d.resultLabel}</strong>
+    <span>{d.resultBody}</span>
+  </div>
+  <figcaption>{d.caption}</figcaption>
 </figure>

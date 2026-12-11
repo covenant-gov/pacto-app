@@ -9,33 +9,27 @@ const { locale } = Astro.props;
 const d = getMessages(locale).howItWorks.diagrams.twoParty;
 ---
 
-<figure class="concept-diagram" aria-labelledby="two-party-caption">
-  <div class="two-party" role="img" aria-label={d.ariaLabel}>
-    <div class="two-party-roles">
-      <div class="party-box party-box--captain">
-        <span class="party-box-name">{d.captainName}</span>
-        <span class="party-box-hint">{d.captainHint}</span>
-      </div>
-      <div class="party-box party-box--crew">
-        <span class="party-box-name">{d.crewName}</span>
-        <span class="party-box-hint">{d.crewHint}</span>
-      </div>
+<figure class="dg" role="group" aria-label={d.ariaLabel}>
+  <div class="dg-party">
+    <div class="dg-box">
+      <strong>{d.captainName}</strong>
+      <small>{d.captainHint}</small>
     </div>
-
-    <ul class="two-party-edges">
+    <ul class="dg-edges">
       <li set:html={d.edges[0]} />
       <li set:html={d.edges[1]} />
       <li set:html={d.edges[2]} />
       <li set:html={d.edges[3]} />
-      <li class="two-party-edges-mutiny" set:html={d.mutinyLineHtml} />
+      <li class="is-mutiny" set:html={d.mutinyLineHtml} />
     </ul>
-
-    <div class="two-party-result">
-      <span class="two-party-result-label">{d.resultLabel}</span>
-      <span class="two-party-result-body">{d.resultBody}</span>
+    <div class="dg-box">
+      <strong>{d.crewName}</strong>
+      <small>{d.crewHint}</small>
     </div>
   </div>
-  <figcaption id="two-party-caption" class="concept-diagram-caption">
-    {d.caption}
-  </figcaption>
+  <div class="dg-result">
+    <strong>{d.resultLabel}</strong>
+    <span>{d.resultBody}</span>
+  </div>
+  <figcaption>{d.caption}</figcaption>
 </figure>

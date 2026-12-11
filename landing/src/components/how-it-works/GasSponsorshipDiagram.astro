@@ -9,39 +9,30 @@ const { locale } = Astro.props;
 const d = getMessages(locale).howItWorks.diagrams.gas;
 ---
 
-<figure class="concept-diagram" aria-labelledby="onboard-sponsor-caption">
-  <div class="onboard-flow" role="img" aria-label={d.ariaLabel}>
-    <ol class="onboard-steps">
-      <li class="onboard-step">
-        <span class="onboard-step-num">1</span>
-        <span class="onboard-step-title">{d.step1Title}</span>
-        <span class="onboard-step-body">{d.step1Body}</span>
-      </li>
-      <li class="onboard-step">
-        <span class="onboard-step-num">2</span>
-        <span class="onboard-step-title">{d.step2Title}</span>
-        <span class="onboard-step-body">{d.step2Body}</span>
-      </li>
-      <li class="onboard-step">
-        <span class="onboard-step-num">3</span>
-        <span class="onboard-step-title">{d.step3Title}</span>
-        <span class="onboard-step-body">{d.step3Body}</span>
-      </li>
-    </ol>
-
-    <div class="sponsor-tiers">
-      <div class="sponsor-tier sponsor-tier--global">
-        <span class="sponsor-tier-label">{d.tierGlobalLabel}</span>
-        <span class="sponsor-tier-body">{d.tierGlobalBody}</span>
-      </div>
-      <div class="sponsor-tier-plus" aria-hidden="true">+</div>
-      <div class="sponsor-tier sponsor-tier--squad">
-        <span class="sponsor-tier-label">{d.tierSquadLabel}</span>
-        <span class="sponsor-tier-body">{d.tierSquadBody}</span>
-      </div>
+<figure class="dg" role="group" aria-label={d.ariaLabel}>
+  <div class="dg-steps">
+    <div class="dg-step">
+      <strong>{d.step1Title}</strong>
+      <p>{d.step1Body}</p>
+    </div>
+    <div class="dg-step">
+      <strong>{d.step2Title}</strong>
+      <p>{d.step2Body}</p>
+    </div>
+    <div class="dg-step">
+      <strong>{d.step3Title}</strong>
+      <p>{d.step3Body}</p>
     </div>
   </div>
-  <figcaption id="onboard-sponsor-caption" class="concept-diagram-caption">
-    {d.caption}
-  </figcaption>
+  <div class="dg-tiers">
+    <div class="dg-box">
+      <strong>{d.tierGlobalLabel}</strong>
+      <p>{d.tierGlobalBody}</p>
+    </div>
+    <div class="dg-box">
+      <strong>{d.tierSquadLabel}</strong>
+      <p>{d.tierSquadBody}</p>
+    </div>
+  </div>
+  <figcaption>{d.caption}</figcaption>
 </figure>

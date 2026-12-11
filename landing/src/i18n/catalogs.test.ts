@@ -88,6 +88,33 @@ describe('two-party diagram edge emphasis', () => {
   });
 });
 
+describe('v5 how it works copy', () => {
+  it('keeps English and Spanish howItWorks keys in parity', () => {
+    expect(catalogKeys(getMessages('es').howItWorks)).toEqual(
+      catalogKeys(getMessages('en').howItWorks),
+    );
+  });
+
+  it('locks the How it Works hero kicker', () => {
+    expect(getMessages('en').howItWorks.heroKicker).toBe('Pacto');
+    expect(getMessages('es').howItWorks.heroKicker).toBe('Pacto');
+  });
+
+  it('keeps How it Works markup monolingual', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const files = [
+      join(here, '../components/pages/HowItWorksPage.astro'),
+      join(here, '../components/how-it-works/TwoNetworksDiagram.astro'),
+      join(here, '../components/how-it-works/MutualBindDiagram.astro'),
+      join(here, '../components/how-it-works/TwoPartySystemDiagram.astro'),
+      join(here, '../components/how-it-works/GasSponsorshipDiagram.astro'),
+    ];
+    for (const file of files) {
+      expect(readFileSync(file, 'utf8'), file).not.toMatch(/l-en|l-es|data-type-switch/);
+    }
+  });
+});
+
 function catalogKeys(value: unknown, prefix = ''): string[] {
   if (value === null || typeof value !== 'object' || Array.isArray(value)) {
     return prefix ? [prefix] : [];
