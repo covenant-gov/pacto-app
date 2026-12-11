@@ -18,7 +18,7 @@ export const en = {
     navHowItWorks: 'How it works',
     getPacto: 'Get Pacto',
     keywords:
-      'Pacto, private messenger, encrypted messaging, end-to-end encryption, decentralized, privacy, secure messaging, open source, no metadata, no KYC, no ads, free messaging, wargame, governance, nostr, ethereum',
+      'Pacto, private messenger, encrypted messaging, end-to-end encryption, decentralized, privacy, secure messaging, open source, no metadata, no KYC, no ads, free messaging, governance, nostr, ethereum',
     ogImageAlt:
       'Pacto: private messaging and community governance. Your community. Your rules. Your data.',
     footerRights: '2026 Pacto. All rights reserved.',
@@ -179,7 +179,6 @@ export const en = {
     resourcesBody:
       "From setup to governance flows to managing your treasury, our docs walk you through every part of Pacto so you're never guessing.",
     readDocs: 'Read the Docs',
-    wargame: 'Wargame',
     trustTitle: 'Trust is a structure, not a slogan.',
     trustSub: "You don't have to take our word for it.",
     trustCards: [
@@ -393,73 +392,6 @@ export const en = {
           'You get a wallet that works on both networks, and sponsored actions are paid from the app-wide pool or a squad pool. You never have to buy ETH to get started.',
       },
     },
-  },
-  wargame: {
-    title: 'Wargame · Pacto',
-    description:
-      'Rules for Pacto war-game mode: same governance protocol, accelerated timings, Sepolia only.',
-    heading: 'Wargame',
-    lede:
-      'Practice Pacto Gov on the Sepolia test network. It uses the same rules as real governance, but timers are shorter and nothing you do here affects a real group.',
-    sections: [
-      {
-        heading: 'Same protocol, not the live stack',
-        paragraphs: [
-          'War-game mode runs the same on-chain governance as production. It does <strong>not</strong> replace real gov. Practice lives on <strong>WarGameRegistry</strong>. Production stays on <strong>NavePirataRegistry</strong>, the Launchpad “Deployed” slot, and the <code>pacto_gov</code> singleton.',
-          'If you start a new practice game, the old one ends. Your real treasury and captain stay as they are.',
-        ],
-      },
-      {
-        heading: 'Two channels',
-        items: [
-          '<code>squad-dashboard</code>: real governance and treasury.',
-          '<code>squad-wargame</code>: play hub. It appears after the first war-game deploy and stays as a virtual row (not a separate chat group).',
-        ],
-      },
-      {
-        heading: 'Timings',
-        items: [
-          '<strong>War-game default:</strong> 5 minutes for crew-change delay and proposal expiry. Customizable down to 1 minute.',
-          '<strong>Production default:</strong> 7 days for both.',
-          'Those two knobs also seed mutiny expiry and crew-offboard expiry at deploy.',
-        ],
-      },
-      {
-        heading: 'Crew votes (Treasury Authority)',
-        paragraphs: [
-          'Treasury proposals use one of two crew-vote modes. You can switch them in the app; flipping mode is itself a two-body proposal.',
-        ],
-        items: [
-          '<strong>Majority (51%):</strong> passes when 2 × yeas &gt; snapshot. Abstain counts against.',
-          '<strong>Quorum (30% default):</strong> passes when at least that share of the snapshot votes <em>and</em> yeas exceed nays.',
-        ],
-      },
-      {
-        heading: 'What the switch does not change',
-        items: [
-          "<strong>Mutiny</strong> is always 51% of the snapshot, independent of the Treasury Authority vote-mode switch. There is no extra vote delay, so it executes as soon as yeas hit 51%. It <strong>does expire</strong> after the proposal-expiry window (5 minutes in war-game, 7 days in production). After the deadline, anyone can expire a stuck mutiny so a failed round does not pin the squad.",
-          '<strong>Crew-led offboard</strong> is always quorum-of-cast on Quartermaster, independent of the Treasury Authority switch.',
-        ],
-      },
-      {
-        heading: 'How a round works',
-        items: [
-          'Sepolia only. Real gov can use any configured network.',
-          'One Active war-game stack at a time.',
-          'Retire and redeploy as often as you like.',
-          'Any member can start. The starter is captain for the round.',
-          'After deploy, the captain may randomize from Mutiny (Governance → Captain).',
-          'Typical loop: start, propose, vote, mutiny if you need a new captain. Video, if you use it, stays out of band.',
-        ],
-      },
-    ],
-    closingTitle: 'Next steps',
-    closingBody:
-      'Those are the core ideas. For setup and developer detail, use the GitHub docs. To try the app, download Pacto.',
-    readBlog: 'Read Blog',
-    backHome: '← Back to Pacto',
-    getPacto: 'Get Pacto',
-    readDocs: 'Read the Docs',
   },
   blog: {
     title: 'Blog · Pacto',

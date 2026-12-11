@@ -18,7 +18,6 @@ interface Props {
 
 const { locale } = Astro.props;
 const m = getMessages(locale);
-const wargameHref = localePath(locale, 'wargame/');
 const howItWorksHref = localePath(locale, 'how-it-works/');
 ---
 
@@ -42,12 +41,7 @@ const howItWorksHref = localePath(locale, 'how-it-works/');
   <Values howItWorksHref={howItWorksHref} home={m.home} getPacto={m.layout.getPacto} />
   <Trust locale={locale} home={m.home} />
   <DownloadCta locale={locale} />
-  <Resources
-    locale={locale}
-    wargameHref={wargameHref}
-    howItWorksHref={howItWorksHref}
-    home={m.home}
-  />
+  <Resources locale={locale} howItWorksHref={howItWorksHref} home={m.home} />
   <Faq locale={locale} home={m.home} />
 </main>
 <SiteFooter locale={locale} />

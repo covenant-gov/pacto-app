@@ -18,7 +18,7 @@ export const es = {
     navHowItWorks: 'Cómo funciona',
     getPacto: 'Descargar Pacto',
     keywords:
-      'Pacto, mensajería privada, cifrado de extremo a extremo, descentralizado, privacidad, mensajería segura, código abierto, sin metadatos, sin KYC, sin anuncios, gobernanza, nostr, ethereum, wargame',
+      'Pacto, mensajería privada, cifrado de extremo a extremo, descentralizado, privacidad, mensajería segura, código abierto, sin metadatos, sin KYC, sin anuncios, gobernanza, nostr, ethereum',
     ogImageAlt:
       'Pacto: mensajería privada y gobernanza comunitaria. Tu comunidad. Tus reglas. Tus datos.',
     footerRights: '2026 Pacto. Todos los derechos reservados.',
@@ -180,7 +180,6 @@ export const es = {
     resourcesBody:
       'Desde la configuración hasta los flujos de gobernanza y la gestión del tesoro, la documentación te guía en cada parte de Pacto para que no adivines.',
     readDocs: 'Leer la documentación',
-    wargame: 'Wargame',
     trustTitle: 'La confianza es estructura, no eslogan.',
     trustSub: 'No tienes que creernos a ciegas.',
     trustCards: [
@@ -395,73 +394,6 @@ export const es = {
           'Obtienes una billetera que funciona en las dos redes, y las acciones patrocinadas se pagan del fondo de toda la app o del fondo del escuad. Nunca tienes que comprar ETH para empezar.',
       },
     },
-  },
-  wargame: {
-    title: 'Wargame · Pacto',
-    description:
-      'Reglas del modo war-game de Pacto: mismo protocolo de gobernanza, tiempos acelerados, solo Sepolia.',
-    heading: 'Wargame',
-    lede:
-      'Practica Pacto Gov en la red de prueba Sepolia. Usa las mismas reglas que la gobernanza real, pero los temporizadores son más cortos y nada de lo que hagas aquí afecta a un grupo real.',
-    sections: [
-      {
-        heading: 'Mismo protocolo, no la pila en producción',
-        paragraphs: [
-          'El modo war-game ejecuta la misma gobernanza en cadena que producción. <strong>No</strong> reemplaza la gobernanza real. La práctica vive en <strong>WarGameRegistry</strong>. Producción sigue en <strong>NavePirataRegistry</strong>, la ranura “Deployed” del Launchpad y el singleton <code>pacto_gov</code>.',
-          'Si inicias una nueva partida de práctica, la anterior termina. Tu tesoro y capitán reales siguen igual.',
-        ],
-      },
-      {
-        heading: 'Dos canales',
-        items: [
-          '<code>squad-dashboard</code>: gobernanza y tesoro reales.',
-          '<code>squad-wargame</code>: centro de juego. Aparece después del primer despliegue war-game y se mantiene como fila virtual (no es un grupo de chat aparte).',
-        ],
-      },
-      {
-        heading: 'Tiempos',
-        items: [
-          '<strong>Predeterminado war-game:</strong> 5 minutos para el retraso de cambio de tripulación y la expiración de propuestas. Personalizable hasta 1 minuto.',
-          '<strong>Predeterminado producción:</strong> 7 días para ambos.',
-          'Esas dos perillas también fijan la expiración del motín y la expiración de baja de tripulación al desplegar.',
-        ],
-      },
-      {
-        heading: 'Votos de la tripulación (Treasury Authority)',
-        paragraphs: [
-          'Las propuestas del tesoro usan uno de dos modos de voto de la tripulación. Puedes cambiarlos en la app; cambiar de modo es en sí una propuesta de dos cuerpos.',
-        ],
-        items: [
-          '<strong>Mayoría (51 %):</strong> aprueba cuando 2 × votos a favor &gt; instantánea. La abstención cuenta en contra.',
-          '<strong>Quórum (30 % por defecto):</strong> aprueba cuando al menos esa fracción de la instantánea vota <em>y</em> los votos a favor superan a los en contra.',
-        ],
-      },
-      {
-        heading: 'Lo que el interruptor no cambia',
-        items: [
-          'Un <strong>motín</strong> siempre es el 51 % de la instantánea, independiente del interruptor de modo de voto del Treasury Authority. No hay retraso extra de votación, así que se ejecuta en cuanto los votos a favor llegan al 51 %. <strong>Sí expira</strong> después de la ventana de expiración de propuestas (5 minutos en war-game, 7 días en producción). Después del plazo, cualquiera puede expirar un motín atascado para que una ronda fallida no bloquee el escuad.',
-          'La <strong>baja liderada por la tripulación</strong> siempre es quórum de votos emitidos en Quartermaster, independiente del interruptor del Treasury Authority.',
-        ],
-      },
-      {
-        heading: 'Cómo funciona una ronda',
-        items: [
-          'Solo Sepolia. La gobernanza real puede usar cualquier red configurada.',
-          'Una pila war-game activa a la vez.',
-          'Retira y vuelve a desplegar las veces que quieras.',
-          'Cualquier integrante puede iniciar. Quien inicia es capitán de la ronda.',
-          'Después del despliegue, el capitán puede aleatorizar desde Mutiny (Gobernanza → Capitán).',
-          'Ciclo típico: iniciar, proponer, votar, motín si necesitas un capitán nuevo. El video, si lo usas, queda fuera de banda.',
-        ],
-      },
-    ],
-    closingTitle: 'Próximos pasos',
-    closingBody:
-      'Esas son las ideas principales. Para la configuración y el detalle para desarrolladores, usa la documentación en GitHub. Para probar la app, descarga Pacto.',
-    readBlog: 'Leer el blog',
-    backHome: '← Volver a Pacto',
-    getPacto: 'Descargar Pacto',
-    readDocs: 'Leer la documentación',
   },
   blog: {
     title: 'Blog · Pacto',

@@ -4,12 +4,11 @@ import type { LandingMessages } from '../i18n/types';
 
 interface Props {
   locale: Locale;
-  wargameHref: string;
   howItWorksHref: string;
   home: LandingMessages['home'];
 }
 
-const { locale, wargameHref, howItWorksHref, home } = Astro.props;
+const { locale, howItWorksHref, home } = Astro.props;
 const layout = getMessages(locale).layout;
 const docsHref = 'https://github.com/covenant-gov/pacto-app#readme';
 const blogHref = localePath(locale, 'blog/');
@@ -27,7 +26,6 @@ const youtubeHref = 'https://www.youtube.com/@Pacto0x';
           <a class="btn btn--ghost" href={docsHref} target="_blank" rel="noopener noreferrer">
             {home.readDocs}
           </a>
-          <a class="btn btn--ghost" href={wargameHref}>{home.wargame}</a>
           <a class="btn btn--ghost" href={blogHref}>{layout.footerBlog}</a>
           <a
             class="btn btn--ghost btn--yt"

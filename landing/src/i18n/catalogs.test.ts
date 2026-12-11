@@ -7,22 +7,6 @@ import type { Locale } from './types';
 
 const LOCALES: Locale[] = ['en', 'es'];
 
-function switchExceptionsSection(locale: Locale) {
-  const heading =
-    locale === 'en' ? 'What the switch does not change' : 'Lo que el interruptor no cambia';
-  return getMessages(locale).wargame.sections.find((section) => section.heading === heading);
-}
-
-describe('wargame switch-exceptions copy', () => {
-  it.each(LOCALES)('%s keeps mutiny and offboard on the switch-exceptions section', (locale) => {
-    const section = switchExceptionsSection(locale);
-    expect(section?.items).toHaveLength(2);
-    const joined = section?.items?.join(' ') ?? '';
-    expect(joined).toMatch(/51/);
-    expect(joined).toContain('Quartermaster');
-  });
-});
-
 describe('v5 layout copy', () => {
   it('keeps a short nav download CTA in BaseLayout', () => {
     const here = dirname(fileURLToPath(import.meta.url));
@@ -131,24 +115,12 @@ describe('v5 how it works copy', () => {
   });
 });
 
-describe('v5 wargame and blog pages', () => {
+describe('v5 blog pages', () => {
   const here = dirname(fileURLToPath(import.meta.url));
 
-  it('keeps Wargame and Blog markup monolingual', () => {
-    const files = [
-      join(here, '../components/pages/WargamePage.astro'),
-      join(here, '../components/pages/BlogIndexPage.astro'),
-    ];
-    for (const file of files) {
-      expect(readFileSync(file, 'utf8'), file).not.toMatch(/l-en|l-es|data-type-switch/);
-    }
-  });
-
-  it('points Wargame Read Blog at the locale blog index', () => {
-    const source = readFileSync(join(here, '../components/pages/WargamePage.astro'), 'utf8');
-    expect(source).toContain("localePath(locale, 'blog/')");
-    expect(source).toContain("localePath(locale, 'how-it-works/')");
-    expect(source).not.toMatch(/substack/i);
+  it('keeps Blog markup monolingual', () => {
+    const source = readFileSync(join(here, '../components/pages/BlogIndexPage.astro'), 'utf8');
+    expect(source).not.toMatch(/l-en|l-es|data-type-switch/);
   });
 
   it('keeps Blog Substack as an external noopener action', () => {

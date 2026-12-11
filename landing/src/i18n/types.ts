@@ -1,6 +1,6 @@
 export type Locale = 'en' | 'es';
 
-export type LandingPageId = 'home' | 'wargame' | 'how-it-works' | 'blog';
+export type LandingPageId = 'home' | 'how-it-works' | 'blog';
 
 export interface DiagramTwoNetworks {
   ariaLabel: string;
@@ -248,7 +248,6 @@ export interface LandingMessages {
     resourcesTitle: string;
     resourcesBody: string;
     readDocs: string;
-    wargame: string;
     trustTitle: string;
     trustSub: string;
     trustCards: Array<{ title: string; body: string; linkLabel?: string }>;
@@ -319,23 +318,6 @@ export interface LandingMessages {
       twoParty: DiagramTwoParty;
       gas: DiagramGas;
     };
-  };
-  wargame: {
-    title: string;
-    description: string;
-    heading: string;
-    lede: string;
-    sections: Array<{
-      heading: string;
-      paragraphs?: string[];
-      items?: string[];
-    }>;
-    closingTitle: string;
-    closingBody: string;
-    readBlog: string;
-    backHome: string;
-    getPacto: string;
-    readDocs: string;
   };
   blog: {
     title: string;

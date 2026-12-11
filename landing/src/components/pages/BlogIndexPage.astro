@@ -11,7 +11,6 @@ const b = m.blog;
 const h = m.howItWorks;
 const homeHref = localePath(locale, '');
 const docsHref = 'https://github.com/covenant-gov/pacto-app#readme';
-const wargameHref = localePath(locale, 'wargame/');
 const howItWorksHref = localePath(locale, 'how-it-works/');
 const downloadHref = `${homeHref}#download`;
 const substackHref = 'https://dpunk1.substack.com';
@@ -48,7 +47,6 @@ const substackHref = 'https://dpunk1.substack.com';
         <a class="btn btn--ghost" href={docsHref} target="_blank" rel="noopener noreferrer">
           {m.home.readDocs}
         </a>
-        <a class="btn btn--ghost" href={wargameHref}>{m.home.wargame}</a>
         <a class="btn btn--ghost" href={howItWorksHref}>{m.home.howItWorks}</a>
       </div>
       <a class="back-link" href={homeHref}>{h.backHome}</a>

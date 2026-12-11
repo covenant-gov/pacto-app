@@ -10,7 +10,6 @@ const m = getMessages(locale);
 const home = localePath(locale, '');
 const howItWorksHref = localePath(locale, 'how-it-works/');
 const blogHref = localePath(locale, 'blog/');
-const wargameHref = localePath(locale, 'wargame/');
 const githubHref = 'https://github.com/covenant-gov/pacto-app';
 const youtubeHref = 'https://www.youtube.com/@Pacto0x';
 const docsHref = `${githubHref}#readme`;
@@ -61,7 +60,6 @@ const docsHref = `${githubHref}#readme`;
           <h2 id="footer-col-elsewhere">{m.layout.footerColElsewhere}</h2>
           <ul>
             <li><a href={blogHref}>{m.layout.footerBlog}</a></li>
-            <li><a href={wargameHref}>{m.home.wargame}</a></li>
             <li>
               <a href={docsHref} target="_blank" rel="noopener noreferrer">{m.layout.readTheDocs}</a>
             </li>
