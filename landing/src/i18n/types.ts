@@ -124,10 +124,6 @@ export interface LandingMessages {
     resourcesBody: string;
     readDocs: string;
     wargame: string;
-    blogBannerAria: string;
-    blogBannerLead: string;
-    blogBannerTitle: string;
-    blogBannerAction: string;
   };
   howItWorks: {
     title: string;

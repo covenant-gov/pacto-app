@@ -13,5 +13,6 @@ export default defineConfig({
   },
   redirects: {
     '/logo-contest': '/pacto-app/blog/',
+    '/blog/introducing-the-logo-contest': '/pacto-app/blog/',
   },
 });

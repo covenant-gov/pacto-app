@@ -1,7 +1,6 @@
 ---
 import Hero from '../Hero.astro';
 import About from '../About.astro';
-import BlogBanner from '../BlogBanner.astro';
 import Values from '../Values.astro';
 import Features from '../Features.astro';
 import DownloadCta from '../DownloadCta.astro';
@@ -22,7 +21,6 @@ const howItWorksHref = localePath(locale, 'how-it-works/');
 <main>
   <Hero howItWorksHref={howItWorksHref} home={m.home} getPacto={m.layout.getPacto} />
   <About locale={locale} home={m.home} />
-  <BlogBanner locale={locale} home={m.home} />
   <Values howItWorksHref={howItWorksHref} home={m.home} getPacto={m.layout.getPacto} />
   <Features home={m.home} />
   <DownloadCta locale={locale} />

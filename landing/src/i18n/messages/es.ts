@@ -113,10 +113,6 @@ export const es = {
       'Desde la configuración hasta los flujos de gobernanza y la gestión del tesoro, la documentación te guía en cada parte de Pacto para que no adivines.',
     readDocs: 'Leer la documentación',
     wargame: 'Wargame',
-    blogBannerAria: 'Artículo destacado',
-    blogBannerLead: 'Nuevo en el blog:',
-    blogBannerTitle: 'Ayúdanos a dar forma a la próxima identidad de Pacto: concurso de logo',
-    blogBannerAction: 'Leer el blog',
   },
   howItWorks: {
     title: 'Cómo funciona · Pacto',
@@ -124,7 +120,7 @@ export const es = {
       'Cómo Pacto une Nostr y Ethereum, cómo un grupo puede cambiar a su capitán con un motín y cómo Pacto paga tu gas.',
     heading: 'Cómo funciona',
     lede:
-      'Pacto usa dos redes. Tus chats van por Nostr y se mantienen privados. Las reglas de tu grupo y su dinero compartido viven en Ethereum, donde cualquiera puede revisarlos. Con una sola frase de recuperación (también llamada frase semilla) obtienes una llave para cada red, y las dos llaves se respaldan entre sí. Si tu grupo se queda pequeño para su primer líder, la tripulación puede votar para sacarlo. Además, Pacto puede pagar los costos de transacción elegibles, así que no necesitas comprar criptomonedas para empezar.',
+      'Pacto usa dos redes. Tus chats van por Nostr y se mantienen privados. Las reglas de tu grupo y su dinero compartido viven en Ethereum, donde cualquiera puede revisarlos. Con una sola frase de recuperación obtienes una llave para cada red, y las dos llaves se respaldan entre sí. Si tu grupo se queda pequeño para su primer líder, la tripulación puede votar para sacarlo. Después de reclamar un nombre de usuario, Pacto paga tus costos de transacción, así que no necesitas comprar criptomonedas para empezar.',
     tocLabel: 'En esta página',
     toc: ['Nostr y Ethereum', 'Cambiar de líder', 'Gas gratis'],
     bindingEyebrow: 'Una identidad en dos redes',
@@ -163,7 +159,7 @@ export const es = {
     govP2:
       'Los grupos cambian a medida que crecen. Lo que funciona con cinco personas muchas veces deja de funcionar con cincuenta. La mayoría de las organizaciones no tiene una forma en la cadena de bloques de cambiar quién manda.',
     govP3:
-      'Pacto tiene el <strong>motín</strong>. Un motín ocurre cuando la tripulación aprueba la votación de motín con el quórum de su escuad. Cada escuad define su propio quórum, que puede ser una mayoría o un porcentaje menor. Quien lidera siempre puede ser reemplazado.',
+      'Pacto tiene el <strong>motín</strong>. Un motín se aprueba cuando los votos a favor llegan al 51 % de la instantánea. Quien lidera siempre puede ser reemplazado.',
     twoPartyTitle: 'El sistema de dos partes',
     twoPartyIntro: 'El capitán y la tripulación tienen, cada uno, poderes sobre el otro:',
     twoPartyList: [
@@ -188,9 +184,9 @@ export const es = {
     gasEyebrow: 'EIP-7702 · billetera integrada',
     gasHeading: 'Gas gratis para los integrantes',
     gasP1:
-      'El <strong>gas</strong> es la tarifa que cobra Ethereum por procesar una transacción. Se paga en ETH. En Pacto, tú no lo pagas.',
+      'El <strong>gas</strong> es la tarifa que cobra Ethereum por procesar una transacción. Se paga en ETH. En Pacto, tú no lo pagas después de reclamar un nombre de usuario.',
     gasPin:
-      'Abre Pacto, define un <strong>PIN</strong> y listo. La app crea tu llave de <strong>Nostr</strong> y tu llave de <strong>Ethereum</strong> en tu dispositivo y las cifra ahí mismo. Esta billetera integrada funciona en las dos redes. No necesitas una extensión del navegador, anotar primero una frase de recuperación ni nada de ETH para empezar.',
+      'Abre Pacto, define un <strong>PIN</strong> y listo. La app crea tu llave de <strong>Nostr</strong> y tu llave de <strong>Ethereum</strong> en tu dispositivo y las cifra ahí mismo. Esta billetera integrada funciona en las dos redes. No necesitas una extensión del navegador ni nada de ETH para empezar.',
     gasUsername:
       'Después reclamas un <strong>nombre de usuario</strong> único. Al reclamarlo se crea (<em>mint</em>) un NFT, un token único, en tu cuenta. Ese NFT es tu <strong>pase de gas</strong>: tenerlo te hace elegible para el <strong>patrocinio de gas</strong>. Con él, muchas acciones de Pacto se ejecutan sin que tengas ETH, incluidas las acciones en los contratos del árbol de Hats de tu grupo.',
     gasPoolsIntro: 'Dos fondos pagan las acciones patrocinadas:',
@@ -335,7 +331,7 @@ export const es = {
       },
     ],
     mutinyItem:
-      'Un <strong>motín</strong> se aprueba cuando la tripulación pasa la votación de motín con el quórum de su escuad. Cada escuad define su propio quórum, que puede ser una mayoría (51 %) o un porcentaje menor. El motín no depende del interruptor de modo de voto del Treasury Authority, y no hay retraso extra de votación, así que se ejecuta en cuanto los votos a favor alcanzan el quórum. <strong>Sí expira</strong> después de la ventana de expiración de propuestas (5 minutos en war-game, 7 días en producción). Después del plazo, cualquiera puede expirar un motín atascado para que una ronda fallida no bloquee el escuad.',
+      'Un <strong>motín</strong> siempre es el 51 % de la instantánea, independiente del interruptor de modo de voto del Treasury Authority. No hay retraso extra de votación, así que se ejecuta en cuanto los votos a favor llegan al 51 %. <strong>Sí expira</strong> después de la ventana de expiración de propuestas (5 minutos en war-game, 7 días en producción). Después del plazo, cualquiera puede expirar un motín atascado para que una ronda fallida no bloquee el escuad.',
     offboardItem:
       'La <strong>baja liderada por la tripulación</strong> siempre es quórum de votos emitidos en Quartermaster, independiente del interruptor del Treasury Authority.',
     closingTitle: 'Próximos pasos',

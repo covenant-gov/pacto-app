@@ -16,7 +16,7 @@ These close the research questions in GitHub #138. Do not re-open them as “fir
 
 ## What is not this stack
 
-- Mutiny passes when the crew passes the mutiny vote at the squad's **quorum**, which is configurable per squad (majority, 51%, or lower). It is independent of the TA Majority / Quorum switch.
+- Mutiny is always **51% snapshot**, independent of the TA Majority / Quorum switch.
 - Crew-led offboard is always **quorum-of-cast** on Quartermaster, independent of that switch.
 - Hide/archive of the Wargame stack and in-app video are out of scope for the first cut.
 

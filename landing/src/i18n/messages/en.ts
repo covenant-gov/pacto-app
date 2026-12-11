@@ -111,10 +111,6 @@ export const en = {
       "From setup to governance flows to managing your treasury, our docs walk you through every part of Pacto so you're never guessing.",
     readDocs: 'Read the Docs',
     wargame: 'Wargame',
-    blogBannerAria: 'Featured article',
-    blogBannerLead: 'New on the blog:',
-    blogBannerTitle: 'Help shape Pacto’s next identity: introducing the logo contest',
-    blogBannerAction: 'Read Blog',
   },
   howItWorks: {
     title: 'How it Works · Pacto',
@@ -122,7 +118,7 @@ export const en = {
       'How Pacto links Nostr and Ethereum, how a group can replace its captain by mutiny, and how Pacto pays your gas fees.',
     heading: 'How it Works',
     lede:
-      "Pacto uses two networks. Your chats run on Nostr, so they stay private. Your group's rules and shared money live on Ethereum, where anyone can check them. One recovery phrase gives you a key for each network, and the two keys vouch for each other. If your group outgrows its first leader, the crew can vote that leader out. Pacto can pay eligible transaction fees, so you don't need to buy crypto to start.",
+      "Pacto uses two networks. Your chats run on Nostr, so they stay private. Your group's rules and shared money live on Ethereum, where anyone can check them. One recovery phrase gives you a key for each network, and the two keys vouch for each other. If your group outgrows its first leader, the crew can vote that leader out. After you claim a username, Pacto pays your transaction fees, so you don't need to buy crypto to start.",
     tocLabel: 'On this page',
     toc: ['Nostr and Ethereum', 'Changing leaders', 'Free gas'],
     bindingEyebrow: 'One identity on two networks',
@@ -161,7 +157,7 @@ export const en = {
     govP2:
       'Groups change as they grow. What works for five people often stops working at fifty. Most organizations have no on-chain way to change who is in charge.',
     govP3:
-      "Pacto has <strong>mutiny</strong>. A mutiny happens when the crew passes a mutiny vote at the squad's quorum. Each squad sets its own quorum, which can be a majority or lower. Whoever leads can be replaced.",
+      "Pacto has <strong>mutiny</strong>. A mutiny passes when yeas reach 51% of the snapshot. Whoever leads can be replaced.",
     twoPartyTitle: 'The two-party system',
     twoPartyIntro: 'The captain and the crew each have powers over the other:',
     twoPartyList: [
@@ -186,9 +182,9 @@ export const en = {
     gasEyebrow: 'EIP-7702 · built-in wallet',
     gasHeading: 'Free gas for members',
     gasP1:
-      "<strong>Gas</strong> is the fee Ethereum charges to process a transaction. It's paid in ETH. In Pacto, you don't pay it.",
+      "<strong>Gas</strong> is the fee Ethereum charges to process a transaction. It's paid in ETH. In Pacto, you don't pay it after you claim a username.",
     gasPin:
-      "Open Pacto, set a <strong>PIN</strong>, and you're in. The app creates your <strong>Nostr</strong> key and your <strong>Ethereum</strong> key on your device and encrypts them there. This built-in wallet works on both networks. You don't need a browser extension, to write down a recovery phrase first, or any ETH to begin.",
+      "Open Pacto, set a <strong>PIN</strong>, and you're in. The app creates your <strong>Nostr</strong> key and your <strong>Ethereum</strong> key on your device and encrypts them there. This built-in wallet works on both networks. You don't need a browser extension or any ETH to begin.",
     gasUsername:
       'Next, you claim a unique <strong>username</strong>. Claiming it mints an NFT (a unique token) to your account. That NFT is your <strong>gas pass</strong>: holding it makes you eligible for <strong>gas sponsorship</strong>. With it, many Pacto actions run without you holding any ETH, including actions on the contracts in your group\'s Hats tree.',
     gasPoolsIntro: 'Two pools pay for sponsored actions:',
@@ -332,7 +328,7 @@ export const en = {
       },
     ],
     mutinyItem:
-      "<strong>Mutiny</strong> passes when the crew passes the mutiny vote at the squad's quorum. Each squad sets its own quorum, which can be a majority (51%) or lower. Mutiny does not depend on the Treasury Authority vote-mode switch, and there is no extra vote delay, so it executes as soon as yeas reach the quorum. It <strong>does expire</strong> after the proposal-expiry window (5 minutes in war-game, 7 days in production). After the deadline, anyone can expire a stuck mutiny so a failed round does not pin the squad.",
+      "<strong>Mutiny</strong> is always 51% of the snapshot, independent of the Treasury Authority vote-mode switch. There is no extra vote delay, so it executes as soon as yeas hit 51%. It <strong>does expire</strong> after the proposal-expiry window (5 minutes in war-game, 7 days in production). After the deadline, anyone can expire a stuck mutiny so a failed round does not pin the squad.",
     offboardItem:
       '<strong>Crew-led offboard</strong> is always quorum-of-cast on Quartermaster, independent of the Treasury Authority switch.',
     closingTitle: 'Next steps',

@@ -516,38 +516,6 @@ html[data-theme="dark"] .theme-toggle .theme-icon-moon {
   opacity: 0.7;
 }
 
-/* —— Blog banner —— */
-.blog-banner {
-  background: var(--surface-muted);
-}
-
-.blog-banner-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem 1.25rem;
-  max-width: var(--max);
-  margin: 0 auto;
-  padding: 0.85rem var(--pad);
-  width: 100%;
-}
-
-.blog-banner-copy {
-  margin: 0;
-  font-size: clamp(1.15rem, 2.2vw, 1.35rem);
-  line-height: 1.35;
-  color: var(--ink);
-}
-
-.blog-banner-lead {
-  color: var(--ink-muted);
-  font-weight: 500;
-}
-
-.blog-banner-title {
-  font-weight: 700;
-}
-
 /* —— Values —— */
 .values {
   background: var(--surface-canvas);
@@ -1792,11 +1760,6 @@ body.page-how-it-works {
   .resources-row,
   .feature-grid {
     grid-template-columns: 1fr;
-  }
-
-  .blog-banner-inner {
-    flex-direction: column;
-    align-items: flex-start;
   }
 
   .split-flip .split-copy,
