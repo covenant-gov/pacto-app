@@ -95,8 +95,8 @@ describe('v5 how it works copy', () => {
     ]);
     expect(getMessages('es').howItWorks.toc).toEqual([
       'Nostr + Ethereum',
-      'Evolve Leadership',
-      'Pool Party',
+      'Liderazgo que evoluciona',
+      'Fondos de gas',
     ]);
   });
 
@@ -218,6 +218,14 @@ describe('v5 home top copy', () => {
       const source = readFileSync(join(dir, name), 'utf8');
       expect(source, name).not.toMatch(/l-en|l-es|data-type-switch/);
     }
+  });
+
+  it('keeps the hero primary action as a scroll to download', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const source = readFileSync(join(here, '../components/Hero.astro'), 'utf8');
+    expect(source).toMatch(/href="#download"/);
+    expect(source).not.toMatch(/js-download-btn/);
+    expect(source).not.toMatch(/data-label-style="get"/);
   });
 
   it('keeps DownloadCta on a single os-detect primary cta', () => {

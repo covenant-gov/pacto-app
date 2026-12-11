@@ -65,7 +65,7 @@
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
 
   --site-header-h: 64px;
-  --hiw-toc-h: 56px;
+  --hiw-toc-h: 64px;
   --font-body: "Manrope", "Helvetica Neue", Arial, sans-serif;
   --font-label: "DM Mono", "SFMono-Regular", Consolas, monospace;
   --font-mono: var(--font-label);
@@ -1802,13 +1802,15 @@ html[data-mode="dark"] .theme-switch .ts-dark {
 
 .hiw-toc .container {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   gap: 10px;
   padding-block: 12px;
+  overflow-x: auto;
 }
 
 .hiw-toc .toc-label {
+  flex-shrink: 0;
   margin-right: 6px;
   color: var(--muted);
   font-family: var(--font-label);
@@ -1819,6 +1821,7 @@ html[data-mode="dark"] .theme-switch .ts-dark {
 
 .hiw-toc a {
   display: inline-flex;
+  flex-shrink: 0;
   padding: 8px 14px;
   border: 1px solid var(--p-border);
   border-radius: 999px;

@@ -69,9 +69,22 @@ export function writePreference(preference: ThemePreference) {
 }
 
 export function toggleTheme(): ResolvedTheme {
-  const next: ThemePreference = resolveTheme() === 'dark' ? 'light' : 'dark';
+  const next = themeChoiceFromHit('chrome', resolveTheme());
+  if (!next) return resolveTheme();
   writePreference(next);
   return applyTheme(next);
+}
+
+export type ThemeSegmentHit = 'light' | 'dark' | 'chrome';
+
+/** Active icon is a no-op. The other icon selects that mode. Button chrome toggles. */
+export function themeChoiceFromHit(
+  hit: ThemeSegmentHit,
+  resolved: ResolvedTheme
+): ResolvedTheme | null {
+  if (hit === 'light') return resolved === 'light' ? null : 'light';
+  if (hit === 'dark') return resolved === 'dark' ? null : 'dark';
+  return resolved === 'dark' ? 'light' : 'dark';
 }
 
 export function updateToggleLabel(button: HTMLElement, resolved: ResolvedTheme) {
@@ -106,19 +119,15 @@ export function initThemeToggle(button: HTMLElement | null) {
   button.addEventListener('click', (event) => {
     const target = event.target;
     if (!(target instanceof Element)) return;
-    const resolved = resolveTheme();
-    if (target.closest('.ts-dark') && resolved !== 'dark') {
-      writePreference('dark');
-      updateToggleLabel(button, applyTheme('dark'));
-      return;
-    }
-    if (target.closest('.ts-light') && resolved !== 'light') {
-      writePreference('light');
-      updateToggleLabel(button, applyTheme('light'));
-      return;
-    }
-    const next = toggleTheme();
-    updateToggleLabel(button, next);
+    const hit: ThemeSegmentHit = target.closest('.ts-dark')
+      ? 'dark'
+      : target.closest('.ts-light')
+        ? 'light'
+        : 'chrome';
+    const choice = themeChoiceFromHit(hit, resolveTheme());
+    if (!choice) return;
+    writePreference(choice);
+    updateToggleLabel(button, applyTheme(choice));
   });
 }
 

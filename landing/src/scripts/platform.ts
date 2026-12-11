@@ -121,6 +121,9 @@ function detectPlatform(input: DetectPlatformInput = {}): {
   if (platform.includes('win')) {
     return { platform: 'windows', arch: detectArch(ua, platform), osLabel: 'Windows', filePattern: /\.(exe|msi)$/i };
   }
+  if (ua.includes('android')) {
+    return { platform: 'ios', arch: null, osLabel: 'iOS', filePattern: null };
+  }
   if (platform.includes('linux') || platform.includes('x11')) {
     const arch = detectArch(ua, platform);
     const archLabel = arch === 'aarch64' ? ' (ARM64)' : arch === 'x86_64' ? ' (x64)' : '';

@@ -24,14 +24,7 @@ const taglineLead = home.heroTitle.slice(0, home.heroTitle.lastIndexOf(home.hero
       <p class="hero-tagline">{taglineLead}<em>{home.heroTitleEm}</em></p>
       <p class="hero-sub">{home.heroSub}</p>
       <div class="hero-actions">
-        <a
-          class="btn btn--primary js-download-btn"
-          href="#download"
-          data-label-style="get"
-          id="heroGetPacto"
-        >
-          <span class="js-download-label">{getPacto}</span>
-        </a>
+        <a class="btn btn--primary" href="#download" id="heroGetPacto">{getPacto}</a>
         <a class="btn btn--ghost" href={howItWorksHref}>{home.howItWorks}</a>
       </div>
     </div>

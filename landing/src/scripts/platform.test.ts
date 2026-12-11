@@ -149,6 +149,29 @@ describe('detectPlatform macOS', () => {
     expect(detected.arch).toBeNull();
     expect(detected.filePattern).toBeNull();
   });
+
+  it('treats Android Chrome as no download when platform says Linux', () => {
+    const detected = detectPlatform({
+      userAgent:
+        'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36',
+      platform: 'Linux armv8l',
+      ontouchend: true,
+    });
+    expect(detected.platform).toBe('ios');
+    expect(detected.arch).toBeNull();
+    expect(detected.filePattern).toBeNull();
+  });
+
+  it('keeps desktop Linux on the installer path', () => {
+    const detected = detectPlatform({
+      userAgent:
+        'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
+      platform: 'Linux x86_64',
+      ontouchend: false,
+    });
+    expect(detected.platform).toBe('linux');
+    expect(detected.filePattern).not.toBeNull();
+  });
 });
 
 describe('getBestAsset', () => {
