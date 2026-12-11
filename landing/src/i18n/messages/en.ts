@@ -215,7 +215,7 @@ export const en = {
     lede:
       "Pacto uses two networks. Your chats run on Nostr, so they stay private. Your group's rules and shared money live on Ethereum, where anyone can check them. One recovery phrase gives you a key for each network, and the two keys vouch for each other. If your group outgrows its first leader, the crew can vote that leader out. After you claim a username, Pacto pays your transaction fees, so you don't need to buy crypto to start.",
     tocLabel: 'On this page',
-    toc: ['Nostr and Ethereum', 'Changing leaders', 'Free gas'],
+    toc: ['Nostr + Ethereum', 'Evolve Leadership', 'Pool Party'],
     bindingEyebrow: 'One identity on two networks',
     bindingHeading: 'How Pacto links Nostr and Ethereum',
     twoNetworksTitle: 'Two networks, two jobs',

@@ -216,7 +216,7 @@ export const es = {
     lede:
       'Pacto usa dos redes. Tus chats van por Nostr y se mantienen privados. Las reglas de tu grupo y su dinero compartido viven en Ethereum, donde cualquiera puede revisarlos. Con una sola frase de recuperación obtienes una llave para cada red, y las dos llaves se respaldan entre sí. Si tu grupo se queda pequeño para su primer líder, la tripulación puede votar para sacarlo. Después de reclamar un nombre de usuario, Pacto paga tus costos de transacción, así que no necesitas comprar criptomonedas para empezar.',
     tocLabel: 'En esta página',
-    toc: ['Nostr y Ethereum', 'Cambiar de líder', 'Gas gratis'],
+    toc: ['Nostr + Ethereum', 'Evolve Leadership', 'Pool Party'],
     bindingEyebrow: 'Una identidad en dos redes',
     bindingHeading: 'Cómo Pacto une Nostr y Ethereum',
     twoNetworksTitle: 'Dos redes, dos trabajos',

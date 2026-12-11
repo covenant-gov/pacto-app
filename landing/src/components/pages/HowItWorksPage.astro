@@ -24,14 +24,17 @@ const downloadHref = `${homeHref}#download`;
       <p class="eyebrow">{h.heroKicker}</p>
       <h1 class="display" id="hiw-title">{h.heading}</h1>
       <p class="hiw-lede">{h.lede}</p>
-      <nav class="toc" aria-label={h.tocLabel}>
-        <span class="toc-label">{h.tocLabel}</span>
-        <a href="#binding"><b>01</b> {h.toc[0]}</a>
-        <a href="#governance"><b>02</b> {h.toc[1]}</a>
-        <a href="#gas"><b>03</b> {h.toc[2]}</a>
-      </nav>
     </div>
   </section>
+
+  <nav class="hiw-toc" data-theme="night" aria-label={h.tocLabel}>
+    <div class="container">
+      <span class="toc-label">{h.tocLabel}</span>
+      <a href="#binding">{h.toc[0]}</a>
+      <a href="#governance">{h.toc[1]}</a>
+      <a href="#gas">{h.toc[2]}</a>
+    </div>
+  </nav>
 
   <section class="section" id="binding" aria-labelledby="concept-binding">
     <div class="container hiw-grid">

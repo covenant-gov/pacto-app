@@ -64,6 +64,8 @@
   --mono: 0.72rem;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
 
+  --site-header-h: 64px;
+  --hiw-toc-h: 56px;
   --font-body: "Manrope", "Helvetica Neue", Arial, sans-serif;
   --font-label: "DM Mono", "SFMono-Regular", Consolas, monospace;
   --font-mono: var(--font-label);
@@ -1790,15 +1792,23 @@ html[data-mode="dark"] .theme-switch .ts-dark {
   line-height: 1.6;
 }
 
-.hiw-hero .toc {
+.hiw-toc {
+  position: sticky;
+  top: var(--site-header-h, 64px);
+  z-index: 40;
+  background: var(--p-bg);
+  border-bottom: 1px solid var(--p-border);
+}
+
+.hiw-toc .container {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  margin-top: 30px;
+  padding-block: 12px;
 }
 
-.hiw-hero .toc-label {
+.hiw-toc .toc-label {
   margin-right: 6px;
   color: var(--muted);
   font-family: var(--font-label);
@@ -1807,9 +1817,8 @@ html[data-mode="dark"] .theme-switch .ts-dark {
   text-transform: uppercase;
 }
 
-.hiw-hero .toc a {
+.hiw-toc a {
   display: inline-flex;
-  gap: 8px;
   padding: 8px 14px;
   border: 1px solid var(--p-border);
   border-radius: 999px;
@@ -1819,13 +1828,7 @@ html[data-mode="dark"] .theme-switch .ts-dark {
   text-decoration: none;
 }
 
-.hiw-hero .toc a b {
-  color: var(--p-brand);
-  font-family: var(--font-label);
-  font-weight: 500;
-}
-
-.hiw-hero .toc a:hover {
+.hiw-toc a:hover {
   border-color: var(--p-brand);
 }
 
@@ -1842,7 +1845,7 @@ html[data-mode="dark"] .theme-switch .ts-dark {
 
 .hiw-side {
   position: sticky;
-  top: 96px;
+  top: calc(var(--site-header-h, 64px) + var(--hiw-toc-h, 56px) + 12px);
 }
 
 .hiw-side h2 {
@@ -2220,7 +2223,7 @@ html[data-mode="dark"] .theme-switch .ts-dark {
 #binding,
 #governance,
 #gas {
-  scroll-margin-top: 82px;
+  scroll-margin-top: calc(var(--site-header-h, 64px) + var(--hiw-toc-h, 56px) + 8px);
 }
 
 /* —— Reveal —— */
@@ -2273,6 +2276,10 @@ html[data-mode="dark"] .theme-switch .ts-dark {
 }
 
 @media (max-width: 900px) {
+  :root {
+    --site-header-h: 60px;
+  }
+
   .header-inner {
     min-height: 60px;
   }

@@ -87,6 +87,19 @@ describe('v5 how it works copy', () => {
     expect(getMessages('es').howItWorks.heroKicker).toBe('Pacto');
   });
 
+  it('locks the How it Works toc chips', () => {
+    expect(getMessages('en').howItWorks.toc).toEqual([
+      'Nostr + Ethereum',
+      'Evolve Leadership',
+      'Pool Party',
+    ]);
+    expect(getMessages('es').howItWorks.toc).toEqual([
+      'Nostr + Ethereum',
+      'Evolve Leadership',
+      'Pool Party',
+    ]);
+  });
+
   it('locks Hats tree alt role names per locale', () => {
     expect(getMessages('en').howItWorks.hatsAlt).toBe(
       'Hats tree explorer showing Top hat with Treasury Safe, Treasury Authority, Quartermaster with Crew wearers, and Mutiny module above Captain and Squad Admin',
