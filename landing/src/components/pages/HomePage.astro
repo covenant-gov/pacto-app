@@ -7,7 +7,6 @@ import Features from '../Features.astro';
 import Values from '../Values.astro';
 import Trust from '../Trust.astro';
 import DownloadCta from '../DownloadCta.astro';
-import Resources from '../Resources.astro';
 import Faq from '../Faq.astro';
 import SiteFooter from '../SiteFooter.astro';
 import { getMessages, localePath, type Locale } from '../../i18n';
@@ -38,10 +37,9 @@ const howItWorksHref = localePath(locale, 'how-it-works/');
   <WhatIsPacto locale={locale} home={m.home} />
   <ThreeMoves howItWorksHref={howItWorksHref} home={m.home} />
   <Features home={m.home} />
-  <Values howItWorksHref={howItWorksHref} home={m.home} getPacto={m.layout.getPacto} />
-  <Trust locale={locale} home={m.home} />
+  <Values home={m.home} />
+  <Trust home={m.home} />
   <DownloadCta locale={locale} />
-  <Resources locale={locale} howItWorksHref={howItWorksHref} home={m.home} />
   <Faq locale={locale} home={m.home} />
 </main>
 <SiteFooter locale={locale} />

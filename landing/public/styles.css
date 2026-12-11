@@ -1224,7 +1224,6 @@ html[data-mode="dark"] .theme-switch .ts-dark {
 #features,
 #trust,
 #download,
-#resources,
 #faq {
   scroll-margin-top: 82px;
 }
@@ -1325,30 +1324,8 @@ html[data-mode="dark"] .theme-switch .ts-dark {
 }
 
 /* —— Values —— */
-.values-head {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr);
-  gap: clamp(24px, 5vw, 72px);
-  align-items: end;
-}
-
-.values-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  margin-top: 1.5rem;
-}
-
 .manifesto .section-title {
   max-width: none;
-}
-
-.manifesto-intro {
-  max-width: 58ch;
-  margin: 24px 0 0;
-  color: var(--fg-2);
-  font-size: clamp(1.06rem, 1.3vw, 1.18rem);
-  line-height: 1.6;
 }
 
 .manifesto-list {
@@ -1780,60 +1757,6 @@ html[data-mode="dark"] .theme-switch .ts-dark {
 
 .trust-link:hover {
   color: var(--brand-hover);
-}
-
-.trust-blog {
-  margin: 36px 0 0;
-  padding-top: 18px;
-  border-top: 1px solid var(--border);
-}
-
-.trust-blog a {
-  color: var(--brand);
-  font-family: "DM Mono", monospace;
-  font-size: 12px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-}
-
-.trust-blog a:hover {
-  color: var(--brand-hover);
-}
-
-.trust-blog a:focus-visible {
-  outline: 2px solid var(--brand);
-  outline-offset: 3px;
-}
-
-.trust-blog span {
-  margin-left: 0.35em;
-}
-
-/* —— Resources —— */
-.resources-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: clamp(24px, 5vw, 72px);
-  align-items: start;
-}
-
-.resources-row .section-title {
-  margin-bottom: 0;
-}
-
-.resources-row .section-copy {
-  margin-top: 0;
-}
-
-.resources-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 22px;
-  align-items: center;
 }
 
 /* —— FAQ —— */
@@ -2456,10 +2379,8 @@ html[data-mode="dark"] .theme-switch .ts-dark {
   .problem-grid,
   .what-grid,
   .how-grid,
-  .values-head,
   .download-head,
   .download-layout,
-  .resources-row,
   .hiw-grid,
   .footer-grid,
   .footer-links {
@@ -2609,13 +2530,11 @@ html[data-mode="dark"] .theme-switch .ts-dark {
     width: auto;
   }
 
-  .hero-actions .btn,
-  .values-actions .btn {
+  .hero-actions .btn {
     width: 100%;
   }
 
-  .hero-actions,
-  .values-actions {
+  .hero-actions {
     width: 100%;
   }
 

@@ -203,7 +203,6 @@ describe('v5 home top copy', () => {
       'Features.astro',
       'Values.astro',
       'Trust.astro',
-      'Resources.astro',
       'Faq.astro',
       'DownloadCta.astro',
     ];
@@ -246,7 +245,6 @@ describe('v5 home mid and lower copy', () => {
       'No central server to seize',
     ]);
     expect(home.trustCards[0]?.linkLabel).toBe('covenant-gov/pacto-app');
-    expect(home.trustBlogCallout).toBe('Learn more at our blog');
     expect(home.faqTitle).toBe('Questions before you move your group.');
     expect(home.faqItems).toHaveLength(6);
     expect(home.faqItems[0]?.answer).not.toMatch(/license/i);
@@ -265,7 +263,6 @@ describe('v5 home mid and lower copy', () => {
       'Compilaciones firmadas',
       'Ningún servidor central que confiscar',
     ]);
-    expect(home.trustBlogCallout).toBe('Conoce más en nuestro blog');
     expect(home.trustCards[1]?.linkLabel).toBe('Verificar una versión');
     expect(home.faqItems).toHaveLength(6);
     expect(home.faqItems[0]?.answer).not.toMatch(/licencia/i);

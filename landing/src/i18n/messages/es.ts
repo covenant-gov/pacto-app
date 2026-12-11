@@ -125,7 +125,6 @@ export const es = {
     ],
     valuesEyebrow: 'Valores',
     valuesTitle: 'Esto es lo que defendemos',
-    valuesBody: 'Cada vez que construimos algo nuevo en Pacto, partimos de estos principios.',
     valueCards: [
       {
         title: 'Privado por diseño, no por promesa.',
@@ -176,9 +175,6 @@ export const es = {
     downloadMacArch: 'Apple Silicon',
     downloadWinArch: 'Escritorio · x64',
     downloadLinuxArch: 'AppImage · .deb',
-    resourcesTitle: 'Todo lo que necesitas para empezar',
-    resourcesBody:
-      'Desde la configuración hasta los flujos de gobernanza y la gestión del tesoro, la documentación te guía en cada parte de Pacto para que no adivines.',
     readDocs: 'Leer la documentación',
     trustTitle: 'La confianza es estructura, no eslogan.',
     trustSub: 'No tienes que creernos a ciegas.',
@@ -198,7 +194,6 @@ export const es = {
         body: 'Los chats viajan por relés independientes de Nostr; las reglas y los fondos viven en Ethereum. Tu grupo no depende de que un servidor siga siendo amable.',
       },
     ],
-    trustBlogCallout: 'Conoce más en nuestro blog',
     faqTitle: 'Preguntas antes de mudar a tu grupo.',
     faqItems: [
       {

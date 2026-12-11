@@ -2,12 +2,10 @@
 import type { LandingMessages } from '../i18n/types';
 
 interface Props {
-  howItWorksHref: string;
   home: LandingMessages['home'];
-  getPacto: string;
 }
 
-const { howItWorksHref, home, getPacto } = Astro.props;
+const { home } = Astro.props;
 
 const nums = ['01', '02', '03', '04'] as const;
 ---
@@ -15,19 +13,8 @@ const nums = ['01', '02', '03', '04'] as const;
 <section class="section manifesto" id="values" data-theme="night" aria-labelledby="values-title">
   <div class="container">
     <div class="values-head reveal">
-      <div>
-        <p class="eyebrow">{home.valuesEyebrow}</p>
-        <h2 class="display section-title" id="values-title">{home.valuesTitle}</h2>
-      </div>
-      <div>
-        <p class="manifesto-intro">{home.valuesBody}</p>
-        <div class="values-actions">
-          <a class="btn btn--primary js-download-btn" href="#download" data-label-style="get">
-            <span class="js-download-label">{getPacto}</span>
-          </a>
-          <a class="btn btn--ghost" href={howItWorksHref}>{home.howItWorks}</a>
-        </div>
-      </div>
+      <p class="eyebrow">{home.valuesEyebrow}</p>
+      <h2 class="display section-title" id="values-title">{home.valuesTitle}</h2>
     </div>
     <ul class="manifesto-list">
       {

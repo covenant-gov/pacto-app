@@ -124,7 +124,6 @@ export const en = {
     ],
     valuesEyebrow: 'Values',
     valuesTitle: 'This is what we stand for',
-    valuesBody: 'We stand by these principles every time we build something new for Pacto.',
     valueCards: [
       {
         title: 'Private by design, not by promise.',
@@ -175,9 +174,6 @@ export const en = {
     downloadMacArch: 'Apple Silicon',
     downloadWinArch: 'Desktop · x64',
     downloadLinuxArch: 'AppImage · .deb',
-    resourcesTitle: 'Everything you need to get started',
-    resourcesBody:
-      "From setup to governance flows to managing your treasury, our docs walk you through every part of Pacto so you're never guessing.",
     readDocs: 'Read the Docs',
     trustTitle: 'Trust is a structure, not a slogan.',
     trustSub: "You don't have to take our word for it.",
@@ -197,7 +193,6 @@ export const en = {
         body: "Chats ride on independent Nostr relays; rules and funds live on Ethereum. Your group doesn't depend on one server staying friendly.",
       },
     ],
-    trustBlogCallout: 'Learn more at our blog',
     faqTitle: 'Questions before you move your group.',
     faqItems: [
       {

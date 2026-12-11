@@ -229,7 +229,6 @@ export interface LandingMessages {
     movesSteps: Array<{ title: string; body: string }>;
     valuesEyebrow: string;
     valuesTitle: string;
-    valuesBody: string;
     valueCards: Array<{ title: string; body: string }>;
     featuresEyebrow: string;
     featuresTitle: string;
@@ -245,13 +244,10 @@ export interface LandingMessages {
     downloadMacArch: string;
     downloadWinArch: string;
     downloadLinuxArch: string;
-    resourcesTitle: string;
-    resourcesBody: string;
     readDocs: string;
     trustTitle: string;
     trustSub: string;
     trustCards: Array<{ title: string; body: string; linkLabel?: string }>;
-    trustBlogCallout: string;
     faqTitle: string;
     faqItems: Array<{ question: string; answer: string; gasLink?: string }>;
   };

@@ -1,14 +1,11 @@
 ---
-import { localePath, type Locale } from '../i18n';
 import type { LandingMessages } from '../i18n/types';
 
 interface Props {
-  locale: Locale;
   home: LandingMessages['home'];
 }
 
-const { locale, home } = Astro.props;
-const blogHref = localePath(locale, 'blog/');
+const { home } = Astro.props;
 const repoHref = 'https://github.com/covenant-gov/pacto-app';
 const releasesHref = `${repoHref}/releases`;
 function cardHref(index: number): string | undefined {
@@ -44,8 +41,5 @@ function cardHref(index: number): string | undefined {
         ))
       }
     </div>
-    <p class="trust-blog">
-      <a href={blogHref}>{home.trustBlogCallout} <span aria-hidden="true">→</span></a>
-    </p>
   </div>
 </section>
