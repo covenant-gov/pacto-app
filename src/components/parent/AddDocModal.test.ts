@@ -180,6 +180,11 @@ describe('AddDocModal', () => {
     finish?.({ title: 'From A', faviconDataUrl: null, status: 'ok' });
     await new Promise((r) => setTimeout(r, 0));
     await waitFor(() => expect(sendCalls()).toHaveLength(0));
+    await fireEvent.click(screen.getByRole('button', { name: 'Add doc' }));
+    await waitFor(() => expect(sendCalls()).toHaveLength(1));
+    const payload = sendCalls()[0][1] as { preview?: unknown; doc: { title: string } };
+    expect(payload.preview).toBeUndefined();
+    expect(payload.doc.title).toBe('Pad');
   });
 
   it('lets the user cancel while a preview fetch is in flight', async () => {
@@ -210,8 +215,7 @@ describe('AddDocModal', () => {
     await fireEvent.click(cancel);
     expect(onclose).toHaveBeenCalled();
     finish?.({ title: 'From A', faviconDataUrl: null, status: 'ok' });
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(sendCalls()).toHaveLength(0);
+    await new Promise((r) => setTimeout(r, 0));
+    await waitFor(() => expect(sendCalls()).toHaveLength(0));
   });
 });

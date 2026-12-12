@@ -38,6 +38,7 @@
 	"docs.card.checking": "Checking…",
 	"docs.card.checked": "Link checked",
 	"docs.card.checkFailed": "Could not check the link.",
+	"docs.card.checkStale": "The link changed. Check again.",
 	"docs.card.moreAria": "More actions for {title}",
 	"docs.card.markBroken": "Mark as broken",
 	"docs.card.markedBroken": "Marked as broken",

@@ -221,7 +221,10 @@
       const probe = await checkSquadDocLink({ mlsGroupId: gid, parentId: pid, docId: id });
       if (gen !== checkGen || from !== pid) return;
       const current = docs.find((row) => row.id === id);
-      if (!current || current.url !== url) return;
+      if (!current || current.url !== url) {
+        actionError = get(t)('docs.card.checkStale');
+        return;
+      }
       patchDoc(id, { linkStatus: probe.status, lastCheckedAtMs: Date.now() });
       showToast(get(t)('docs.card.checked'));
     } catch (e) {

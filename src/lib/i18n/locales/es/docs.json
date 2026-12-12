@@ -38,6 +38,7 @@
 	"docs.card.checking": "Comprobando…",
 	"docs.card.checked": "Enlace comprobado",
 	"docs.card.checkFailed": "No se pudo comprobar el enlace.",
+	"docs.card.checkStale": "El enlace cambió. Compruébalo de nuevo.",
 	"docs.card.moreAria": "Más acciones para {title}",
 	"docs.card.markBroken": "Marcar como roto",
 	"docs.card.markedBroken": "Marcado como roto",

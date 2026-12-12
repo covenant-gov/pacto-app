@@ -258,6 +258,7 @@ describe('SquadDocsPanel', () => {
     );
     expect(screen.getByText('OK')).toBeTruthy();
     expect(screen.queryByText('404')).toBeNull();
+    expect((await screen.findByRole('alert')).textContent).toBe('The link changed. Check again.');
   });
 
   it('disables mark-as-broken on every card while one mark is in flight', async () => {
