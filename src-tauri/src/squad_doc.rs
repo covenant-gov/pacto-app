@@ -598,7 +598,7 @@ fn apply_update(
             preview_title = CASE WHEN ?9 THEN NULL ELSE preview_title END,
             favicon_data_url = CASE WHEN ?9 THEN NULL ELSE favicon_data_url END,
             link_status = CASE WHEN ?9 THEN NULL ELSE link_status END,
-            last_checked_at_ms = CASE WHEN ?9 THEN NULL ELSE last_checked_at_ms END
+            last_checked_at_ms = CASE WHEN ?9 THEN MAX(COALESCE(last_checked_at_ms, 0), ?7) ELSE last_checked_at_ms END
          WHERE doc_id = ?1",
         params![
             row.doc_id,
@@ -829,7 +829,7 @@ fn load_docs(
             preview_title: row.preview_title,
             favicon_data_url: row.favicon_data_url,
             link_status: row.link_status,
-            last_checked_at_ms: row.last_checked_at_ms,
+            last_checked_at_ms: row.link_status.and(row.last_checked_at_ms),
         })
         .collect())
 }
@@ -1657,7 +1657,8 @@ mod tests {
         let stored = row(&conn, "d1");
         assert_eq!(stored.fields.url, TOKEN_URL);
         assert!(stored.link_status.is_none());
-        assert!(stored.last_checked_at_ms.is_none());
+        assert_eq!(stored.last_checked_at_ms, Some(300));
+        assert!(listed(&conn, ALICE)[0].last_checked_at_ms.is_none());
         let mut stale = health("d1", LinkStatus::Broken, 400);
         stale.url = Some(CRYPTPAD.into());
         assert_eq!(ingest(&conn, &stale, "r4", BOB).0, Applied::Ignored);
@@ -1665,6 +1666,25 @@ mod tests {
         let mut fresh = health("d1", LinkStatus::Ok, 500);
         fresh.url = Some(TOKEN_URL.into());
         assert!(ingest(&conn, &fresh, "r5", BOB).0.changed());
+        assert_eq!(row(&conn, "d1").link_status, Some(LinkStatus::Ok));
+    }
+
+    #[test]
+    fn health_from_before_a_url_round_trip_is_ignored() {
+        let conn = conn();
+        ingest(&conn, &add("d1", CRYPTPAD, ALICE, 100), "r1", ALICE);
+        ingest(&conn, &health("d1", LinkStatus::Ok, 200), "r2", BOB);
+        ingest(&conn, &update("d1", TOKEN_URL, 300), "r3", ALICE);
+        ingest(&conn, &update("d1", CRYPTPAD, 400), "r4", ALICE);
+        assert_eq!(row(&conn, "d1").last_checked_at_ms, Some(400));
+        assert!(listed(&conn, ALICE)[0].last_checked_at_ms.is_none());
+        let mut late = health("d1", LinkStatus::Broken, 250);
+        late.url = Some(CRYPTPAD.into());
+        assert_eq!(ingest(&conn, &late, "r5", BOB).0, Applied::Ignored);
+        assert!(row(&conn, "d1").link_status.is_none());
+        let mut fresh = health("d1", LinkStatus::Ok, 500);
+        fresh.url = Some(CRYPTPAD.into());
+        assert!(ingest(&conn, &fresh, "r6", BOB).0.changed());
         assert_eq!(row(&conn, "d1").link_status, Some(LinkStatus::Ok));
     }
 

@@ -425,7 +425,7 @@
                 })}
               </span>
             {/if}
-            {#if doc.lastCheckedAtMs}
+            {#if doc.linkStatus && doc.lastCheckedAtMs}
               <span class="doc-card-by">
                 {$t('docs.card.checkedAt', {
                   values: { time: formatEventTimestampMs(doc.lastCheckedAtMs, timeOpts) },

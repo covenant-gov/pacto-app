@@ -163,22 +163,22 @@ describe('AddDocModal', () => {
       }
       return Promise.resolve(null);
     });
-    const { unmount } = render(AddDocModal, {
-      props: {
-        open: true,
-        mlsGroupId: 'g-ann',
-        parentId: 'p',
-        initial: { url: 'https://example.com/a', title: 'Pad', channelId: null, note: null },
-        onclose: vi.fn(),
-      },
-    });
+    const props = {
+      open: true,
+      mlsGroupId: 'g-ann',
+      parentId: 'p',
+      initial: { url: 'https://example.com/a', title: 'Pad', channelId: null, note: null },
+      onclose: vi.fn(),
+    };
+    const { unmount } = render(AddDocModal, { props });
     await fireEvent.click(screen.getByRole('checkbox', { name: /Fetch title and icon/ }));
     await fireEvent.click(screen.getByRole('button', { name: 'Add doc' }));
     unmount();
+    render(AddDocModal, { props: { ...props, onclose: vi.fn() } });
+    await screen.findByRole('button', { name: 'Add doc' });
     finish?.({ title: 'From A', faviconDataUrl: null, status: 'ok' });
-    await Promise.resolve();
-    await Promise.resolve();
-    expect(sendCalls()).toHaveLength(0);
+    await new Promise((r) => setTimeout(r, 0));
+    await waitFor(() => expect(sendCalls()).toHaveLength(0));
   });
 
   it('lets the user cancel while a preview fetch is in flight', async () => {
