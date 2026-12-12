@@ -151,7 +151,7 @@ pub fn mask_doc_url(raw: &str) -> String {
         return raw.to_string();
     };
     let mut out = String::with_capacity(raw.len());
-    out.push_str(s.prefix);
+    out.push_str(&drop_userinfo(s.prefix));
     if let Some(query) = s.query {
         out.push('?');
         for (i, part) in query.split('&').enumerate() {
@@ -181,12 +181,49 @@ pub fn mask_doc_url(raw: &str) -> String {
     out
 }
 
+fn string_authority_host(prefix: &str) -> String {
+    let rest = if let Some(i) = prefix.find("://") {
+        &prefix[i + 3..]
+    } else if let Some(i) = prefix.find(':') {
+        &prefix[i + 1..]
+    } else {
+        return String::new();
+    };
+    let end = rest.find(['/', '\\']).unwrap_or(rest.len());
+    let authority = &rest[..end];
+    authority
+        .rsplit_once('@')
+        .map(|(_, host)| host)
+        .unwrap_or(authority)
+        .to_string()
+}
+
+fn host_key(host: &str) -> String {
+    if let Some(rest) = host.strip_prefix('[') {
+        if let Some(end) = rest.find(']') {
+            return rest[..end].to_ascii_lowercase();
+        }
+    }
+    if let Some((name, port)) = host.rsplit_once(':') {
+        if !name.is_empty() && port.bytes().all(|b| b.is_ascii_digit()) {
+            return name.to_ascii_lowercase();
+        }
+    }
+    host.to_ascii_lowercase()
+}
+
 /// Drop userinfo using the parsed host/path so `http:user@host` and `\@` cannot retarget.
 fn drop_userinfo(prefix: &str) -> String {
     let Ok(mut parsed) = url::Url::parse(prefix) else {
         return prefix.to_string();
     };
     if parsed.scheme() != "http" && parsed.scheme() != "https" {
+        return prefix.to_string();
+    }
+    let has_userinfo = !parsed.username().is_empty() || parsed.password().is_some();
+    let retarget = prefix.contains('\\')
+        || host_key(&string_authority_host(prefix)) != host_key(parsed.host_str().unwrap_or(""));
+    if !has_userinfo && !retarget {
         return prefix.to_string();
     }
     let _ = parsed.set_username("");
@@ -310,7 +347,7 @@ mod tests {
         ),
         (
             "https://user:pass@example.com/a#frag",
-            "https://user:pass@example.com/a#••••",
+            "https://example.com/a#••••",
             "https://example.com/a",
             true,
         ),
@@ -364,6 +401,18 @@ mod tests {
             assert_eq!(preview_candidate_url(raw), raw);
             assert!(!has_keyed_secret(raw));
         }
+    }
+
+    #[test]
+    fn host_only_urls_keep_their_slashless_form() {
+        assert_eq!(
+            preview_candidate_url("https://example.com"),
+            "https://example.com"
+        );
+        assert_eq!(
+            strip_fetch_secrets("https://example.com"),
+            "https://example.com"
+        );
     }
 
     #[test]

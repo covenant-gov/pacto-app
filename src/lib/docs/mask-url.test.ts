@@ -34,7 +34,7 @@ const FIXTURES: [string, string, string, boolean][] = [
   ['https://example.com/a?token%zz=abc', 'https://example.com/a?token%zz=abc', 'https://example.com/a?token%zz=abc', false],
   [
     'https://user:pass@example.com/a#frag',
-    'https://user:pass@example.com/a#••••',
+    'https://example.com/a#••••',
     'https://example.com/a',
     true,
   ],
@@ -84,6 +84,11 @@ describe('docFetchUrl', () => {
   it('drops userinfo so basic-auth never reaches the request', () => {
     expect(docFetchUrl('https://user:pass@example.com/a#frag')).toBe('https://example.com/a');
     expect(docFetchUrl('http:user:pass@example.com/doc')).toBe('http://example.com/doc');
+  });
+
+  it('does not add a trailing slash to a host-only URL', () => {
+    expect(previewCandidateUrl('https://example.com')).toBe('https://example.com');
+    expect(docFetchUrl('https://example.com')).toBe('https://example.com');
   });
 
   it('keeps the WHATWG host when a backslash sits before @', () => {

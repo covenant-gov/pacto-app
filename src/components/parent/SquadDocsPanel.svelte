@@ -190,7 +190,7 @@
     return url?.startsWith('data:image/') ? url : null;
   }
 
-  function statusKey(status: SquadDocLinkStatus): string {
+  function statusKey(status: SquadDocLinkStatus | string): string {
     switch (status) {
       case 'ok':
         return 'docs.card.statusOk';
@@ -200,7 +200,7 @@
         return 'docs.card.statusNeedsLogin';
       case 'broken':
         return 'docs.card.statusBroken';
-      case 'unreachable':
+      default:
         return 'docs.card.statusUnreachable';
     }
   }

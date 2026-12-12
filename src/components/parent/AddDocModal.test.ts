@@ -152,4 +152,32 @@ describe('AddDocModal', () => {
     expect(invoke).toHaveBeenCalledWith('fetch_squad_doc_preview', { url: 'https://example.com/a' });
     expect((sendCalls()[0][1] as { doc: { url: string } }).doc.url).toBe('https://example.com/a');
   });
+
+  it('drops a preview fetch if the modal remounts before it finishes', async () => {
+    let finish: ((value: unknown) => void) | undefined;
+    invoke.mockImplementation((command: string) => {
+      if (command === 'fetch_squad_doc_preview') {
+        return new Promise((resolve) => {
+          finish = resolve;
+        });
+      }
+      return Promise.resolve(null);
+    });
+    const { unmount } = render(AddDocModal, {
+      props: {
+        open: true,
+        mlsGroupId: 'g-ann',
+        parentId: 'p',
+        initial: { url: 'https://example.com/a', title: 'Pad', channelId: null, note: null },
+        onclose: vi.fn(),
+      },
+    });
+    await fireEvent.click(screen.getByRole('checkbox', { name: /Fetch title and icon/ }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Add doc' }));
+    unmount();
+    finish?.({ title: 'From A', faviconDataUrl: null, status: 'ok' });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(sendCalls()).toHaveLength(0);
+  });
 });

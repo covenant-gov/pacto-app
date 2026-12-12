@@ -103,7 +103,7 @@ fn ipv4_blocked(ip: Ipv4Addr) -> bool {
     ip.is_loopback()
         || ip.is_private()
         || ip.is_link_local()
-        || ip.is_unspecified()
+        || ip.octets()[0] == 0
         || ip.is_broadcast()
         || matches!(ip.octets(), [100, b, ..] if (64..128).contains(&b))
 }
@@ -535,6 +535,7 @@ mod tests {
     #[test]
     fn private_and_loopback_hosts_are_refused() {
         assert!(doc_fetch_url("http://127.0.0.1/pad").is_err());
+        assert!(doc_fetch_url("http://0.1.2.3/pad").is_err());
         assert!(doc_fetch_url("http://localhost/pad").is_err());
         assert!(doc_fetch_url("http://192.168.1.9/pad").is_err());
         assert!(doc_fetch_url("http://10.0.0.1/pad").is_err());

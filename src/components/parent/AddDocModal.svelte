@@ -64,8 +64,10 @@
   let fetchingPreview = $state(false);
   /** Minted once per open so a retry reuses the id. */
   let draftId = '';
+  let submitGen = 0;
 
   $effect(() => {
+    const gen = ++submitGen;
     if (!open) return;
     untrack(() => {
       values = squadDocFormValues(initial ?? (editing ? squadDocInputFromDoc(editing) : null));
@@ -76,6 +78,9 @@
       fetchingPreview = false;
       draftId = editing?.id ?? crypto.randomUUID();
     });
+    return () => {
+      if (submitGen === gen) submitGen += 1;
+    };
   });
 
   function close(): void {
@@ -100,15 +105,18 @@
       return;
     }
     const url = values.url.trim();
+    const gen = submitGen;
     let preview: SquadDocPreviewInput | null = null;
     if (!isEdit && fetchPreview) {
       fetchingPreview = true;
       error = '';
       try {
         const probe = await fetchSquadDocPreview(url);
+        if (gen !== submitGen) return;
         if (!values.title.trim() && probe.title) values.title = probe.title;
         preview = { title: probe.title, faviconDataUrl: probe.faviconDataUrl };
       } catch {
+        if (gen !== submitGen) return;
         error = tFn('docs.add.fetchFailed');
         fetchingPreview = false;
         return;
@@ -120,6 +128,7 @@
         return;
       }
     }
+    if (gen !== submitGen) return;
     const params = {
       mlsGroupId: gid,
       parentId: pid,

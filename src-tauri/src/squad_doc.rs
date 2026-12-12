@@ -590,9 +590,14 @@ fn apply_update(
     if !may_write(row, w, meta, role) || row.hidden || w.updated_at_ms <= row.updated_at_ms {
         return Ok(Applied::Ignored);
     }
+    let url_changed = f.url != row.fields.url;
     conn.execute(
         "UPDATE squad_docs SET url = ?2, title = ?3, provider = ?4, channel_id = ?5, note = ?6,
-            updated_at_ms = ?7, updated_by_npub = ?8
+            updated_at_ms = ?7, updated_by_npub = ?8,
+            preview_title = CASE WHEN ?9 THEN NULL ELSE preview_title END,
+            favicon_data_url = CASE WHEN ?9 THEN NULL ELSE favicon_data_url END,
+            link_status = CASE WHEN ?9 THEN NULL ELSE link_status END,
+            last_checked_at_ms = CASE WHEN ?9 THEN NULL ELSE last_checked_at_ms END
          WHERE doc_id = ?1",
         params![
             row.doc_id,
@@ -603,6 +608,7 @@ fn apply_update(
             f.note,
             w.updated_at_ms,
             meta.signer_npub,
+            url_changed,
         ],
     )
     .map_err(|e| format!("Failed to update squad doc: {}", e))?;
@@ -650,6 +656,7 @@ fn apply_health(
         || row.parent_id != w.parent_id
         || row.hidden
         || !stamp_acceptable(checked, now_ms)
+        || w.url.as_deref().is_some_and(|u| u != row.fields.url)
         || row
             .last_checked_at_ms
             .is_some_and(|stored| checked <= stored)
@@ -1226,7 +1233,8 @@ async fn send_health<R: Runtime>(
         member_row(c, &mls_group_id, &parent_id, &doc_id, role)
     })?;
     let stamp = now_ms().max(row.last_checked_at_ms.unwrap_or(0).saturating_add(1));
-    let w = health_wire(&doc_id, &parent_id, status, stamp);
+    let mut w = health_wire(&doc_id, &parent_id, status, stamp);
+    w.url = Some(row.fields.url.clone());
     let rumor_id = send_wire(&mls_group_id, &parent_id, pk, &w, false).await?;
     let meta = OpMeta {
         rumor_id: &rumor_id,
@@ -1288,6 +1296,7 @@ struct DocRelayPlan {
     add: Option<DocWire>,
     update: Option<DocWire>,
     remove: Option<DocWire>,
+    health: Option<DocWire>,
 }
 
 /// Add and update only for the author. Remove for the author or the member who hid the row.
@@ -1296,6 +1305,7 @@ fn doc_relay_plan(row: &DocRow, npub: &str) -> DocRelayPlan {
         add: None,
         update: None,
         remove: None,
+        health: None,
     };
     if !crate::db::side_effect_parent_matches_chat(&row.mls_group_id, &row.parent_id) {
         return empty;
@@ -1343,6 +1353,14 @@ fn doc_relay_plan(row: &DocRow, npub: &str) -> DocRelayPlan {
             row,
         )),
         remove: None,
+        health: match (row.link_status, row.last_checked_at_ms) {
+            (Some(status), Some(checked)) => {
+                let mut w = health_wire(&row.doc_id, &row.parent_id, status, checked);
+                w.url = Some(row.fields.url.clone());
+                Some(w)
+            }
+            _ => None,
+        },
     }
 }
 
@@ -1387,6 +1405,12 @@ pub(crate) async fn relay_stored_docs<R: Runtime>(
         if let Some(remove) = plan.remove {
             if let Err(e) = send_wire(group_id, &row.parent_id, pk, &remove, false).await {
                 eprintln!("[tools-sync] doc remove relay failed: {e}");
+                failed = true;
+            }
+        }
+        if let Some(health) = plan.health {
+            if let Err(e) = send_wire(group_id, &row.parent_id, pk, &health, false).await {
+                eprintln!("[tools-sync] doc health relay failed: {e}");
                 failed = true;
             }
         }
@@ -1573,14 +1597,35 @@ mod tests {
             stored.favicon_data_url.as_deref(),
             Some("data:image/png;base64,AQID")
         );
-        ingest(&conn, &update("d1", TOKEN_URL, 200), "r2", ALICE);
+        ingest(&conn, &update("d1", CRYPTPAD, 200), "r2", ALICE);
         let stored = row(&conn, "d1");
-        assert_eq!(stored.fields.url, TOKEN_URL);
+        assert_eq!(stored.fields.url, CRYPTPAD);
         assert_eq!(stored.preview_title.as_deref(), Some("Fetched"));
         assert_eq!(
             stored.favicon_data_url.as_deref(),
             Some("data:image/png;base64,AQID")
         );
+    }
+
+    #[test]
+    fn url_change_drops_health_and_a_stale_health_url_is_ignored() {
+        let conn = conn();
+        ingest(&conn, &add("d1", CRYPTPAD, ALICE, 100), "r1", ALICE);
+        ingest(&conn, &health("d1", LinkStatus::Ok, 200), "r2", BOB);
+        assert_eq!(row(&conn, "d1").link_status, Some(LinkStatus::Ok));
+        ingest(&conn, &update("d1", TOKEN_URL, 300), "r3", ALICE);
+        let stored = row(&conn, "d1");
+        assert_eq!(stored.fields.url, TOKEN_URL);
+        assert!(stored.link_status.is_none());
+        assert!(stored.last_checked_at_ms.is_none());
+        let mut stale = health("d1", LinkStatus::Broken, 400);
+        stale.url = Some(CRYPTPAD.into());
+        assert_eq!(ingest(&conn, &stale, "r4", BOB).0, Applied::Ignored);
+        assert!(row(&conn, "d1").link_status.is_none());
+        let mut fresh = health("d1", LinkStatus::Ok, 500);
+        fresh.url = Some(TOKEN_URL.into());
+        assert!(ingest(&conn, &fresh, "r5", BOB).0.changed());
+        assert_eq!(row(&conn, "d1").link_status, Some(LinkStatus::Ok));
     }
 
     #[test]
@@ -1848,6 +1893,8 @@ mod tests {
         let add = alice.add.expect("author add");
         assert_eq!(add.added_by.as_deref(), Some(ALICE));
         assert!(alice.update.is_some());
+        assert!(alice.health.is_none());
+        assert!(bob.health.is_none());
 
         let conn = conn();
         let (applied, _) = ingest(&conn, &add, "r-relay", ALICE);
@@ -1863,6 +1910,20 @@ mod tests {
         assert!(admin.remove.is_some());
         let bob = doc_relay_plan(&row, BOB);
         assert!(bob.remove.is_none());
+    }
+
+    #[test]
+    fn relay_plan_sends_health_for_the_author() {
+        let mut stored = stored_doc(ALICE, false, ALICE);
+        stored.link_status = Some(LinkStatus::Ok);
+        stored.last_checked_at_ms = Some(400);
+        let bob = doc_relay_plan(&stored, BOB);
+        assert!(bob.health.is_none());
+        let alice = doc_relay_plan(&stored, ALICE);
+        let health = alice.health.expect("author health");
+        assert_eq!(health.url.as_deref(), Some(CRYPTPAD));
+        assert_eq!(health.link_status.as_deref(), Some("ok"));
+        assert_eq!(health.last_checked_at_ms, Some(400));
     }
 
     #[test]

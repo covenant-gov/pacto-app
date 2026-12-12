@@ -73,11 +73,35 @@ function splitPair(part: string): { name: string; value: string } {
   return eq === -1 ? { name: part, value: '' } : { name: part.slice(0, eq), value: part.slice(eq + 1) };
 }
 
+/** Authority host as written, ending at `/` or `\\`. */
+function stringAuthorityHost(prefix: string): string {
+  const scheme = prefix.indexOf('://');
+  const rest = scheme >= 0 ? prefix.slice(scheme + 3) : prefix.slice(Math.max(prefix.indexOf(':') + 1, 0));
+  const slash = rest.search(/[/\\]/);
+  const authority = slash < 0 ? rest : rest.slice(0, slash);
+  const at = authority.lastIndexOf('@');
+  return at < 0 ? authority : authority.slice(at + 1);
+}
+
+function hostKey(host: string): string {
+  if (host.startsWith('[')) {
+    const end = host.indexOf(']');
+    return (end > 0 ? host.slice(1, end) : host).toLowerCase();
+  }
+  const colon = host.lastIndexOf(':');
+  if (colon > 0 && /^\d+$/.test(host.slice(colon + 1))) return host.slice(0, colon).toLowerCase();
+  return host.toLowerCase();
+}
+
 /** Drop userinfo using the WHATWG host/path so `http:user@host` and `\\@` cannot retarget. */
 function dropUserinfo(prefix: string): string {
   try {
     const parsed = new URL(prefix);
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return prefix;
+    const hasUserinfo = Boolean(parsed.username || parsed.password);
+    const retarget =
+      prefix.includes('\\') || hostKey(stringAuthorityHost(prefix)) !== hostKey(parsed.host);
+    if (!hasUserinfo && !retarget) return prefix;
     parsed.username = '';
     parsed.password = '';
     parsed.hash = '';
@@ -92,7 +116,7 @@ function dropUserinfo(prefix: string): string {
 export function maskDocUrl(raw: string): string {
   const parts = splitHttpUrl(raw);
   if (!parts) return raw;
-  let out = parts.prefix;
+  let out = dropUserinfo(parts.prefix);
   if (parts.query != null) {
     const masked = parts.query.split('&').map((part) => {
       const { name, value } = splitPair(part);
