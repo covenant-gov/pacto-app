@@ -11,6 +11,7 @@ import {
   parseWalletTxAnnouncement,
   type WalletPeerInfoGrantPayload,
 } from './dm-messages';
+import { outboundPeerInfoPending } from './dm-wallet-requests';
 
 export type WalletPeerExchangeMessage = {
   id?: string;
@@ -67,7 +68,7 @@ export function clearWalletPeerInfoRequestInFlight(peerNpub: string): void {
 
 export type SendWalletPeerInfoRequestResult =
   | { ok: true }
-  | { ok: false; code: 'in_flight' | 'no_address' | 'send_failed' | 'error' };
+  | { ok: false; code: 'in_flight' | 'pending' | 'no_address' | 'send_failed' | 'error' };
 
 /** Format + post a wallet peer-info request; in-flight state survives sidebar remount. */
 export async function sendWalletPeerInfoRequest(input: {
@@ -75,10 +76,15 @@ export async function sendWalletPeerInfoRequest(input: {
   requesterNpub: string;
   post: (json: string) => Promise<boolean>;
   getMyEvmAddress: () => Promise<string>;
+  /** When set, refuse if an outbound info request is still open. */
+  messages?: readonly WalletPeerExchangeMessage[];
 }): Promise<SendWalletPeerInfoRequestResult> {
   const peer = input.peerNpub.trim();
   const me = input.requesterNpub.trim();
   if (!peer || !me) return { ok: false, code: 'error' };
+  if (input.messages && outboundPeerInfoPending(input.messages)) {
+    return { ok: false, code: 'pending' };
+  }
   if (isWalletPeerInfoRequestInFlight(peer)) {
     return { ok: false, code: 'in_flight' };
   }

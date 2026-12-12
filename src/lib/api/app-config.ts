@@ -11,6 +11,7 @@ export interface AppConfigDto {
   squadNameMaxLength: number;
   channelNameMaxLength: number;
   commonsMaxTags: number;
+  commonsMaxSquadSlots: number;
   deploySafeMaxSigners: number;
   roleLabelMaxLength: number;
   walletAccountLabelMaxLength: number;

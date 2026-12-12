@@ -18,6 +18,7 @@
     { keys: formatLockShortcut(apple), labelKey: 'commandPalette.shortcut.lock' },
     { keys: `${alt}↑`, labelKey: 'commandPalette.shortcut.previous' },
     { keys: `${alt}↓`, labelKey: 'commandPalette.shortcut.next' },
+    { keys: '/', labelKey: 'commandPalette.shortcut.dmSearch' },
     { keys: '?', labelKey: 'commandPalette.shortcut.sheet' },
   ];
 </script>

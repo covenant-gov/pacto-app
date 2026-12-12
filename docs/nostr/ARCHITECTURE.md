@@ -13,6 +13,7 @@ Construction and inspection of Nostr tags go through `src-tauri/src/nostr_tags.r
 | Path | Wire | Inner (after decrypt / MLS process) |
 |------|------|-------------------------------------|
 | **DM** | **Kind 1059** — Gift Wrap (NIP-59), addressed to the recipient | Rumors: **14** (text), **15** (files), **7** (reactions), **30078** (typing), etc. |
+| **DM pin prefs** | Replaceable **kind 30078**, `d=pacto:dm-pins`, NIP-44 to self | JSON npub list after decrypt — not a DM rumor ([`../messaging/DM_PINS.md`](../messaging/DM_PINS.md)) |
 | **MLS invite** | **Kind 443** (`MlsWelcome`) **inside** a Gift Wrap | Handed to the MLS engine; not processed as a normal DM rumor |
 | **MLS group traffic** | **Kind 444** (`MlsGroupMessage`), **`h` tag** = wire group id | Same rumor kinds as DMs once decrypted by MDK |
 | **Public squad channel** | **Kind 40** create, **Kind 42** message, NIP-10 `e` root = kind 40 id | Plaintext. Ingest drops authors who are not on the local squad roster; stored messages reach the UI on `public_channel_message_new`, not the MLS dispatcher. No member-list event. |
@@ -55,7 +56,12 @@ Two live subscription paths (see also the long comment block near **`list_group_
 Debug builds resolve the trusted relay set at runtime (production default, or a
 `PACTO_TRUSTED_RELAYS` override) through **`trusted_relays::trusted_relays()`**
 in `src-tauri/src/trusted_relays.rs`; nothing outside that module can see the
-raw list. When changing relay behavior, grep for `trusted_relays::`, `add_relay`,
+raw list. **Commons** reads and writes **`trusted ∪ public`** via
+`trusted_relays::commons_relays()`. The public half is Damus / Primal / nos.lol
+(`COMMONS_PUBLIC_RELAYS` in `app_config.rs`). A debug `PACTO_TRUSTED_RELAYS`
+override **omits** that public list so sandbox traffic never hits those hosts;
+`PACTO_COMMONS_PUBLIC_RELAYS` (debug only) can then point at a local relay.
+When changing relay behavior, grep for `trusted_relays::`, `add_relay`,
 and subscription filters. The local dev stack's relay is `wss://localhost:7001`
 (Caddy TLS). Reaching it takes two things, and a missing either looks the same:
 the local CA installed in the OS trust store (`mkcert -install`, or

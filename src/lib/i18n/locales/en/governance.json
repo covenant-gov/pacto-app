@@ -1008,7 +1008,7 @@
 	"governance.broadcast.aria": "Commons broadcast",
 	"governance.broadcast.off": "Commons off",
 	"governance.broadcast.on": "Commons on",
-	"governance.broadcast.enabledHint": "Your squad stays private and encrypted. Commons only posts a public discovery card with exactly 3 tags while you broadcast. You can pick different tags on the next broadcast.",
+	"governance.broadcast.enabledHint": "Your squad stays private and encrypted. Commons only posts a public discovery card with 1–5 tags while you broadcast. You can pick different tags on the next broadcast.",
 	"governance.broadcast.disabledHint": "Broadcasting to Commons is off for this squad.",
 	"governance.broadcast.statusAria": "Squad broadcast status",
 	"governance.broadcast.checking": "Checking…",

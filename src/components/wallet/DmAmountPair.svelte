@@ -19,12 +19,15 @@
     asset,
     amountHuman,
     decimals = undefined,
+    layout = 'token',
   }: {
     network: string;
     asset: string;
     /** Human decimal (balance or signed amount), not a raw integer. */
     amountHuman: string;
     decimals?: number;
+    /** Home headline leads with fiat. Cards stay token-first. */
+    layout?: 'token' | 'fiat';
   } = $props();
 
   const feed = $derived(dmAmountPriceFeed(network));
@@ -83,8 +86,17 @@
   });
 </script>
 
-<span class="dm-amount-pair">
-  <span class="dm-amount-token">{tokenLabel} {asset}</span>
+<span class="dm-amount-pair" class:dm-amount-pair--fiat={layout === 'fiat'}>
+  {#if layout === 'fiat'}
+    {@render fiat()}
+    <span class="dm-amount-token">{tokenLabel} {asset}</span>
+  {:else}
+    <span class="dm-amount-token">{tokenLabel} {asset}</span>
+    {@render fiat()}
+  {/if}
+</span>
+
+{#snippet fiat()}
   {#if feed && priced}
     {#if pricesResult == null}
       <span class="dm-amount-usd">{$t('wallet.loadingUsdRates')}</span>
@@ -104,16 +116,31 @@
   {:else if feed}
     <InfoTip text={$t('wallet.fiatUnpriced')} ariaLabel={$t('wallet.fiatUnpriced')} />
   {/if}
-</span>
+{/snippet}
 
 <style>
   .dm-amount-pair {
     display: inline-flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: baseline;
     gap: 4px 8px;
     min-width: 0;
     font-variant-numeric: tabular-nums;
+  }
+
+  .dm-amount-pair--fiat {
+    align-items: baseline;
+  }
+
+  .dm-amount-pair--fiat .dm-amount-usd {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .dm-amount-pair--fiat .dm-amount-token {
+    font-weight: 500;
+    color: var(--text-secondary);
   }
 
   .dm-amount-token {

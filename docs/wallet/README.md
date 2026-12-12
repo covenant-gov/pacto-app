@@ -35,6 +35,10 @@ These files are **tracked in git** and are intended for references from **source
 
 Accepting a request opens the send form pre-filled to that request’s receive address and may attach `request_id` on the announcement when present.
 
+The DM wallet home shows the peer, a fiat-first headline balance (request and announcement cards stay token-first), refresh, and the squad account picker on that row when more than one squad account exists. Recent rows are this thread’s `wallet_tx_announcement` messages, newest first. Show all opens the account wallet. The panel stays a resizable column above 1180px and an overlay drawer at that width or below.
+
+Open wallet-info requests in a thread render as one ×N card. Share my address stays disabled while one is pending. Remind waits one hour, then nudges that same request. The home lists that group and each open payment request under Pending, with Cancel all. Mute these hides later info-request prompts on this device only.
+
 **Balance cache:** The last successful `get_wallet_summary` response is stored per account as `pacto_wallet_summary_cache_v3_<npub>` (watched-token fingerprint plus the primary address). It is read into memory in `loadAccountState` (`src/stores/persistence.ts`) and shown when the WalletBar refreshes if both still match; see `src/lib/wallet/wallet-summary-cache.ts`. Cleared with other npub-scoped keys on logout (`clearAccountState`).
 
 ### Squad vs Advanced keys

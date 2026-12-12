@@ -131,6 +131,22 @@ Carries the grantor’s payout address. Posted by the **acceptor** on Accept, an
 {"version":1,"type":"wallet_peer_info_decline","request_id":"550e8400-e29b-41d4-a716-446655440000"}
 ```
 
+A decline whose `request_id` matches any still-open info request in that direction resolves the whole open group. Sender Cancel posts the same object for the newest id. The thread does not render a separate decline card.
+
+## `wallet_peer_info_remind` (v1)
+
+Posted by the sender after the one-hour cooldown. It does not add a request and is not rendered as a card. The cooldown restarts from this message.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `version` | number | yes | Must be `1`. |
+| `type` | string | yes | Must be `wallet_peer_info_remind`. |
+| `request_id` | string | yes | Newest open info request in the group. |
+
+```json
+{"version":1,"type":"wallet_peer_info_remind","request_id":"550e8400-e29b-41d4-a716-446655440000"}
+```
+
 ---
 
 ## `wallet_tx_request` (v1)
@@ -152,6 +168,20 @@ Posted by the user who **creates** the request. The **recipient** is the other p
 
 ```json
 {"version":1,"type":"wallet_tx_request","request_id":"550e8400-e29b-41d4-a716-446655440000","network":"sepolia","asset":"ETH","amount":"0.05","from_evm_address":"0x1111111111111111111111111111111111111111","created_at_ms":1710000000000}
+```
+
+## `wallet_tx_request_cancel` (v1)
+
+Posted by the sender to cancel one payment request. Not rendered as its own card. A matching `request_id` marks that request cancelled on both sides. Payment requests are not grouped with info requests.
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| `version` | number | yes | Must be `1`. |
+| `type` | string | yes | Must be `wallet_tx_request_cancel`. |
+| `request_id` | string | yes | The payment request being cancelled. |
+
+```json
+{"version":1,"type":"wallet_tx_request_cancel","request_id":"550e8400-e29b-41d4-a716-446655440000"}
 ```
 
 ---

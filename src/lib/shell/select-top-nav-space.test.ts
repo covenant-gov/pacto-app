@@ -14,6 +14,7 @@ import {
   lastOpenedSquadId,
 } from '../../stores/navigation';
 import { squads, type Squad } from '../../stores/squads';
+import { commonsArea, commonsAreaFilterRequest } from '../../stores/commons-ui';
 import { selectTopNavSpace } from './select-top-nav-space';
 
 const squad = {
@@ -38,6 +39,8 @@ describe('selectTopNavSpace', () => {
     lastChannelBySquadId.set({});
     lastHubChannelNameBySquadId.set({});
     squads.set([]);
+    commonsArea.set('explorer');
+    commonsAreaFilterRequest.set(null);
   });
 
   it('persists the squad channel when leaving Squads', () => {
@@ -57,6 +60,15 @@ describe('selectTopNavSpace', () => {
     expect(get(lastOpenedChannelId)).toBe('group-1');
     expect(get(lastChannelBySquadId)['squad-1']).toBe('group-1');
     expect(get(lastHubChannelNameBySquadId)['squad-1']).toBe('general');
+  });
+
+  it('resets Commons to the explorer when selecting Commons', () => {
+    commonsArea.set('broadcasts');
+    commonsAreaFilterRequest.set({ tags: ['neo'] });
+    activeTopNavTab.set('dms');
+    selectTopNavSpace('commons');
+    expect(get(commonsArea)).toBe('explorer');
+    expect(get(commonsAreaFilterRequest)).toBeNull();
   });
 
   it('drops the hub name for a virtual channel and skips channels still being created', () => {

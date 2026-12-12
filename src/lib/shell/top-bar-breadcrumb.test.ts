@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SQUAD_WARGAME_CHANNEL_ID } from '../squad/hub-channel-names';
 import {
   buildTopBarBreadcrumb,
+  omitRedundantSpaceCrumb,
   showWargameChip,
   visibleTopBarCrumbs,
   type TopBarBreadcrumbLabels,
@@ -49,6 +50,34 @@ describe('buildTopBarBreadcrumb', () => {
     });
     expect(crumbs).toEqual(['Pacto Core', 'Governance', 'Status']);
     expect(crumbs).not.toContain('Wargame');
+  });
+
+  it('names a Commons area when not on the explorer', () => {
+    expect(
+      buildTopBarBreadcrumb({
+        view: 'hub',
+        destination: null,
+        tab: 'commons',
+        labels,
+        squadName: null,
+        channelLabel: null,
+        modeLabel: null,
+        peerLabel: null,
+      }),
+    ).toEqual(['Commons']);
+    expect(
+      buildTopBarBreadcrumb({
+        view: 'hub',
+        destination: null,
+        tab: 'commons',
+        labels,
+        squadName: null,
+        channelLabel: null,
+        modeLabel: null,
+        peerLabel: null,
+        commonsAreaLabel: 'Broadcasts',
+      }),
+    ).toEqual(['Commons', 'Broadcasts']);
   });
 
   it('names a DM with and without a peer', () => {
@@ -110,6 +139,19 @@ describe('buildTopBarBreadcrumb', () => {
     const crumbs = ['Pacto Core', 'Governance', 'Status'];
     expect(visibleTopBarCrumbs(crumbs, true)).toEqual(['Status']);
     expect(visibleTopBarCrumbs(crumbs, false)).toEqual(crumbs);
+  });
+});
+
+describe('omitRedundantSpaceCrumb', () => {
+  it('drops a lone crumb that matches the space tab label', () => {
+    expect(omitRedundantSpaceCrumb(['DMs'], 'DMs')).toEqual([]);
+    expect(omitRedundantSpaceCrumb(['Commons'], 'Commons')).toEqual([]);
+    expect(omitRedundantSpaceCrumb(['Squads'], 'Squads')).toEqual([]);
+  });
+
+  it('keeps trails with extra context', () => {
+    expect(omitRedundantSpaceCrumb(['DMs', 'Ada'], 'DMs')).toEqual(['DMs', 'Ada']);
+    expect(omitRedundantSpaceCrumb(['Pacto Core'], 'Squads')).toEqual(['Pacto Core']);
   });
 });
 

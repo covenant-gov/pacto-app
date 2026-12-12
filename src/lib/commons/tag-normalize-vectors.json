@@ -1,0 +1,16 @@
+[
+  { "input": "#Neo", "output": "neo" },
+  { "input": "DAO", "output": "dao" },
+  { "input": "economía", "output": "economía" },
+  { "input": "Economía", "output": "economía" },
+  { "input": "  #AI  ", "output": "ai" },
+  { "input": "bad-hyphen", "output": null },
+  { "input": "", "output": null },
+  { "input": "#", "output": null },
+  { "input": "😀", "output": null },
+  { "input": "payp\u0430l", "output": null },
+  { "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "output": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" },
+  { "input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", "output": null },
+  { "input": "new", "output": "new" },
+  { "input": "tenantunion", "output": "tenantunion" }
+]

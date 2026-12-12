@@ -61,7 +61,7 @@ describe('normalizeStoredSquad', () => {
     ).toBeUndefined();
   });
 
-  it('keeps exactly three normalized tags when Commons is on', () => {
+  it('keeps 1–5 normalized tags when Commons is on', () => {
     const normalized = normalizeStoredSquad({
       ...regularSquad,
       visibility: 'public',
@@ -71,14 +71,14 @@ describe('normalizeStoredSquad', () => {
     expect(normalized.commonsTags).toEqual(['neo', 'dao', 'art']);
   });
 
-  it('drops incomplete or invalid tag defaults when Commons is on', () => {
+  it('drops invalid tag defaults when Commons is on', () => {
     expect(
       normalizeStoredSquad({
         ...regularSquad,
         visibility: 'public',
         commonsTags: ['#Neo', 'dao'],
       }).commonsTags
-    ).toBeUndefined();
+    ).toEqual(['neo', 'dao']);
     expect(
       normalizeStoredSquad({
         ...regularSquad,

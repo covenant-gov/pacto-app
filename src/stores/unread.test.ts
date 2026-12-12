@@ -7,6 +7,7 @@ vi.mock('../lib/api/notifications', () => ({
 }));
 
 import {
+  dmRequestsDot,
   dmSidebarCategoryForNpub,
   dmSpaceUnreadCount,
   dmTabHasUnread,
@@ -17,8 +18,25 @@ import {
   unreadCountForChat,
   unreadCountsByChat,
 } from './unread';
-import { blockedDmNpubs, dmChatsByNpub, pinnedDmNpubs } from './dm';
+import { blockedDmNpubs, dmChatsByNpub, dmRequestMetaByNpub, pinnedDmNpubs } from './dm';
+import { pendingMlsWelcomes } from './mls-chat';
 import { setCurrentNpubForPersistence } from './persistence-context';
+import type { PendingMlsWelcome } from '../lib/api/nostr';
+
+function pendingWelcome(overrides: Partial<PendingMlsWelcome> = {}): PendingMlsWelcome {
+  return {
+    id: 'welcome-1',
+    wrapper_event_id: 'ev-1',
+    nostr_group_id: 'group-1',
+    group_name: 'Alpha',
+    group_description: null,
+    group_admin_pubkeys: [],
+    group_relays: [],
+    welcomer: 'npub1inviter',
+    member_count: 3,
+    ...overrides,
+  };
+}
 
 describe('unread', () => {
   beforeEach(() => {
@@ -32,6 +50,8 @@ describe('unread', () => {
     dmChatsByNpub.set({});
     pinnedDmNpubs.set(new Set());
     blockedDmNpubs.set(new Set());
+    dmRequestMetaByNpub.set({});
+    pendingMlsWelcomes.set([]);
     setCurrentNpubForPersistence(null);
     mockGetUnreadCounts.mockReset();
     vi.unstubAllGlobals();
@@ -71,7 +91,7 @@ describe('unread', () => {
     expect(get(unreadCountsByChat)).toEqual({});
   });
 
-  it('computes tab unread flags from backend counts', () => {
+  it('computes Friends unread from pinned and friends, and Requests from the muted dot', () => {
     dmChatsByNpub.set({
       alice: { npub: 'alice', hasFromMe: true, hasFromThem: true, lastAt: 1 },
       bob: { npub: 'bob', hasFromMe: false, hasFromThem: true, lastAt: 1 },
@@ -82,30 +102,94 @@ describe('unread', () => {
     unreadCountsByChat.set({ alice: 1, bob: 1, carol: 1, dave: 1 });
 
     const flags = get(dmTabHasUnread);
-    expect(flags.pinned).toBe(true);
     expect(flags.friends).toBe(true);
-    expect(flags.requests).toBe(true);
-    expect(flags.pending).toBe(true);
+    expect(flags.requests).toBe(false);
   });
 
-  it('a tab dot clears once every chat in that tab reaches zero', () => {
+  it('Friends unread includes a pinned chat and clears when that count hits zero', () => {
     dmChatsByNpub.set({
-      dave: { npub: 'dave', hasFromMe: true, hasFromThem: true, lastAt: 1 },
+      alice: { npub: 'alice', hasFromMe: true, hasFromThem: true, lastAt: 1 },
     });
-    unreadCountsByChat.set({ dave: 2 });
+    pinnedDmNpubs.set(new Set(['alice']));
+    unreadCountsByChat.set({ alice: 2 });
     expect(get(dmTabHasUnread).friends).toBe(true);
+    expect(get(dmSpaceUnreadCount)).toBe(2);
 
-    mergeUnreadCounts({ dave: 0 });
+    mergeUnreadCounts({ alice: 0 });
     expect(get(dmTabHasUnread).friends).toBe(false);
   });
 
-  it('sums DM unread and ignores MLS group ids', () => {
+  it('sums pinned and friends unread and ignores MLS, requests, and pending', () => {
     dmChatsByNpub.set({
-      alice: { npub: 'alice', hasFromMe: true, hasFromThem: true, lastAt: 2 },
-      bob: { npub: 'bob', hasFromMe: true, hasFromThem: false, lastAt: 1 },
+      alice: { npub: 'alice', hasFromMe: true, hasFromThem: true, lastAt: 3 },
+      bob: { npub: 'bob', hasFromMe: true, hasFromThem: false, lastAt: 2 },
+      carol: { npub: 'carol', hasFromMe: false, hasFromThem: true, lastAt: 1 },
+      dave: { npub: 'dave', hasFromMe: true, hasFromThem: true, lastAt: 4 },
     });
-    unreadCountsByChat.set({ alice: 2, bob: 3, 'mls-group-1': 9 });
-    expect(get(dmSpaceUnreadCount)).toBe(5);
+    pinnedDmNpubs.set(new Set(['alice']));
+    unreadCountsByChat.set({ alice: 2, bob: 3, carol: 4, dave: 1, 'mls-group-1': 9 });
+    expect(get(dmSpaceUnreadCount)).toBe(3);
+  });
+
+  it('does not let a flood of request unreads change the Friends badge', () => {
+    const chats: Record<string, { npub: string; hasFromMe: boolean; hasFromThem: boolean; lastAt: number }> = {
+      alice: { npub: 'alice', hasFromMe: true, hasFromThem: true, lastAt: 1 },
+    };
+    const counts: Record<string, number> = { alice: 2 };
+    for (let i = 0; i < 500; i++) {
+      const npub = `req${i}`;
+      chats[npub] = { npub, hasFromMe: false, hasFromThem: true, lastAt: i };
+      counts[npub] = 9;
+    }
+    dmChatsByNpub.set(chats);
+    unreadCountsByChat.set(counts);
+    expect(get(dmSpaceUnreadCount)).toBe(2);
+    expect(get(dmTabHasUnread).friends).toBe(true);
+    expect(get(dmTabHasUnread).requests).toBe(false);
+  });
+
+  it('does not count a stranger request toward the DM space badge', () => {
+    dmChatsByNpub.set({
+      stranger: { npub: 'stranger', hasFromMe: false, hasFromThem: true, lastAt: 1 },
+    });
+    unreadCountsByChat.set({ stranger: 7 });
+    expect(get(dmSpaceUnreadCount)).toBe(0);
+    expect(get(dmTabHasUnread).requests).toBe(false);
+  });
+
+  it('shows the muted requests dot only while a squad invite is waiting', () => {
+    expect(get(dmRequestsDot)).toBe(false);
+    expect(get(dmTabHasUnread).requests).toBe(false);
+
+    pendingMlsWelcomes.set([pendingWelcome()]);
+    expect(get(dmRequestsDot)).toBe(true);
+    expect(get(dmTabHasUnread).requests).toBe(true);
+
+    pendingMlsWelcomes.set([]);
+    expect(get(dmRequestsDot)).toBe(false);
+    expect(get(dmTabHasUnread).requests).toBe(false);
+  });
+
+  it('shows the muted requests dot for a Known-tier request and ignores unknown and spam', () => {
+    dmChatsByNpub.set({
+      known: { npub: 'known', hasFromMe: false, hasFromThem: true, lastAt: 1 },
+      spam: { npub: 'spam', hasFromMe: false, hasFromThem: true, lastAt: 1 },
+      unknown: { npub: 'unknown', hasFromMe: false, hasFromThem: true, lastAt: 1 },
+    });
+    dmRequestMetaByNpub.set({
+      known: { firstSeenAt: 1, tier: 'known', verifiedUsername: false, sharesSquad: false },
+      spam: { firstSeenAt: 1, tier: 'spam', verifiedUsername: false, sharesSquad: false },
+      unknown: { firstSeenAt: 1, tier: 'unknown', verifiedUsername: false, sharesSquad: false },
+    });
+    expect(get(dmRequestsDot)).toBe(true);
+    expect(get(dmTabHasUnread).requests).toBe(true);
+
+    dmRequestMetaByNpub.set({
+      spam: { firstSeenAt: 1, tier: 'spam', verifiedUsername: false, sharesSquad: false },
+      unknown: { firstSeenAt: 1, tier: 'unknown', verifiedUsername: false, sharesSquad: false },
+    });
+    expect(get(dmRequestsDot)).toBe(false);
+    expect(get(dmTabHasUnread).requests).toBe(false);
   });
 
   it('re-exports dmSidebarCategoryForNpub', () => {

@@ -4,6 +4,7 @@
   import { SHELL_NARROW_QUERY } from '../../lib/shell/breakpoints';
   import {
     buildTopBarBreadcrumb,
+    omitRedundantSpaceCrumb,
     showWargameChip,
     visibleTopBarCrumbs,
   } from '../../lib/shell/top-bar-breadcrumb';
@@ -31,6 +32,8 @@
   import { profiles } from '../../stores/profiles';
   import { squads } from '../../stores/squads';
   import { usernameState } from '../../stores/username';
+  import { commonsArea } from '../../stores/commons-ui';
+  import { openCommonsArea } from '../../lib/commons/open-commons-area';
 
   const narrow = new MediaQuery(SHELL_NARROW_QUERY);
 
@@ -99,35 +102,56 @@
     }),
   );
 
+  const commonsAreaLabel = $derived.by(() => {
+    if ($activeView !== 'hub' || $activeTopNavTab !== 'commons') return null;
+    const area = $commonsArea;
+    if (area === 'explorer') return null;
+    return $t(`commons.areas.${area}`);
+  });
+
+  const spaceLabel = $derived($t(`nav.topNavbar.tabs.${$activeTopNavTab}`));
+
   const crumbs = $derived(
-    visibleTopBarCrumbs(
-      buildTopBarBreadcrumb({
-        view: $activeView,
-        destination: $accountDestination,
-        tab: $activeTopNavTab,
-        labels: {
-          account: $t('nav.topBar.account'),
-          profile: $t('nav.navbar.profile'),
-          wallet: $t('wallet.walletTitle'),
-          settings: $t('nav.navbar.settings'),
-          security: $t('nav.settings.sections.securityBackup'),
-          dms: $t('nav.topNavbar.tabs.dms'),
-          squads: $t('nav.topNavbar.tabs.squads'),
-          commons: $t('nav.topNavbar.tabs.commons'),
-          catchUp: $t('nav.topBar.catchUpAria'),
-        },
-        squadName: $activeTopNavTab === 'squads' ? (squad?.name ?? null) : null,
-        channelLabel,
-        modeLabel,
-        peerLabel,
-        wargame,
-      }),
-      narrow.current,
+    omitRedundantSpaceCrumb(
+      visibleTopBarCrumbs(
+        buildTopBarBreadcrumb({
+          view: $activeView,
+          destination: $accountDestination,
+          tab: $activeTopNavTab,
+          labels: {
+            account: $t('nav.topBar.account'),
+            profile: $t('nav.navbar.profile'),
+            wallet: $t('wallet.walletTitle'),
+            settings: $t('nav.navbar.settings'),
+            security: $t('nav.settings.sections.securityBackup'),
+            dms: $t('nav.topNavbar.tabs.dms'),
+            squads: $t('nav.topNavbar.tabs.squads'),
+            commons: $t('nav.topNavbar.tabs.commons'),
+            catchUp: $t('nav.topBar.catchUpAria'),
+          },
+          squadName: $activeTopNavTab === 'squads' ? (squad?.name ?? null) : null,
+          channelLabel,
+          modeLabel,
+          peerLabel,
+          commonsAreaLabel,
+          wargame,
+        }),
+        narrow.current,
+      ),
+      spaceLabel,
     ),
+  );
+
+  const commonsAreaBack = $derived(
+    $activeView === 'hub' &&
+      $activeTopNavTab === 'commons' &&
+      $commonsArea !== 'explorer' &&
+      crumbs.length > 1
   );
 </script>
 
 <div class="trail">
+  {#if crumbs.length > 0}
   <nav class="crumbs" aria-label={$t('nav.topBar.breadcrumbAria')}>
     {#each crumbs as crumb, index (index)}
       {#if index > 0}
@@ -137,11 +161,16 @@
         <button type="button" class="crumb crumb-link" onclick={() => openAccountSettings()}>
           {crumb}
         </button>
+      {:else if index === 0 && commonsAreaBack}
+        <button type="button" class="crumb crumb-link" onclick={() => openCommonsArea('explorer')}>
+          {crumb}
+        </button>
       {:else}
         <span class="crumb" class:crumb-current={index === crumbs.length - 1}>{crumb}</span>
       {/if}
     {/each}
   </nav>
+  {/if}
   {#if wargame}
     <span class="wargame-chip">{$t('governance.stack.wargame')}</span>
   {/if}

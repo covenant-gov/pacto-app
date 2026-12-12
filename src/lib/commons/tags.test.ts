@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import vectors from './tag-normalize-vectors.json';
 import {
+  COMMONS_MAX_AUTHOR_TAGS,
   normalizeCommonsTag,
   normalizeCommonsTags,
   normalizeSquadBroadcastTags,
@@ -7,25 +9,27 @@ import {
 } from './tags';
 
 describe('normalizeCommonsTag', () => {
-  it('strips hash and lowercases', () => {
-    expect(normalizeCommonsTag('#Neo')).toBe('neo');
-    expect(normalizeCommonsTag('DAO')).toBe('dao');
-  });
-
-  it('rejects invalid characters', () => {
-    expect(normalizeCommonsTag('bad-hyphen')).toBeNull();
-    expect(normalizeCommonsTag('')).toBeNull();
+  it('matches shared NFKC vectors', () => {
+    for (const row of vectors) {
+      expect(normalizeCommonsTag(row.input), row.input).toBe(row.output);
+    }
   });
 });
 
 describe('normalizeCommonsTags', () => {
-  it('dedupes and caps at three', () => {
-    expect(normalizeCommonsTags(['#neo', 'NEO', 'dao'])).toEqual(['neo', 'dao']);
-    expect(normalizeCommonsTags(['a', 'b', 'c', 'd'])).toBeNull();
+  it('accepts 1 and 5 unique author tags', () => {
+    expect(normalizeCommonsTags(['neo'])).toEqual(['neo']);
+    expect(normalizeCommonsTags(['a', 'b', 'c', 'd', 'e'])).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(COMMONS_MAX_AUTHOR_TAGS).toBe(5);
   });
 
-  it('requires at least one tag', () => {
+  it('rejects 0 and 6 author tags', () => {
     expect(normalizeCommonsTags([])).toBeNull();
+    expect(normalizeCommonsTags(['a', 'b', 'c', 'd', 'e', 'f'])).toBeNull();
+  });
+
+  it('dedupes within the cap', () => {
+    expect(normalizeCommonsTags(['#neo', 'NEO', 'dao'])).toEqual(['neo', 'dao']);
   });
 
   it('rejects the reserved #new tag from author input', () => {
@@ -35,18 +39,13 @@ describe('normalizeCommonsTags', () => {
 });
 
 describe('normalizeSquadBroadcastTags', () => {
-  it('requires exactly three unique tags', () => {
-    expect(normalizeSquadBroadcastTags(['neo', 'dao'])).toBeNull();
-    expect(normalizeSquadBroadcastTags(['neo', 'dao', 'art'])).toEqual(['neo', 'dao', 'art']);
-    expect(normalizeSquadBroadcastTags(['#Neo', 'NEO', 'dao', 'art'])).toBeNull();
-  });
-});
-
-describe('isReservedCommonsTag', () => {
-  it('flags #new only', () => {
-    expect(isReservedCommonsTag('new')).toBe(true);
-    expect(isReservedCommonsTag('#New')).toBe(true);
-    expect(isReservedCommonsTag('neo')).toBe(false);
+  it('uses the same 1–5 rule as personal broadcasts', () => {
+    expect(normalizeSquadBroadcastTags(['neo'])).toEqual(['neo']);
+    expect(normalizeSquadBroadcastTags(['neo', 'dao'])).toEqual(['neo', 'dao']);
+    expect(normalizeSquadBroadcastTags(['a', 'b', 'c', 'd', 'e'])).toEqual(['a', 'b', 'c', 'd', 'e']);
+    expect(normalizeSquadBroadcastTags([])).toBeNull();
+    expect(normalizeSquadBroadcastTags(['a', 'b', 'c', 'd', 'e', 'f'])).toBeNull();
+    expect(normalizeSquadBroadcastTags(['#Neo', 'NEO', 'dao', 'art'])).toEqual(['neo', 'dao', 'art']);
   });
 });
 

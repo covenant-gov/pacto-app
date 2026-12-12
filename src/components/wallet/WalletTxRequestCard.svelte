@@ -10,13 +10,14 @@
     isMine: boolean;
     /** Display name of the counterparty (the other person in the DM). */
     peerDisplayName: string;
-    status: 'pending' | 'declined' | 'fulfilled' | 'sending';
+    status: 'pending' | 'declined' | 'fulfilled' | 'sending' | 'cancelled';
     accepting: boolean;
     onAccept: () => void;
     onDecline: () => void;
+    onCancel?: () => void;
   }
 
-  let { payload, isMine, peerDisplayName, status, accepting, onAccept, onDecline }: Props = $props();
+  let { payload, isMine, peerDisplayName, status, accepting, onAccept, onDecline, onCancel }: Props = $props();
 
   const networkLabel = $derived(getWalletNetworkDisplayName(payload.network));
   const fromAddr = $derived(payload.from_evm_address.trim());
@@ -35,7 +36,7 @@
   class="wallet-tx-request-card"
   class:collapsed
   class:wallet-tx-request-card-fulfilled={status === 'fulfilled'}
-  class:wallet-tx-request-card-declined={status === 'declined'}
+  class:wallet-tx-request-card-declined={status === 'declined' || status === 'cancelled'}
   class:wallet-tx-request-card-sending={status === 'sending'}
   role="article"
 >
@@ -55,6 +56,10 @@
     {/if}
     {#if status === 'sending'}
       <p class="wallet-tx-request-hint">{$t('wallet.postingToChat')}</p>
+    {:else if status === 'cancelled'}
+      <p class="wallet-tx-request-status wallet-tx-request-status-declined" aria-live="polite">
+        {$t('wallet.paymentRequestCancelled')}
+      </p>
     {:else if status === 'fulfilled'}
         <p class="wallet-tx-request-status wallet-tx-request-status-fulfilled" aria-live="polite">
           {$t('wallet.paid')}
@@ -64,6 +69,13 @@
         {/if}
       {:else if isMine}
         <p class="wallet-tx-request-hint">{$t('wallet.waitingForResponse')}</p>
+        {#if status === 'pending' && onCancel}
+          <div class="wallet-tx-request-actions">
+            <button type="button" class="wallet-tx-request-btn wallet-tx-request-btn-decline" onclick={onCancel}>
+              {$t('wallet.cancel')}
+            </button>
+          </div>
+        {/if}
       {:else if status === 'declined'}
         <p class="wallet-tx-request-status wallet-tx-request-status-declined" aria-live="polite">{$t('wallet.declined')}</p>
         {#if isMine}

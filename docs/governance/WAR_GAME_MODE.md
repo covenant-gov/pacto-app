@@ -2,7 +2,7 @@
 
 Practice stack for Pacto Gov: same protocol, accelerated timings, **Sepolia only**. Real governance stays on the production `pacto_gov` singleton and `NavePirataRegistry`.
 
-Public rules: [Wargame](https://covenant-gov.github.io/pacto-app/wargame/) on the download site. App surface: `#governance` → **Wargame** (practice). Internal routing id remains `__gov_practice__`.
+Product surface: `#governance` → **Wargame** (practice). Normative rules and UX copy live in this doc and linked governance/wallet guides—not on a separate marketing page. Internal routing id remains `__gov_practice__`.
 
 ## Settled product decisions
 

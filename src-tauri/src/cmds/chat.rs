@@ -425,6 +425,33 @@ mod unread_count_tests {
 
         assert!(state.unread_counts_by_chat().is_empty());
     }
+
+    #[test]
+    fn dock_total_omits_request_bucket_dms_and_keeps_friends_and_mls() {
+        let mut state = ChatState::new();
+
+        let mut request = Chat::new_dm("npub1stranger".to_string());
+        request.messages.push(unread_message("r1", false));
+        request.messages.push(unread_message("r2", false));
+        state.chats.push(request);
+
+        let mut friend = Chat::new_dm("npub1friend".to_string());
+        friend.messages.push(unread_message("f1", true));
+        friend.messages.push(unread_message("f2", false));
+        friend.messages.push(unread_message("f3", false));
+        state.chats.push(friend);
+
+        let mut group = Chat::new_mls_group("group-abc".to_string(), vec!["npub1a".to_string()]);
+        group.messages.push(unread_message("g1", false));
+        state.chats.push(group);
+
+        let counts = state.unread_counts_by_chat();
+        assert_eq!(counts.get("npub1stranger"), Some(&2));
+        assert_eq!(counts.get("npub1friend"), Some(&2));
+        assert_eq!(counts.get("group-abc"), Some(&1));
+        assert_eq!(state.dock_unread_count(&counts), 3);
+        assert_eq!(state.count_unread_messages(), 5);
+    }
 }
 
 #[cfg(test)]
@@ -1085,13 +1112,19 @@ pub(crate) async fn fetch_messages<R: Runtime>(
                     }
                 }
                 // Send the state to our frontend to signal finalised init with a full state
+                let dm_request_meta = db::list_dm_request_meta(&handle).unwrap_or_default();
+                let dm_message_policy = db::get_dm_message_policy(&handle)
+                    .map(|p| p.as_str().to_string())
+                    .unwrap_or_else(|_| "everyone".to_string());
                 handle
                     .emit(
                         "init_finished",
                         serde_json::json!({
                             "profiles": &state.profiles,
                             "chats": &state.chats,
-                            "dm_flags": serde_json::Value::Object(dm_flags)
+                            "dm_flags": serde_json::Value::Object(dm_flags),
+                            "dm_request_meta": dm_request_meta,
+                            "dm_message_policy": dm_message_policy,
                         }),
                     )
                     .unwrap();
@@ -1123,17 +1156,30 @@ pub(crate) async fn fetch_messages<R: Runtime>(
                     }
                 }
                 // No integrity check needed, send init immediately
+                let dm_request_meta = db::list_dm_request_meta(&handle).unwrap_or_default();
+                let dm_message_policy = db::get_dm_message_policy(&handle)
+                    .map(|p| p.as_str().to_string())
+                    .unwrap_or_else(|_| "everyone".to_string());
                 handle
                     .emit(
                         "init_finished",
                         serde_json::json!({
                             "profiles": &state.profiles,
                             "chats": &state.chats,
-                            "dm_flags": serde_json::Value::Object(dm_flags)
+                            "dm_flags": serde_json::Value::Object(dm_flags),
+                            "dm_request_meta": dm_request_meta,
+                            "dm_message_policy": dm_message_policy,
                         }),
                     )
                     .unwrap();
             }
+
+            let preview_handle = handle.clone();
+            tokio::spawn(async move {
+                if let Err(e) = db::backfill_dm_row_previews(&preview_handle).await {
+                    eprintln!("[DM] row preview backfill: {}", e);
+                }
+            });
 
             // ALWAYS begin with an initial sync of at least the last 2 days
             let now = Timestamp::now();
@@ -1724,6 +1770,14 @@ pub(crate) async fn delete_dm_chat<R: Runtime>(
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
         .unwrap_or(0);
+    if let Ok((has_from_me, _)) = db::get_dm_sent_received(&handle, &chat_id) {
+        if has_from_me {
+            if let Ok(conn) = crate::account_manager::get_db_connection(&handle) {
+                let _ = db::upsert_dm_messaged_before_conn(&conn, &chat_id, deleted_at);
+                crate::account_manager::return_db_connection(conn);
+            }
+        }
+    }
     db::upsert_dm_deletion_cutoff(&handle, &chat_id, deleted_at).await?;
     match db::delete_chat(handle.clone(), &chat_id).await {
         Ok(()) => {}
@@ -2075,6 +2129,29 @@ pub(crate) async fn handle_event(event: Event, is_new: bool) -> bool {
                                 let mut cache = WRAPPER_ID_CACHE.lock().await;
                                 cache.insert(wrapper_event_id.clone());
                             }
+                            return true;
+                        }
+                    }
+                }
+            }
+
+            // Who-can-message-me: drop new senders that the local policy does not allow.
+            // MLS welcomes already returned above and are never mixed with request storage.
+            if !is_mine && contact.starts_with("npub1") {
+                if let Some(handle) = TAURI_APP.get() {
+                    match db::allow_incoming_dm_for_peer(handle, &contact) {
+                        Ok(false) => {
+                            let _ =
+                                db::record_policy_skipped_giftwrap(handle, &wrapper_event_id).await;
+                            {
+                                let mut cache = WRAPPER_ID_CACHE.lock().await;
+                                cache.insert(wrapper_event_id.clone());
+                            }
+                            return true;
+                        }
+                        Ok(true) => {}
+                        Err(e) => {
+                            eprintln!("[DM] message policy check failed: {e}");
                             return true;
                         }
                     }
@@ -3120,7 +3197,7 @@ pub(crate) async fn update_unread_counter<R: Runtime>(handle: AppHandle<R>) -> u
     let (unread_count, counts_by_chat) = {
         let state = STATE.lock().await;
         let counts_by_chat = state.unread_counts_by_chat();
-        let unread_count: u32 = counts_by_chat.values().sum();
+        let unread_count = state.dock_unread_count(&counts_by_chat);
         (unread_count, counts_by_chat)
     };
 

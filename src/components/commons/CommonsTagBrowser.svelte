@@ -1,69 +1,61 @@
 <script lang="ts">
   import { t } from 'svelte-i18n';
   import {
-    COMMONS_TAG_TREE,
-    commonsCategoryLiveCount,
-    commonsTagArtSrc,
-    commonsTagGradient,
-    localizeCommonsTagCategory,
-    type CommonsTagCategory,
-  } from '../../lib/commons/tag-catalog';
+    TOPIC_GROUPS,
+    localizeTopicGroup,
+    topicGroupLiveCount,
+    type TopicGroup,
+  } from '../../lib/topics/topics';
   import HideIconButton from '../ui/HideIconButton.svelte';
+  import TopicArt from './TopicArt.svelte';
+  import { commonsLists } from '../../lib/commons/commons-lists';
 
   interface Props {
-    categories?: CommonsTagCategory[];
+    categories?: TopicGroup[];
     activeCategoryId?: string | null;
-    /** Active broadcast count per leaf tag. */
     countsByTag?: Record<string, number>;
     onSelectCategory?: (categoryId: string) => void;
     onHideCategory?: (categoryId: string, title: string) => void;
   }
 
   let {
-    categories = COMMONS_TAG_TREE,
+    categories = TOPIC_GROUPS,
     activeCategoryId = null,
     countsByTag = {},
     onSelectCategory = () => {},
     onHideCategory,
   }: Props = $props();
 
-  const localizedCategories = $derived(categories.map((c) => localizeCommonsTagCategory($t, c)));
+  const muted = $derived(new Set($commonsLists.mutedTags));
+  const visible = $derived(categories.filter((g) => !muted.has(g.slug)));
 </script>
 
 <div class="commons-browser">
   <ul class="commons-browser-grid" role="list">
-    {#each localizedCategories as category (category.id)}
-      {@const art = commonsTagArtSrc(category)}
-      {@const count = commonsCategoryLiveCount(category, countsByTag)}
-      {@const isActive = activeCategoryId === category.id}
+    {#each visible as group (group.slug)}
+      {@const category = localizeTopicGroup($t, group)}
+      {@const count = topicGroupLiveCount(group, countsByTag)}
+      {@const isActive = activeCategoryId === group.slug}
       <li>
         <button
           type="button"
           class="commons-browser-tile"
           class:commons-browser-tile-active={isActive}
-          style={art ? '' : `background-image: ${commonsTagGradient(category.id)}`}
           aria-pressed={isActive}
-          onclick={() => onSelectCategory(category.id)}
+          onclick={() => onSelectCategory(category.slug)}
         >
-          {#if art}
-            <img class="commons-browser-art" src={art} alt="" loading="eager" decoding="async" />
-          {/if}
-          <span class="commons-browser-scrim" aria-hidden="true"></span>
-          <span class="commons-browser-content">
-            <span class="commons-browser-title">{category.title}</span>
-            <span class="commons-browser-desc">{category.description}</span>
-          </span>
+          <TopicArt variant="tile" slug={category.slug} title={category.title} />
+          <span class="commons-browser-desc">{category.description}</span>
           {#if count > 0}
             <span class="commons-browser-badge">{$t('commons.tagBrowser.liveBadge', { values: { count } })}</span>
           {/if}
-          <span class="commons-browser-frame" aria-hidden="true"></span>
         </button>
         {#if onHideCategory}
           <div class="commons-browser-hide-wrap">
             <HideIconButton
               ariaLabel={$t('commons.tagBrowser.hideAria', { values: { title: category.title } })}
               title={$t('commons.tagBrowser.hideAria', { values: { title: category.title } })}
-              onclick={() => onHideCategory(category.id, category.title)}
+              onclick={() => onHideCategory(category.slug, category.title)}
             />
           </div>
         {/if}
@@ -109,55 +101,13 @@
     margin: 0;
     overflow: hidden;
     cursor: pointer;
-    background-color: var(--bg-elevated);
-    background-size: cover;
-    background-position: center;
-    color: var(--commons-tile-text, #fff);
+    background: transparent;
     text-align: left;
   }
 
-  .commons-browser-art {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    filter: var(--commons-tile-art-filter, none);
-    transition: transform 0.3s ease;
-  }
-
-  .commons-browser-scrim {
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    background-color: var(--commons-tile-veil, transparent);
-    background-image:
-      linear-gradient(
-        180deg,
-        var(--commons-tile-scrim-top, rgba(0, 0, 0, 0.28)) 0%,
-        var(--commons-tile-scrim-mid, rgba(0, 0, 0, 0.42)) 45%,
-        var(--commons-tile-scrim-bottom, rgba(0, 0, 0, 0.68)) 100%
-      );
-  }
-
-  .commons-browser-content {
-    position: absolute;
-    inset: 0;
-    z-index: 2;
-    display: grid;
-    place-items: center;
-    padding: 16px;
-    box-sizing: border-box;
-    pointer-events: none;
-  }
-
-  .commons-browser-title {
-    font-size: 1.0625rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    text-shadow: var(--commons-tile-title-shadow, 0 1px 6px rgba(0, 0, 0, 0.5));
-    line-height: 1.2;
+  .commons-browser-tile:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
   }
 
   .commons-browser-desc {
@@ -169,12 +119,11 @@
     font-size: 0.8125rem;
     line-height: 1.4;
     text-align: center;
-    max-width: none;
+    color: var(--text-secondary);
     margin: 0;
     opacity: 0;
     transform: translateY(6px);
     transition: opacity 0.15s ease, transform 0.15s ease;
-    text-shadow: var(--commons-tile-desc-shadow, 0 1px 4px rgba(0, 0, 0, 0.6));
     pointer-events: none;
   }
 
@@ -182,28 +131,6 @@
   .commons-browser-tile:focus-visible .commons-browser-desc {
     opacity: 0.95;
     transform: translateY(0);
-  }
-
-  .commons-browser-tile:hover .commons-browser-art {
-    transform: scale(1.04);
-  }
-
-  .commons-browser-frame {
-    position: absolute;
-    inset: 0;
-    z-index: 4;
-    pointer-events: none;
-    box-shadow: inset 0 0 0 1px var(--brand);
-    transition: box-shadow 0.2s ease;
-  }
-
-  .commons-browser-tile:hover:not(.commons-browser-tile-active) .commons-browser-frame {
-    box-shadow: inset 0 0 0 2px var(--brand);
-  }
-
-  .commons-browser-tile-active .commons-browser-frame,
-  .commons-browser-tile:focus-visible .commons-browser-frame {
-    box-shadow: inset 0 0 0 2px var(--brand);
   }
 
   .commons-browser-badge {

@@ -1,4 +1,5 @@
 import { normalizeSquadBroadcastTags } from './commons/tags';
+import { resolveRegion } from './commons/regions';
 
 export type SquadKind = 'squad' | 'squad-pair';
 
@@ -24,6 +25,7 @@ export interface StoredSquadRow {
   pairedSquads?: PairedSquadRef[] | PairedSquads;
   visibility?: SquadVisibility;
   commonsTags?: string[];
+  regionCode?: string;
   createdAt: number;
   updatedAt: number;
 }
@@ -55,6 +57,8 @@ export function normalizeStoredSquad(raw: StoredSquadRow): StoredSquadRow {
   const visibility: SquadVisibility = raw.visibility === 'public' ? 'public' : 'private';
   const commonsTags =
     visibility === 'public' ? normalizeStoredCommonsTags(raw.commonsTags) : undefined;
+  const regionCode =
+    visibility === 'public' ? resolveRegion(raw.regionCode ?? '')?.code : undefined;
   return {
     id: raw.id,
     name: raw.name,
@@ -64,6 +68,7 @@ export function normalizeStoredSquad(raw: StoredSquadRow): StoredSquadRow {
     pairedSquads,
     visibility,
     commonsTags,
+    regionCode,
     createdAt: raw.createdAt,
     updatedAt: raw.updatedAt,
   };

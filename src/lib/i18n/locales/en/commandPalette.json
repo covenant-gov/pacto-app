@@ -23,6 +23,7 @@
 	"commandPalette.kind.event_reminder": "Event reminder",
 	"commandPalette.shortcutSheetTitle": "Shortcuts",
 	"commandPalette.shortcut.palette": "Command palette",
+	"commandPalette.shortcut.dmSearch": "Search DMs",
 	"commandPalette.shortcut.dms": "DMs",
 	"commandPalette.shortcut.squads": "Squads",
 	"commandPalette.shortcut.commons": "Commons",

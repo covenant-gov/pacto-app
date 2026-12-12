@@ -2,6 +2,7 @@ import {
   cancelCommonsBroadcast,
   getLocalActiveCommonsBroadcast,
   publishCommonsBroadcast,
+  updateCommonsBroadcast,
 } from '../api/commons';
 import { getInvokeErrorMessage } from '../utils/tauri-errors';
 import type { CommonsBroadcastAudience, CommonsBroadcastDurationHours, CommonsBroadcastLocalState } from './types';
@@ -13,6 +14,7 @@ import {
 } from './local-broadcast-state';
 import { COMMONS_NEW_TAG } from './tags';
 import { hasEverBroadcast, markHasEverBroadcast } from './first-broadcast';
+import { resolveRegion } from './regions';
 import { get } from 'svelte/store';
 import { t } from 'svelte-i18n';
 
@@ -59,6 +61,7 @@ export async function publishUserCommonsBroadcast(input: {
   message: string;
   durationHours: CommonsBroadcastDurationHours;
   tags: string[];
+  regionCode?: string | null;
 }): Promise<{ ok: true } | { ok: false; error: string }> {
   const message = input.message.trim();
   if (!message) {
@@ -67,26 +70,33 @@ export async function publishUserCommonsBroadcast(input: {
   if (input.tags.length === 0) {
     return { ok: false, error: get(t)('commons.errors.tagRequired') };
   }
-
-  const active = await fetchActiveUserCommonsBroadcast(input.npub);
-  if (active) {
-    return { ok: false, error: get(t)('commons.errors.personalBroadcastStillActive') };
+  let regionCode: string | null = null;
+  if (input.regionCode?.trim()) {
+    const live = resolveRegion(input.regionCode);
+    if (!live) {
+      return { ok: false, error: get(t)('commons.errors.unknownRegion') };
+    }
+    regionCode = live.code;
   }
 
-  // Audience is implicit: first broadcast ever is a new user (+ reserved `#new`
-  // tag); any later broadcast is an active user.
+  const active = await fetchActiveUserCommonsBroadcast(input.npub);
   const firstEver = !hasEverBroadcast(input.npub);
   const audience = commonsAudienceForFirstBroadcast(firstEver);
-  const tags = firstEver ? [...input.tags, COMMONS_NEW_TAG] : input.tags;
+  const tags = firstEver && !active ? [...input.tags, COMMONS_NEW_TAG] : input.tags;
 
   try {
-    const dto = await publishCommonsBroadcast({
-      subject: 'user',
+    const payload = {
+      subject: 'user' as const,
       message,
       durationHours: input.durationHours,
       tags,
       audience,
-    });
+      slot: 'user',
+      regionCode,
+    };
+    const dto = active
+      ? await updateCommonsBroadcast(payload)
+      : await publishCommonsBroadcast(payload);
     recordCommonsBroadcastLocalState(dto);
     markHasEverBroadcast(input.npub);
     return { ok: true };

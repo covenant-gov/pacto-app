@@ -1008,7 +1008,7 @@
 	"governance.broadcast.aria": "Difusión de Commons",
 	"governance.broadcast.off": "Commons desactivado",
 	"governance.broadcast.on": "Commons activado",
-	"governance.broadcast.enabledHint": "Tu escuad permanece privado y cifrado. Commons solo publica una tarjeta de descubrimiento pública con exactamente 3 etiquetas mientras transmites. Puedes elegir diferentes etiquetas en la próxima difusión.",
+	"governance.broadcast.enabledHint": "Tu escuad permanece privado y cifrado. Commons solo publica una tarjeta de descubrimiento pública con 1–5 etiquetas mientras transmites. Puedes elegir diferentes etiquetas en la próxima difusión.",
 	"governance.broadcast.disabledHint": "La difusión a Commons está desactivada para este escuad.",
 	"governance.broadcast.statusAria": "Estado de difusión del escuad",
 	"governance.broadcast.checking": "Verificando…",

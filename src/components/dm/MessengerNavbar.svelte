@@ -1,42 +1,52 @@
 <script lang="ts">
+  import Search from '@lucide/svelte/icons/search';
+  import Pin from '@lucide/svelte/icons/pin';
+  import Users from '@lucide/svelte/icons/users';
   import {
     activeDmTab,
-    dmList,
-    pendingList,
-    requestsList,
-    pinnedList,
     activeDmId,
-    allDmEntriesUnified,
-    dmChatsByNpub,
-    pinnedDmNpubs,
-    dmSidebarCategoryForNpub,
+    activeView,
+    composingNewChat,
+    currentNpubForPersistence,
+    dmList,
+    dmRequestMetaByNpub,
+    dmRequestsDot,
+    dmSpaceUnreadCount,
+    pendingList,
+    pinnedList,
+    requestsList,
     unreadCountsByChat,
     type DmEntry,
     type DmTab,
-    type DmSidebarCategory,
   } from '../../stores/app';
-  import { formatUnreadBadgeCount } from '../../lib/dm/dm-unread';
+  import { formatUnreadBadgeCount, sumUnreadForChats } from '../../lib/dm/dm-unread';
+  import { collectDmSearchHits } from '../../lib/dm/dm-sidebar-search';
+  import { dmRequestSummary, partitionRequestsByTier } from '../../lib/dm/dm-request-summary';
+  import {
+    dmSidebarSectionsCollapsed,
+    setDmSidebarSectionCollapsed,
+  } from '../../lib/dm/dm-sidebar-sections';
   import { profiles } from '../../stores/profiles';
-  import { getProfileAvatarSrc } from '../../lib/utils/profile';
   import { resolveShownName } from '../../lib/username/shown-name';
-  import VerifiedName from '../profile/VerifiedName.svelte';
   import { currentUser } from '../../stores/auth-session';
   import { peerUsernameClaims } from '../../stores/peer-username';
   import { usernameState } from '../../stores/username';
-  import userPlaceholder from '../../icons/user-placeholder.svg';
-  import pinIcon from '../../icons/pin.svg';
-  import friendsIcon from '../../icons/friends.svg';
-  import requestsIcon from '../../icons/requests.svg';
-  import pendingIcon from '../../icons/pending.svg';
-  import searchIcon from '../../icons/search.svg';
   import plusCircleIcon from '../../icons/plus-circle.svg';
-  import { activeView, composingNewChat, dmTabHasUnread } from '../../stores/app';
-  import { get } from 'svelte/store';
+  import { persistenceKey } from '../../stores/persistence-context';
   import { t } from 'svelte-i18n';
+  import { acceptDmRequests, blockedDmNpubs } from '../../stores/dm';
+  import { startDeleteDmChat } from '../../lib/dm/delete-dm-chat';
+  import { toggleDmBlock } from '../../lib/api/nostr';
+  import { allSelected, nextSelectedSet, toggleSelected } from '../../lib/dm/request-inbox';
   import PendingWelcomeRequests from './PendingWelcomeRequests.svelte';
   import { offeredWelcomeList } from '../../lib/invites/pending-welcomes-store';
+  import { isEditableTarget } from '../../lib/command-palette/shortcuts';
+  import ResizableSidebar from '../ui/ResizableSidebar.svelte';
+  import DmSidebarRow from './DmSidebarRow.svelte';
+  import DmSidebarSection from './DmSidebarSection.svelte';
+  import DmMessageRequestsEntry from './DmMessageRequestsEntry.svelte';
 
-  let title = $derived($t(`messaging.dm.navbar.${$activeDmTab}`));
+  const tabs: DmTab[] = ['friends', 'requests', 'pending'];
 
   function displayName(entry: DmEntry): string {
     return resolveShownName({
@@ -50,49 +60,53 @@
     }).name;
   }
 
-  /** Search tab: filter unified list by npub or display name (case-insensitive substring). */
   let dmSearchQuery = $state('');
+  let searchInput: HTMLInputElement | undefined = $state();
+  let spamCollapsed = $state(true);
+  let selectedNpubs = $state(new Set<string>());
+  let bulkBusy = $state(false);
 
-  function matchesDmSearch(entry: DmEntry, rawQuery: string): boolean {
-    const q = rawQuery.trim().toLowerCase();
-    if (!q) return true;
-    if (entry.npub.toLowerCase().includes(q)) return true;
-    return displayName(entry).toLowerCase().includes(q);
-  }
+  let searching = $derived(dmSearchQuery.trim() !== '');
 
-  function tabSourceList(tab: DmTab): DmEntry[] {
-    if (tab === 'friends') return $dmList as DmEntry[];
-    if (tab === 'requests') return $requestsList as DmEntry[];
-    if (tab === 'pending') return $pendingList as DmEntry[];
-    if (tab === 'pinned') return $pinnedList as DmEntry[];
-    return $allDmEntriesUnified as DmEntry[];
-  }
-
-  let filteredEntries = $derived.by(() => {
-    const tab = $activeDmTab;
-    const list = tabSourceList(tab);
-    if (tab === 'search' && dmSearchQuery.trim() !== '') {
-      return list.filter((e) => matchesDmSearch(e, dmSearchQuery));
-    }
-    return list;
+  let searchHits = $derived.by(() => {
+    if (!searching) return [];
+    return collectDmSearchHits(
+      [
+        { category: 'pinned', entries: $pinnedList as DmEntry[] },
+        { category: 'friends', entries: $dmList as DmEntry[] },
+        { category: 'requests', entries: $requestsList as DmEntry[] },
+        { category: 'pending', entries: $pendingList as DmEntry[] },
+      ],
+      dmSearchQuery,
+      (entry) => ({
+        npub: entry.npub,
+        shownName: displayName(entry),
+        nickname: $profiles[entry.npub]?.nickname,
+      }),
+    );
   });
 
-  function categoryLabel(cat: DmSidebarCategory): string {
-    const tFn = get(t);
-    return tFn(`messaging.dm.navbar.${cat}`);
-  }
+  let requestBuckets = $derived(partitionRequestsByTier($requestsList as DmEntry[], $dmRequestMetaByNpub));
+  let requestSummary = $derived(
+    dmRequestSummary($offeredWelcomeList.length, $requestsList as DmEntry[], $dmRequestMetaByNpub),
+  );
+
+  let pinnedUnread = $derived(
+    sumUnreadForChats($unreadCountsByChat, ($pinnedList as DmEntry[]).map((e) => e.npub)),
+  );
+  let friendsUnread = $derived(
+    sumUnreadForChats($unreadCountsByChat, ($dmList as DmEntry[]).map((e) => e.npub)),
+  );
+
+  let widthPersistKey = $derived(
+    $currentNpubForPersistence
+      ? (persistenceKey('pacto_dm_sidebar_width') ?? undefined)
+      : undefined,
+  );
 
   function selectDm(npub: string) {
     $activeDmId = npub;
   }
-
-  const dmBuckets: { tab: DmTab; icon: string }[] = [
-    { tab: 'pinned', icon: pinIcon },
-    { tab: 'friends', icon: friendsIcon },
-    { tab: 'requests', icon: requestsIcon },
-    { tab: 'pending', icon: pendingIcon },
-    { tab: 'search', icon: searchIcon },
-  ];
 
   function selectDmTab(tab: DmTab) {
     $activeDmTab = tab;
@@ -107,40 +121,93 @@
     $activeDmId = null;
   }
 
-  function bucketHasUnread(tab: DmTab): boolean {
-    if (tab === 'search') return false;
-    return $dmTabHasUnread[tab];
+  $effect(() => {
+    if ($activeDmTab === 'requests') {
+      spamCollapsed = true;
+    } else {
+      selectedNpubs = new Set();
+    }
+  });
+
+  function knownNpubs(): string[] {
+    return requestBuckets.known.map((e) => e.npub);
   }
 
-  let width = $state(240);
-  let isResizing = false;
-  const minWidth = 180;
-  const maxWidth = 400;
-
-  function startResize() {
-    isResizing = true;
+  function unknownNpubs(): string[] {
+    return requestBuckets.unknown.map((e) => e.npub);
   }
 
-  function onMouseMove(event: MouseEvent) {
-    if (!isResizing) return;
-    const newWidth = event.clientX - 64;
-    width = Math.max(minWidth, Math.min(maxWidth, newWidth));
+  function spamNpubs(): string[] {
+    return requestBuckets.spam.map((e) => e.npub);
   }
 
-  function stopResize() {
-    isResizing = false;
+  function toggleTier(npubs: string[], checked: boolean): void {
+    selectedNpubs = nextSelectedSet(selectedNpubs, npubs, checked);
+  }
+
+  function toggleOne(npub: string): void {
+    selectedNpubs = toggleSelected(selectedNpubs, npub);
+  }
+
+  function clearSelection(): void {
+    selectedNpubs = new Set();
+  }
+
+  async function bulkAccept(): Promise<void> {
+    const npubs = [...selectedNpubs];
+    if (npubs.length === 0 || bulkBusy) return;
+    bulkBusy = true;
+    try {
+      await acceptDmRequests(npubs);
+      clearSelection();
+    } finally {
+      bulkBusy = false;
+    }
+  }
+
+  function bulkDecline(): void {
+    const npubs = [...selectedNpubs];
+    if (npubs.length === 0 || bulkBusy) return;
+    for (const npub of npubs) startDeleteDmChat(npub);
+    clearSelection();
+  }
+
+  async function bulkBlock(): Promise<void> {
+    const npubs = [...selectedNpubs];
+    if (npubs.length === 0 || bulkBusy) return;
+    bulkBusy = true;
+    try {
+      for (const npub of npubs) {
+        const nowBlocked = await toggleDmBlock(npub);
+        if (nowBlocked) {
+          blockedDmNpubs.update((s) => new Set(s).add(npub));
+        }
+      }
+      if (npubs.includes($activeDmId ?? '')) $activeDmId = null;
+      clearSelection();
+    } finally {
+      bulkBusy = false;
+    }
+  }
+
+  function onWindowKeydown(event: KeyboardEvent) {
+    if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (isEditableTarget(event.target)) return;
+    event.preventDefault();
+    searchInput?.focus();
   }
 </script>
 
-<svelte:window
-  onmousemove={onMouseMove}
-  onmouseup={stopResize}
-/>
+<svelte:window onkeydown={onWindowKeydown} />
 
-<div class="messenger-navbar" style="width: {width}px;">
+<ResizableSidebar
+  sidebarClass="messenger-navbar"
+  leftOffset={64}
+  persistKey={widthPersistKey}
+>
   <div class="messenger-header">
     <div class="messenger-header-row">
-      <h2 class="messenger-title">{title}</h2>
+      <h2 class="messenger-title">{$t('messaging.dm.navbar.messages')}</h2>
       <button
         type="button"
         class="dm-compose"
@@ -150,32 +217,51 @@
         <img src={plusCircleIcon} alt="" />
       </button>
     </div>
-    <div class="dm-buckets" role="tablist" aria-label={$t('nav.topNavbar.tabs.dms')}>
-      {#each dmBuckets as bucket (bucket.tab)}
+    <div class="dm-tabs" role="tablist" aria-label={$t('nav.topNavbar.tabs.dms')}>
+      {#each tabs as tab (tab)}
         <button
           type="button"
-          class="dm-bucket"
-          class:active={$activeDmTab === bucket.tab}
+          class="dm-tab"
+          class:active={$activeDmTab === tab}
           role="tab"
-          aria-selected={$activeDmTab === bucket.tab}
-          aria-label={$t(`nav.navbar.dmTabs.${bucket.tab}`)}
-          title={$t(`nav.navbar.dmTabs.${bucket.tab}`)}
-          onclick={() => selectDmTab(bucket.tab)}
+          aria-selected={$activeDmTab === tab}
+          aria-label={$t(`nav.navbar.dmTabs.${tab}`)}
+          onclick={() => selectDmTab(tab)}
         >
-          <img src={bucket.icon} alt="" />
-          {#if bucketHasUnread(bucket.tab)}
-            <span class="dm-bucket-dot" aria-hidden="true"></span>
+          <span class="dm-tab-label">{$t(`nav.navbar.dmTabs.${tab}`)}</span>
+          {#if tab === 'friends' && $dmSpaceUnreadCount > 0}
+            <span
+              class="dm-tab-count"
+              aria-label={$t('messaging.dm.navbar.friendsUnreadAria', {
+                values: { count: $dmSpaceUnreadCount },
+              })}
+            >
+              {formatUnreadBadgeCount($dmSpaceUnreadCount)}
+            </span>
+          {:else if tab === 'requests' && $dmRequestsDot}
+            <span class="dm-tab-dot muted" aria-hidden="true"></span>
+          {:else if tab === 'pending' && $pendingList.length > 0}
+            <span
+              class="dm-tab-count muted"
+              aria-label={$t('messaging.dm.navbar.pendingCountAria', {
+                values: { count: $pendingList.length },
+              })}
+            >
+              {$pendingList.length}
+            </span>
           {/if}
         </button>
       {/each}
     </div>
   </div>
 
-  {#if $activeDmTab === 'search'}
-    <div class="messenger-search-wrap">
-      <label class="messenger-search-label" for="messenger-dm-search">{$t('messaging.dm.navbar.searchLabel')}</label>
+  <div class="messenger-search-wrap">
+    <label class="messenger-search-label" for="messenger-dm-search">{$t('messaging.dm.navbar.searchLabel')}</label>
+    <span class="messenger-search-field">
+      <Search size={14} aria-hidden="true" />
       <input
         id="messenger-dm-search"
+        bind:this={searchInput}
         type="search"
         class="messenger-search-input"
         placeholder={$t('messaging.dm.navbar.searchPlaceholder')}
@@ -184,82 +270,243 @@
         spellcheck="false"
         aria-label={$t('messaging.dm.navbar.searchAria')}
       />
-    </div>
-  {/if}
+    </span>
+  </div>
 
   <div class="dm-list-container">
-    {#if $activeDmTab === 'requests'}
+    {#if searching}
+      {#if searchHits.length > 0}
+        <ul class="dm-list" role="list">
+          {#each searchHits as hit (hit.entry.npub)}
+            <li>
+              <DmSidebarRow
+                npub={hit.entry.npub}
+                active={$activeDmId === hit.entry.npub}
+                category={hit.category}
+                onclick={() => selectDm(hit.entry.npub)}
+              />
+            </li>
+          {/each}
+        </ul>
+      {:else}
+        <div class="empty-state">
+          <p>{$t('messaging.dm.navbar.noMatches')}</p>
+        </div>
+      {/if}
+    {:else if $activeDmTab === 'friends'}
+      <DmSidebarSection
+        title={$t('messaging.dm.navbar.sectionPinned')}
+        panelId="dm-section-pinned"
+        icon={Pin}
+        collapsed={$dmSidebarSectionsCollapsed.pinned}
+        counts={pinnedUnread > 0
+          ? `${formatUnreadBadgeCount(pinnedUnread)} ${$t('messaging.dm.navbar.pinnedSynced', { values: { count: $pinnedList.length } })}`
+          : $t('messaging.dm.navbar.pinnedSynced', { values: { count: $pinnedList.length } })}
+        ontoggle={() => setDmSidebarSectionCollapsed('pinned', !$dmSidebarSectionsCollapsed.pinned)}
+      >
+        {#if $pinnedList.length > 0}
+          <ul class="dm-list" role="list">
+            {#each $pinnedList as row (row.npub)}
+              <li>
+                <DmSidebarRow
+                  npub={row.npub}
+                  active={$activeDmId === row.npub}
+                  showPinMark
+                  onclick={() => selectDm(row.npub)}
+                />
+              </li>
+            {/each}
+          </ul>
+        {:else}
+          <div class="empty-state compact">
+            <p>{$t('messaging.dm.navbar.noPinnedDms')}</p>
+          </div>
+        {/if}
+      </DmSidebarSection>
+      <DmSidebarSection
+        title={$t('messaging.dm.navbar.sectionFriends')}
+        panelId="dm-section-friends"
+        icon={Users}
+        collapsed={$dmSidebarSectionsCollapsed.friends}
+        counts={friendsUnread > 0
+          ? `${formatUnreadBadgeCount(friendsUnread)} ${$dmList.length}`
+          : String($dmList.length)}
+        ontoggle={() => setDmSidebarSectionCollapsed('friends', !$dmSidebarSectionsCollapsed.friends)}
+      >
+        {#if $dmList.length > 0}
+          <ul class="dm-list" role="list">
+            {#each $dmList as row (row.npub)}
+              <li>
+                <DmSidebarRow
+                  npub={row.npub}
+                  active={$activeDmId === row.npub}
+                  onclick={() => selectDm(row.npub)}
+                />
+              </li>
+            {/each}
+          </ul>
+        {:else}
+          <div class="empty-state compact">
+            <p>{$t('messaging.dm.navbar.noDmsYet')}</p>
+          </div>
+        {/if}
+      </DmSidebarSection>
+    {:else if $activeDmTab === 'requests'}
+      <h3 class="dm-tier-heading">{$t('messaging.dm.navbar.tierInvites')}</h3>
       <PendingWelcomeRequests />
-    {/if}
-    {#if filteredEntries.length > 0}
+      <h3 class="dm-tier-heading">
+        <label class="tier-select">
+          <input
+            type="checkbox"
+            checked={allSelected(selectedNpubs, knownNpubs())}
+            disabled={requestBuckets.known.length === 0}
+            aria-label={$t('messaging.dm.navbar.selectAllInTierAria', {
+              values: { tier: $t('messaging.dm.navbar.tierKnown') },
+            })}
+            onchange={(ev) => toggleTier(knownNpubs(), (ev.currentTarget as HTMLInputElement).checked)}
+          />
+        </label>
+        {$t('messaging.dm.navbar.tierKnown')}
+        {#if requestBuckets.known.length > 0}
+          <span class="dm-tier-count muted">{requestBuckets.known.length}</span>
+        {/if}
+      </h3>
+      {#if requestBuckets.known.length > 0}
+        <ul class="dm-list" role="list">
+          {#each requestBuckets.known as row (row.npub)}
+            <li>
+              <DmSidebarRow
+                npub={row.npub}
+                active={$activeDmId === row.npub}
+                selectable
+                selected={selectedNpubs.has(row.npub)}
+                onclick={() => selectDm(row.npub)}
+                ontoggleSelect={() => toggleOne(row.npub)}
+              />
+            </li>
+          {/each}
+        </ul>
+      {/if}
+      <h3 class="dm-tier-heading">
+        <label class="tier-select">
+          <input
+            type="checkbox"
+            checked={allSelected(selectedNpubs, unknownNpubs())}
+            disabled={requestBuckets.unknown.length === 0}
+            aria-label={$t('messaging.dm.navbar.selectAllInTierAria', {
+              values: { tier: $t('messaging.dm.navbar.tierUnknown') },
+            })}
+            onchange={(ev) => toggleTier(unknownNpubs(), (ev.currentTarget as HTMLInputElement).checked)}
+          />
+        </label>
+        {$t('messaging.dm.navbar.tierUnknown')}
+        {#if requestBuckets.unknown.length > 0}
+          <span class="dm-tier-count">{requestBuckets.unknown.length}</span>
+        {/if}
+      </h3>
+      {#if requestBuckets.unknown.length > 0}
+        <ul class="dm-list" role="list">
+          {#each requestBuckets.unknown as row (row.npub)}
+            <li>
+              <DmSidebarRow
+                npub={row.npub}
+                active={$activeDmId === row.npub}
+                selectable
+                selected={selectedNpubs.has(row.npub)}
+                hideUnread
+                onclick={() => selectDm(row.npub)}
+                ontoggleSelect={() => toggleOne(row.npub)}
+              />
+            </li>
+          {/each}
+        </ul>
+      {/if}
+      <div class="spam-heading-row">
+        <label class="tier-select">
+          <input
+            type="checkbox"
+            checked={allSelected(selectedNpubs, spamNpubs())}
+            disabled={requestBuckets.spam.length === 0}
+            aria-label={$t('messaging.dm.navbar.selectAllInTierAria', {
+              values: { tier: $t('messaging.dm.navbar.tierSpam') },
+            })}
+            onchange={(ev) => toggleTier(spamNpubs(), (ev.currentTarget as HTMLInputElement).checked)}
+          />
+        </label>
+        <div class="spam-section">
+          <DmSidebarSection
+            title={$t('messaging.dm.navbar.tierSpam')}
+            panelId="dm-section-spam"
+            collapsed={spamCollapsed}
+            counts={$t('messaging.dm.navbar.spamCaption', {
+              values: { count: requestBuckets.spam.length },
+            })}
+            ontoggle={() => (spamCollapsed = !spamCollapsed)}
+          >
+            {#if requestBuckets.spam.length > 0}
+              <ul class="dm-list" role="list">
+                {#each requestBuckets.spam as row (row.npub)}
+                  <li>
+                    <DmSidebarRow
+                      npub={row.npub}
+                      active={$activeDmId === row.npub}
+                      selectable
+                      selected={selectedNpubs.has(row.npub)}
+                      hideUnread
+                      onclick={() => selectDm(row.npub)}
+                      ontoggleSelect={() => toggleOne(row.npub)}
+                    />
+                  </li>
+                {/each}
+              </ul>
+            {/if}
+          </DmSidebarSection>
+        </div>
+      </div>
+      {#if $offeredWelcomeList.length === 0 && $requestsList.length === 0}
+        <div class="empty-state">
+          <p>{$t('messaging.dm.navbar.noRequests')}</p>
+        </div>
+      {/if}
+    {:else if $pendingList.length > 0}
       <ul class="dm-list" role="list">
-        {#each filteredEntries as raw ((raw as DmEntry).npub)}
-          {@const row = raw as DmEntry}
-          {@const avatarSrc = getProfileAvatarSrc($profiles[row.npub])}
-          {@const cat =
-            $activeDmTab === 'search'
-              ? dmSidebarCategoryForNpub(row.npub, $dmChatsByNpub, $pinnedDmNpubs)
-              : null}
-          {@const unread = $unreadCountsByChat[row.npub] ?? 0}
+        {#each $pendingList as row (row.npub)}
           <li>
-            <button
-              type="button"
-              class="dm-row"
-              class:active={$activeDmId === row.npub}
+            <DmSidebarRow
+              npub={row.npub}
+              active={$activeDmId === row.npub}
               onclick={() => selectDm(row.npub)}
-              onkeydown={(ev) => ev.key === 'Enter' && selectDm(row.npub)}
-            >
-              <span class="dm-avatar">
-                {#if avatarSrc}
-                  <img src={avatarSrc} alt="" class="dm-avatar-img" />
-                {:else}
-                  <img src={userPlaceholder} alt="" class="dm-avatar-placeholder" />
-                {/if}
-              </span>
-              <span class="dm-name-block">
-                <span class="dm-name"><VerifiedName npub={row.npub} /></span>
-                {#if cat}
-                  <span class="dm-category">{categoryLabel(cat)}</span>
-                {/if}
-              </span>
-              {#if unread > 0}
-                <span class="dm-unread-badge" aria-label={$t('messaging.dm.navbar.unreadAria', { values: { count: unread } })}>
-                  {formatUnreadBadgeCount(unread)}
-                </span>
-              {/if}
-            </button>
+            />
           </li>
         {/each}
       </ul>
-    {:else if $activeDmTab !== 'requests' || $offeredWelcomeList.length === 0}
+    {:else}
       <div class="empty-state">
-        <p>
-          {$activeDmTab === 'search' && dmSearchQuery.trim() !== ''
-            ? $t('messaging.dm.navbar.noMatches')
-            : $activeDmTab === 'search'
-              ? $t('messaging.dm.navbar.noDmsYet')
-              : $activeDmTab === 'friends'
-                ? $t('messaging.dm.navbar.noDmsYet')
-                : $activeDmTab === 'requests'
-                  ? $t('messaging.dm.navbar.noRequests')
-                  : $activeDmTab === 'pending'
-                    ? $t('messaging.dm.navbar.noPendingChats')
-                    : $t('messaging.dm.navbar.noPinnedDms')}
-        </p>
+        <p>{$t('messaging.dm.navbar.noPendingChats')}</p>
       </div>
     {/if}
   </div>
 
-  <button
-    class="resize-handle"
-    onmousedown={startResize}
-    aria-label={$t('messaging.dm.navbar.resizeSidebar')}
-    type="button"
-  ></button>
-</div>
+  {#if !searching && $activeDmTab === 'friends'}
+    <DmMessageRequestsEntry summary={requestSummary} onclick={() => selectDmTab('requests')} />
+  {/if}
+  {#if $activeDmTab === 'requests' && selectedNpubs.size > 0}
+    <div class="dm-bulk-bar" role="toolbar" aria-label={$t('messaging.dm.navbar.bulkBarAria')}>
+      <button type="button" class="bulk-btn" disabled={bulkBusy} onclick={() => void bulkAccept()}>
+        {$t('messaging.dm.navbar.bulkAccept')}
+      </button>
+      <button type="button" class="bulk-btn" disabled={bulkBusy} onclick={bulkDecline}>
+        {$t('messaging.dm.navbar.bulkDecline')}
+      </button>
+      <button type="button" class="bulk-btn" disabled={bulkBusy} onclick={() => void bulkBlock()}>
+        {$t('messaging.dm.navbar.bulkBlock')}
+      </button>
+    </div>
+  {/if}
+</ResizableSidebar>
 
 <style>
-  .messenger-navbar {
+  :global(.messenger-navbar) {
     height: 100%;
     background-color: var(--bg-panel);
     display: flex;
@@ -267,6 +514,7 @@
     position: relative;
     flex-shrink: 0;
     border-left: 1px solid var(--border-subtle);
+    min-width: 0;
   }
 
   .messenger-header {
@@ -275,7 +523,7 @@
     flex-direction: column;
     gap: 8px;
     border-bottom: 1px solid var(--border-subtle);
-    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2);
+    flex-shrink: 0;
   }
 
   .messenger-header-row {
@@ -285,8 +533,7 @@
     min-height: 32px;
   }
 
-  .dm-compose,
-  .dm-bucket {
+  .dm-compose {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -298,47 +545,97 @@
     background: transparent;
     color: var(--text-muted);
     cursor: pointer;
-    position: relative;
     flex-shrink: 0;
   }
 
-  .dm-compose img,
-  .dm-bucket img {
+  .dm-compose img {
     width: 18px;
     height: 18px;
     filter: var(--icon-dropdown-filter);
   }
 
-  .dm-compose:hover,
-  .dm-bucket:hover,
-  .dm-bucket.active {
+  .dm-compose:hover {
     background: var(--bg-hover);
     color: var(--text-primary);
   }
 
-  .dm-bucket.active img {
-    filter: none;
-  }
-
-  .dm-compose:focus-visible,
-  .dm-bucket:focus-visible {
+  .dm-compose:focus-visible {
     outline: 2px solid var(--brand);
     outline-offset: 2px;
   }
 
-  .dm-buckets {
+  .dm-tabs {
     display: flex;
-    gap: 4px;
+    gap: 2px;
+    min-width: 0;
   }
 
-  .dm-bucket-dot {
-    position: absolute;
-    top: 4px;
-    right: 4px;
+  .dm-tab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+    flex: 1;
+    height: 28px;
+    padding: 0 6px;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    position: relative;
+    font: inherit;
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+
+  .dm-tab:hover,
+  .dm-tab.active {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+
+  .dm-tab:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  .dm-tab-label {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .dm-tab-count {
+    flex-shrink: 0;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--brand);
+    color: var(--on-brand);
+    font-size: 0.625rem;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+  }
+
+  .dm-tab-count.muted {
+    background: var(--text-muted);
+    color: var(--bg-panel);
+  }
+
+  .dm-tab-dot {
+    flex-shrink: 0;
     width: 6px;
     height: 6px;
     border-radius: 50%;
     background: var(--brand);
+  }
+
+  .dm-tab-dot.muted {
+    background: var(--text-muted);
   }
 
   .messenger-title {
@@ -371,16 +668,35 @@
     border: 0;
   }
 
-  .messenger-search-input {
+  .messenger-search-field {
+    display: flex;
+    align-items: center;
+    gap: 6px;
     width: 100%;
     box-sizing: border-box;
-    padding: 8px 10px;
-    font-size: 0.875rem;
-    font-family: inherit;
-    color: var(--text-primary);
+    padding: 0 8px;
+    color: var(--text-muted);
     background: var(--bg-elevated);
     border: 1px solid var(--border-subtle);
     border-radius: 6px;
+  }
+
+  .messenger-search-field:focus-within {
+    border-color: var(--brand);
+    box-shadow: 0 0 0 1px var(--brand);
+    color: var(--text-primary);
+  }
+
+  .messenger-search-input {
+    flex: 1;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 8px 0;
+    font-size: 0.875rem;
+    font-family: inherit;
+    color: var(--text-primary);
+    background: transparent;
+    border: none;
     outline: none;
   }
 
@@ -388,117 +704,51 @@
     color: var(--text-muted);
   }
 
-  .messenger-search-input:focus {
-    border-color: var(--brand);
-    box-shadow: 0 0 0 1px var(--brand);
-  }
-
   .dm-list-container {
     flex: 1;
     overflow-y: auto;
     padding: 8px 0;
+    min-height: 0;
   }
 
   .dm-list {
     list-style: none;
     margin: 0;
-    padding: 0;
+    padding: 0 8px;
     display: flex;
     flex-direction: column;
   }
 
-  .dm-row {
-    width: 100%;
+  .dm-tier-heading {
     display: flex;
     align-items: center;
-    gap: 12px;
-    padding: 6px 12px;
-    margin: 0 8px;
-    border: none;
-    border-radius: 4px;
-    background: transparent;
-    color: var(--text-primary);
-    font-size: 0.9375rem;
-    text-align: left;
-    cursor: pointer;
-    transition: background-color 0.15s;
-    outline: none;
-  }
-
-  .dm-row:hover {
-    background-color: var(--border-subtle);
-  }
-
-  .dm-row:focus-visible {
-    outline: 2px solid var(--brand);
-    outline-offset: -2px;
-  }
-
-  .dm-row.active {
-    background-color: var(--border-subtle);
-    color: var(--text-primary);
-  }
-
-  .dm-avatar {
-    flex-shrink: 0;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
-    overflow: hidden;
-    background-color: var(--border-subtle);
-  }
-
-  .dm-avatar-img,
-  .dm-avatar-placeholder {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-  }
-
-  .dm-avatar-placeholder {
-    opacity: 0.7;
-  }
-
-  .dm-name-block {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 2px;
-  }
-
-  .dm-name {
-    width: 100%;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .dm-unread-badge {
-    flex-shrink: 0;
-    min-width: 20px;
-    height: 20px;
-    padding: 0 6px;
-    border-radius: 999px;
-    background: var(--brand);
-    color: var(--on-brand);
-    font-size: 0.6875rem;
-    font-weight: 700;
-    line-height: 20px;
-    text-align: center;
-  }
-
-  .dm-category {
-    font-size: 0.6875rem;
+    gap: 6px;
+    margin: 8px 12px 4px;
+    font-size: 0.75rem;
     font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.03em;
+    letter-spacing: 0.02em;
     color: var(--text-muted);
   }
 
+  .dm-tier-count {
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: var(--brand);
+    color: var(--on-brand);
+    font-size: 0.625rem;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+  }
+
+  .dm-tier-count.muted {
+    background: var(--text-muted);
+    color: var(--bg-panel);
+  }
+
   .empty-state {
-    flex: 1;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -507,22 +757,72 @@
     padding: 16px;
   }
 
-  .resize-handle {
-    position: absolute;
-    top: 0;
-    right: 0;
-    width: 4px;
-    height: 100%;
-    cursor: ew-resize;
-    background-color: transparent;
-    transition: background-color 0.15s;
-    border: none;
-    padding: 0;
-    outline: none;
+  .empty-state.compact {
+    padding: 8px 16px;
+    justify-content: flex-start;
   }
 
-  .resize-handle:hover,
-  .resize-handle:focus {
-    background-color: var(--brand);
+  .empty-state p {
+    margin: 0;
+  }
+
+  .tier-select {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .tier-select input {
+    margin: 0;
+    accent-color: var(--brand);
+  }
+
+  .spam-heading-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 4px;
+    padding-left: 12px;
+  }
+
+  .spam-section {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .spam-heading-row :global(.dm-section-toggle) {
+    padding-left: 6px;
+  }
+
+  .dm-bulk-bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 12px;
+    border-top: 1px solid var(--border-subtle);
+    background: var(--bg-panel);
+    flex-shrink: 0;
+    position: sticky;
+    bottom: 0;
+  }
+
+  .bulk-btn {
+    height: 28px;
+    padding: 0 10px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 6px;
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    font-size: 0.75rem;
+    cursor: pointer;
+  }
+
+  .bulk-btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .bulk-btn:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 1px;
   }
 </style>

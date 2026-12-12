@@ -4,6 +4,8 @@ import { getProfileAvatarSrc } from '../utils/profile';
 import { resolveShownName, type ShownNameContext } from '../username/shown-name';
 import { commonsJoinRequestBlockReason, isJoinRequestInFlight, squadIdFromBroadcast } from './commons-join-request';
 import type { CommonsBroadcastDto } from './types';
+import { commonsSlotOf } from './types';
+import { COMMONS_SQUAD_SLOT_RECRUITING } from './commons-live-square';
 
 export interface BroadcastPresentation {
   isSquad: boolean;
@@ -60,6 +62,9 @@ export function computeBroadcastPresentation(
       return broadcast.audience === 'new_user' ? tFn('commons.card.newUser') : tFn('commons.card.activeUser');
     }
     if (isSquad) {
+      if (commonsSlotOf(broadcast) === COMMONS_SQUAD_SLOT_RECRUITING) {
+        return tFn('commons.card.recruiting');
+      }
       return broadcast.squadKind === 'squad-pair' ? tFn('commons.card.partnerSquad') : tFn('commons.card.squadDefault');
     }
     return tFn('commons.card.user');

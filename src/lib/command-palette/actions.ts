@@ -10,7 +10,6 @@ import {
   activeTopNavTab,
   activeView,
   activeChannelId,
-  allDmEntriesUnified,
   composingNewChat,
   dmList,
   pendingList,
@@ -25,16 +24,14 @@ import { squads } from '../../stores/squads';
 import type { PaletteCommand } from './items';
 
 function dmEntries(tab: DmTab) {
-  if (tab === 'friends') return get(dmList);
+  if (tab === 'friends') return [...get(pinnedList), ...get(dmList)];
   if (tab === 'requests') return get(requestsList);
-  if (tab === 'pending') return get(pendingList);
-  if (tab === 'pinned') return get(pinnedList);
-  return get(allDmEntriesUnified);
+  return get(pendingList);
 }
 
 function openDm(npub: string) {
   selectTopNavSpace('dms');
-  const lists: DmTab[] = ['pinned', 'friends', 'requests', 'pending'];
+  const lists: DmTab[] = ['friends', 'requests', 'pending'];
   const tab = lists.find((candidate) => dmEntries(candidate).some((entry) => entry.npub === npub));
   if (tab) activeDmTab.set(tab);
   composingNewChat.set(false);
@@ -75,8 +72,8 @@ export function moveConversation(direction: -1 | 1): void {
 }
 
 function openCatchUpChat(chatId: string) {
-  const dmHit = ['pinned', 'friends', 'requests', 'pending'].some((tab) =>
-    dmEntries(tab as DmTab).some((entry) => entry.npub === chatId),
+  const dmHit = (['friends', 'requests', 'pending'] as const).some((tab) =>
+    dmEntries(tab).some((entry) => entry.npub === chatId),
   );
   if (dmHit || chatId.startsWith('npub')) {
     openDm(chatId);

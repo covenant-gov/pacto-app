@@ -498,6 +498,7 @@ fn ensure_squad_catalog_row<R: Runtime>(
         paired_squads: None,
         visibility: "private".to_string(),
         commons_tags: None,
+        region_code: None,
         created_at_ms: (HARNESS_EPOCH_SECS as i64) * 1000,
         updated_at_ms: (HARNESS_EPOCH_SECS as i64) * 1000,
     };

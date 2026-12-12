@@ -16,9 +16,11 @@
   import MessengerNavbar from '../../components/dm/MessengerNavbar.svelte';
   import MessengerChatView from '../../components/dm/MessengerChatView.svelte';
   import DmThread from '../../components/dm/DmThread.svelte';
+  import DmRequestPreview from '../../components/dm/DmRequestPreview.svelte';
   import CatchUpDrawer from '../../components/layout/CatchUpDrawer.svelte';
   import CatchUpView from '../../components/catch-up/CatchUpView.svelte';
   import CommandPaletteHost from '../../components/command-palette/CommandPaletteHost.svelte';
+  import { initMacOverlayTitleBar } from '../../lib/shell/macos-overlay-titlebar';
   import DmWalletAside from '../../components/dm/DmWalletAside.svelte';
   import Toast from '../../components/ui/Toast.svelte';
   import OnChainActivityChip from '../../components/ui/OnChainActivityChip.svelte';
@@ -48,9 +50,12 @@
   import {
     formatWalletPeerInfoGrant,
     formatWalletPeerInfoDecline,
+    formatWalletPeerInfoRemind,
+    formatWalletTxRequestCancel,
     dedupeWalletTxAnnouncements,
     type WalletPeerInfoRequestPayload,
   } from '../../lib/wallet/dm-messages';
+  import { canRemindPeerInfo, peerInfoGroup } from '../../lib/wallet/dm-wallet-requests';
   import { getEvmAddress } from '../../lib/api/auth';
   import { scheduleWalletSummaryBackgroundPrefetch } from '../../lib/wallet/wallet-summary-prefetch';
   import { getActiveEvmSignerAddress } from '../../lib/wallet/evm-accounts';
@@ -85,8 +90,8 @@
     requestsList,
     pendingList,
     pinnedList,
-    allDmEntriesUnified,
     dmSidebarCategoryForNpub,
+    dmTabForCategory,
     lastOpenedDmByTab,
     lastOpenedSquadId,
     lastOpenedChannelId,
@@ -177,17 +182,12 @@
     closeCommonsBroadcastModal();
   }
 
-  /** Pin control: hidden on Requests/Pending tabs; on Search tab only for Friends/Pinned conversations. */
+  /** Pin control: mutual friends only (not Requests/Pending). */
   $: showDmPinOption = (() => {
-    const tab = $activeDmTab;
-    if (tab === 'requests' || tab === 'pending') return false;
-    if (tab === 'search') {
-      const id = $activeDmId;
-      if (!id) return false;
-      const cat = dmSidebarCategoryForNpub(id, $dmChatsByNpub, $pinnedDmNpubs);
-      return cat === 'friends' || cat === 'pinned';
-    }
-    return true;
+    const id = $activeDmId;
+    if (!id) return false;
+    const chat = $dmChatsByNpub[id];
+    return !!(chat?.hasFromMe && chat?.hasFromThem && !$blockedDmNpubs.has(id));
   })();
 
   const LOAD_OLDER_PAGE_SIZE = 50;
@@ -419,30 +419,32 @@
   let prevDmTab: DmTab | undefined = undefined;
   let loadingOlder = false;
 
-  // When switching Friends / Requests / Pending, show the last opened chat in that section (or first if none / no longer in list)
+  // When switching Friends / Pending, show the last opened chat in that section (or first if none / no longer in list).
+  // Requests never auto-open.
   $: {
     const tab = $activeDmTab;
     if (prevDmTab !== tab && $activeTopNavTab === 'dms') {
       prevDmTab = tab;
-      const list =
-        tab === 'friends'
-          ? $dmList
-          : tab === 'requests'
-            ? $requestsList
-            : tab === 'pending'
-              ? $pendingList
-              : tab === 'search'
-                ? $allDmEntriesUnified
-                : $pinnedList;
-      const current = $activeDmId;
-      const currentInList =
-        !!current &&
-        list.some((e: DmEntry) => e.npub === current);
-      if (!currentInList) {
-        const lastOpened = $lastOpenedDmByTab[tab];
-        const stillInList = lastOpened && list.some((e: DmEntry) => e.npub === lastOpened);
-        const npub = stillInList ? lastOpened : list[0]?.npub ?? null;
-        activeDmId.set(npub);
+      if (tab === 'requests') {
+        const current = $activeDmId;
+        const currentIsRequest =
+          !!current && $requestsList.some((e: DmEntry) => e.npub === current);
+        if (!currentIsRequest) {
+          activeDmId.set(null);
+        }
+      } else {
+        const list =
+          tab === 'friends' ? [...$pinnedList, ...$dmList] : $pendingList;
+        const current = $activeDmId;
+        const currentInList =
+          !!current &&
+          list.some((e: DmEntry) => e.npub === current);
+        if (!currentInList) {
+          const lastOpened = $lastOpenedDmByTab[tab];
+          const stillInList = lastOpened && list.some((e: DmEntry) => e.npub === lastOpened);
+          const npub = stillInList ? lastOpened : list[0]?.npub ?? null;
+          activeDmId.set(npub);
+        }
       }
     }
   }
@@ -455,15 +457,16 @@
     }));
   }
 
-  // Highlight the tab that matches the open thread (e.g. Pending → Friends when they reply). Skip Search so the unified list stays active.
+  // Highlight the tab that matches the open thread (e.g. Pending → Friends when they reply).
   // While viewing a locally blocked peer, do not auto-switch tabs (conversation can be hidden from the list but stay open).
   $: if (
     $activeTopNavTab === 'dms' &&
     $activeDmId &&
-    $activeDmTab !== 'search' &&
     !$blockedDmNpubs.has($activeDmId)
   ) {
-    const desiredTab = dmSidebarCategoryForNpub($activeDmId, $dmChatsByNpub, $pinnedDmNpubs) as DmTab;
+    const desiredTab = dmTabForCategory(
+      dmSidebarCategoryForNpub($activeDmId, $dmChatsByNpub, $pinnedDmNpubs),
+    );
     if ($activeDmTab !== desiredTab) {
       lastOpenedDmByTab.update((byTab: Record<DmTab, string | null>) => ({
         ...byTab,
@@ -524,10 +527,13 @@
   })();
 
   $: if ($activeTopNavTab === 'dms' && $activeDmId && $currentUser?.npub) {
-    resumePendingWalletTxConfirmations($activeDmId, mergedDmMessages, {
-      fromNpub: $currentUser.npub,
-      sendDm: handleDmSend,
-    });
+    const isRequest = $requestsList.some((e: DmEntry) => e.npub === $activeDmId);
+    if (!isRequest) {
+      resumePendingWalletTxConfirmations($activeDmId, mergedDmMessages, {
+        fromNpub: $currentUser.npub,
+        sendDm: handleDmSend,
+      });
+    }
   }
 
   function handleMarkReadUpTo(messageId: string) {
@@ -542,7 +548,10 @@
     const stillOpen = () =>
       shouldApplyDmOpenLoad(npub, get(activeDmId), get(dmChatsByNpub), get(deletingDmNpubs));
     dmLog('open conversation', { npub: npub.slice(0, 20) + '…', tab: 'dms' });
-    queueProfileSyncForOpenDm(npub).catch(() => {});
+    const isRequest = $requestsList.some((e: DmEntry) => e.npub === npub);
+    if (!isRequest) {
+      queueProfileSyncForOpenDm(npub).catch(() => {});
+    }
     getChatMessageCount(npub)
       .then((count) => {
         if (!stillOpen()) return;
@@ -620,6 +629,16 @@
   // Squad/channel invite cards: accepted/declined are persisted in app store; accepting is transient
   let acceptingWalletPeerInfoRequestId: string | null = null;
 
+  function openPeerInfoMessageIds(side: 'in' | 'out'): string[] {
+    const peer = get(activeDmId);
+    if (!peer) return [];
+    const group = peerInfoGroup(get(backendDmMessages)[peer] ?? [], side, {
+      acceptedMessageIds: get(acceptedWalletPeerInfoRequestMessageIds),
+      declinedMessageIds: get(declinedWalletPeerInfoRequestMessageIds),
+    });
+    return group?.status === 'pending' ? group.messageIds : [];
+  }
+
   async function handleAcceptWalletPeerInfoRequest(
     msg: DmMessage,
     payload: WalletPeerInfoRequestPayload
@@ -655,11 +674,14 @@
         showToast($t('wallet.peerExchange.sendAddressFailedToast'));
         return;
       }
-      acceptedWalletPeerInfoRequestMessageIds.update((ids: string[]) =>
-        ids.includes(msg.id) ? ids : [...ids, msg.id]
-      );
+      const groupIds = openPeerInfoMessageIds('in');
+      const mark = groupIds.length > 0 ? groupIds : [msg.id];
+      acceptedWalletPeerInfoRequestMessageIds.update((ids: string[]) => [
+        ...ids,
+        ...mark.filter((id) => !ids.includes(id)),
+      ]);
       declinedWalletPeerInfoRequestMessageIds.update((ids: string[]) =>
-        ids.filter((id) => id !== msg.id)
+        ids.filter((id) => !mark.includes(id))
       );
       dmWalletPeerExchangeTick.update((t: number) => t + 1);
       showToast($t('wallet.peerExchange.addressSharedToast'));
@@ -675,15 +697,50 @@
     msg: DmMessage,
     payload: WalletPeerInfoRequestPayload
   ) {
-    declinedWalletPeerInfoRequestMessageIds.update((ids: string[]) =>
-      ids.includes(msg.id) ? ids : [...ids, msg.id]
-    );
+    const groupIds = openPeerInfoMessageIds('in');
+    const mark = groupIds.length > 0 ? groupIds : [msg.id];
+    declinedWalletPeerInfoRequestMessageIds.update((ids: string[]) => [
+      ...ids,
+      ...mark.filter((id) => !ids.includes(id)),
+    ]);
     acceptedWalletPeerInfoRequestMessageIds.update((ids: string[]) =>
-      ids.filter((id) => id !== msg.id)
+      ids.filter((id) => !mark.includes(id))
     );
     const declineJson = formatWalletPeerInfoDecline({ request_id: payload.request_id });
     const ok = await handleDmSend(declineJson);
     if (!ok) showToast($t('wallet.peerExchange.declineSendFailedToast'));
+  }
+
+  async function handleCancelWalletPeerInfoRequest(requestId: string) {
+    const ok = await handleDmSend(formatWalletPeerInfoDecline({ request_id: requestId }));
+    if (!ok) showToast($t('wallet.peerExchange.declineSendFailedToast'));
+  }
+
+  async function handleRemindWalletPeerInfoRequest(requestId: string) {
+    const peer = get(activeDmId);
+    const messages = peer ? get(backendDmMessages)[peer] ?? [] : [];
+    const group = peer
+      ? peerInfoGroup(messages, 'out', {
+          acceptedMessageIds: get(acceptedWalletPeerInfoRequestMessageIds),
+          declinedMessageIds: get(declinedWalletPeerInfoRequestMessageIds),
+        })
+      : null;
+    if (
+      !group ||
+      group.status !== 'pending' ||
+      group.newestRequestId !== requestId ||
+      !canRemindPeerInfo(messages, group, Date.now())
+    ) {
+      return;
+    }
+    const ok = await handleDmSend(formatWalletPeerInfoRemind({ request_id: requestId }));
+    if (!ok) showToast($t('wallet.couldNotSendRequestShort'));
+    else showToast($t('wallet.remindSent'));
+  }
+
+  async function handleCancelWalletTxRequest(requestId: string) {
+    const ok = await handleDmSend(formatWalletTxRequestCancel({ request_id: requestId }));
+    if (!ok) showToast($t('wallet.couldNotSendRequestShort'));
   }
 
   function handleDmTyping() {
@@ -790,11 +847,11 @@
     if (!inviterNpub.startsWith('npub1')) return;
     queueProfileSyncForOpenDm(inviterNpub).catch(() => {});
     activeDmId.set(inviterNpub);
-    const tab = dmSidebarCategoryForNpub(inviterNpub, get(dmChatsByNpub), get(pinnedDmNpubs)) as DmTab;
-    if (tab !== 'search') {
-      activeDmTab.set(tab);
-      lastOpenedDmByTab.update((m) => ({ ...m, [tab]: inviterNpub }));
-    }
+    const tab = dmTabForCategory(
+      dmSidebarCategoryForNpub(inviterNpub, get(dmChatsByNpub), get(pinnedDmNpubs)),
+    );
+    activeDmTab.set(tab);
+    lastOpenedDmByTab.update((m) => ({ ...m, [tab]: inviterNpub }));
   }
 
   /** Ungrouped channels UI removed; keep store empty. */
@@ -870,6 +927,16 @@
   }
 
   onMount(() => {
+    let cancelled = false;
+    let teardownMacOverlayTitleBar: (() => void) | undefined;
+    void initMacOverlayTitleBar(document).then((teardown) => {
+      if (cancelled) {
+        teardown();
+        return;
+      }
+      teardownMacOverlayTitleBar = teardown;
+    });
+
     syncSquadsHubSelection();
 
     // Pull DMs from Nostr relays when app loads, but only as a fallback for a session
@@ -904,6 +971,8 @@
     });
 
     return () => {
+      cancelled = true;
+      teardownMacOverlayTitleBar?.();
       window.removeEventListener('focus', handleFocus);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       document.removeEventListener('resume', handleResume);
@@ -943,6 +1012,15 @@
             {#if $composingNewChat}
               <MessengerChatView />
             {:else if $activeDmId}
+              {#if $requestsList.some((e) => e.npub === $activeDmId)}
+              {#key $activeDmId}
+              <DmRequestPreview
+                npub={$activeDmId}
+                messages={mergedDmMessages}
+                onSendAndAccept={handleDmSend}
+              />
+              {/key}
+              {:else}
               {#key $activeDmId}
               <DmThread
                 npub={$activeDmId}
@@ -973,6 +1051,9 @@
                 acceptingChannelInSquadId={$acceptingChannelInSquadId}
                 onAcceptWalletPeerInfoRequest={handleAcceptWalletPeerInfoRequest}
                 onDeclineWalletPeerInfoRequest={handleDeclineWalletPeerInfoRequest}
+                onCancelWalletPeerInfoRequest={handleCancelWalletPeerInfoRequest}
+                onRemindWalletPeerInfoRequest={handleRemindWalletPeerInfoRequest}
+                onCancelWalletTxRequest={handleCancelWalletTxRequest}
                 acceptingWalletPeerInfoRequestId={acceptingWalletPeerInfoRequestId}
                 showOptionsMenu={true}
                 showPinOption={showDmPinOption}
@@ -990,9 +1071,10 @@
                   if (!id) return;
                   startDeleteDmChat(id);
                 }}
-                showWalletButton={$activeDmTab === 'friends' || $activeDmTab === 'pinned' /* wallet: Friends + Pinned only; not Pending/Requests/new chat */}
+                showWalletButton={$activeDmTab === 'friends'}
               />
               {/key}
+              {/if}
             {:else}
               <div class="dm-empty">
                 <p>{$t('app.dm.empty')}</p>

@@ -34,6 +34,12 @@
   } from '../../lib/dm/resolve-dm-message-presentation';
   import { shouldShowWalletPeerGrantCard } from '../../lib/wallet/wallet-peer-exchange';
   import { isWalletTxAnnouncementOnChainPending } from '../../lib/wallet/dm-messages';
+  import {
+    isPaymentRequestCancelled,
+    peerInfoGroup,
+    peerInfoRemindLastAt,
+  } from '../../lib/wallet/dm-wallet-requests';
+  import { muteWalletPeerInfo, walletPeerInfoMutedNpubs } from '../../stores/wallet-peer-info-mute';
   import { reactToMessage } from '../../lib/api/nostr';
   import { requestSquadRejoinForInvite } from '../../lib/squad/squad-rejoin';
   import { clearPendingReactions } from '../../lib/messaging/reactions';
@@ -65,6 +71,9 @@
       msg: DmMessage,
       payload: WalletPeerInfoRequestPayload
     ) => void | Promise<void>;
+    onCancelWalletPeerInfoRequest?: (requestId: string) => void | Promise<void>;
+    onRemindWalletPeerInfoRequest?: (requestId: string) => void | Promise<void>;
+    onCancelWalletTxRequest?: (requestId: string) => void | Promise<void>;
     onOpenInviterChat?: (inviterNpub: string) => void;
     onReply?: (messageId: string) => void;
     /** Nest under previous same-author plain message (hide avatar/header). */
@@ -84,6 +93,9 @@
     onDeclineSquad = () => {},
     onAcceptWalletPeerInfoRequest = () => {},
     onDeclineWalletPeerInfoRequest = () => {},
+    onCancelWalletPeerInfoRequest = () => {},
+    onRemindWalletPeerInfoRequest = () => {},
+    onCancelWalletTxRequest = () => {},
     onOpenInviterChat,
     onReply = () => {},
     compact = false,
@@ -178,20 +190,30 @@
     onMessageInviter={openInviter}
   />
 {:else if presentation.kind === 'wallet-peer-info-request'}
-  {@const wpeerReqStatus = $acceptedWalletPeerInfoRequestMessageIds.includes(msg.id)
-    ? 'accepted'
-    : $declinedWalletPeerInfoRequestMessageIds.includes(msg.id)
-      ? 'declined'
-      : 'pending'}
+  {@const infoGroup = peerInfoGroup(threadMessages, msg.mine ? 'out' : 'in', {
+    muted: !msg.mine && $walletPeerInfoMutedNpubs.includes(npub),
+    acceptedMessageIds: $acceptedWalletPeerInfoRequestMessageIds,
+    declinedMessageIds: $declinedWalletPeerInfoRequestMessageIds,
+  })}
+  {#if infoGroup && msg.id === infoGroup.anchorId}
     {@const wpeerName = getInviterDisplay(msg, npub, $profiles, shownChain).inviterName}
-  <WalletPeerExchangeCard
-    variant={msg.mine ? 'request-out' : 'request-in'}
-    peerName={wpeerName}
-    status={wpeerReqStatus}
-    accepting={acceptingWalletPeerInfoRequestId === msg.id}
-    onAccept={msg.mine ? undefined : () => onAcceptWalletPeerInfoRequest(msg, presentation.payload)}
-    onDecline={msg.mine ? undefined : () => onDeclineWalletPeerInfoRequest(msg, presentation.payload)}
-  />
+    <WalletPeerExchangeCard
+      variant={msg.mine ? 'request-out' : 'request-in'}
+      peerName={wpeerName}
+      status={infoGroup.status}
+      count={infoGroup.count}
+      sentAt={infoGroup.sentAt}
+      remindLastAt={infoGroup.status === 'pending' && msg.mine
+        ? peerInfoRemindLastAt(threadMessages, infoGroup)
+        : null}
+      accepting={acceptingWalletPeerInfoRequestId === msg.id}
+      onAccept={msg.mine ? undefined : () => onAcceptWalletPeerInfoRequest(msg, presentation.payload)}
+      onDecline={msg.mine ? undefined : () => onDeclineWalletPeerInfoRequest(msg, presentation.payload)}
+      onCancel={msg.mine ? () => onCancelWalletPeerInfoRequest(infoGroup.newestRequestId) : undefined}
+      onRemind={msg.mine ? () => onRemindWalletPeerInfoRequest(infoGroup.newestRequestId) : undefined}
+      onMute={msg.mine ? undefined : () => muteWalletPeerInfo(npub)}
+    />
+  {/if}
 {:else if presentation.kind === 'wallet-peer-info-grant'}
   {#if shouldShowWalletPeerGrantCard({
     mine: !!msg.mine,
@@ -206,13 +228,16 @@
   <!-- Decline is recorded on the request card; no extra decline card. -->
 {:else if presentation.kind === 'wallet-tx-request'}
   {@const walletFulfilled = fulfilledWalletRequestIds.has(presentation.payload.request_id)}
+  {@const walletCancelled = isPaymentRequestCancelled(threadMessages, presentation.payload.request_id)}
   {@const walletReqStatus = msg.pending && msg.mine
     ? 'sending'
     : walletFulfilled
       ? 'fulfilled'
-      : $declinedWalletTxRequestMessageIds.includes(msg.id)
-        ? 'declined'
-        : 'pending'}
+      : walletCancelled
+        ? 'cancelled'
+        : $declinedWalletTxRequestMessageIds.includes(msg.id)
+          ? 'declined'
+          : 'pending'}
   <WalletTxRequestCard
     payload={presentation.payload}
     isMine={msg.mine}
@@ -240,6 +265,7 @@
         showToast($t('wallet.paymentRequestDeclinedToast'));
       }
     }}
+    onCancel={msg.mine ? () => onCancelWalletTxRequest(presentation.payload.request_id) : undefined}
   />
 {:else if presentation.kind === 'wallet-tx-announcement'}
   <WalletTxAnnouncementCard

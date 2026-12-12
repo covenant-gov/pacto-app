@@ -18,10 +18,15 @@ These docs are **tracked in git** and are the primary map for humans and coding 
 | **[messaging/GIF_PROVIDER.md](./messaging/GIF_PROVIDER.md)** | Klipy GIF search: privacy disclosure, opt-in gate, single Rust egress chokepoint, `KLIPY_API_KEY` operator setup |
 | **[privacy/TOR_TRANSPORT.md](./privacy/TOR_TRANSPORT.md)** | Optional Tor routing: single transport-gating layer, embedded Arti + local SOCKS proxy, setting lifecycle, manual verification checklist |
 | **[messaging/SYNC_STATUS.md](./messaging/SYNC_STATUS.md)** | Gift-wrap backfill loop (modes, slices, events) and the header sync dot it drives |
+| **[messaging/DM_PINS.md](./messaging/DM_PINS.md)** | Friends-only DM pins (cap 5): NIP-78 `pacto:dm-pins`, NIP-44 to self, local-first LWW |
+| **[messaging/DM_REQUESTS.md](./messaging/DM_REQUESTS.md)** | Request inbox: Accept, safe preview, bulk actions, local Report, Who can message me |
+| **[messaging/DM_THREAD_MENU.md](./messaging/DM_THREAD_MENU.md)** | Thread kebab: pin, mute (orthogonal to notification level), peer profile modal |
+| **[messaging/DM_COMPOSER.md](./messaging/DM_COMPOSER.md)** | Composer hint, DM `@` as plain text, squad mention envelope unchanged |
 | **[nostr/](./nostr/)** | Relay-facing behavior, rumor pipeline, module index |
 | **[mls/](./mls/)** | MDK engine, storage split, invites, eviction & leave |
 | **[storage-layout/](./storage-layout/)** | SQLite schema, paths, logout, local message encryption |
 | **[communities/DESIGN.md](./communities/DESIGN.md)** | **Squads & in-app Networks**: shared MLS model, stable ids, invites, persistence |
+| **[communities/COMMONS.md](./communities/COMMONS.md)** | **Commons broadcasts**: kind 1 + kind 30790, public relays, slots, NIP-40 / NIP-09 |
 | **[communities/JOIN_INBOX.md](./communities/JOIN_INBOX.md)** | Join inbox wire (`join_requests` virtual bucket) |
 | **[communities/SQUAD_CONTENT_POLICY.md](./communities/SQUAD_CONTENT_POLICY.md)** | Superseded. Event/doc create/add is SquadAdmin `createEvent` / `addDoc` |
 | **[design-system/](./design-system/)** | **UI design system**: theming tokens, shell regions, MUST/SHOULD/NEVER, decisions ([README](./design-system/README.md)) |
@@ -37,7 +42,7 @@ These docs are **tracked in git** and are the primary map for humans and coding 
 | **[RUNTIME_CONFIG.md](./RUNTIME_CONFIG.md)** | Backend-owned `AppConfig` limits/flags over Tauri IPC: source of truth, Zod validation, fallback behavior, how to add a new limit |
 | **[audits/](./audits/)** | **Alpha / no external audit:** wallet and key-handling assurance posture ([README](./audits/README.md)) |
 | **[build/](./build/)** | Desktop build guides (macOS, Windows, Ubuntu); [OPERATOR_UPDATES.md](./build/OPERATOR_UPDATES.md) covers signed in-app updates and the [mandatory update gate](./build/OPERATOR_UPDATES.md#marking-a-release-as-breaking); [DEV_SANDBOX.md](./build/DEV_SANDBOX.md) covers the debug-only dev-world data-directory refusal; [CARGO_TARGETS.md](./build/CARGO_TARGETS.md) covers reclaiming disk from `src-tauri/target` |
-| **[landing/LOGO_CONTEST.md](./landing/LOGO_CONTEST.md)** | Logo contest page and blog introduction, manual promotion and organizer opening prerequisites |
+| **[landing/LOGO_CONTEST.md](./landing/LOGO_CONTEST.md)** | Ended logo contest: retired routes redirect to the blog |
 | **[testing/](./testing/)** | Test coverage status and backend phased testing plan ([README](./testing/README.md)) |
 
 **Cross-cutting:**

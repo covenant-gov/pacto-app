@@ -16,6 +16,13 @@ import {
   getImagePreviewBase64,
   setNickname,
   toggleDmBlock,
+  reportDmPeer,
+  acceptDmRequest,
+  getDmMessagePolicy,
+  setDmMessagePolicy,
+  listDmRequestClassifyInputs,
+  setDmRequestTiers,
+  purgeStaleSpamDmRequests,
   queueProfileSync,
   queueProfileSyncForOpenDm,
   queueChatProfilesSync,
@@ -265,6 +272,42 @@ describe('toggleDmBlock', () => {
     const result = await toggleDmBlock('npub1');
     expect(mockedInvoke).toHaveBeenCalledWith('toggle_blocked', { npub: 'npub1' });
     expect(result).toBe(true);
+  });
+});
+
+describe('dm request trust commands', () => {
+  it('invokes report_dm_peer and never publishes a message', async () => {
+    mockedInvoke.mockResolvedValueOnce(undefined);
+    await reportDmPeer('npub1');
+    expect(mockedInvoke).toHaveBeenCalledTimes(1);
+    expect(mockedInvoke).toHaveBeenCalledWith('report_dm_peer', { npub: 'npub1' });
+    expect(mockedInvoke.mock.calls.some((c) => c[0] === 'message')).toBe(false);
+  });
+
+  it('invokes accept_dm_request with npubs', async () => {
+    mockedInvoke.mockResolvedValueOnce(undefined);
+    await acceptDmRequest(['npub1', 'npub2']);
+    expect(mockedInvoke).toHaveBeenCalledWith('accept_dm_request', { npubs: ['npub1', 'npub2'] });
+  });
+
+  it('reads and writes dm message policy', async () => {
+    mockedInvoke.mockResolvedValueOnce('squads');
+    await expect(getDmMessagePolicy()).resolves.toBe('squads');
+    mockedInvoke.mockResolvedValueOnce(undefined);
+    await setDmMessagePolicy('nobody');
+    expect(mockedInvoke).toHaveBeenCalledWith('set_dm_message_policy', { policy: 'nobody' });
+  });
+
+  it('lists classify inputs, writes tiers, and purges spam', async () => {
+    mockedInvoke.mockResolvedValueOnce([]);
+    await expect(listDmRequestClassifyInputs()).resolves.toEqual([]);
+    mockedInvoke.mockResolvedValueOnce(undefined);
+    await setDmRequestTiers([{ peerNpub: 'npub1', tier: 'spam', verifiedUsername: false }]);
+    expect(mockedInvoke).toHaveBeenCalledWith('set_dm_request_tiers', {
+      rows: [{ peerNpub: 'npub1', tier: 'spam', verifiedUsername: false }],
+    });
+    mockedInvoke.mockResolvedValueOnce(['npub1']);
+    await expect(purgeStaleSpamDmRequests()).resolves.toEqual(['npub1']);
   });
 });
 

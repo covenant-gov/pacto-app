@@ -12,24 +12,29 @@ describe('resolveSquadCommonsOnCreate', () => {
     expect(resolveSquadCommonsOnCreate('public', [])).toEqual({ visibility: 'public' });
   });
 
-  it('keeps exactly three normalized tags', () => {
+  it('keeps 1–5 normalized tags', () => {
     expect(resolveSquadCommonsOnCreate('public', ['#Neo', 'dao', 'art'])).toEqual({
       visibility: 'public',
       commonsTags: ['neo', 'dao', 'art'],
     });
+    expect(resolveSquadCommonsOnCreate('public', ['neo', 'dao'])).toEqual({
+      visibility: 'public',
+      commonsTags: ['neo', 'dao'],
+    });
   });
 
-  it('drops incomplete tag sets', () => {
-    expect(resolveSquadCommonsOnCreate('public', ['neo', 'dao'])).toEqual({
+  it('drops invalid tag sets', () => {
+    expect(resolveSquadCommonsOnCreate('public', ['a', 'b', 'c', 'd', 'e', 'f'])).toEqual({
       visibility: 'public',
     });
   });
 });
 
 describe('validateCommonsOnCreateTags', () => {
-  it('requires exactly three tags', () => {
-    expect(validateCommonsOnCreateTags([])).toMatch(/exactly 3/i);
-    expect(validateCommonsOnCreateTags(['neo', 'dao'])).toMatch(/exactly 3/i);
+  it('requires 1–5 tags', () => {
+    expect(validateCommonsOnCreateTags([])).toMatch(/1–5/);
+    expect(validateCommonsOnCreateTags(['a', 'b', 'c', 'd', 'e', 'f'])).toMatch(/1–5/);
+    expect(validateCommonsOnCreateTags(['neo', 'dao'])).toBeNull();
     expect(validateCommonsOnCreateTags(['neo', 'dao', 'art'])).toBeNull();
   });
 });

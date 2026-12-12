@@ -21,6 +21,44 @@ use crate::notification::severity::{
 
 use super::coalesce;
 
+#[cfg(test)]
+use std::collections::HashSet;
+#[cfg(test)]
+use std::sync::atomic::{AtomicUsize, Ordering};
+#[cfg(test)]
+use std::sync::{LazyLock, Mutex};
+
+#[cfg(test)]
+pub(crate) static TEST_BANNER_EMIT_COUNT: AtomicUsize = AtomicUsize::new(0);
+
+#[cfg(test)]
+static TEST_MUTED_CHAT_IDS: LazyLock<Mutex<HashSet<String>>> =
+    LazyLock::new(|| Mutex::new(HashSet::new()));
+
+#[cfg(test)]
+pub(crate) fn test_force_chat_muted(chat_id: &str) {
+    TEST_MUTED_CHAT_IDS
+        .lock()
+        .expect("TEST_MUTED_CHAT_IDS")
+        .insert(chat_id.to_string());
+}
+
+#[cfg(test)]
+pub(crate) fn test_reset_notification_hooks() {
+    TEST_BANNER_EMIT_COUNT.store(0, Ordering::SeqCst);
+    TEST_MUTED_CHAT_IDS
+        .lock()
+        .expect("TEST_MUTED_CHAT_IDS")
+        .clear();
+}
+
+fn unix_now_secs() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+}
+
 /// What a non-collapsed Interrupt banner says: the shape a single event —
 /// or a mention preempting a pending summary — keeps today (sender/chat
 /// name + real content). Only the *collapsed* summary banner is
@@ -56,6 +94,10 @@ pub async fn emit<R: Runtime>(
 ) {
     let tier = resolve_tier(kind, level, is_own, mention_hit);
     if tier != Tier::Interrupt {
+        return;
+    }
+
+    if crate::db::chat_mute_active(handle, chat_id, unix_now_secs()) {
         return;
     }
 
@@ -103,8 +145,7 @@ pub fn emit_event_reminder<R: Runtime, S: Serialize + Clone>(
 }
 
 /// True when the app's main webview currently has focus. Shared by `emit`
-/// (the ahead-of-coalescer gate) and `coalesce` (the flush-time and
-/// preempt-time re-checks).
+/// (the ahead-of-coalescer gate) and `interrupt_os_delivery_blocked`.
 pub(super) fn window_focused<R: Runtime>(handle: &AppHandle<R>) -> bool {
     handle
         .webview_windows()
@@ -114,9 +155,31 @@ pub(super) fn window_focused<R: Runtime>(handle: &AppHandle<R>) -> bool {
         .unwrap_or(false)
 }
 
+/// Flush/preempt gate: focused app or active timed DM mute suppresses the OS banner.
+pub(super) fn interrupt_os_delivery_blocked<R: Runtime>(
+    handle: &AppHandle<R>,
+    chat_id: &str,
+) -> bool {
+    if window_focused(handle) {
+        return true;
+    }
+    #[cfg(test)]
+    if TEST_MUTED_CHAT_IDS
+        .lock()
+        .expect("TEST_MUTED_CHAT_IDS")
+        .contains(chat_id)
+    {
+        return true;
+    }
+    crate::db::chat_mute_active(handle, chat_id, unix_now_secs())
+}
+
 /// Show the OS banner. Never propagates a failure — KTD12: a notification
 /// failure is logged and skipped, never surfaced to whatever triggered it.
 pub(super) fn send_banner<R: Runtime>(handle: &AppHandle<R>, title: &str, body: &str) {
+    #[cfg(test)]
+    TEST_BANNER_EMIT_COUNT.fetch_add(1, Ordering::SeqCst);
+
     handle
         .notification()
         .builder()
@@ -226,6 +289,16 @@ mod tests {
         .await;
 
         assert!(coalesce::has_window("chat-interrupt").await);
+    }
+
+    #[test]
+    fn timed_mute_is_orthogonal_to_notification_level() {
+        // Mute rows gate Interrupt after level resolution; forever/until
+        // and expiry live in `db::dm_mute` (active mute ⇒ early return here).
+        assert!(crate::db::mute_is_active(None, 1));
+        assert!(crate::db::mute_is_active(Some(10), 5));
+        assert!(!crate::db::mute_is_active(Some(5), 5));
+        assert!(!crate::db::mute_is_active(Some(4), 5));
     }
 
     #[tokio::test]

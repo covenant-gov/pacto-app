@@ -1,0 +1,17 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import HomePage from '../../components/pages/HomePage.astro';
+import { getMessages } from '../../i18n';
+
+const m = getMessages('es');
+---
+
+<BaseLayout
+  title={m.home.title}
+  description={m.home.description}
+  locale="es"
+  logicalPath=""
+  page="home"
+>
+  <HomePage locale="es" />
+</BaseLayout>

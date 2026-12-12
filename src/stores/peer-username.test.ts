@@ -19,6 +19,15 @@ vi.mock('../lib/wallet/evm-accounts', () => ({
 
 vi.mock('../lib/api/nostr', () => ({
   publishBoundUsername: vi.fn(),
+  listDmRequestClassifyInputs: vi.fn().mockResolvedValue([]),
+  setDmRequestTiers: vi.fn().mockResolvedValue(undefined),
+  purgeStaleSpamDmRequests: vi.fn().mockResolvedValue([]),
+}));
+
+vi.mock('../lib/dm/apply-request-tiers', () => ({
+  scheduleRequestTierClassify: vi.fn(),
+  startSpamRequestPurgeJob: vi.fn(),
+  stopSpamRequestPurgeJob: vi.fn(),
 }));
 
 const mockRecord = vi.mocked(usernameRecordForNpub);

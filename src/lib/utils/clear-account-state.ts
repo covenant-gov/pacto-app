@@ -29,8 +29,12 @@ import {
 } from '../../stores/navigation';
 import {
   pinnedDmNpubs,
+  resetDmPinSyncCursor,
   blockedDmNpubs,
+  reportedDmNpubs,
   dmChatsByNpub,
+  dmRequestMetaByNpub,
+  dmMessagePolicy,
   activeDmId,
   lastOpenedDmByTab,
   dmWalletPeerExchangeTick,
@@ -48,7 +52,10 @@ import {
   typingByChat,
   dmSendError,
   deletingDmNpubs,
+  dmChatsHydrated,
 } from '../../stores/dm';
+import { resetDmMutes } from '../../stores/dm-mutes';
+import { resetWalletPeerInfoMutes } from '../../stores/wallet-peer-info-mute';
 import {
   dmThreadScrolledToBottom,
   resetUnreadStore,
@@ -67,6 +74,7 @@ import {
 } from '../../stores/invite-decisions';
 import {
   squads,
+  squadsCatalogHydrated,
   treasurySafesByParentId,
   squadInfraByParentId,
   squadMemberEvmByParentId,
@@ -88,6 +96,8 @@ import { clearDashboardFetchMetaStores } from '../dashboard/dashboard-fetch-meta
 import { clearGovernanceSnapshotCacheStore } from '../dashboard/governance-snapshot-cache';
 import { clearSettingsChainCacheStore, SETTINGS_CHAIN_CACHE_PREFIX } from '../dashboard/settings-chain-cache';
 import { TREASURY_SAFES_CACHE_PREFIX } from '../dashboard/treasury-safes-cache';
+import { stopSpamRequestPurgeJob } from '../dm/apply-request-tiers';
+import { resetDmSidebarSections } from '../dm/dm-sidebar-sections';
 import { resetPeerUsernames } from '../../stores/peer-username';
 import { resetUsernameState } from '../../stores/username';
 import { SQUAD_INFRA_CACHE_PREFIX } from '../dashboard/squad-infra-cache';
@@ -122,11 +132,14 @@ import {
 } from '../squad/pending-open-channel-joins';
 import { stopJoinInboxHolderSync } from '../squad/join-inbox-holder-sync';
 import { resetCommonsPrefetchSession } from '../commons/commons-prefetch';
+import { resetCommonsPublicEventsState } from '../commons/commons-events-prefetch';
 import { resetDashboardPrefetchSession } from '../app/dashboard-parent-prefetch';
 import { INVITE_DECISION_SCOPED_PREFIXES } from '../../stores/invite-decisions';
 import { recentEmojisStore } from '../../stores/emojis';
 import { PACTO_COMMONS_BROADCASTS_PREFIX } from '../commons/local-broadcast-state';
 import { PACTO_COMMONS_JOIN_REQUESTS_PREFIX, resetCommonsJoinRequestRevision } from '../commons/commons-join-request';
+import { PACTO_COMMONS_MY_REGION_PREFIX, commonsMyRegion } from '../../stores/commons-my-region';
+import { resetCommonsArea } from '../../stores/commons-ui';
 import { resetJoinRequestRespondInFlight } from '../squad/squad-join-mls';
 import { resetWalletPeerInfoRequestInFlight } from '../wallet/wallet-peer-exchange';
 import { resetJoinInboxHolderActionInFlight } from '../squad/join-inbox';
@@ -211,6 +224,7 @@ const SCOPED_KEY_PREFIXES = [
   'pacto_wallet_tx_request_accepted',
   PACTO_COMMONS_BROADCASTS_PREFIX,
   PACTO_COMMONS_JOIN_REQUESTS_PREFIX,
+  PACTO_COMMONS_MY_REGION_PREFIX,
   PACTO_SQUAD_JOIN_MUTED_PREFIX,
   'pacto_local_dev_defaults_applied_v1',
   ...INVITE_DECISION_SCOPED_PREFIXES,
@@ -257,6 +271,7 @@ function clearAccountLocalStorage(npub?: string): void {
 export function clearAccountState(npub?: string): void {
   resetUsernameState();
   resetPeerUsernames();
+  stopSpamRequestPurgeJob();
   setCurrentNpubForPersistence(null);
   stripTrackingMarkersEnabled.set(true);
   startupCheckEnabled.set(true);
@@ -275,7 +290,10 @@ export function clearAccountState(npub?: string): void {
   resetRelayedWalletTxKeys();
   resetDashboardPrefetchSession();
   resetCommonsPrefetchSession();
+  resetCommonsPublicEventsState();
   resetCommonsJoinRequestRevision();
+  commonsMyRegion.set(null);
+  resetCommonsArea();
   resetJoinRequestRespondInFlight();
   resetWalletPeerInfoRequestInFlight();
   resetJoinInboxHolderActionInFlight();
@@ -311,19 +329,26 @@ export function clearAccountState(npub?: string): void {
   dashboardPollReplicaNonceByParentId.set({});
   safeStateByTreasuryId.set({});
   squads.set([]);
+  squadsCatalogHydrated.set(false);
   profiles.set({});
   pinnedDmNpubs.set(new Set());
+  resetDmPinSyncCursor();
   blockedDmNpubs.set(new Set());
+  reportedDmNpubs.set(new Set());
+  dmRequestMetaByNpub.set({});
+  dmMessagePolicy.set('everyone');
+  resetDmMutes();
+  resetWalletPeerInfoMutes();
   dmChatsByNpub.set({});
+  dmChatsHydrated.set(false);
   deletingDmNpubs.set(new Set());
   activeDmId.set(null);
   lastOpenedDmByTab.set({
     friends: null,
     requests: null,
     pending: null,
-    search: null,
-    pinned: null,
   });
+  resetDmSidebarSections();
   lastOpenedSquadId.set(null);
   lastOpenedChannelId.set(null);
   lastChannelBySquadId.set({});
