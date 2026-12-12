@@ -160,7 +160,11 @@ async function requestChannelRecovery(
   const sentParents = new Set<string>();
   await Promise.all(
     [...parents].map(async ([parentId, keys]) => {
-      if (alreadyRequestedParents?.has(parentId)) return;
+      if (alreadyRequestedParents?.has(parentId)) {
+        // Drop catalog keys so a later unmatched Welcome can rediscover.
+        for (const key of keys) requestedRecoveryKeys.delete(key);
+        return;
+      }
       let keepKeys = false;
       try {
         if (await requestSquadStateSync(parentId)) {

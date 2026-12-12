@@ -122,10 +122,16 @@ export function loadAccountState(npub: string): void {
       squadNavOrder.set([]);
     }
   }
-  void hydrateSquadsFromDb().then(async () => {
-    reconcileStaleInviteDecisions();
-    await tryCompleteOpenChannelJoins();
-  });
+  void hydrateSquadsFromDb()
+    .then(() => {
+      reconcileStaleInviteDecisions();
+    })
+    .catch((e) => {
+      console.warn('[persistence] squad DB hydrate failed', e);
+    })
+    .finally(() => {
+      void tryCompleteOpenChannelJoins();
+    });
   if (typeof localStorage === 'undefined') return;
   try {
     const pinnedKey = `${PINNED_DM_NPUBS_PREFIX}_${npub}`;

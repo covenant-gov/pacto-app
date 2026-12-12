@@ -274,6 +274,26 @@ describe('open-channel-join', () => {
   it('requests missing membership once after a catalog establishes an open channel', async () => {
     await tryCompleteOpenChannelJoins();
     expect(requestSquadStateSync).not.toHaveBeenCalled();
+    applySquadChannelsCatalog(
+      formatSquadChannelsCatalog({
+        parent_id: 'ann-gid',
+        channels: [{ name: 'missing', groupId: 'g-missing', order: 2, access: 'open' }],
+      }),
+      'ann-gid',
+    );
+    await vi.waitFor(() =>
+      expect(get(pendingOpenChannelJoins).some((row) => row.groupId === 'g-missing')).toBe(true),
+    );
+    await vi.waitFor(() => expect(requestSquadStateSync.mock.calls).toEqual([['ann-gid']]));
+    requestSquadStateSync.mockClear();
+    await tryCompleteOpenChannelJoins();
+    await tryCompleteOpenChannelJoins();
+    expect(requestSquadStateSync).not.toHaveBeenCalled();
+    expect(acceptStagedChannelWelcome).not.toHaveBeenCalled();
+    expect(attachChannelToParent).not.toHaveBeenCalled();
+  });
+
+  it('clears catalog recovery keys when membership sync already covered the parent', async () => {
     upsertPendingOpenChannelJoin({
       parentId: 'ann-gid',
       groupId: 'g-missing',
@@ -281,13 +301,20 @@ describe('open-channel-join', () => {
       access: 'open',
     });
     vi.mocked(listPendingMlsWelcomes).mockResolvedValue([
-      welcome({ nostr_group_id: 'unmatched-private-group' }),
+      welcome({ id: 'w-new', nostr_group_id: 'g-new' }),
     ]);
     await tryCompleteOpenChannelJoins();
+    expect(requestSquadStateSync.mock.calls).toEqual([['ann-gid']]);
+    // Membership target gone; unmatched Welcome still needs catalog rediscovery.
+    resetPendingOpenChannelJoins();
+    requestSquadStateSync.mockClear();
+    vi.mocked(listPendingMlsWelcomes).mockResolvedValue([
+      welcome({ id: 'w-new', nostr_group_id: 'g-new' }),
+    ]);
     await tryCompleteOpenChannelJoins();
     expect(requestSquadStateSync.mock.calls).toEqual([['ann-gid']]);
-    expect(acceptStagedChannelWelcome).not.toHaveBeenCalled();
-    expect(attachChannelToParent).not.toHaveBeenCalled();
+    await tryCompleteOpenChannelJoins();
+    expect(requestSquadStateSync).toHaveBeenCalledTimes(1);
   });
 
   it('does not request membership recovery when the MLS membership read fails', async () => {
@@ -350,7 +377,7 @@ describe('open-channel-join', () => {
     await vi.waitFor(() => expect(requestSquadStateSync).toHaveBeenCalledTimes(2));
   });
 
-  it('does not restore membership if its Welcome arrived during an overlapping request', async () => {
+  it('accepts a Welcome that arrived during overlapping recovery without requesting again', async () => {
     upsertPendingOpenChannelJoin({
       parentId: 'ann-gid',
       groupId: 'g-c1',
