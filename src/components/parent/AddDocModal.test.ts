@@ -180,4 +180,36 @@ describe('AddDocModal', () => {
     await Promise.resolve();
     expect(sendCalls()).toHaveLength(0);
   });
+
+  it('lets the user cancel while a preview fetch is in flight', async () => {
+    let finish: ((value: unknown) => void) | undefined;
+    invoke.mockImplementation((command: string) => {
+      if (command === 'fetch_squad_doc_preview') {
+        return new Promise((resolve) => {
+          finish = resolve;
+        });
+      }
+      return Promise.resolve(null);
+    });
+    const onclose = vi.fn();
+    render(AddDocModal, {
+      props: {
+        open: true,
+        mlsGroupId: 'g-ann',
+        parentId: 'p',
+        initial: { url: 'https://example.com/a', title: 'Pad', channelId: null, note: null },
+        onclose,
+      },
+    });
+    await fireEvent.click(screen.getByRole('checkbox', { name: /Fetch title and icon/ }));
+    await fireEvent.click(screen.getByRole('button', { name: 'Add doc' }));
+    const cancel = screen.getByRole('button', { name: 'Cancel' }) as HTMLButtonElement;
+    expect(cancel.disabled).toBe(false);
+    await fireEvent.click(cancel);
+    expect(onclose).toHaveBeenCalled();
+    finish?.({ title: 'From A', faviconDataUrl: null, status: 'ok' });
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(sendCalls()).toHaveLength(0);
+  });
 });

@@ -68,7 +68,12 @@
 
   $effect(() => {
     const gen = ++submitGen;
-    if (!open) return;
+    if (!open) {
+      untrack(() => {
+        fetchingPreview = false;
+      });
+      return;
+    }
     untrack(() => {
       values = squadDocFormValues(initial ?? (editing ? squadDocInputFromDoc(editing) : null));
       squadConfirmed = false;
@@ -84,7 +89,12 @@
   });
 
   function close(): void {
-    if (!saving && !fetchingPreview) onclose();
+    if (saving) return;
+    if (fetchingPreview) {
+      submitGen += 1;
+      fetchingPreview = false;
+    }
+    onclose();
   }
 
   async function submit(): Promise<void> {
@@ -112,11 +122,17 @@
       error = '';
       try {
         const probe = await fetchSquadDocPreview(url);
-        if (gen !== submitGen) return;
+        if (gen !== submitGen) {
+          fetchingPreview = false;
+          return;
+        }
         if (!values.title.trim() && probe.title) values.title = probe.title;
         preview = { title: probe.title, faviconDataUrl: probe.faviconDataUrl };
       } catch {
-        if (gen !== submitGen) return;
+        if (gen !== submitGen) {
+          fetchingPreview = false;
+          return;
+        }
         error = tFn('docs.add.fetchFailed');
         fetchingPreview = false;
         return;
@@ -155,7 +171,7 @@
 </script>
 
 {#if open}
-  <Modal {titleId} onClose={close} dismissible={!saving && !fetchingPreview}>
+  <Modal {titleId} onClose={close} dismissible={!saving}>
     <TooltipProvider>
     <h2 id={titleId}>{isEdit ? $t('docs.add.editTitle') : $t('docs.add.title')}</h2>
     <form
@@ -227,7 +243,7 @@
       {/if}
 
       <div class="modal-actions">
-        <button type="button" class="btn-secondary" disabled={saving || fetchingPreview} onclick={close}>
+        <button type="button" class="btn-secondary" disabled={saving} onclick={close}>
           {$t('docs.add.cancel')}
         </button>
         <button

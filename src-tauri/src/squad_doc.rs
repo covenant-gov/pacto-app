@@ -295,17 +295,18 @@ fn attach_preview(mut w: DocWire, preview: Option<&SquadDocPreviewInput>) -> Doc
     let Some(preview) = preview else {
         return w;
     };
-    w.preview_title = preview
-        .title
-        .as_deref()
-        .map(str::trim)
-        .filter(|s| !s.is_empty())
-        .map(|s| s.chars().take(200).collect());
+    w.preview_title = wire_preview_title(preview.title.as_deref());
     w.favicon_data_url = preview
         .favicon_data_url
         .as_deref()
         .and_then(valid_favicon_data_url);
     w
+}
+
+fn wire_preview_title(raw: Option<&str>) -> Option<String> {
+    raw.map(str::trim)
+        .filter(|s| !s.is_empty())
+        .map(|s| s.chars().take(200).collect())
 }
 
 fn attach_row_preview(mut w: DocWire, row: &DocRow) -> DocWire {
@@ -561,7 +562,7 @@ fn insert_add(
             meta.signer_npub,
             meta.rumor_id,
             w.updated_at_ms,
-            w.preview_title,
+            wire_preview_title(w.preview_title.as_deref()),
             w.favicon_data_url.as_deref().and_then(valid_favicon_data_url),
             w.link_status.as_deref().and_then(LinkStatus::parse).map(|s| s.as_str()),
             w.last_checked_at_ms.filter(|t| stamp_acceptable(*t, now_ms)),
@@ -1224,6 +1225,7 @@ async fn send_health<R: Runtime>(
     parent_id: String,
     doc_id: String,
     status: LinkStatus,
+    probed_url: Option<&str>,
 ) -> Result<LinkStatus, String> {
     crate::migration::require_key_derivation_version_2_on_handle(handle)?;
     ensure_announcements_group(&mls_group_id, &parent_id)?;
@@ -1232,6 +1234,9 @@ async fn send_health<R: Runtime>(
     let row = with_conn(handle, |c| {
         member_row(c, &mls_group_id, &parent_id, &doc_id, role)
     })?;
+    if !health_probe_still_matches(&row.fields.url, probed_url) {
+        return Ok(status);
+    }
     let stamp = now_ms().max(row.last_checked_at_ms.unwrap_or(0).saturating_add(1));
     let mut w = health_wire(&doc_id, &parent_id, status, stamp);
     w.url = Some(row.fields.url.clone());
@@ -1270,7 +1275,15 @@ pub async fn check_squad_doc_link<R: Runtime>(
         member_row(c, &mls_group_id, &parent_id, &doc_id, role)
     })?;
     if health_url_unchanged(&still.fields.url, &url) {
-        send_health(&handle, mls_group_id, parent_id, doc_id, probe.status).await?;
+        send_health(
+            &handle,
+            mls_group_id,
+            parent_id,
+            doc_id,
+            probe.status,
+            Some(&url),
+        )
+        .await?;
     }
     Ok(probe)
 }
@@ -1280,6 +1293,10 @@ fn health_url_unchanged(stored: &str, probed: &str) -> bool {
     stored == probed
 }
 
+fn health_probe_still_matches(stored: &str, probed: Option<&str>) -> bool {
+    probed.is_none_or(|url| health_url_unchanged(stored, url))
+}
+
 #[tauri::command]
 pub async fn mark_squad_doc_broken<R: Runtime>(
     handle: AppHandle<R>,
@@ -1287,9 +1304,16 @@ pub async fn mark_squad_doc_broken<R: Runtime>(
     parent_id: String,
     doc_id: String,
 ) -> Result<(), String> {
-    send_health(&handle, mls_group_id, parent_id, doc_id, LinkStatus::Broken)
-        .await
-        .map(|_| ())
+    send_health(
+        &handle,
+        mls_group_id,
+        parent_id,
+        doc_id,
+        LinkStatus::Broken,
+        None,
+    )
+    .await
+    .map(|_| ())
 }
 
 struct DocRelayPlan {
@@ -1608,6 +1632,22 @@ mod tests {
     }
 
     #[test]
+    fn peer_preview_title_is_trimmed_and_capped() {
+        let conn = conn();
+        let mut w = add("d1", CRYPTPAD, ALICE, 100);
+        w.preview_title = Some("  ".into());
+        ingest(&conn, &w, "r1", ALICE);
+        assert!(row(&conn, "d1").preview_title.is_none());
+        let mut w = add("d2", TOKEN_URL, ALICE, 110);
+        w.preview_title = Some(format!("  hi  {}!", "x".repeat(200)));
+        ingest(&conn, &w, "r2", ALICE);
+        let title = row(&conn, "d2").preview_title.expect("title");
+        assert_eq!(title.chars().count(), 200);
+        assert!(title.starts_with("hi  x"));
+        assert!(!title.ends_with('!'));
+    }
+
+    #[test]
     fn url_change_drops_health_and_a_stale_health_url_is_ignored() {
         let conn = conn();
         ingest(&conn, &add("d1", CRYPTPAD, ALICE, 100), "r1", ALICE);
@@ -1658,6 +1698,18 @@ mod tests {
         assert!(!health_url_unchanged(
             "https://cryptpad.fr/pad/#/new",
             "https://cryptpad.fr/pad/#/old"
+        ));
+        assert!(health_probe_still_matches(
+            "https://cryptpad.fr/pad/#/old",
+            None
+        ));
+        assert!(health_probe_still_matches(
+            "https://cryptpad.fr/pad/#/old",
+            Some("https://cryptpad.fr/pad/#/old")
+        ));
+        assert!(!health_probe_still_matches(
+            "https://cryptpad.fr/pad/#/new",
+            Some("https://cryptpad.fr/pad/#/old")
         ));
     }
 
