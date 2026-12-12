@@ -23,6 +23,7 @@ vi.mock('../../lib/governance/squad-privilege-enforce', () => ({
 
 import SquadDocsPanel from './SquadDocsPanel.svelte';
 import { docsFocus } from '../../stores/docs-navigation';
+import { squadDocReplicaNonceByParentId } from '../../stores/docs-hub-alerts';
 import { bumpSquadPrivilegeNonce, squadPrivilegeNonceByParentId } from '../../stores/squad-privilege-refresh';
 import { squads, type Squad } from '../../stores/squads';
 
@@ -84,6 +85,7 @@ afterEach(() => {
   cleanup();
   docsFocus.set(null);
   squads.set([]);
+  squadDocReplicaNonceByParentId.set({});
 });
 
 describe('SquadDocsPanel', () => {
@@ -227,6 +229,35 @@ describe('SquadDocsPanel', () => {
     await waitFor(() => expect(screen.getByText('404')).toBeTruthy());
     expect(screen.queryByText('OK')).toBeNull();
     expect(state.invoke.mock.calls.map(([c]) => c)).not.toContain('fetch_msg_metadata');
+  });
+
+  it('does not apply a check to a row whose URL changed while the probe was in flight', async () => {
+    let finish: ((value: unknown) => void) | undefined;
+    state.invoke.mockImplementation((command: string) => {
+      if (command === 'list_squad_docs') return Promise.resolve(state.docs);
+      if (command === 'check_squad_doc_link') {
+        return new Promise((resolve) => {
+          finish = resolve;
+        });
+      }
+      return Promise.resolve(null);
+    });
+    state.docs = [doc('d1', 'Pad', { url: PAD, linkStatus: 'ok' })];
+    render(SquadDocsPanel, { props: { parentId: 'p', mlsGroupId: 'g' } });
+    await screen.findByText('OK');
+    await fireEvent.click(screen.getByRole('button', { name: 'Check whether Pad is still reachable' }));
+    state.docs = [doc('d1', 'Pad', { url: 'https://example.com/b', linkStatus: 'ok' })];
+    squadDocReplicaNonceByParentId.update((m) => ({ ...m, p: (m.p ?? 0) + 1 }));
+    await waitFor(() => expect(screen.getByText('https://example.com/b')).toBeTruthy());
+    finish?.({ title: null, faviconDataUrl: null, status: 'not_found' });
+    await waitFor(() =>
+      expect(
+        (screen.getByRole('button', { name: 'Check whether Pad is still reachable' }) as HTMLButtonElement)
+          .disabled
+      ).toBe(false)
+    );
+    expect(screen.getByText('OK')).toBeTruthy();
+    expect(screen.queryByText('404')).toBeNull();
   });
 
   it('disables mark-as-broken on every card while one mark is in flight', async () => {

@@ -216,9 +216,12 @@
     const id = doc.id;
     checkingId = id;
     actionError = '';
+    const url = doc.url;
     try {
       const probe = await checkSquadDocLink({ mlsGroupId: gid, parentId: pid, docId: id });
       if (gen !== checkGen || from !== pid) return;
+      const current = docs.find((row) => row.id === id);
+      if (!current || current.url !== url) return;
       patchDoc(id, { linkStatus: probe.status, lastCheckedAtMs: Date.now() });
       showToast(get(t)('docs.card.checked'));
     } catch (e) {

@@ -108,9 +108,9 @@ fn ipv4_blocked(ip: Ipv4Addr) -> bool {
         || matches!(ip.octets(), [100, b, ..] if (64..128).contains(&b))
 }
 
-/// IPv4 carried in mapped, NAT64 well-known (`64:ff9b::/96`), or 6to4 (`2002::/16`).
+/// IPv4 carried in mapped, IPv4-compatible (`::a.b.c.d`), NAT64 well-known (`64:ff9b::/96`), or 6to4 (`2002::/16`).
 fn ipv6_embedded_v4(ip: Ipv6Addr) -> Option<Ipv4Addr> {
-    if let Some(v4) = ip.to_ipv4_mapped() {
+    if let Some(v4) = ip.to_ipv4() {
         return Some(v4);
     }
     let s = ip.segments();
@@ -540,6 +540,7 @@ mod tests {
         assert!(doc_fetch_url("http://192.168.1.9/pad").is_err());
         assert!(doc_fetch_url("http://10.0.0.1/pad").is_err());
         assert!(doc_fetch_url("http://[::1]/pad").is_err());
+        assert!(doc_fetch_url("http://[::127.0.0.1]/pad").is_err());
         assert!(doc_fetch_url("http://[::ffff:127.0.0.1]/pad").is_err());
         assert!(doc_fetch_url("http://[64:ff9b::c0a8:101]/pad").is_err());
         assert!(doc_fetch_url("http://[64:ff9b::a9fe:a9fe]/pad").is_err());
