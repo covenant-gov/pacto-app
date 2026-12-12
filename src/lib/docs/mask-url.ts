@@ -93,6 +93,26 @@ function hostKey(host: string): string {
   return host.toLowerCase();
 }
 
+/** Authority as written, ending at the first `/` so a path `\\` is not a retarget. */
+function authoritySlice(prefix: string): string {
+  const scheme = prefix.indexOf('://');
+  const rest = scheme >= 0 ? prefix.slice(scheme + 3) : prefix.slice(Math.max(prefix.indexOf(':') + 1, 0));
+  const slash = rest.indexOf('/');
+  return slash < 0 ? rest : rest.slice(0, slash);
+}
+
+/** Drop `user:pass@` from a `scheme://` prefix without reserializing the path. */
+function spliceUserinfo(prefix: string): string | null {
+  const scheme = prefix.indexOf('://');
+  if (scheme < 0) return null;
+  const rest = prefix.slice(scheme + 3);
+  const slash = rest.indexOf('/');
+  const authority = slash < 0 ? rest : rest.slice(0, slash);
+  const at = authority.lastIndexOf('@');
+  if (at < 0) return null;
+  return prefix.slice(0, scheme + 3) + rest.slice(at + 1);
+}
+
 /** Drop userinfo using the WHATWG host/path so `http:user@host` and `\\@` cannot retarget. */
 function dropUserinfo(prefix: string): string {
   try {
@@ -100,8 +120,12 @@ function dropUserinfo(prefix: string): string {
     if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return prefix;
     const hasUserinfo = Boolean(parsed.username || parsed.password);
     const retarget =
-      prefix.includes('\\') || hostKey(stringAuthorityHost(prefix)) !== hostKey(parsed.host);
+      authoritySlice(prefix).includes('\\') || hostKey(stringAuthorityHost(prefix)) !== hostKey(parsed.host);
     if (!hasUserinfo && !retarget) return prefix;
+    if (!retarget) {
+      const spliced = spliceUserinfo(prefix);
+      if (spliced) return spliced;
+    }
     parsed.username = '';
     parsed.password = '';
     parsed.hash = '';

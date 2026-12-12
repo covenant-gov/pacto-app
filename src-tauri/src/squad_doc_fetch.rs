@@ -264,22 +264,39 @@ pub fn parse_preview_html(html: &str, page_url: &str) -> (Option<String>, Option
     (title, favicon_url)
 }
 
+fn href_looks_svg(href: &str) -> bool {
+    href.split(['?', '#'])
+        .next()
+        .unwrap_or(href)
+        .to_ascii_lowercase()
+        .ends_with(".svg")
+}
+
+fn favicon_candidate_usable(href: &str, rel: &str) -> bool {
+    !rel.split_whitespace().any(|token| token == "mask-icon") && !href_looks_svg(href)
+}
+
 fn ranked_favicon_hrefs(candidates: &[(String, String)]) -> Vec<&str> {
+    let usable: Vec<(&str, &str)> = candidates
+        .iter()
+        .filter(|(href, rel)| favicon_candidate_usable(href, rel))
+        .map(|(href, rel)| (href.as_str(), rel.as_str()))
+        .collect();
     let mut out = Vec::new();
-    if let Some((href, _)) = candidates
+    if let Some((href, _)) = usable
         .iter()
         .find(|(_, rel)| rel.contains("apple-touch-icon"))
     {
-        out.push(href.as_str());
+        out.push(*href);
     }
-    for (href, _) in candidates {
-        if href.to_ascii_lowercase().contains(".png") && !out.contains(&href.as_str()) {
-            out.push(href.as_str());
+    for (href, _) in &usable {
+        if href.to_ascii_lowercase().contains(".png") && !out.contains(href) {
+            out.push(*href);
         }
     }
-    for (href, _) in candidates {
-        if !out.contains(&href.as_str()) {
-            out.push(href.as_str());
+    for (href, _) in &usable {
+        if !out.contains(href) {
+            out.push(*href);
         }
     }
     out
@@ -328,6 +345,11 @@ pub fn valid_favicon_data_url(raw: &str) -> Option<String> {
     let rest = trimmed.strip_prefix("data:")?;
     let (mime, payload) = rest.split_once(";base64,")?;
     if !ALLOWED_FAVICON_TYPES.contains(&mime) || payload.is_empty() {
+        return None;
+    }
+    if general_purpose::STANDARD.decode(payload).is_err()
+        && general_purpose::STANDARD_NO_PAD.decode(payload).is_err()
+    {
         return None;
     }
     Some(trimmed.to_string())
@@ -558,6 +580,14 @@ mod tests {
         assert!(!fetch.contains("pass"));
         let odd = doc_fetch_url("http:user:pass@example.com/doc").expect("strip");
         assert_eq!(odd, "http://example.com/doc");
+        assert_eq!(
+            doc_fetch_url("https://user:pass@example.com").expect("strip"),
+            "https://example.com"
+        );
+        assert_eq!(
+            doc_fetch_url("https://user:pass@example.com/my file").expect("strip"),
+            "https://example.com/my file"
+        );
         let slash = doc_fetch_url("http://good.com\\@evil.com/pad").expect("strip");
         assert!(slash.starts_with("http://good.com/"), "{slash}");
         assert!(!slash.starts_with("http://evil.com"), "{slash}");
@@ -686,5 +716,22 @@ mod tests {
         assert_eq!(valid_favicon_data_url(&ok).as_deref(), Some(ok.as_str()));
         assert!(valid_favicon_data_url("https://example.com/favicon.ico").is_none());
         assert!(valid_favicon_data_url("data:image/svg+xml;base64,YQ==").is_none());
+        assert!(valid_favicon_data_url("data:image/png;base64,not base64 at all!").is_none());
+    }
+
+    #[test]
+    fn svg_and_mask_icon_links_do_not_block_a_later_ico() {
+        let html = r#"
+            <html><head>
+            <link rel="mask-icon" href="/safari.svg">
+            <link rel="icon" href="/icon.svg">
+            <link rel="icon" href="/favicon.ico">
+            </head></html>
+        "#;
+        let (_, favicon) = parse_preview_html(html, "https://docs.example.com/pad/");
+        assert_eq!(
+            favicon.as_deref(),
+            Some("https://docs.example.com/favicon.ico")
+        );
     }
 }

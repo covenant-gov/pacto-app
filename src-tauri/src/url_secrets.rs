@@ -212,6 +212,30 @@ fn host_key(host: &str) -> String {
     host.to_ascii_lowercase()
 }
 
+/// Authority as written, ending at the first `/` so a path `\\` is not a retarget.
+fn authority_slice(prefix: &str) -> &str {
+    let rest = if let Some(i) = prefix.find("://") {
+        &prefix[i + 3..]
+    } else if let Some(i) = prefix.find(':') {
+        &prefix[i + 1..]
+    } else {
+        return "";
+    };
+    match rest.find('/') {
+        Some(end) => &rest[..end],
+        None => rest,
+    }
+}
+
+/// Drop `user:pass@` from a `scheme://` prefix without reserializing the path.
+fn splice_userinfo(prefix: &str) -> Option<String> {
+    let i = prefix.find("://")?;
+    let rest = &prefix[i + 3..];
+    let auth_end = rest.find('/').unwrap_or(rest.len());
+    let at = rest[..auth_end].rfind('@')?;
+    Some(format!("{}{}", &prefix[..i + 3], &rest[at + 1..]))
+}
+
 /// Drop userinfo using the parsed host/path so `http:user@host` and `\@` cannot retarget.
 fn drop_userinfo(prefix: &str) -> String {
     let Ok(mut parsed) = url::Url::parse(prefix) else {
@@ -221,10 +245,15 @@ fn drop_userinfo(prefix: &str) -> String {
         return prefix.to_string();
     }
     let has_userinfo = !parsed.username().is_empty() || parsed.password().is_some();
-    let retarget = prefix.contains('\\')
+    let retarget = authority_slice(prefix).contains('\\')
         || host_key(&string_authority_host(prefix)) != host_key(parsed.host_str().unwrap_or(""));
     if !has_userinfo && !retarget {
         return prefix.to_string();
+    }
+    if !retarget {
+        if let Some(spliced) = splice_userinfo(prefix) {
+            return spliced;
+        }
     }
     let _ = parsed.set_username("");
     let _ = parsed.set_password(None);
@@ -412,6 +441,34 @@ mod tests {
         assert_eq!(
             strip_fetch_secrets("https://example.com"),
             "https://example.com"
+        );
+        assert_eq!(
+            strip_fetch_secrets("https://user:pass@example.com"),
+            "https://example.com"
+        );
+    }
+
+    #[test]
+    fn userinfo_strip_keeps_the_written_path() {
+        assert_eq!(
+            strip_fetch_secrets("https://user:pass@example.com/my file"),
+            "https://example.com/my file"
+        );
+        assert_eq!(
+            mask_doc_url("https://user@example.com/my file#frag"),
+            "https://example.com/my file#••••"
+        );
+    }
+
+    #[test]
+    fn a_backslash_in_the_path_is_not_a_retarget() {
+        assert_eq!(
+            strip_fetch_secrets("https://example.com/a\\b"),
+            "https://example.com/a\\b"
+        );
+        assert_eq!(
+            mask_doc_url("https://example.com/a\\b#frag"),
+            "https://example.com/a\\b#••••"
         );
     }
 

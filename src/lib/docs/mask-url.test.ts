@@ -89,6 +89,17 @@ describe('docFetchUrl', () => {
   it('does not add a trailing slash to a host-only URL', () => {
     expect(previewCandidateUrl('https://example.com')).toBe('https://example.com');
     expect(docFetchUrl('https://example.com')).toBe('https://example.com');
+    expect(docFetchUrl('https://user:pass@example.com')).toBe('https://example.com');
+  });
+
+  it('keeps a written path when stripping userinfo', () => {
+    expect(docFetchUrl('https://user:pass@example.com/my file')).toBe('https://example.com/my file');
+    expect(maskDocUrl('https://user@example.com/my file#frag')).toBe('https://example.com/my file#••••');
+  });
+
+  it('does not rewrite a backslash that sits in the path', () => {
+    expect(docFetchUrl('https://example.com/a\\b')).toBe('https://example.com/a\\b');
+    expect(maskDocUrl('https://example.com/a\\b#frag')).toBe('https://example.com/a\\b#••••');
   });
 
   it('keeps the WHATWG host when a backslash sits before @', () => {

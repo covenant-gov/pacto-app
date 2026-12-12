@@ -173,6 +173,7 @@ describe('AddDocModal', () => {
     const { unmount } = render(AddDocModal, { props });
     await fireEvent.click(screen.getByRole('checkbox', { name: /Fetch title and icon/ }));
     await fireEvent.click(screen.getByRole('button', { name: 'Add doc' }));
+    expect(invoke).toHaveBeenCalledWith('fetch_squad_doc_preview', { url: 'https://example.com/a' });
     unmount();
     render(AddDocModal, { props: { ...props, onclose: vi.fn() } });
     await screen.findByRole('button', { name: 'Add doc' });
@@ -203,6 +204,7 @@ describe('AddDocModal', () => {
     });
     await fireEvent.click(screen.getByRole('checkbox', { name: /Fetch title and icon/ }));
     await fireEvent.click(screen.getByRole('button', { name: 'Add doc' }));
+    expect(invoke).toHaveBeenCalledWith('fetch_squad_doc_preview', { url: 'https://example.com/a' });
     const cancel = screen.getByRole('button', { name: 'Cancel' }) as HTMLButtonElement;
     expect(cancel.disabled).toBe(false);
     await fireEvent.click(cancel);
