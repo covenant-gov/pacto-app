@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { hasKeyedSecret, isHttpUrl, maskDocUrl, previewCandidateUrl } from './mask-url';
+import { docFetchUrl, hasKeyedSecret, isHttpUrl, maskDocUrl, previewCandidateUrl } from './mask-url';
 
 /** Shared with the Rust suite: [input, maskDocUrl, previewCandidateUrl, hasKeyedSecret]. */
 const FIXTURES: [string, string, string, boolean][] = [
@@ -32,6 +32,12 @@ const FIXTURES: [string, string, string, boolean][] = [
     true,
   ],
   ['https://example.com/a?token%zz=abc', 'https://example.com/a?token%zz=abc', 'https://example.com/a?token%zz=abc', false],
+  [
+    'https://user:pass@example.com/a#frag',
+    'https://example.com/a#••••',
+    'https://example.com/a',
+    true,
+  ],
 ];
 
 describe('shared mask fixtures', () => {
@@ -60,6 +66,46 @@ describe('previewCandidateUrl', () => {
     const raw = 'https://example.com/a?utm_source=x&code=1&b=2#f';
     expect(previewCandidateUrl(raw)).toBe('https://example.com/a?b=2');
     expect(previewCandidateUrl(raw, { stripTrackers: false })).toBe('https://example.com/a?utm_source=x&b=2');
+  });
+});
+
+describe('docFetchUrl', () => {
+  it('never keeps a CryptPad fragment on the request URL', () => {
+    const fetch = docFetchUrl('https://cryptpad.fr/pad/#/2/pad/edit/s3cretKey');
+    expect(fetch).toBe('https://cryptpad.fr/pad/');
+    expect(fetch).not.toContain('#');
+    expect(fetch).not.toContain('s3cretKey');
+  });
+
+  it('drops secret query pairs and the fragment together', () => {
+    expect(docFetchUrl('https://example.com/a?token=abc123&x=1#frag')).toBe('https://example.com/a?x=1');
+  });
+
+  it('drops userinfo so basic-auth never reaches the request', () => {
+    expect(docFetchUrl('https://user:pass@example.com/a#frag')).toBe('https://example.com/a');
+    expect(docFetchUrl('http:user:pass@example.com/doc')).toBe('http://example.com/doc');
+  });
+
+  it('does not add a trailing slash to a host-only URL', () => {
+    expect(previewCandidateUrl('https://example.com')).toBe('https://example.com');
+    expect(docFetchUrl('https://example.com')).toBe('https://example.com');
+    expect(docFetchUrl('https://user:pass@example.com')).toBe('https://example.com');
+  });
+
+  it('keeps a written path when stripping userinfo', () => {
+    expect(docFetchUrl('https://user:pass@example.com/my file')).toBe('https://example.com/my file');
+    expect(maskDocUrl('https://user@example.com/my file#frag')).toBe('https://example.com/my file#••••');
+  });
+
+  it('does not rewrite a backslash that sits in the path', () => {
+    expect(docFetchUrl('https://example.com/a\\b')).toBe('https://example.com/a\\b');
+    expect(maskDocUrl('https://example.com/a\\b#frag')).toBe('https://example.com/a\\b#••••');
+  });
+
+  it('keeps the WHATWG host when a backslash sits before @', () => {
+    const fetch = docFetchUrl('http://good.com\\@evil.com/pad');
+    expect(fetch.startsWith('http://good.com/')).toBe(true);
+    expect(fetch.startsWith('http://evil.com')).toBe(false);
   });
 });
 

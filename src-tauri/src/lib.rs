@@ -84,6 +84,7 @@ mod public_channel;
 mod sticker_pack;
 
 mod squad_doc;
+mod squad_doc_fetch;
 mod squad_event;
 mod squad_event_reminders;
 mod squad_event_time;
@@ -1479,6 +1480,9 @@ pub fn run() {
             squad_doc::send_squad_doc_add,
             squad_doc::send_squad_doc_update,
             squad_doc::send_squad_doc_remove,
+            squad_doc::fetch_squad_doc_preview,
+            squad_doc::check_squad_doc_link,
+            squad_doc::mark_squad_doc_broken,
             catch_up::list_catch_up_entries,
             catch_up::catch_up_count,
             catch_up::resolve_catch_up_entry,
