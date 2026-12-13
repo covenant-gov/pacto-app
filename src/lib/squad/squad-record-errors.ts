@@ -18,6 +18,7 @@ const KEY_BY_CODE: Record<string, string> = {
   squad_doc_not_editable: 'errors.squadRecords.docNotEditable',
   squad_doc_invalid_url: 'errors.squadRecords.docInvalidUrl',
   squad_doc_invalid_title: 'errors.squadRecords.docInvalidTitle',
+  squad_doc_invalid_status: 'errors.squadRecords.docInvalidStatus',
 };
 
 /** Translated message for a known squad records error code; otherwise the raw invoke message, then `fallback`. */

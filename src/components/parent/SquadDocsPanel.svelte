@@ -4,7 +4,15 @@
   import { tick } from 'svelte';
   import AddDocModal from './AddDocModal.svelte';
   import EditIconButton from '../ui/EditIconButton.svelte';
-  import { listSquadDocs, sendSquadDocRemove, type SquadDocDto } from '../../lib/api/squad-docs';
+  import MoreActionsMenu from '../ui/MoreActionsMenu.svelte';
+  import {
+    checkSquadDocLink,
+    listSquadDocs,
+    markSquadDocBroken,
+    sendSquadDocRemove,
+    type SquadDocDto,
+    type SquadDocLinkStatus,
+  } from '../../lib/api/squad-docs';
   import { requireMySquadPrivilege } from '../../lib/governance/squad-privilege-enforce';
   import { privilegeUiAllowed } from '../../lib/governance/squad-privilege-ui';
   import { maskDocUrl } from '../../lib/docs/mask-url';
@@ -47,6 +55,10 @@
   let editingDoc = $state<SquadDocDto | null>(null);
   let confirmingRemoveId = $state<string | null>(null);
   let removingId = $state<string | null>(null);
+  let checkingId = $state<string | null>(null);
+  let markingBrokenId = $state<string | null>(null);
+  let checkGen = 0;
+  let markGen = 0;
   let actionError = $state('');
 
   const pid = $derived(parentId.trim());
@@ -81,6 +93,10 @@
     editingDoc = null;
     confirmingRemoveId = null;
     removingId = null;
+    checkingId = null;
+    markingBrokenId = null;
+    checkGen += 1;
+    markGen += 1;
     actionError = '';
   });
 
@@ -170,6 +186,78 @@
     });
   }
 
+  function storedFavicon(url: string | null | undefined): string | null {
+    return url?.startsWith('data:image/') ? url : null;
+  }
+
+  function statusKey(status: SquadDocLinkStatus | string): string {
+    switch (status) {
+      case 'ok':
+        return 'docs.card.statusOk';
+      case 'not_found':
+        return 'docs.card.statusNotFound';
+      case 'needs_login':
+        return 'docs.card.statusNeedsLogin';
+      case 'broken':
+        return 'docs.card.statusBroken';
+      default:
+        return 'docs.card.statusUnreachable';
+    }
+  }
+
+  function patchDoc(id: string, patch: Partial<SquadDocDto>): void {
+    docs = docs.map((row) => (row.id === id ? { ...row, ...patch } : row));
+  }
+
+  async function checkLink(doc: SquadDocDto): Promise<void> {
+    if (checkingId || markingBrokenId || !gid || !pid) return;
+    const gen = ++checkGen;
+    const from = pid;
+    const id = doc.id;
+    checkingId = id;
+    actionError = '';
+    const url = doc.url;
+    try {
+      const probe = await checkSquadDocLink({ mlsGroupId: gid, parentId: pid, docId: id });
+      if (gen !== checkGen || from !== pid) return;
+      const current = docs.find((row) => row.id === id);
+      if (!current || current.url !== url) {
+        actionError = get(t)('docs.card.checkStale');
+        return;
+      }
+      patchDoc(id, { linkStatus: probe.status, lastCheckedAtMs: Date.now() });
+      showToast(get(t)('docs.card.checked'));
+    } catch (e) {
+      if (gen !== checkGen || from !== pid) return;
+      const tFn = get(t);
+      actionError = squadRecordErrorMessage(e, tFn, tFn('docs.card.checkFailed'));
+    } finally {
+      if (gen === checkGen) checkingId = null;
+    }
+  }
+
+  async function markBroken(doc: SquadDocDto): Promise<void> {
+    if (checkingId || markingBrokenId || !gid || !pid) return;
+    checkGen += 1;
+    const gen = ++markGen;
+    const from = pid;
+    const id = doc.id;
+    markingBrokenId = id;
+    actionError = '';
+    try {
+      await markSquadDocBroken({ mlsGroupId: gid, parentId: pid, docId: id });
+      if (gen !== markGen || from !== pid) return;
+      patchDoc(id, { linkStatus: 'broken', lastCheckedAtMs: Date.now() });
+      showToast(get(t)('docs.card.markedBroken'));
+    } catch (e) {
+      if (gen !== markGen || from !== pid) return;
+      const tFn = get(t);
+      actionError = squadRecordErrorMessage(e, tFn, tFn('docs.card.markBrokenFailed'));
+    } finally {
+      if (gen === markGen) markingBrokenId = null;
+    }
+  }
+
   async function copyLink(doc: SquadDocDto): Promise<void> {
     const ok = await copyTextToClipboard(doc.url);
     showToast(get(t)(ok ? 'docs.card.copied' : 'docs.card.copyFailed'));
@@ -241,6 +329,7 @@
           {@const channelName = eventChannelName(channels, doc.channelId)}
           {@const masked = maskDocUrl(doc.url)}
           {@const revealed = revealedIds[doc.id] === true}
+          {@const favicon = storedFavicon(doc.faviconDataUrl)}
           <li id={`doc-${doc.id}`} class="doc-card" class:doc-card--highlight={highlightId === doc.id}>
             <div class="doc-card-head">
               <button
@@ -249,21 +338,51 @@
                 aria-label={$t('docs.card.openAria', { values: { title: doc.title } })}
                 onclick={() => void openExternalUrl(doc.url)}
               >
+                {#if favicon}
+                  <img class="doc-card-favicon" src={favicon} alt="" width="16" height="16" />
+                {/if}
                 {doc.title}
               </button>
-              {#if doc.canEdit}
-                <EditIconButton
-                  ariaLabel={$t('docs.card.editAria', { values: { title: doc.title } })}
-                  title={$t('docs.card.editAria', { values: { title: doc.title } })}
-                  disabled={removingId === doc.id}
-                  onclick={() => (editingDoc = doc)}
+              <div class="doc-card-actions">
+                <button
+                  type="button"
+                  class="doc-card-check"
+                  aria-label={$t('docs.card.checkAria', { values: { title: doc.title } })}
+                  disabled={checkingId != null || markingBrokenId != null || !gid}
+                  aria-busy={checkingId === doc.id}
+                  onclick={() => void checkLink(doc)}
+                >
+                  {checkingId === doc.id ? $t('docs.card.checking') : $t('docs.card.check')}
+                </button>
+                <MoreActionsMenu
+                  ariaLabel={$t('docs.card.moreAria', { values: { title: doc.title } })}
+                  disabled={checkingId != null || markingBrokenId != null || !gid}
+                  items={[
+                    {
+                      id: 'broken',
+                      label: $t('docs.card.markBroken'),
+                      disabled: checkingId != null || markingBrokenId != null,
+                      onSelect: () => void markBroken(doc),
+                    },
+                  ]}
                 />
-              {/if}
+                {#if doc.canEdit}
+                  <EditIconButton
+                    ariaLabel={$t('docs.card.editAria', { values: { title: doc.title } })}
+                    title={$t('docs.card.editAria', { values: { title: doc.title } })}
+                    disabled={removingId === doc.id}
+                    onclick={() => (editingDoc = doc)}
+                  />
+                {/if}
+              </div>
             </div>
             <span class="doc-card-meta">
               <span>{$t(`docs.provider.${doc.provider}`)}</span>
               {#if channelName}
                 <span>#{channelName}</span>
+              {/if}
+              {#if doc.linkStatus}
+                <span>{$t(statusKey(doc.linkStatus))}</span>
               {/if}
             </span>
             <span class="doc-card-url-row">
@@ -306,6 +425,13 @@
               <span class="doc-card-by">
                 {$t('docs.card.updatedBy', {
                   values: { name: memberName(doc.updatedByNpub), time: formatEventTimestampMs(doc.updatedAtMs, timeOpts) },
+                })}
+              </span>
+            {/if}
+            {#if doc.linkStatus && doc.lastCheckedAtMs}
+              <span class="doc-card-by">
+                {$t('docs.card.checkedAt', {
+                  values: { time: formatEventTimestampMs(doc.lastCheckedAtMs, timeOpts) },
                 })}
               </span>
             {/if}
@@ -473,6 +599,10 @@
   }
 
   .doc-card-title {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
     padding: 0;
     border: none;
     background: none;
@@ -482,6 +612,33 @@
     font-weight: 600;
     text-align: left;
     cursor: pointer;
+  }
+
+  .doc-card-favicon {
+    flex-shrink: 0;
+    border-radius: 2px;
+  }
+
+  .doc-card-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .doc-card-check {
+    padding: 4px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+    font-size: 12px;
+    cursor: pointer;
+  }
+
+  .doc-card-check:disabled {
+    opacity: 0.6;
+    cursor: default;
   }
 
   .doc-card-title:hover {

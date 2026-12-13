@@ -73,11 +73,74 @@ function splitPair(part: string): { name: string; value: string } {
   return eq === -1 ? { name: part, value: '' } : { name: part.slice(0, eq), value: part.slice(eq + 1) };
 }
 
+/** Authority host as written, ending at `/` or `\\`. */
+function stringAuthorityHost(prefix: string): string {
+  const scheme = prefix.indexOf('://');
+  const rest = scheme >= 0 ? prefix.slice(scheme + 3) : prefix.slice(Math.max(prefix.indexOf(':') + 1, 0));
+  const slash = rest.search(/[/\\]/);
+  const authority = slash < 0 ? rest : rest.slice(0, slash);
+  const at = authority.lastIndexOf('@');
+  return at < 0 ? authority : authority.slice(at + 1);
+}
+
+function hostKey(host: string): string {
+  if (host.startsWith('[')) {
+    const end = host.indexOf(']');
+    return (end > 0 ? host.slice(1, end) : host).toLowerCase();
+  }
+  const colon = host.lastIndexOf(':');
+  if (colon > 0 && /^\d+$/.test(host.slice(colon + 1))) return host.slice(0, colon).toLowerCase();
+  return host.toLowerCase();
+}
+
+/** Authority as written, ending at the first `/` so a path `\\` is not a retarget. */
+function authoritySlice(prefix: string): string {
+  const scheme = prefix.indexOf('://');
+  const rest = scheme >= 0 ? prefix.slice(scheme + 3) : prefix.slice(Math.max(prefix.indexOf(':') + 1, 0));
+  const slash = rest.indexOf('/');
+  return slash < 0 ? rest : rest.slice(0, slash);
+}
+
+/** Drop `user:pass@` from a `scheme://` prefix without reserializing the path. */
+function spliceUserinfo(prefix: string): string | null {
+  const scheme = prefix.indexOf('://');
+  if (scheme < 0) return null;
+  const rest = prefix.slice(scheme + 3);
+  const slash = rest.indexOf('/');
+  const authority = slash < 0 ? rest : rest.slice(0, slash);
+  const at = authority.lastIndexOf('@');
+  if (at < 0) return null;
+  return prefix.slice(0, scheme + 3) + rest.slice(at + 1);
+}
+
+/** Drop userinfo using the WHATWG host/path so `http:user@host` and `\\@` cannot retarget. */
+function dropUserinfo(prefix: string): string {
+  try {
+    const parsed = new URL(prefix);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return prefix;
+    const hasUserinfo = Boolean(parsed.username || parsed.password);
+    const retarget =
+      authoritySlice(prefix).includes('\\') || hostKey(stringAuthorityHost(prefix)) !== hostKey(parsed.host);
+    if (!hasUserinfo && !retarget) return prefix;
+    if (!retarget) {
+      const spliced = spliceUserinfo(prefix);
+      if (spliced) return spliced;
+    }
+    parsed.username = '';
+    parsed.password = '';
+    parsed.hash = '';
+    parsed.search = '';
+    return parsed.origin + parsed.pathname;
+  } catch {
+    return prefix;
+  }
+}
+
 /** Display form: non-empty fragment → `#••••`; secret or tracker values → `name=••••`. Non-http(s) unchanged. */
 export function maskDocUrl(raw: string): string {
   const parts = splitHttpUrl(raw);
   if (!parts) return raw;
-  let out = parts.prefix;
+  let out = dropUserinfo(parts.prefix);
   if (parts.query != null) {
     const masked = parts.query.split('&').map((part) => {
       const { name, value } = splitPair(part);
@@ -98,12 +161,17 @@ export function maskDocUrl(raw: string): string {
 export function previewCandidateUrl(raw: string, options: { stripTrackers?: boolean } = {}): string {
   const parts = splitHttpUrl(raw);
   if (!parts) return raw;
-  let out = parts.prefix;
+  let out = dropUserinfo(parts.prefix);
   if (parts.query != null) {
     const kept = parts.query.split('&').filter((part) => !isSecretQueryName(splitPair(part).name));
     if (kept.some((part) => part !== '')) out += `?${kept.join('&')}`;
   }
   return options.stripTrackers === false ? out : stripTrackingParamsFromUrl(out);
+}
+
+/** Squad-doc HTTP fetch target: drop the fragment and secret-named query pairs; keep trackers. */
+export function docFetchUrl(raw: string): string {
+  return previewCandidateUrl(raw, { stripTrackers: false });
 }
 
 /** Commons warning: non-empty fragment or a non-empty secret query value. Trackers alone do not count. */

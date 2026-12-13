@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { invoke } from '@tauri-apps/api/core';
 import {
+  checkSquadDocLink,
+  fetchSquadDocPreview,
   listSquadDocs,
+  markSquadDocBroken,
   sendSquadDocAdd,
   sendSquadDocRemove,
   sendSquadDocUpdate,
@@ -44,5 +47,29 @@ describe('squad docs command wrappers', () => {
 
   it('exposes the replica event name', () => {
     expect(SQUAD_DOC_REPLICA_UPDATED).toBe('squad_doc_replica_updated');
+  });
+
+  it('fetchSquadDocPreview and health commands pass camelCase args', async () => {
+    mockedInvoke.mockResolvedValueOnce({ title: 'Notes', faviconDataUrl: null, status: 'ok' });
+    expect(await fetchSquadDocPreview('https://cryptpad.fr/pad/#/2/x')).toEqual({
+      title: 'Notes',
+      faviconDataUrl: null,
+      status: 'ok',
+    });
+    expect(mockedInvoke).toHaveBeenCalledWith('fetch_squad_doc_preview', {
+      url: 'https://cryptpad.fr/pad/#/2/x',
+    });
+
+    mockedInvoke.mockResolvedValueOnce({ title: null, faviconDataUrl: null, status: 'not_found' });
+    const ids = { mlsGroupId: 'g1', parentId: 'p1', docId: 'd1' };
+    expect(await checkSquadDocLink(ids)).toEqual({
+      title: null,
+      faviconDataUrl: null,
+      status: 'not_found',
+    });
+    expect(mockedInvoke).toHaveBeenCalledWith('check_squad_doc_link', ids);
+
+    await markSquadDocBroken(ids);
+    expect(mockedInvoke).toHaveBeenCalledWith('mark_squad_doc_broken', ids);
   });
 });
