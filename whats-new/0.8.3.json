@@ -1,0 +1,71 @@
+{
+  "version": "0.8.3",
+  "items": [
+    {
+      "kind": "new",
+      "title": {
+        "en": "Explore the new Commons",
+        "es": "Descubre el nuevo Commons"
+      },
+      "detail": {
+        "en": "Discover communities, browse events, and explore local activity on a map from the redesigned Commons.",
+        "es": "Descubre comunidades, encuentra eventos y explora la actividad de tu zona en un mapa desde el nuevo Commons."
+      }
+    },
+    {
+      "kind": "improved",
+      "title": {
+        "en": "A clearer message inbox",
+        "es": "Una bandeja de mensajes más clara"
+      },
+      "detail": {
+        "en": "Friends and message requests now have separate lists, with message previews to help you find conversations.",
+        "es": "Ahora tienes listas separadas de amigos y solicitudes de mensajes, con vistas previas para encontrar tus conversaciones."
+      }
+    },
+    {
+      "kind": "improved",
+      "title": {
+        "en": "An easier wallet and payments in chats",
+        "es": "Una billetera más sencilla y pagos en tus chats"
+      },
+      "detail": {
+        "en": "Manage your wallet in its own view, see approximate dollar values, and send or request money more easily in chats.",
+        "es": "Administra tu billetera en su propia sección, consulta valores aproximados en dólares y envía o solicita dinero más fácilmente en tus chats."
+      }
+    },
+    {
+      "kind": "new",
+      "title": {
+        "en": "More ways to vote in polls",
+        "es": "Más formas de votar en las encuestas"
+      },
+      "detail": {
+        "en": "Create squad polls that let members choose several options or rank their favorites.",
+        "es": "Crea encuestas para que los miembros de tu grupo puedan elegir varias opciones u ordenarlas por preferencia."
+      }
+    },
+    {
+      "kind": "new",
+      "title": {
+        "en": "Download your recovery phrase",
+        "es": "Descarga tu frase de recuperación"
+      },
+      "detail": {
+        "en": "Save your recovery phrase as a download and find all backup exports together in Security & Backup.",
+        "es": "Descarga tu frase de recuperación y encuentra todas las opciones para exportar tus copias de seguridad en una sola sección."
+      }
+    },
+    {
+      "kind": "fixed",
+      "title": {
+        "en": "Recover missing squad channels",
+        "es": "Recupera los canales de tu grupo que no aparecen"
+      },
+      "detail": {
+        "en": "Squad channels are easier to recover when an invitation fails to arrive.",
+        "es": "Los canales de tu grupo se recuperan con más facilidad si una invitación no llega."
+      }
+    }
+  ]
+}
