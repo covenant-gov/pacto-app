@@ -17,7 +17,10 @@ import {
   loadPendingAdmitQueue,
   startPendingAdmitDrain,
 } from '../lib/parent/pending-admit';
-import { tryCompleteAllPendingSquadAdmissions } from '../lib/invites/accept-invite';
+import {
+  reconcileStaleInviteDecisions,
+  tryCompleteAllPendingSquadAdmissions,
+} from '../lib/invites/accept-invite';
 import { tryCompleteAllPendingWelcomeFinalizations } from '../lib/invites/pending-welcomes';
 import {
   startJoinInboxHolderSync,
@@ -106,7 +109,6 @@ export function loadAccountState(npub: string): void {
   void tryCompleteAllPendingSquadAdmissions();
   void tryCompleteAllPendingWelcomeFinalizations();
   void tryCompletePendingApprovedJoins();
-  void tryCompleteOpenChannelJoins();
   // Nav order must load before hydrate reconciles / seeds the rail.
   if (typeof localStorage !== 'undefined') {
     try {
@@ -120,10 +122,16 @@ export function loadAccountState(npub: string): void {
       squadNavOrder.set([]);
     }
   }
-  void hydrateSquadsFromDb().then(async () => {
-    const { reconcileStaleInviteDecisions } = await import('../lib/invites/accept-invite');
-    reconcileStaleInviteDecisions();
-  });
+  void hydrateSquadsFromDb()
+    .then(() => {
+      reconcileStaleInviteDecisions();
+    })
+    .catch((e) => {
+      console.warn('[persistence] squad DB hydrate failed', e);
+    })
+    .finally(() => {
+      void tryCompleteOpenChannelJoins();
+    });
   if (typeof localStorage === 'undefined') return;
   try {
     const pinnedKey = `${PINNED_DM_NPUBS_PREFIX}_${npub}`;
