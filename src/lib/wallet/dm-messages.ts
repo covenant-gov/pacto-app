@@ -294,6 +294,8 @@ export function dedupeWalletTxAnnouncements<
 export const WALLET_PEER_INFO_REQUEST_WIRE_TYPE = 'wallet_peer_info_request';
 export const WALLET_PEER_INFO_GRANT_WIRE_TYPE = 'wallet_peer_info_grant';
 export const WALLET_PEER_INFO_DECLINE_WIRE_TYPE = 'wallet_peer_info_decline';
+export const WALLET_PEER_INFO_REMIND_WIRE_TYPE = 'wallet_peer_info_remind';
+export const WALLET_TX_REQUEST_CANCEL_WIRE_TYPE = 'wallet_tx_request_cancel';
 
 export interface WalletPeerInfoRequestPayload {
   type: typeof WALLET_PEER_INFO_REQUEST_WIRE_TYPE;
@@ -312,6 +314,18 @@ export interface WalletPeerInfoGrantPayload {
 
 export interface WalletPeerInfoDeclinePayload {
   type: typeof WALLET_PEER_INFO_DECLINE_WIRE_TYPE;
+  version: typeof SCHEMA_VERSION;
+  request_id: string;
+}
+
+export interface WalletPeerInfoRemindPayload {
+  type: typeof WALLET_PEER_INFO_REMIND_WIRE_TYPE;
+  version: typeof SCHEMA_VERSION;
+  request_id: string;
+}
+
+export interface WalletTxRequestCancelPayload {
+  type: typeof WALLET_TX_REQUEST_CANCEL_WIRE_TYPE;
   version: typeof SCHEMA_VERSION;
   request_id: string;
 }
@@ -401,6 +415,67 @@ export function parseWalletPeerInfoGrant(content: string): WalletPeerInfoGrantPa
     request_id: o.request_id,
     grantor_npub: o.grantor_npub,
     evm_address: o.evm_address.trim(),
+  };
+}
+
+export function formatWalletPeerInfoRemind(
+  payload: Omit<WalletPeerInfoRemindPayload, 'type' | 'version'> & { version?: number }
+): string {
+  return JSON.stringify({
+    version: SCHEMA_VERSION,
+    type: WALLET_PEER_INFO_REMIND_WIRE_TYPE,
+    request_id: payload.request_id,
+  });
+}
+
+export function formatWalletTxRequestCancel(
+  payload: Omit<WalletTxRequestCancelPayload, 'type' | 'version'> & { version?: number }
+): string {
+  return JSON.stringify({
+    version: SCHEMA_VERSION,
+    type: WALLET_TX_REQUEST_CANCEL_WIRE_TYPE,
+    request_id: payload.request_id,
+  });
+}
+
+function parseRequestIdWire(
+  content: string,
+  wireType: string,
+): { request_id: string } | null {
+  if (!content || typeof content !== 'string') return null;
+  const trimmed = content.trim();
+  if (!trimmed.startsWith('{')) return null;
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(trimmed);
+  } catch {
+    return null;
+  }
+  if (!parsed || typeof parsed !== 'object') return null;
+  const o = parsed as Record<string, unknown>;
+  if (o.type !== wireType) return null;
+  if (o.version !== SCHEMA_VERSION) return null;
+  if (typeof o.request_id !== 'string' || o.request_id.length === 0) return null;
+  return { request_id: o.request_id };
+}
+
+export function parseWalletPeerInfoRemind(content: string): WalletPeerInfoRemindPayload | null {
+  const hit = parseRequestIdWire(content, WALLET_PEER_INFO_REMIND_WIRE_TYPE);
+  if (!hit) return null;
+  return {
+    type: WALLET_PEER_INFO_REMIND_WIRE_TYPE,
+    version: SCHEMA_VERSION,
+    request_id: hit.request_id,
+  };
+}
+
+export function parseWalletTxRequestCancel(content: string): WalletTxRequestCancelPayload | null {
+  const hit = parseRequestIdWire(content, WALLET_TX_REQUEST_CANCEL_WIRE_TYPE);
+  if (!hit) return null;
+  return {
+    type: WALLET_TX_REQUEST_CANCEL_WIRE_TYPE,
+    version: SCHEMA_VERSION,
+    request_id: hit.request_id,
   };
 }
 

@@ -10,13 +10,17 @@ import { safeStateByTreasuryId } from './safe';
 import { loadDeferredSquadRosterKeyParentIds } from '../lib/squad/squad-roster-key-choice';
 import { getInviteDecisionLoadEntries } from './invite-decisions';
 import { setCurrentNpubForPersistence, persistenceKey } from './persistence-context';
+import './commons-my-region';
 import { loadPendingSquadAdmissions } from './pending-squad-admission';
 import { loadPendingWelcomeFinalizations } from './pending-welcome-finalization';
 import {
   loadPendingAdmitQueue,
   startPendingAdmitDrain,
 } from '../lib/parent/pending-admit';
-import { tryCompleteAllPendingSquadAdmissions } from '../lib/invites/accept-invite';
+import {
+  reconcileStaleInviteDecisions,
+  tryCompleteAllPendingSquadAdmissions,
+} from '../lib/invites/accept-invite';
 import { tryCompleteAllPendingWelcomeFinalizations } from '../lib/invites/pending-welcomes';
 import {
   startJoinInboxHolderSync,
@@ -55,11 +59,15 @@ import {
   activeDmId,
   pinnedDmNpubs,
   PINNED_DM_NPUBS_PREFIX,
+  parseStoredDmPins,
+  trimPinnedDmNpubsToEligible,
   LAST_DM_NPUB_PREFIX,
   newChatDraftNpub,
   newChatDraftMessage,
   NEW_CHAT_DRAFT_NPUB_PREFIX,
   NEW_CHAT_DRAFT_MESSAGE_PREFIX,
+  dmMessagePolicy,
+  parseDmMessagePolicy,
 } from './dm';
 import { hydrateSquadsFromDb } from '../lib/squad/squad-catalog';
 import { migrateLastHubChannelNamesBySquad } from '../lib/squad/hub-channel-names';
@@ -68,9 +76,12 @@ import { loadStartupCheckPreference } from './startup-check';
 import { loadSendTypingIndicatorsPreference } from './typing-indicators';
 import { loadStripTrackingMarkersPreference } from './strip-tracking-markers';
 import { loadWebPreviewsPreference } from './web-previews';
+import { getDmMessagePolicy } from '../lib/api/nostr';
+import { loadDmSidebarSections } from '../lib/dm/dm-sidebar-sections';
 import { loadFeatureFlagOverrides } from './feature-flags';
 import { loadBiometricUnlockPreference } from './biometric-unlock';
 import { loadMlsHistoryWelcome } from './mls-history-welcome';
+import { loadWalletPeerInfoMutes } from './wallet-peer-info-mute';
 import { loadLastSeenPollCreatedAt } from './polls-hub-alerts';
 import { loadLastSeenEventCardAt } from './events-hub-alerts';
 import { loadLastSeenDocCardAt } from './docs-hub-alerts';
@@ -87,6 +98,7 @@ export function loadAccountState(npub: string): void {
   void loadBackupVerified();
   void loadTorRoutingEnabled();
   loadMlsHistoryWelcome(npub);
+  loadWalletPeerInfoMutes(npub);
   loadPendingSquadAdmissions(npub);
   loadPendingWelcomeFinalizations(npub);
   loadPendingAdmitQueue();
@@ -97,7 +109,6 @@ export function loadAccountState(npub: string): void {
   void tryCompleteAllPendingSquadAdmissions();
   void tryCompleteAllPendingWelcomeFinalizations();
   void tryCompletePendingApprovedJoins();
-  void tryCompleteOpenChannelJoins();
   // Nav order must load before hydrate reconciles / seeds the rail.
   if (typeof localStorage !== 'undefined') {
     try {
@@ -111,18 +122,23 @@ export function loadAccountState(npub: string): void {
       squadNavOrder.set([]);
     }
   }
-  void hydrateSquadsFromDb().then(async () => {
-    const { reconcileStaleInviteDecisions } = await import('../lib/invites/accept-invite');
-    reconcileStaleInviteDecisions();
-  });
+  void hydrateSquadsFromDb()
+    .then(() => {
+      reconcileStaleInviteDecisions();
+    })
+    .catch((e) => {
+      console.warn('[persistence] squad DB hydrate failed', e);
+    })
+    .finally(() => {
+      void tryCompleteOpenChannelJoins();
+    });
   if (typeof localStorage === 'undefined') return;
   try {
     const pinnedKey = `${PINNED_DM_NPUBS_PREFIX}_${npub}`;
     const rawPinned = localStorage.getItem(pinnedKey);
     if (rawPinned) {
-      const parsed = JSON.parse(rawPinned) as unknown;
-      const arr = Array.isArray(parsed) ? (parsed as string[]).filter((x) => typeof x === 'string') : [];
-      pinnedDmNpubs.set(new Set(arr));
+      pinnedDmNpubs.set(new Set(parseStoredDmPins(rawPinned)));
+      trimPinnedDmNpubsToEligible({ publish: false });
     }
     const lastDm = localStorage.getItem(`${LAST_DM_NPUB_PREFIX}_${npub}`)?.trim();
     if (lastDm) activeDmId.set(lastDm);
@@ -191,9 +207,15 @@ export function loadAccountState(npub: string): void {
   // Each of these self-guards its own storage access; kept outside the block above so an
   // unrelated parse failure earlier in that try doesn't silently skip loading them.
   loadStartupCheckPreference(npub);
+  loadDmSidebarSections();
   loadSendTypingIndicatorsPreference(npub);
   loadStripTrackingMarkersPreference(npub);
   loadWebPreviewsPreference(npub);
+  void getDmMessagePolicy()
+    .then((policy) => dmMessagePolicy.set(parseDmMessagePolicy(policy)))
+    .catch(() => {
+      dmMessagePolicy.set('everyone');
+    });
   loadFeatureFlagOverrides(npub);
   loadBiometricUnlockPreference(npub);
   loadLastSeenPollCreatedAt(npub);

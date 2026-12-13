@@ -4,7 +4,12 @@
   import { onMount } from 'svelte';
   import Modal from '../ui/Modal.svelte';
   import { Button } from '$lib/components/ui/button/index.js';
-  import { clearClipboard, copySessionSeedToClipboard, exportRecoveryPhrase } from '../../lib/api/auth';
+  import {
+    clearClipboard,
+    copySessionSeedToClipboard,
+    downloadSessionSeedToDownloads,
+    exportRecoveryPhrase,
+  } from '../../lib/api/auth';
   import { getInvokeErrorMessage } from '../../lib/utils/tauri-errors';
   import { showToast } from '../../stores/toast';
   import { createChallenge, checkChallenge } from '../../lib/utils/seed-verification';
@@ -26,6 +31,7 @@
   let seedWords: string[] = $state([]);
   let revealed = $state(false);
   let copied = $state(false);
+  let downloading = $state(false);
   let clipboardArmed = $state(false);
   let writtenDown = $state(false);
   let challenge: SeedChallenge = $state({ positions: [], answers: [] });
@@ -41,6 +47,7 @@
     seedWords = [];
     revealed = false;
     copied = false;
+    downloading = false;
     writtenDown = false;
     attempts = 0;
     quizError = '';
@@ -125,6 +132,24 @@
         undefined,
         { error: true },
       );
+    }
+  }
+
+  async function downloadSeed(): Promise<void> {
+    if (seedWords.length === 0 || downloading) return;
+    downloading = true;
+    try {
+      const { filename } = await downloadSessionSeedToDownloads();
+      showToast(tFn('export.toast.downloaded', { values: { filename } }));
+    } catch (e) {
+      showToast(
+        getInvokeErrorMessage(e, tFn('export.toast.couldNotDownload')),
+        undefined,
+        undefined,
+        { error: true },
+      );
+    } finally {
+      downloading = false;
     }
   }
 
@@ -294,6 +319,20 @@
             <InfoTip
               text={$t('export.modal.warning.clipboard')}
               ariaLabel={$t('backup.modal.clipboardTipAria')}
+            />
+          </TooltipProvider>
+          <button
+            type="button"
+            class="btn-copy"
+            onclick={() => void downloadSeed()}
+            disabled={seedWords.length === 0 || downloading}
+          >
+            {$t('export.modal.action.download')}
+          </button>
+          <TooltipProvider>
+            <InfoTip
+              text={$t('export.modal.warning.download')}
+              ariaLabel={$t('export.modal.downloadTipAria')}
             />
           </TooltipProvider>
           {#if clipboardArmed}

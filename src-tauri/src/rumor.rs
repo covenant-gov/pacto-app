@@ -610,7 +610,7 @@ async fn process_dashboard_poll_rumor(
             &vote.parent_id,
             &vote.poll_id,
             &voter,
-            &vote.option_id,
+            &vote.ballot,
             &rumor.id.to_hex(),
             ms,
         )? {
@@ -704,8 +704,9 @@ mod tests {
     fn rumor_from(content: &str) -> (RumorEvent, RumorContext) {
         let keys = Keys::generate();
         let event = crate::nostr_sign::sign_with(
-            EventBuilder::new(Kind::ApplicationSpecificData, content)
-                .tag(nostr_tags::d_tag([crate::dashboard_poll::DASHBOARD_POLL_D_TAG])),
+            EventBuilder::new(Kind::ApplicationSpecificData, content).tag(nostr_tags::d_tag([
+                crate::dashboard_poll::DASHBOARD_POLL_D_TAG,
+            ])),
             &keys,
         )
         .expect("sign");

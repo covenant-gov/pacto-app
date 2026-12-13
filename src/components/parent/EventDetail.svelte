@@ -35,6 +35,18 @@
   } from '../../lib/api/squad-events';
   import { squadRecordErrorMessage } from '../../lib/squad/squad-record-errors';
   import { openExternalUrl } from '../../lib/utils/open-external';
+  import {
+    approveCommonsPublicEventRsvp,
+    cancelCommonsPublicEvent,
+    getCommonsPublicEventForMls,
+    getCommonsPublicEventMemberAddress,
+    listCommonsPublicEventRsvps,
+    type CommonsPublicEventDto,
+    type CommonsPublicEventRsvpDto,
+  } from '../../lib/api/commons-events';
+  import { sendDmMessage } from '../../lib/api/nostr';
+  import { showToast } from '../../stores/toast';
+  import { getInvokeErrorMessage } from '../../lib/utils/tauri-errors';
 
   interface Props {
     event: SquadEventDto;
@@ -153,17 +165,82 @@
     }
   }
 
+  let publicEvent: CommonsPublicEventDto | null = $state(null);
+  let publicRsvps: CommonsPublicEventRsvpDto[] = $state([]);
+  let publicBusy = $state(false);
+
+  $effect(() => {
+    const id = eventId;
+    const gid = mlsGroupId;
+    let stale = false;
+    void getCommonsPublicEventForMls(gid, id)
+      .then(async (row) => {
+        if (stale) return;
+        publicEvent = row;
+        if (row && event.canEdit) {
+          publicRsvps = await listCommonsPublicEventRsvps(row.eventId);
+        } else {
+          publicRsvps = [];
+        }
+      })
+      .catch(() => {
+        if (!stale) {
+          publicEvent = null;
+          publicRsvps = [];
+        }
+      });
+    return () => {
+      stale = true;
+    };
+  });
+
   async function cancelEvent() {
     if (busy || cancelled) return;
     cancelSending = true;
     actionError = null;
     try {
       await sendSquadEventCancel({ mlsGroupId, parentId, eventId: event.id });
+      if (publicEvent) {
+        try {
+          await cancelCommonsPublicEvent({
+            squadId: parentId,
+            mlsGroupId,
+            mlsEventId: event.id,
+          });
+        } catch {
+          // MLS cancel already landed; public cancel can retry later.
+        }
+      }
       confirmingCancel = false;
     } catch (e) {
       actionError = squadRecordErrorMessage(e, $t, $t('events.detail.errorCancel'));
     } finally {
       cancelSending = false;
+    }
+  }
+
+  async function decidePublicRsvp(row: CommonsPublicEventRsvpDto, approve: boolean) {
+    if (!publicEvent || publicBusy) return;
+    publicBusy = true;
+    try {
+      if (approve && publicEvent.place === 'offline') {
+        const address = await getCommonsPublicEventMemberAddress(publicEvent.eventId);
+        await sendDmMessage(
+          row.requesterNpub,
+          $t('commons.events.addressDm', { values: { address } })
+        );
+      }
+      await approveCommonsPublicEventRsvp({
+        eventId: publicEvent.eventId,
+        requesterNpub: row.requesterNpub,
+        approve,
+      });
+      showToast($t(approve ? 'commons.events.approveToast' : 'commons.events.rejectToast'));
+      publicRsvps = await listCommonsPublicEventRsvps(publicEvent.eventId);
+    } catch (e) {
+      showToast(getInvokeErrorMessage(e, $t('commons.errors.rsvpApproveFailed')));
+    } finally {
+      publicBusy = false;
     }
   }
 
@@ -279,6 +356,34 @@
         {/each}
       </div>
     </div>
+
+    {#if publicEvent && event.canEdit}
+      <div class="event-detail-section">
+        <h4 class="event-detail-section-title">{$t('commons.events.hostQueueTitle')}</h4>
+        <p class="muted">{$t('commons.events.hostQueueLead')}</p>
+        {#if publicRsvps.filter((r) => r.status === 'accepted' && r.approval === 'pending').length === 0}
+          <p class="muted">{$t('commons.events.hostQueueEmpty')}</p>
+        {:else}
+          <ul class="event-detail-public-rsvps">
+            {#each publicRsvps.filter((r) => r.status === 'accepted' && r.approval === 'pending') as row (row.requesterNpub)}
+              <li>
+                <span>{memberName(row.requesterNpub)}</span>
+                <span class="event-detail-public-actions">
+                  <button type="button" class="btn-link" disabled={publicBusy} onclick={() => decidePublicRsvp(row, true)}>
+                    {$t('commons.events.approve')}
+                  </button>
+                  <button type="button" class="btn-link" disabled={publicBusy} onclick={() => decidePublicRsvp(row, false)}>
+                    {$t('commons.events.reject')}
+                  </button>
+                </span>
+              </li>
+            {/each}
+          </ul>
+        {/if}
+      </div>
+    {:else if publicEvent}
+      <p class="muted">{$t('commons.events.publicLive')}</p>
+    {/if}
 
     <div class="event-detail-section">
       <h4 class="event-detail-section-title">{$t('events.detail.responsesHeading')}</h4>
@@ -634,5 +739,27 @@
 
   .muted {
     color: var(--text-secondary);
+  }
+
+  .event-detail-public-rsvps {
+    list-style: none;
+    margin: 8px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .event-detail-public-rsvps li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.8125rem;
+  }
+
+  .event-detail-public-actions {
+    display: inline-flex;
+    gap: 8px;
   }
 </style>

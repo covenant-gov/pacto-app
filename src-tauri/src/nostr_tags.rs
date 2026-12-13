@@ -50,6 +50,28 @@ where
     )
 }
 
+/// `[LETTER, values...]` — uppercase single-letter tag (`L`, …).
+pub fn uppercase_letter_tag<I, S>(letter: Alphabet, values: I) -> Tag
+where
+    I: IntoIterator<Item = S>,
+    S: Into<String>,
+{
+    Tag::custom(
+        TagKind::SingleLetter(SingleLetterTag::uppercase(letter)),
+        values,
+    )
+}
+
+/// `["a", "kind:pubkey:d"]` — addressable coordinate, no relay hint.
+pub fn a_tag(coordinate: Coordinate) -> Tag {
+    Tag::coordinate(coordinate, None)
+}
+
+/// `["k", kind]` — referenced kind (NIP-09).
+pub fn k_tag(kind: Kind) -> Tag {
+    Tag::custom(TagKind::k(), [kind.to_string()])
+}
+
 // ---------------------------------------------------------------------------
 // Inspection
 // ---------------------------------------------------------------------------
@@ -74,6 +96,11 @@ pub fn find_letter(tags: &Tags, letter: Alphabet) -> Option<&Tag> {
     tags.find(TagKind::SingleLetter(SingleLetterTag::lowercase(letter)))
 }
 
+/// First uppercase single-letter tag for `letter`.
+pub fn find_uppercase_letter(tags: &Tags, letter: Alphabet) -> Option<&Tag> {
+    tags.find(TagKind::SingleLetter(SingleLetterTag::uppercase(letter)))
+}
+
 /// First `expiration` tag.
 pub fn find_expiration(tags: &Tags) -> Option<&Tag> {
     tags.find(TagKind::Expiration)
@@ -92,6 +119,11 @@ pub fn custom_content<'t>(tags: &'t Tags, name: &str) -> Option<&'t str> {
 /// Whether `tag` is the lowercase single-letter tag for `letter`.
 pub fn is_letter(tag: &Tag, letter: Alphabet) -> bool {
     tag.kind() == TagKind::SingleLetter(SingleLetterTag::lowercase(letter))
+}
+
+/// Whether `tag` is the uppercase single-letter tag for `letter`.
+pub fn is_uppercase_letter(tag: &Tag, letter: Alphabet) -> bool {
+    tag.kind() == TagKind::SingleLetter(SingleLetterTag::uppercase(letter))
 }
 
 /// Public key carried by a standardized `p` tag.
@@ -177,5 +209,17 @@ mod tests {
         let tag = Tag::public_key(keys.public_key());
         assert_eq!(public_key_of(&tag), Some(keys.public_key()));
         assert_eq!(public_key_of(&d_tag(["x"])), None);
+    }
+
+    #[test]
+    fn uppercase_l_tag_is_found() {
+        let tag = uppercase_letter_tag(Alphabet::L, ["pacto.commons"]);
+        let tags = tags_of(vec![tag.clone()]);
+        assert_eq!(
+            find_uppercase_letter(&tags, Alphabet::L).and_then(|t| t.content()),
+            Some("pacto.commons")
+        );
+        assert!(is_uppercase_letter(&tag, Alphabet::L));
+        assert!(!is_letter(&tag, Alphabet::L));
     }
 }

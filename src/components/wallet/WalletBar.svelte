@@ -13,8 +13,22 @@
     type EvmAccountRow,
   } from '../../lib/wallet/evm-accounts';
   import { getInvokeErrorMessage } from '../../lib/utils/tauri-errors';
-  import AccountPicker from './AccountPicker.svelte';
   import CopyableKeyPill from '../ui/CopyableKeyPill.svelte';
+  import X from '@lucide/svelte/icons/x';
+  import DmWalletHome from '../dm/DmWalletHome.svelte';
+  import { getProfileAvatarSrc } from '../../lib/utils/profile';
+  import { backendDmMessages, closeWalletSidebar } from '../../stores/dm';
+  import { openAccountWallet } from '../../stores/navigation';
+  import { recentDmWalletActivity } from '../../lib/wallet/dm-wallet-activity';
+  import {
+    outboundPeerInfoPending,
+    peerInfoRemindLastAt,
+    pendingOutboundPayments,
+  } from '../../lib/wallet/dm-wallet-requests';
+  import {
+    formatWalletPeerInfoDecline,
+    formatWalletTxRequestCancel,
+  } from '../../lib/wallet/dm-messages';
   import {
     isWalletPeerInfoRequestInFlight,
     sendWalletPeerInfoRequest,
@@ -45,20 +59,20 @@
     saveNetworkFilter,
     type NetworkFilter,
   } from '../../lib/wallet/network-filter';
-  import { networksForBalanceList, summaryPricing, walletSummaryFetchKey } from '../../lib/wallet/wallet-summary-view';
+  import { networksForBalanceList, walletSummaryFetchKey } from '../../lib/wallet/wallet-summary-view';
   import WalletBalanceList from './WalletBalanceList.svelte';
-  import WalletFiatTotal from './WalletFiatTotal.svelte';
   import { showToast } from '../../stores/toast';
   import {
     walletSendPrefillFromRequest,
     dmWalletPeerExchangeTick,
+    acceptedWalletPeerInfoRequestMessageIds,
+    declinedWalletPeerInfoRequestMessageIds,
     type WalletSendPrefillPayload,
   } from '../../stores/app';
-  import WalletSendModal from './WalletSendModal.svelte';
-  import WalletRequestModal from './WalletRequestModal.svelte';
+  import WalletTransferStubModal from './WalletTransferStubModal.svelte';
   import WalletImportTokensModal from './WalletImportTokensModal.svelte';
-  import RefreshIconButton from '../ui/RefreshIconButton.svelte';
-  import WalletBalanceSkeleton from './WalletBalanceSkeleton.svelte';
+  import InfoTip from '../ui/InfoTip.svelte';
+  import { dmHeadlineAsset } from '../../lib/wallet/dm-amount-price';
 
   const tFn = get(t);
 
@@ -71,8 +85,9 @@
 
   let { npub, postDmPlaintext = undefined }: Props = $props();
 
-  let sendModalOpen = $state(false);
-  let requestModalOpen = $state(false);
+  type MoneyMode = 'home' | 'send' | 'request' | 'share';
+
+  let mode = $state<MoneyMode>('home');
   let importTokensModalOpen = $state(false);
   /** Form prefill when opening Send from Accept on a payment request card. */
   let sendModalPrefill: WalletSendPrefillPayload | null = $state(null);
@@ -178,12 +193,17 @@
       peerNpub,
       requesterNpub: me,
       post,
+      messages: get(backendDmMessages)[peerNpub] ?? [],
       getMyEvmAddress: async () =>
         (await getActiveEvmSignerAddress())?.trim() || (await getEvmAddress())?.trim() || '',
     });
     if (npub !== peerNpub) return;
     if (result.ok) {
       showToast(tFn('wallet.requestSent'));
+      return;
+    }
+    if (result.code === 'pending') {
+      showToast(tFn('wallet.requestAlreadySent'));
       return;
     }
     if (result.code === 'in_flight') return;
@@ -251,11 +271,6 @@
   const networkDropdownChainIds = $derived(
     walletProductChainIds().filter((id) => enabledChainSet.has(id))
   );
-
-  /** Total USD for listed networks only (matches toggles in Wallet view). */
-  const barPricing = $derived(summaryPricing(summary, networkFilter, networksForBalance));
-  const barPricingStatus = $derived(barPricing.status);
-  const barTotalUsdApprox = $derived(barPricing.total);
 
   let summaryAddress = $state<string | null>(null);
   let loadSeq = 0;
@@ -326,7 +341,7 @@
       if (!v || v.targetNpub !== npub) return;
       walletSendPrefillFromRequest.set(null);
       sendModalPrefill = v;
-      sendModalOpen = true;
+      mode = 'send';
     });
     const onVisibility = () => {
       if (document.visibilityState === 'visible') refreshSummary();
@@ -338,112 +353,169 @@
     };
   });
 
-  function closeSendModal() {
-    sendModalOpen = false;
+  function closeMoneyForm() {
+    mode = 'home';
     sendModalPrefill = null;
+  }
+
+  async function shareAddress() {
+    if (infoPending) {
+      showToast(tFn('wallet.requestAlreadySent'));
+      return;
+    }
+    mode = 'share';
+    if (!peerWalletReady) await sendWalletInfoRequest();
+  }
+
+  const headline = $derived(summary ? dmHeadlineAsset(networksForBalance) : null);
+  const peerAvatarSrc = $derived(getProfileAvatarSrc(contactProfile));
+  const threadMessages = $derived($backendDmMessages[npub] ?? []);
+  const recentActivity = $derived(
+    recentDmWalletActivity(threadMessages, $currentUser?.npub ?? null),
+  );
+  const infoGroupOptions = $derived({
+    acceptedMessageIds: $acceptedWalletPeerInfoRequestMessageIds,
+    declinedMessageIds: $declinedWalletPeerInfoRequestMessageIds,
+  });
+  const infoPending = $derived(outboundPeerInfoPending(threadMessages, infoGroupOptions));
+  const openPayments = $derived(pendingOutboundPayments(threadMessages));
+  const remindLastAt = $derived(infoPending ? peerInfoRemindLastAt(threadMessages, infoPending) : null);
+
+  async function postWalletPlain(json: string): Promise<boolean> {
+    const post = postDmPlaintext;
+    if (!post) {
+      showToast(tFn('wallet.useDesktopAppForRequest'));
+      return false;
+    }
+    return post(json);
+  }
+
+  async function cancelInfoRequest() {
+    const group = infoPending;
+    if (!group) return;
+    const ok = await postWalletPlain(formatWalletPeerInfoDecline({ request_id: group.newestRequestId }));
+    if (!ok) showToast(tFn('wallet.couldNotSendRequestShort'));
+  }
+
+  async function cancelPaymentRequest(requestId: string) {
+    const ok = await postWalletPlain(formatWalletTxRequestCancel({ request_id: requestId }));
+    if (!ok) showToast(tFn('wallet.couldNotSendRequestShort'));
+  }
+
+  async function cancelAllPending() {
+    if (infoPending) await cancelInfoRequest();
+    for (const row of openPayments) {
+      await cancelPaymentRequest(row.requestId);
+    }
   }
 </script>
 
 <aside id="wallet-bar" class="wallet-bar" aria-label={$t('wallet.walletTitle')}>
   <div class="wallet-bar-header">
-    <h2 class="wallet-bar-title">{$t('wallet.walletTitle')}</h2>
-  </div>
-  {#if viewedAddress}
-    <div class="wallet-bar-account">
-      <AccountPicker accounts={squadAccounts} selectedId={selectedAccountId} onSelect={(id) => void selectAccount(id)} />
-      <CopyableKeyPill value={viewedAddress} ariaLabel={$t('wallet.copyAddressToClipboard')} />
+    <div class="wallet-bar-heading">
+      <p class="wallet-bar-eyebrow">{$t('wallet.moneyEyebrow')}</p>
+      <h2 class="wallet-bar-title">{$t('wallet.withPeer', { values: { peerName: contactDisplayName } })}</h2>
     </div>
-  {/if}
-
-  <section class="wallet-bar-section" aria-labelledby="wallet-balance-heading">
-    <div class="wallet-bar-section-head">
-      <h3 id="wallet-balance-heading" class="wallet-bar-section-title">{$t('wallet.balanceTitle')}</h3>
-      <RefreshIconButton
-        disabled={summaryLoading}
-        spinning={summaryLoading}
-        ariaLabel={summaryLoading ? $t('wallet.refreshingBalances') : $t('wallet.refreshBalances')}
-        onclick={refreshSummary}
-      />
-    </div>
-    {#if summaryLoading && !summary}
-      <WalletBalanceSkeleton />
-    {:else if summary}
-      {#if summaryError}
-        <p class="wallet-bar-stale" role="status">
-          {$t('wallet.couldNotRefreshBalances')}
-          <span class="wallet-bar-stale-detail">{summaryError}</span>
-        </p>
-      {/if}
-      <WalletFiatTotal
-        compact
-        status={barPricingStatus}
-        total={barTotalUsdApprox}
-        networks={networksForBalance}
-      />
-      <WalletBalanceList
-        enabledChainIds={networkDropdownChainIds}
-        {networkFilter}
-        networks={networksForBalance}
-        {summaryFetchedAtMs}
-        {summaryLoading}
-        onNetworkFilter={(next) => {
-          networkFilter = next;
-          saveNetworkFilter(WALLET_BAR_NETWORK_FILTER_PREFIX, next);
-        }}
-        onAddTokens={() => (importTokensModalOpen = true)}
-      />
-    {:else if summaryError}
-      <p class="wallet-bar-error" role="alert">{summaryError}</p>
-    {:else}
-      <p class="wallet-bar-placeholder">{$t('wallet.noBalanceData')}</p>
-    {/if}
-  </section>
-
-  <div class="wallet-bar-actions">
-    {#if !peerWalletReady}
-      <p class="wallet-bar-init-text">{$t('wallet.exchangeAddressesLine')}</p>
-    {/if}
     <button
       type="button"
-      class="wallet-bar-btn wallet-bar-btn-primary"
-      disabled={!peerWalletReady && (peerInfoRequestInFlight || !$currentUser)}
-      onclick={() => {
-        if (!peerWalletReady) {
-          void sendWalletInfoRequest();
-          return;
-        }
-        sendModalPrefill = null;
-        sendModalOpen = true;
-      }}
+      class="wallet-bar-close"
+      aria-label={$t('messaging.dm.wallet.closeDrawer')}
+      onclick={closeWalletSidebar}
     >
-      {!peerWalletReady && peerInfoRequestInFlight ? $t('wallet.sending') : $t('wallet.send')}
-    </button>
-    <button type="button" class="wallet-bar-btn wallet-bar-btn-secondary" onclick={() => (requestModalOpen = true)}>
-      {$t('wallet.request')}
+      <X class="size-4" aria-hidden="true" />
     </button>
   </div>
-</aside>
 
-{#if sendModalOpen}
-  <WalletSendModal
-    {npub}
-    peerDisplayName={contactDisplayName}
-    watchedAssetRows={watchedErc20Rows}
-    formPrefill={sendModalPrefill}
-    onClose={closeSendModal}
-    {postDmPlaintext}
-    onBalanceRefresh={refreshSummary}
-  />
-{/if}
-{#if requestModalOpen}
-  <WalletRequestModal
-    {npub}
-    peerDisplayName={contactDisplayName}
-    watchedAssetRows={watchedErc20Rows}
-    postDmPlaintext={postDmPlaintext}
-    onClose={() => (requestModalOpen = false)}
-  />
-{/if}
+  {#if mode === 'send' || mode === 'request'}
+    <div class="wallet-bar-section">
+      <WalletTransferStubModal
+        embedded
+        mode={mode}
+        {npub}
+        peerDisplayName={contactDisplayName}
+        watchedAssetRows={watchedErc20Rows}
+        formPrefill={mode === 'send' ? sendModalPrefill : null}
+        onClose={closeMoneyForm}
+        {postDmPlaintext}
+        onBalanceRefresh={refreshSummary}
+        {peerWalletReady}
+        onShareAddress={() => void shareAddress()}
+      />
+    </div>
+  {:else if mode === 'share'}
+    <div class="wallet-bar-section wallet-bar-share">
+      <div class="wallet-bar-section-head">
+        <h3 class="wallet-bar-section-title">{$t('wallet.addressSharedTitle')}</h3>
+        <div class="wallet-bar-share-tips">
+          <InfoTip text={$t('wallet.shareAddressTip')} ariaLabel={$t('wallet.shareAddressTip')} />
+          <InfoTip text={$t('wallet.shareEverydayOnly')} ariaLabel={$t('wallet.shareEverydayOnly')} />
+        </div>
+      </div>
+      {#if viewedAddress}
+        <p class="wallet-bar-share-label">{$t('wallet.yourAddress')}</p>
+        <CopyableKeyPill value={viewedAddress} ariaLabel={$t('wallet.copyAddressToClipboard')} />
+      {:else}
+        <p class="wallet-bar-placeholder">{$t('wallet.addOrSelectWallet')}</p>
+      {/if}
+      <button type="button" class="wallet-bar-btn wallet-bar-btn-primary" onclick={closeMoneyForm}>
+        {$t('wallet.done')}
+      </button>
+    </div>
+  {:else}
+    <DmWalletHome
+      {npub}
+      avatarSrc={peerAvatarSrc}
+      {headline}
+      {summaryLoading}
+      {summaryError}
+      hasSummary={summary != null}
+      accounts={squadAccounts}
+      {selectedAccountId}
+      onSelectAccount={(id) => void selectAccount(id)}
+      onRefresh={refreshSummary}
+      onSend={() => {
+        sendModalPrefill = null;
+        mode = 'send';
+      }}
+      onRequest={() => (mode = 'request')}
+      onShare={() => void shareAddress()}
+      shareDisabled={peerInfoRequestInFlight || !$currentUser || infoPending != null}
+      shareBusy={peerInfoRequestInFlight}
+      sharePending={infoPending != null}
+      {remindLastAt}
+      pendingInfo={infoPending
+        ? { count: infoPending.count, at: infoPending.lastAt }
+        : null}
+      pendingPayments={openPayments}
+      onCancelInfo={() => void cancelInfoRequest()}
+      onCancelPayment={(requestId) => void cancelPaymentRequest(requestId)}
+      onCancelAll={() => void cancelAllPending()}
+      peerName={contactDisplayName}
+      activity={recentActivity}
+      onShowAll={openAccountWallet}
+    >
+      {#snippet details()}
+        {#if viewedAddress}
+          <CopyableKeyPill value={viewedAddress} ariaLabel={$t('wallet.copyAddressToClipboard')} />
+        {/if}
+        {#if summary}
+          <WalletBalanceList
+            enabledChainIds={networkDropdownChainIds}
+            {networkFilter}
+            networks={networksForBalance}
+            {summaryFetchedAtMs}
+            {summaryLoading}
+            onNetworkFilter={(next) => {
+              networkFilter = next;
+              saveNetworkFilter(WALLET_BAR_NETWORK_FILTER_PREFIX, next);
+            }}
+            onAddTokens={() => (importTokensModalOpen = true)}
+          />
+        {/if}
+      {/snippet}
+    </DmWalletHome>
+  {/if}
+</aside>
 <WalletImportTokensModal
   open={importTokensModalOpen}
   accountNpub={accountNpub}
@@ -470,19 +542,52 @@
 
   .wallet-bar-header {
     display: flex;
-    align-items: center;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
     padding: 14px 16px 0;
     flex-shrink: 0;
   }
 
-  .wallet-bar-account {
+  .wallet-bar-heading {
     display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    gap: 8px;
-    padding: 8px 16px 14px;
-    border-bottom: 1px solid var(--bg-elevated);
+    gap: 2px;
     min-width: 0;
+  }
+
+  .wallet-bar-close {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+
+  .wallet-bar-close:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+
+  .wallet-bar-close:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  .wallet-bar-eyebrow {
+    margin: 0;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--text-muted);
   }
 
   .wallet-bar-title {
@@ -490,6 +595,29 @@
     font-size: 1rem;
     font-weight: 600;
     color: var(--text-primary);
+  }
+
+  .wallet-bar-share {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .wallet-bar-share-tips {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .wallet-bar-share-label {
+    margin: 0;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+  }
+
+  .wallet-bar-share .wallet-bar-btn {
+    width: 100%;
   }
 
   .wallet-bar-section {
@@ -518,52 +646,11 @@
     color: var(--text-secondary);
   }
 
-  .wallet-bar-stale {
-    margin: 0 0 12px;
-    padding: 8px 10px;
-    font-size: 0.75rem;
-    line-height: 1.4;
-    color: var(--text-secondary);
-    background: var(--bg-elevated);
-    border: 1px solid var(--border);
-    border-radius: 6px;
-  }
-
-  .wallet-bar-stale-detail {
-    display: block;
-    margin-top: 4px;
-    font-size: 0.6875rem;
-    color: var(--text-muted);
-  }
-
-  .wallet-bar-error {
-    margin: 0;
-    font-size: 0.8125rem;
-    color: var(--error, #c44);
-    line-height: 1.35;
-  }
-
   .wallet-bar-placeholder {
     margin: 0;
     font-size: 0.8125rem;
     color: var(--text-muted);
     line-height: 1.4;
-  }
-
-  .wallet-bar-init-text {
-    margin: 0 0 12px;
-    font-size: 0.8125rem;
-    line-height: 1.45;
-    color: var(--text-secondary);
-  }
-
-  .wallet-bar-actions {
-    padding: 12px 16px 16px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    flex-shrink: 0;
-    border-top: 1px solid var(--bg-elevated);
   }
 
   .wallet-bar-btn {
@@ -585,10 +672,5 @@
   .wallet-bar-btn-primary {
     background-color: var(--brand);
     color: var(--on-brand);
-  }
-
-  .wallet-bar-btn-secondary {
-    background-color: var(--border);
-    color: var(--text-primary);
   }
 </style>

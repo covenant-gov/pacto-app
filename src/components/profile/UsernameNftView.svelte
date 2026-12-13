@@ -7,8 +7,10 @@
     getExplorerTxUrl,
     getWalletNetworkDisplayName,
   } from '../../lib/wallet/assets';
+  import { explorerNftContractUrl, explorerNftItemUrl } from '../../lib/wallet/chains';
   import { pactoNftCatalog } from '../../lib/wallet/pacto-nft-catalog';
   import { showUsernameClaimErrorToast } from '../../lib/username/username-claim-errors';
+  import { openExternalUrl } from '../../lib/utils/open-external';
   import { getInvokeErrorMessage } from '../../lib/utils/tauri-errors';
   import { requireBackupVerified } from '../../stores/backup-verification';
   import { showToast, type ToastExternalLink } from '../../stores/toast';
@@ -28,8 +30,9 @@
   import CopyableKeyPill from '../ui/CopyableKeyPill.svelte';
   import InfoTip from '../ui/InfoTip.svelte';
   import RefreshIconButton from '../ui/RefreshIconButton.svelte';
-  import VerifyTxButton from '../ui/VerifyTxButton.svelte';
   import UsernameAddressRotateModal from './UsernameAddressRotateModal.svelte';
+
+  let { onBack }: { onBack?: () => void } = $props();
 
   const catalog = pactoNftCatalog(USERNAME_NETWORK);
   const usernameEntry = $derived(catalog.find((row) => row.kind === 'username') ?? null);
@@ -38,8 +41,6 @@
   let availability: 'idle' | 'checking' | 'available' | 'taken' | 'invalid' = $state('idle');
   let rotateOpen = $state(false);
   let publishingKind0 = $state(false);
-  /** Receipt hash from the latest successful claim in this view. */
-  let lastTxHash = $state('');
 
   function verifyExternalLink(txHash: string | undefined): ToastExternalLink | undefined {
     const hash = txHash?.trim();
@@ -54,6 +55,13 @@
     $usernameState.record?.tokenId?.trim() || $usernameState.cached?.tokenId?.trim() || '',
   );
   const minted = $derived(!!username && !!tokenId && tokenId !== '0');
+  const nftContract = $derived(usernameEntry?.contract?.trim() || '');
+  const nftItemUrl = $derived(
+    minted && nftContract ? explorerNftItemUrl(USERNAME_NETWORK, nftContract, tokenId) : '',
+  );
+  const nftCollectionUrl = $derived(
+    minted && nftContract ? explorerNftContractUrl(USERNAME_NETWORK, nftContract) : '',
+  );
   const boundAddress = $derived($usernameState.record?.evmAddress?.trim() || '');
   const pending = $derived($hasPendingUsernameTransfer);
   const busy = $derived($usernameState.busy);
@@ -114,9 +122,7 @@
     if (!isValidUsernameFormat(name) || availability === 'taken') return;
     try {
       const result = await claimUsername(name);
-      const hash = result.txHash?.trim() || '';
-      if (hash) lastTxHash = hash;
-      const externalLink = verifyExternalLink(hash);
+      const externalLink = verifyExternalLink(result.txHash);
       const tFn = get(t);
       const bindError = get(usernameKind0BindError);
       if (bindError) {
@@ -146,6 +152,11 @@
 </script>
 
 <div class="username-nft">
+  {#if onBack}
+    <button type="button" class="username-nft-back" onclick={onBack}>
+      {$t('nav.settings.back')}
+    </button>
+  {/if}
   {#if minted && username}
     <h2 class="username-nft-title">{$t('profile.nfts.username')}</h2>
     <p class="username-nft-name">{username}</p>
@@ -180,8 +191,15 @@
         {$t('profile.username.retryKind0')}
       </button>
     {/if}
-    {#if lastTxHash}
-      <VerifyTxButton chainId={USERNAME_NETWORK} txHash={lastTxHash} variant="button" />
+    {#if nftItemUrl}
+      <button type="button" class="btn-primary" onclick={() => void openExternalUrl(nftItemUrl)}>
+        {explorerTxVerifyLabel(USERNAME_NETWORK)}
+      </button>
+    {/if}
+    {#if nftCollectionUrl}
+      <button type="button" class="btn-primary" onclick={() => void openExternalUrl(nftCollectionUrl)}>
+        {$t('profile.nfts.verifiedPactoUsers')}
+      </button>
     {/if}
     <button type="button" class="btn-primary" onclick={() => (rotateOpen = true)}>
       {pending ? $t('profile.nfts.managePendingTransfer') : $t('profile.nfts.rotateBoundAddress')}
@@ -235,6 +253,29 @@
     align-items: flex-start;
     gap: 10px;
     min-width: 0;
+  }
+
+  .username-nft-back {
+    align-self: flex-start;
+    min-height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    background: var(--bg-elevated);
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+
+  .username-nft-back:hover {
+    background: var(--bg-hover);
+    color: var(--text-primary);
+  }
+
+  .username-nft-back:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
   }
 
   .username-nft-title {

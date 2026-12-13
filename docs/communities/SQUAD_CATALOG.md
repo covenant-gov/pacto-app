@@ -10,7 +10,8 @@ Per-account squad and squad-pair rows live in **`squads`** (`pacto.db`), not `lo
 | `name` | Display name |
 | `kind` | `squad` or `squad-pair` |
 | `visibility` | Wire: `private` (Commons off) or `public` (Commons on). MLS squad is always private; this flag only enables discovery broadcasts. |
-| `commons_tags` | Optional last-used tag defaults (exactly 3 when set). Tags for an active broadcast are on the Nostr event. |
+| `commons_tags` | Optional last-used tag defaults (1–5 when set). Tags for an active broadcast are on the Nostr event. |
+| `region_code` | Optional Commons region leaf from `regions.json`. Public (Commons on) squads only; private clears it. Copied onto broadcasts, never onto kind 0 or MLS. |
 | `paired_squads` | JSON `[{id,name},{id,name}]` when squad-pair |
 | `channels` | JSON `[{name, groupId, order}]` |
 | `icon_url` | Optional Blossom HTTPS avatar. Set via the shared image picker at Organize Squad / pair create, or Dashboard → Status. Members sync through MLS `squad_identity_updated` on `#announcements` (last received wins) and optional `iconUrl` on `squad_invite`. Received values are stored only when they are `https://`. Blank on an intentional publish clears. |

@@ -24,10 +24,10 @@
     activeChannelId,
     activeHubChannelName,
     activeTopNavTab,
-    activeView,
     lastChannelBySquadId,
     lastHubChannelNameBySquadId,
   } from '../../stores/navigation';
+  import { openCommonsArea } from '../../lib/commons/open-commons-area';
   import {
     squads,
     parentsCreatingAnnouncements,
@@ -224,8 +224,7 @@
   }
 
   function exploreCommons() {
-    activeTopNavTab.set('commons');
-    activeView.set('hub');
+    openCommonsArea('explorer');
   }
 </script>
 

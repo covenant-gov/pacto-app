@@ -25,6 +25,8 @@
   import { currentUser } from '../../../stores/auth-session';
   import type { CommonsBroadcastLocalState } from '../../../lib/commons/types';
   import type { Squad } from '../../../stores/squads';
+  import CommonsRegionPicker from '../../commons/CommonsRegionPicker.svelte';
+  import InfoTip from '../../ui/InfoTip.svelte';
 
   interface Props {
     squad: Squad;
@@ -52,7 +54,9 @@
     iconUrl: squad.iconUrl,
     visibility: squad.visibility,
     commonsTags: squad.commonsTags,
+    regionCode: squad.regionCode,
   });
+  let regionCode: string | null = $state(squad.regionCode ?? null);
   const roleAllowed = $derived(canBroadcastSquad({ userNpub: $currentUser?.npub, squad: broadcastTarget }));
   const broadcastDeniedReason = $derived(
     broadcastSquadRoleDeniedReason({ userNpub: $currentUser?.npub, squad: broadcastTarget }) ??
@@ -70,6 +74,7 @@
     if (squad.id !== prevSquadId) {
       prevSquadId = squad.id;
       mode = squad.visibility === 'public' ? 'enabled' : 'disabled';
+      regionCode = squad.regionCode ?? null;
       refreshToken += 1;
     }
   });
@@ -110,6 +115,7 @@
           ...s,
           visibility: 'private',
           commonsTags: undefined,
+          regionCode: undefined,
         }));
         if (!result) {
           showToast(tFn('governance.broadcast.toastOffFailed'));
@@ -131,6 +137,14 @@
     } finally {
       savingMode = false;
     }
+  }
+
+  async function persistRegion(next: string | null) {
+    regionCode = next;
+    await persistSquadPatch(squad.id, (s) => ({
+      ...s,
+      regionCode: next ?? undefined,
+    }));
   }
 
   function openBroadcastModal() {
@@ -190,6 +204,15 @@
 
   {#if mode === 'enabled'}
     <p class="squad-broadcast-hint muted">{$t('governance.broadcast.enabledHint')}</p>
+    <span class="squad-broadcast-region-label">
+      {$t('commons.region.optional')}
+      <InfoTip text={$t('commons.region.publicTip')} ariaLabel={$t('commons.region.publicTipAria')} />
+    </span>
+    <CommonsRegionPicker
+      bind:value={regionCode}
+      disabled={savingMode}
+      onCommit={(code) => void persistRegion(code)}
+    />
 
     <div class="commons-personal squad-broadcast-status" aria-label={$t('governance.broadcast.statusAria')}>
       <div class="commons-personal-row">
@@ -310,6 +333,15 @@
     margin: 0 0 12px;
     font-size: 0.8125rem;
     line-height: 1.45;
+  }
+
+  .squad-broadcast-region-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.8125rem;
+    color: var(--text-secondary);
+    margin: 0 0 6px;
   }
 
   .squad-broadcast-status {

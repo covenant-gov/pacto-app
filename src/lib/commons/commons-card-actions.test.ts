@@ -16,6 +16,7 @@ import {
   dmChatsByNpub,
   newChatDraftMessage,
   newChatDraftNpub,
+  pinnedDmNpubs,
 } from '../../stores/dm';
 import { activeTopNavTab, activeView } from '../../stores/navigation';
 
@@ -136,6 +137,7 @@ describe('openCommonsUserDmRequest', () => {
   beforeEach(() => {
     dmChatsByNpub.set({});
     blockedDmNpubs.set(new Set());
+    pinnedDmNpubs.set(new Set());
     activeDmId.set(null);
     composingNewChat.set(false);
     newChatDraftNpub.set('');
@@ -173,6 +175,23 @@ describe('openCommonsUserDmRequest', () => {
     expect(get(newChatDraftNpub)).toBe('');
     expect(get(newChatDraftMessage)).toBe('');
     expect(get(activeTopNavTab)).toBe('dms');
+  });
+
+  it('opens a pinned friend on the Friends tab', () => {
+    pinnedDmNpubs.set(new Set([AUTHOR]));
+    dmChatsByNpub.set({
+      [AUTHOR]: {
+        npub: AUTHOR,
+        hasFromMe: true,
+        hasFromThem: true,
+        lastAt: 1,
+      },
+    });
+
+    openCommonsUserDmRequest(AUTHOR, 'Alice');
+
+    expect(get(activeDmTab)).toBe('friends');
+    expect(get(activeDmId)).toBe(AUTHOR);
   });
 
   it('does nothing when the author is blocked, even if a DM thread exists', () => {

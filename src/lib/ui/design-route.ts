@@ -11,7 +11,7 @@ export function crossedDesignBoundary(fromPathname: string, toPathname: string):
 /** Attribute-only. Does not write `pacto_theme`. */
 export function applyDesignPreviewThemeFromSession(): void {
 	if (typeof document === 'undefined') return;
-	let next = 'dark-techno';
+	let next = 'slate';
 	try {
 		const raw = sessionStorage.getItem(DESIGN_PREVIEW_THEME_KEY);
 		if (raw) next = raw;

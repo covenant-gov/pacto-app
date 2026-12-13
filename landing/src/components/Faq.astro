@@ -1,0 +1,42 @@
+---
+import { localePath, type Locale } from '../i18n';
+import type { LandingMessages } from '../i18n/types';
+
+interface Props {
+  locale: Locale;
+  home: LandingMessages['home'];
+}
+
+const { locale, home } = Astro.props;
+const gasHref = `${localePath(locale, 'how-it-works/')}#gas`;
+---
+
+<section class="section" id="faq" aria-labelledby="faq-title">
+  <div class="container">
+    <div class="section-lead reveal">
+      <h2 class="display section-title" id="faq-title">{home.faqTitle}</h2>
+    </div>
+    <div class="faq-list">
+      {
+        home.faqItems.map((item) => (
+          <details>
+            <summary>
+              <span class="faq-question">{item.question}</span>
+            </summary>
+            <div class="faq-answer">
+              <p>
+                {item.answer}
+                {item.gasLink && (
+                  <>
+                    {' '}
+                    <a href={gasHref}>{item.gasLink}</a>.
+                  </>
+                )}
+              </p>
+            </div>
+          </details>
+        ))
+      }
+    </div>
+  </div>
+</section>

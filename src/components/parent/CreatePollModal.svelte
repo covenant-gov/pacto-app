@@ -3,7 +3,8 @@
   import { get } from 'svelte/store';
   const tFn = get(t);
   import Modal from '../ui/Modal.svelte';
-  import type { ParentPoll, ParentPollOption } from '../../lib/parent/parent-polls';
+  import InfoTip from '../ui/InfoTip.svelte';
+  import type { ParentPoll, ParentPollOption, PollVoteMethod } from '../../lib/parent/parent-polls';
   import { getInvokeErrorMessage } from '../../lib/utils/tauri-errors';
 
   interface Props {
@@ -21,6 +22,10 @@
   let description = $state('');
   /** Editable labels; trimmed non-empty become options */
   let optionRows = $state<string[]>(['', '']);
+  let voteMethod = $state<PollVoteMethod>('single');
+  let maxSelectionsRaw = $state('');
+  let rankMode = $state<'all' | 'top'>('all');
+  let topNRaw = $state('');
   let saving = $state(false);
   let error = $state('');
 
@@ -28,6 +33,10 @@
     title = '';
     description = '';
     optionRows = ['', ''];
+    voteMethod = 'single';
+    maxSelectionsRaw = '';
+    rankMode = 'all';
+    topNRaw = '';
     error = '';
     saving = false;
   }
@@ -56,6 +65,28 @@
       error = tFn('governance.createPoll.errorOptions');
       return;
     }
+    let maxSelections: number | null = null;
+    if (voteMethod === 'multi' && maxSelectionsRaw.trim()) {
+      const n = Number(maxSelectionsRaw);
+      if (!Number.isInteger(n) || n < 1 || n > labels.length) {
+        error = tFn('governance.createPoll.errorMaxSelections');
+        return;
+      }
+      maxSelections = n;
+    }
+    let rankLimit: 'all' | number | null = null;
+    if (voteMethod === 'ranked') {
+      if (rankMode === 'all') {
+        rankLimit = 'all';
+      } else {
+        const n = Number(topNRaw);
+        if (!Number.isInteger(n) || n < 2 || n > labels.length) {
+          error = tFn('governance.createPoll.errorRankLimit');
+          return;
+        }
+        rankLimit = n;
+      }
+    }
     saving = true;
     error = '';
     const id =
@@ -68,7 +99,8 @@
           ? crypto.randomUUID()
           : `opt-${Math.random().toString(36).slice(2, 12)}`,
       label,
-      votes: 0,
+      weight: 0,
+      supporters: 0,
     }));
     const poll: ParentPoll = {
       id,
@@ -77,6 +109,9 @@
       description: description.trim(),
       options,
       createdAtMs: Date.now(),
+      voteMethod,
+      rankLimit,
+      maxSelections,
     };
     try {
       await Promise.resolve(onCreate(poll));
@@ -114,6 +149,65 @@
       rows="3"
       placeholder={$t('governance.createPoll.descriptionPlaceholder')}
     ></textarea>
+
+    <fieldset class="create-poll-method" disabled={saving}>
+      <legend class="modal-field-label">{$t('governance.createPoll.methodLabel')}</legend>
+      <label class="create-poll-method-option">
+        <input type="radio" name="poll-vote-method" value="single" bind:group={voteMethod} />
+        {$t('governance.createPoll.methodSingle')}
+      </label>
+      <label class="create-poll-method-option">
+        <input type="radio" name="poll-vote-method" value="multi" bind:group={voteMethod} />
+        {$t('governance.createPoll.methodMulti')}
+      </label>
+      <span class="create-poll-method-option">
+        <label>
+          <input type="radio" name="poll-vote-method" value="ranked" bind:group={voteMethod} />
+          {$t('governance.createPoll.methodRanked')}
+        </label>
+        <InfoTip
+          text={$t('governance.createPoll.rankedTip')}
+          ariaLabel={$t('governance.createPoll.rankedTipAria')}
+        />
+      </span>
+    </fieldset>
+
+    {#if voteMethod === 'multi'}
+      <label class="modal-field-label" for="poll-max-selections">{$t('governance.createPoll.maxSelectionsLabel')}</label>
+      <input
+        id="poll-max-selections"
+        type="text"
+        inputmode="numeric"
+        class="create-poll-input"
+        bind:value={maxSelectionsRaw}
+        disabled={saving}
+        placeholder={$t('governance.createPoll.maxSelectionsPlaceholder')}
+      />
+    {/if}
+
+    {#if voteMethod === 'ranked'}
+      <div class="create-poll-rank-limit">
+        <label class="create-poll-method-option">
+          <input type="radio" name="poll-rank-limit" value="all" bind:group={rankMode} />
+          {$t('governance.createPoll.rankAll')}
+        </label>
+        <label class="create-poll-method-option">
+          <input type="radio" name="poll-rank-limit" value="top" bind:group={rankMode} />
+          {$t('governance.createPoll.rankTopN')}
+        </label>
+        {#if rankMode === 'top'}
+          <label class="modal-field-label" for="poll-top-n">{$t('governance.createPoll.topNLabel')}</label>
+          <input
+            id="poll-top-n"
+            type="text"
+            inputmode="numeric"
+            class="create-poll-input"
+            bind:value={topNRaw}
+            disabled={saving}
+          />
+        {/if}
+      </div>
+    {/if}
 
     <p class="modal-field-label">{$t('governance.createPoll.choicesLabel')}</p>
     <ul class="create-poll-options" role="list">
@@ -186,6 +280,30 @@
     resize: vertical;
     min-height: 72px;
     font-family: inherit;
+  }
+
+  .create-poll-method {
+    border: 0;
+    margin: 12px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .create-poll-method-option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.875rem;
+    color: var(--text-primary);
+  }
+
+  .create-poll-rank-limit {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 12px;
   }
 
   .create-poll-options {

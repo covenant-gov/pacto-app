@@ -5,6 +5,7 @@
   import MessageAttachment from './MessageAttachment.svelte';
   import LinkPreview from './LinkPreview.svelte';
   import MessageActionsMenu from './MessageActionsMenu.svelte';
+  import MessageHoverActions from './MessageHoverActions.svelte';
   import MessageEditForm from './MessageEditForm.svelte';
   import MessageEditedLabel from './MessageEditedLabel.svelte';
   import { formatMessageTimestamp } from '../../lib/utils/message-formatting';
@@ -456,6 +457,29 @@
   role="listitem"
   aria-label={$t('messaging.message.fromAuthorAria', { values: { authorName: shownAuthorName } })}
 >
+  <div class="message-hover-slot" class:open={menuOpen}>
+    <MessageHoverActions
+      quickReactions={QUICK_REACTIONS}
+      reacted={quickReactedSet}
+      canEdit={editWindowOpen()}
+      canSaveToDocs={!!onSaveToDocs && !structuredNotice}
+      onQuickReact={handleQuickReact}
+      onMoreReactions={(anchor) => {
+        const rect = anchor.getBoundingClientRect();
+        void openMenu(rect.left, rect.bottom + 4).then(() => expandPicker());
+      }}
+      onReply={() => handleMenuReply(id)}
+      onCopy={() => handleMenuCopy(id, displayContent)}
+      onEdit={() => {
+        startEdit();
+      }}
+      onSaveToDocs={() => handleMenuSaveToDocs(id, displayContent)}
+      onMore={(anchor) => {
+        const rect = anchor.getBoundingClientRect();
+        void openMenu(rect.left, rect.bottom + 4);
+      }}
+    />
+  </div>
   <div class="avatar" aria-hidden={compact ? 'true' : undefined}>
     {#if !compact}
       {#if avatar}
@@ -802,6 +826,23 @@
 
   .message:hover {
     background: var(--bg-hover);
+  }
+
+  .message-hover-slot {
+    position: absolute;
+    top: 4px;
+    right: 8px;
+    z-index: 3;
+    max-width: calc(100% - 16px);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .message:hover .message-hover-slot,
+  .message:focus-within .message-hover-slot,
+  .message-hover-slot.open {
+    opacity: 1;
+    pointer-events: auto;
   }
 
   .avatar {

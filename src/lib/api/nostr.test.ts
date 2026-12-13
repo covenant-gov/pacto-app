@@ -16,6 +16,13 @@ import {
   getImagePreviewBase64,
   setNickname,
   toggleDmBlock,
+  reportDmPeer,
+  acceptDmRequest,
+  getDmMessagePolicy,
+  setDmMessagePolicy,
+  listDmRequestClassifyInputs,
+  setDmRequestTiers,
+  purgeStaleSpamDmRequests,
   queueProfileSync,
   queueProfileSyncForOpenDm,
   queueChatProfilesSync,
@@ -24,6 +31,7 @@ import {
   sendDmMessage,
   createGroupChat,
   listMlsGroups,
+  regenerateDeviceKeypackage,
   getSafe,
   setSafe,
   listParentTreasurySafes,
@@ -268,6 +276,42 @@ describe('toggleDmBlock', () => {
   });
 });
 
+describe('dm request trust commands', () => {
+  it('invokes report_dm_peer and never publishes a message', async () => {
+    mockedInvoke.mockResolvedValueOnce(undefined);
+    await reportDmPeer('npub1');
+    expect(mockedInvoke).toHaveBeenCalledTimes(1);
+    expect(mockedInvoke).toHaveBeenCalledWith('report_dm_peer', { npub: 'npub1' });
+    expect(mockedInvoke.mock.calls.some((c) => c[0] === 'message')).toBe(false);
+  });
+
+  it('invokes accept_dm_request with npubs', async () => {
+    mockedInvoke.mockResolvedValueOnce(undefined);
+    await acceptDmRequest(['npub1', 'npub2']);
+    expect(mockedInvoke).toHaveBeenCalledWith('accept_dm_request', { npubs: ['npub1', 'npub2'] });
+  });
+
+  it('reads and writes dm message policy', async () => {
+    mockedInvoke.mockResolvedValueOnce('squads');
+    await expect(getDmMessagePolicy()).resolves.toBe('squads');
+    mockedInvoke.mockResolvedValueOnce(undefined);
+    await setDmMessagePolicy('nobody');
+    expect(mockedInvoke).toHaveBeenCalledWith('set_dm_message_policy', { policy: 'nobody' });
+  });
+
+  it('lists classify inputs, writes tiers, and purges spam', async () => {
+    mockedInvoke.mockResolvedValueOnce([]);
+    await expect(listDmRequestClassifyInputs()).resolves.toEqual([]);
+    mockedInvoke.mockResolvedValueOnce(undefined);
+    await setDmRequestTiers([{ peerNpub: 'npub1', tier: 'spam', verifiedUsername: false }]);
+    expect(mockedInvoke).toHaveBeenCalledWith('set_dm_request_tiers', {
+      rows: [{ peerNpub: 'npub1', tier: 'spam', verifiedUsername: false }],
+    });
+    mockedInvoke.mockResolvedValueOnce(['npub1']);
+    await expect(purgeStaleSpamDmRequests()).resolves.toEqual(['npub1']);
+  });
+});
+
 describe('queueProfileSync', () => {
   it('invokes queue_profile_sync with defaults', async () => {
     mockedInvoke.mockResolvedValueOnce(undefined);
@@ -411,6 +455,19 @@ describe('listMlsGroups', () => {
     const result = await listMlsGroups();
     expect(mockedInvoke).toHaveBeenCalledWith('list_mls_groups');
     expect(result).toEqual(['g1', 'g2']);
+  });
+});
+
+describe('regenerateDeviceKeypackage', () => {
+  it('publishes a fresh rather than cached KeyPackage for restoration', async () => {
+    mockedInvoke.mockResolvedValueOnce({ id: 'fresh-keypackage' });
+    await regenerateDeviceKeypackage();
+    expect(mockedInvoke).toHaveBeenCalledWith('regenerate_device_keypackage', { cache: false });
+  });
+
+  it('propagates publication failure instead of authorizing restoration', async () => {
+    mockedInvoke.mockRejectedValueOnce(new Error('relay unavailable'));
+    await expect(regenerateDeviceKeypackage()).rejects.toThrow('relay unavailable');
   });
 });
 
@@ -707,6 +764,9 @@ describe('sendDashboardPollCreate', () => {
       title: 'Title',
       description: 'Desc',
       options: [{ id: 'o1', label: 'Yes' }],
+      voteMethod: null,
+      rankLimit: null,
+      maxSelections: null,
     });
   });
 });
@@ -718,13 +778,13 @@ describe('sendDashboardPollVote', () => {
       mlsGroupId: 'g1',
       parentId: 'parent-1',
       pollId: 'p1',
-      optionId: 'o1',
+      optionIds: ['o1', 'o2'],
     });
     expect(mockedInvoke).toHaveBeenCalledWith('send_dashboard_poll_vote', {
       mlsGroupId: 'g1',
       parentId: 'parent-1',
       pollId: 'p1',
-      optionId: 'o1',
+      optionIds: ['o1', 'o2'],
     });
   });
 });

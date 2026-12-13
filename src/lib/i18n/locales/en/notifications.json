@@ -46,5 +46,9 @@
 	"notifications.catchup.openAria": "Open",
 	"notifications.catchup.resolveAria": "Clear",
 	"notifications.catchup.resolveError": "Could not clear that item.",
-	"notifications.catchup.markAllError": "Could not mark all as read."
+	"notifications.catchup.markAllError": "Could not mark all as read.",
+	"notifications.catchup.openFullView": "Open full view",
+	"notifications.catchup.actionSuccess": "Done.",
+	"notifications.catchup.actionUnavailable": "That action is not available right now.",
+	"notifications.catchup.action.mintHat": "Mint hat"
 }

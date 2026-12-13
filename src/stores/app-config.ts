@@ -17,6 +17,7 @@ export const AppConfigSchema = z.object({
   squadNameMaxLength: z.number().int().positive(),
   channelNameMaxLength: z.number().int().positive(),
   commonsMaxTags: z.number().int().positive(),
+  commonsMaxSquadSlots: z.number().int().positive(),
   deploySafeMaxSigners: z.number().int().positive(),
   roleLabelMaxLength: z.number().int().positive(),
   walletAccountLabelMaxLength: z.number().int().positive(),
@@ -35,7 +36,8 @@ export type AppConfig = z.infer<typeof AppConfigSchema>;
 export const DEFAULT_APP_CONFIG: AppConfig = {
   squadNameMaxLength: 50,
   channelNameMaxLength: 35,
-  commonsMaxTags: 3,
+  commonsMaxTags: 5,
+  commonsMaxSquadSlots: 3,
   deploySafeMaxSigners: 10,
   roleLabelMaxLength: 32,
   walletAccountLabelMaxLength: 64,

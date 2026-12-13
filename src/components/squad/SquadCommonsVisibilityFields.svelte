@@ -1,6 +1,7 @@
 <script lang="ts">
   import { t } from 'svelte-i18n';
   import CommonsTagPicker from '../commons/CommonsTagPicker.svelte';
+  import CommonsRegionPicker from '../commons/CommonsRegionPicker.svelte';
   import InfoTip from '../ui/InfoTip.svelte';
   import type { SquadVisibility } from '../../stores/squads';
 
@@ -8,12 +9,14 @@
     visibility = $bindable('private'),
     tags = $bindable([]),
     tagError = $bindable(''),
+    regionCode = $bindable(null as string | null),
     fieldsetName = 'squad-commons',
     disabled = false,
   }: {
     visibility?: SquadVisibility;
     tags?: string[];
     tagError?: string;
+    regionCode?: string | null;
     fieldsetName?: string;
     disabled?: boolean;
   } = $props();
@@ -22,6 +25,7 @@
     visibility = 'private';
     tags = [];
     tagError = '';
+    regionCode = null;
   }
 </script>
 
@@ -49,6 +53,11 @@
   {#if tagError}
     <p class="commons-tags-error" role="alert">{tagError}</p>
   {/if}
+  <span class="commons-tags-label commons-region-label">
+    {$t('commons.region.optional')}
+    <InfoTip text={$t('commons.region.publicTip')} ariaLabel={$t('commons.region.publicTipAria')} />
+  </span>
+  <CommonsRegionPicker bind:value={regionCode} {disabled} />
 {/if}
 
 <style>
@@ -86,6 +95,13 @@
     font-weight: 500;
     color: var(--text-secondary);
     margin-bottom: 6px;
+  }
+
+  .commons-region-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 12px;
   }
 
   .commons-tags-error {

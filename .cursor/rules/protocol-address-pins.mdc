@@ -1,0 +1,46 @@
+---
+description: Protocol addresses live in one JSON book; only SPONSOR_FUNDING may paste sponsorship hex
+alwaysApply: true
+---
+
+# Protocol address pins
+
+## Source of truth
+
+Live Covenant/Pacto deploy pins (factories, paymasters, pools, EntryPoint, EIP-7702 impl, Safe/gov infra) live only in:
+
+**`src/lib/evm/pacto-protocol-addresses.json`**
+
+Normative process: [`docs/wallet/PROTOCOL_ADDRESS_BOOK.md`](../../docs/wallet/PROTOCOL_ADDRESS_BOOK.md). Sync via `scripts/sync-protocol-addresses.mjs`. After a book write, fully restart Tauri.
+
+## Do
+
+- Read pins from that JSON in Rust (`include_str!`) and TS (`pacto-protocol-addresses.ts` / helpers).
+- In other docs, point at the JSON (or `jq` snippets) — do not paste live `0x…` deploy hex.
+- Keep public protocol addresses out of `.env` / `.env.example` (see [brief-inline-commentary](brief-inline-commentary.mdc)).
+
+## Sole paste exception
+
+**[`docs/wallet/SPONSOR_FUNDING.md`](../../docs/wallet/SPONSOR_FUNDING.md)** may duplicate **Sepolia sponsorship funding** addresses for Etherscan copy-paste.
+
+Allowed there only:
+
+- Global: `bootstrapMintPool`, `globalSponsorPool`, `pactoGlobalPaymaster`
+- Squad shared: `paymaster`, `factory` (stake)
+- Shared EntryPoint used by those paymasters
+
+When the address book changes for any of those keys, **refresh that table in the same change**. Do not let the snapshot drift.
+
+## Do not
+
+- Add a second “address dump” doc, README table, PR template, smoke checklist, or comment block of live protocol hex.
+- Widen `SPONSOR_FUNDING.md` with non-funding pins (NFT, registries, Hats masters, Safe singleton, deployer, retired clones, etc.).
+- Copy live hex into tests or encoding vectors — load from the JSON / fixtures that import it.
+- Treat approving a plan or “ops convenience” as permission to paste hex elsewhere.
+
+```text
+❌ BAD — OPERATOR_SMOKE or another doc grows a full Sepolia address table
+❌ BAD — SPONSOR_FUNDING lists navePirataFactory / hats / Safe proxy “for completeness”
+✅ GOOD — SPONSOR_FUNDING only lists contracts you deposit/stake for sponsorship
+✅ GOOD — other docs: link the JSON + jq, or link SPONSOR_FUNDING for funding hex
+```

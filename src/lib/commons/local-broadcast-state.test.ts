@@ -70,6 +70,7 @@ describe('local-broadcast-state', () => {
       tags: ['neo'],
       message: 'Hello',
       audience: 'active_user',
+      slot: 'user',
     });
   });
 
@@ -80,7 +81,7 @@ describe('local-broadcast-state', () => {
     const raw = localStorage.getItem(storedKey());
     expect(raw).toBeTruthy();
     const map = JSON.parse(raw!);
-    expect(map['user:npub1author']).toEqual(localStateFromDto(dto));
+    expect(map['user:npub1author:user']).toEqual(localStateFromDto(dto));
   });
 
   it('clearCommonsBroadcastLocalState removes the keyed entry', () => {
@@ -89,7 +90,7 @@ describe('local-broadcast-state', () => {
     clearCommonsBroadcastLocalState('user', 'npub1author');
 
     const map = JSON.parse(localStorage.getItem(storedKey()) ?? '{}');
-    expect('user:npub1author' in map).toBe(false);
+    expect('user:npub1author:user' in map).toBe(false);
   });
 
   it('getActiveCommonsBroadcastLocalState returns the state when not expired', () => {

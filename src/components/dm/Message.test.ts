@@ -487,3 +487,17 @@ describe('Message caption body', () => {
     expect(screen.getByText('caption probe one')).toBeTruthy();
   });
 });
+
+describe('Message hover actions', () => {
+  it('exposes Reply and Copy on the hover toolbar', async () => {
+    const onReply = vi.fn();
+    const onCopy = vi.fn();
+    render(Message, { props: { id: 'msg-hover', content: 'hello there', onReply, onCopy } });
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Reply' }));
+    expect(onReply).toHaveBeenCalledWith('msg-hover');
+
+    await fireEvent.click(screen.getByRole('button', { name: 'Copy' }));
+    expect(onCopy).toHaveBeenCalledWith('msg-hover', 'hello there');
+  });
+});

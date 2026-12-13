@@ -76,30 +76,28 @@ describe('theme', () => {
 
   it('lists the five known theme ids', () => {
     expect(THEME_OPTIONS.map((o) => o.value).sort()).toEqual(
-      ['aztec', 'dark-techno', 'midnight', 'techno', 'union'].sort(),
+      ['brine', 'fog', 'nightwatch', 'slate', 'trench'].sort(),
     );
   });
 
-  it('maps paired light/dark skins to settings.theme.* label keys', () => {
-    expect(THEME_OPTIONS.find((o) => o.value === 'techno')?.labelKey).toBe('settings.theme.techno');
-    expect(THEME_OPTIONS.find((o) => o.value === 'dark-techno')?.labelKey).toBe(
-      'settings.theme.darkTechno',
-    );
+  it('maps skins to settings.theme.* label keys', () => {
+    expect(THEME_OPTIONS.find((o) => o.value === 'slate')?.labelKey).toBe('settings.theme.slate');
+    expect(THEME_OPTIONS.find((o) => o.value === 'fog')?.labelKey).toBe('settings.theme.fog');
   });
 
   it('stores and applies a valid theme', () => {
-    setTheme('union');
-    expect(get(theme)).toBe('union');
-    expect(storage.get('pacto_theme')).toBe('union');
-    expect(documentAttribute).toBe('union');
+    setTheme('brine');
+    expect(get(theme)).toBe('brine');
+    expect(storage.get('pacto_theme')).toBe('brine');
+    expect(documentAttribute).toBe('brine');
   });
 
   it('marks the expected themes as dark', () => {
     expect([...DARK_THEME_IDS].sort()).toEqual(
-      ['aztec', 'dark-techno', 'midnight', 'union'].sort(),
+      ['brine', 'nightwatch', 'slate', 'trench'].sort(),
     );
-    expect(isDarkTheme('techno')).toBe(false);
-    expect(isDarkTheme('dark-techno')).toBe(true);
+    expect(isDarkTheme('fog')).toBe(false);
+    expect(isDarkTheme('slate')).toBe(true);
   });
 
   it('ignores invalid theme values', () => {
@@ -111,8 +109,8 @@ describe('theme', () => {
 
   it('reads a stored valid theme', () => {
     expect(getStoredTheme()).toBeNull();
-    storage.set('pacto_theme', 'midnight');
-    expect(getStoredTheme()).toBe('midnight');
+    storage.set('pacto_theme', 'nightwatch');
+    expect(getStoredTheme()).toBe('nightwatch');
   });
 
   it('returns null for missing or invalid stored themes', () => {
@@ -127,7 +125,7 @@ describe('theme', () => {
   });
 
   it('skips window chrome sync outside Tauri', async () => {
-    await syncWindowChrome('dark-techno');
+    await syncWindowChrome('slate');
     expect(windowApi.setBackgroundColor).not.toHaveBeenCalled();
     expect(windowApi.setTheme).not.toHaveBeenCalled();
   });
@@ -136,11 +134,11 @@ describe('theme', () => {
     vi.stubGlobal('window', { __TAURI__: {} });
     elevatedToken = '#152238';
 
-    await syncWindowChrome('union');
+    await syncWindowChrome('brine');
     expect(windowApi.setBackgroundColor).toHaveBeenCalledWith('#152238');
     expect(windowApi.setTheme).toHaveBeenCalledWith('dark');
 
-    await syncWindowChrome('techno');
+    await syncWindowChrome('fog');
     expect(windowApi.setTheme).toHaveBeenCalledWith('light');
   });
 });

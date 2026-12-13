@@ -1,0 +1,62 @@
+/* Harbor Fog — light. Cool paper, teal brand. Typography: app.css. */
+[data-theme="fog"] {
+  color-scheme: light;
+
+  --bg-page: #eef2f5;
+  --bg-panel: #e2e8ed;
+  --bg-elevated: #f9fbfc;
+  --bg-hover: #d5dde4;
+
+  --text-primary: #0f1a22;
+  --text-secondary: #35444f;
+  --text-muted: #55646f;
+
+  --border: #c6d0d8;
+  --border-subtle: #d9dfe5;
+
+  --brand: #0e7490;
+  --brand-hover: #0b5f77;
+  --on-brand: #ffffff;
+  --brand-soft: rgba(14, 116, 144, 0.12);
+  --brand-line: rgba(14, 116, 144, 0.34);
+  --danger: #be123c;
+  --success: #15803d;
+  --warning: #9a4a06;
+  --success-soft: rgba(21, 128, 61, 0.13);
+  --warning-soft: rgba(154, 74, 6, 0.12);
+  --danger-soft: rgba(190, 18, 60, 0.12);
+  --notif: #be123c;
+  --on-notif: #ffffff;
+  --on-success: #ffffff;
+  --shell-rail-bg: #cdd5dc;
+  --user-strip-bg: #cdd5dc;
+  --gov-avatar-bg: #c6e8d4;
+  --role-quartermaster: #35444f;
+  --role-community-manager: #0f1a22;
+  --mention-accent: #9a4a06;
+  --danger-muted-fg: #9f1239;
+  --art-ink: #0f1a22;
+  --art-paper: #dce6ec;
+  --art-accent: #0e7490;
+
+  --code-bg: var(--bg-elevated);
+  --code-border: var(--border-subtle);
+  --blockquote-border: var(--brand);
+  --spoiler-bg: var(--text-primary);
+  --reply-border: var(--brand);
+
+  --icon-dropdown-filter: brightness(0);
+
+  --channel-active-bg: #e2e8ed;
+  --channel-active-fg: #0f1a22;
+  --dither-fill: color-mix(in oklch, var(--brand) 58%, var(--bg-panel));
+
+  --commons-tile-scrim-top: rgba(0, 0, 0, 0.04);
+  --commons-tile-scrim-mid: rgba(0, 0, 0, 0.1);
+  --commons-tile-scrim-bottom: rgba(0, 0, 0, 0.34);
+  --commons-tile-veil: rgba(249, 251, 252, 0.42);
+  --commons-tile-art-filter: brightness(1.12) contrast(1.03) saturate(1.08);
+  --commons-tile-text: #fff;
+  --commons-tile-title-shadow: 0 1px 8px rgba(0, 0, 0, 0.72);
+  --commons-tile-desc-shadow: 0 1px 6px rgba(0, 0, 0, 0.75);
+}

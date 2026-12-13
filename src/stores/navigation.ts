@@ -1,10 +1,13 @@
 import { get, writable } from 'svelte/store';
 import { SETTINGS_CHANNEL_ID } from '../lib/squad/hub-channel-names';
 import type { SquadNetworkSlot } from '../lib/squad/squad-network';
+import { closeCatchUpDrawer, focusCatchUpBell } from './catch-up';
 import { persistenceKey } from './persistence-context';
 import { squads } from './squads';
 
-export type TopNavTab = 'commons' | 'dms' | 'squads' | 'catchup';
+export type TopNavTab = 'commons' | 'dms' | 'squads';
+/** Icon order in the top bar. Shortcuts are ⌘1 DMs, ⌘2 Squads, ⌘3 Commons. */
+export const TOP_NAV_SPACES: readonly TopNavTab[] = ['dms', 'squads', 'commons'];
 export const DEFAULT_TOP_NAV_TAB: TopNavTab = 'squads';
 export const activeTopNavTab = writable<TopNavTab>(DEFAULT_TOP_NAV_TAB);
 
@@ -13,13 +16,12 @@ export const activeChannelId = writable<string | null>(null);
 /** Disambiguates the selected hub row when multiple channels share one MLS group id. */
 export const activeHubChannelName = writable<string | null>(null);
 
-export type ViewType = 'hub' | 'profile' | 'settings';
+export type ViewType = 'hub' | 'profile' | 'wallet' | 'settings' | 'catch-up';
 export const activeView = writable<ViewType>('hub');
 
-/** Profile and Settings hide the DM/squad list. */
-export function isAccountChromeView(view: ViewType): boolean {
-  return view === 'profile' || view === 'settings';
-}
+/** Which account surface the avatar menu opened. */
+export type AccountDestination = 'profile' | 'wallet' | 'settings' | 'security';
+export const accountDestination = writable<AccountDestination | null>(null);
 
 function clearHubSelectionForAccountView() {
   activeChannelId.set(null);
@@ -28,12 +30,28 @@ function clearHubSelectionForAccountView() {
 
 export function openAccountProfile() {
   clearHubSelectionForAccountView();
+  accountDestination.set('profile');
   activeView.set('profile');
 }
 
-export function openAccountSettings() {
+export function openAccountWallet() {
   clearHubSelectionForAccountView();
+  accountDestination.set('wallet');
+  activeView.set('wallet');
+}
+
+export function openAccountSettings(destination: 'settings' | 'security' = 'settings') {
+  clearHubSelectionForAccountView();
+  accountDestination.set(destination);
   activeView.set('settings');
+}
+
+/** Full Catch up list in the main pane. Not a top-nav space. */
+export function openCatchUpFullView() {
+  closeCatchUpDrawer();
+  accountDestination.set(null);
+  activeView.set('catch-up');
+  focusCatchUpBell();
 }
 
 /** #governance segmented mode; unknown persisted values reset to `status`. */

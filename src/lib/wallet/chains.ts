@@ -95,12 +95,37 @@ export function parseSupportedChainId(raw: string | undefined | null): Supported
   return tryParseSupportedChainId(raw) ?? 'sepolia';
 }
 
+function explorerOrigin(chainId: SupportedChainId): string {
+  const raw = SUPPORTED_CHAINS[chainId]?.blockExplorers?.default?.url;
+  return typeof raw === 'string' ? raw.replace(/\/$/, '') : '';
+}
+
 /** Block explorer "address" URL for wallet/Safe deep links (opens in system browser). */
 export function explorerAddressUrl(chainId: SupportedChainId, address: string): string {
-  const raw = SUPPORTED_CHAINS[chainId]?.blockExplorers?.default?.url;
-  const base = typeof raw === 'string' ? raw.replace(/\/$/, '') : '';
+  const base = explorerOrigin(chainId);
   if (!base || !address.trim()) return '';
   return `${base}/address/${address.trim()}`;
+}
+
+/** ERC-721 item on the block explorer (`/nft/{contract}/{tokenId}`). */
+export function explorerNftItemUrl(
+  chainId: SupportedChainId,
+  contract: string,
+  tokenId: string,
+): string {
+  const base = explorerOrigin(chainId);
+  const addr = contract.trim();
+  const id = tokenId.trim();
+  if (!base || !addr || !id) return '';
+  return `${base}/nft/${addr}/${id}`;
+}
+
+/** ERC-721 contract page on the block explorer (`/token/{contract}`). */
+export function explorerNftContractUrl(chainId: SupportedChainId, contract: string): string {
+  const base = explorerOrigin(chainId);
+  const addr = contract.trim();
+  if (!base || !addr) return '';
+  return `${base}/token/${addr}`;
 }
 
 /**

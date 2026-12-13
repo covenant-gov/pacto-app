@@ -14,6 +14,7 @@ export interface PublicSquadBroadcastTarget {
   iconUrl?: string;
   visibility?: SquadVisibility;
   commonsTags?: string[];
+  regionCode?: string;
 }
 
 export function isPublicSquadForCommonsBroadcast(squad: PublicSquadBroadcastTarget): boolean {

@@ -91,6 +91,8 @@ Requester → inbox (gift wrap). Holders unwrap and fan out to MLS:
 }
 ```
 
+Optional `type: "public_event_rsvp"` (with `broadcastEventId` = public NIP-52 event id, plus `publicEventD` / `mlsEventId` as needed) marks an **in-person Commons RSVP approval** request. Holders record it on the public-event RSVP queue and **do not** fan it into MLS `#join-requests`. Approving sends the MLS street address to the guest via a normal NIP-17 DM — see [`COMMONS.md`](./COMMONS.md) public events.
+
 ### `pacto.squad.join_request.v1` → `join_requests`
 
 ```json

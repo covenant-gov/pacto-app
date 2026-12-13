@@ -15,7 +15,8 @@ describe('app-config command wrappers', () => {
     const dto: AppConfigDto = {
       squadNameMaxLength: 50,
       channelNameMaxLength: 50,
-      commonsMaxTags: 3,
+      commonsMaxTags: 5,
+      commonsMaxSquadSlots: 3,
       deploySafeMaxSigners: 10,
       roleLabelMaxLength: 32,
       walletAccountLabelMaxLength: 64,

@@ -4735,28 +4735,38 @@ pub async fn edit_message(
     }
 
     // Update local state
-    let mut state = STATE.lock().await;
-    if let Some(chat) = state.chats.iter_mut().find(|c| c.id == chat_id) {
-        if let Some(msg) = chat.messages.iter_mut().find(|m| m.id == message_id) {
-            if !msg.apply_edit(&edit_id, new_content, edited_at_ms) {
-                return Ok(edit_id);
+    {
+        let mut state = STATE.lock().await;
+        if let Some(chat) = state.chats.iter_mut().find(|c| c.id == chat_id) {
+            if let Some(msg) = chat.messages.iter_mut().find(|m| m.id == message_id) {
+                if !msg.apply_edit(&edit_id, new_content, edited_at_ms) {
+                    return Ok(edit_id);
+                }
+
+                // Clear preview metadata (URL may have changed or been removed)
+                msg.preview_metadata = None;
+
+                // Emit update to frontend
+                if let Some(handle) = TAURI_APP.get() {
+                    handle
+                        .emit(
+                            "message_update",
+                            serde_json::json!({
+                                "old_id": &message_id,
+                                "message": &msg,
+                                "chat_id": &chat_id
+                            }),
+                        )
+                        .ok();
+                }
             }
+        }
+    }
 
-            // Clear preview metadata (URL may have changed or been removed)
-            msg.preview_metadata = None;
-
-            // Emit update to frontend
-            if let Some(handle) = TAURI_APP.get() {
-                handle
-                    .emit(
-                        "message_update",
-                        serde_json::json!({
-                            "old_id": &message_id,
-                            "message": &msg,
-                            "chat_id": &chat_id
-                        }),
-                    )
-                    .ok();
+    if chat_id.starts_with("npub1") {
+        if let Some(handle) = TAURI_APP.get() {
+            if let Err(e) = crate::db::recompute_dm_row_preview(handle, &chat_id).await {
+                eprintln!("[DM] row preview edit: {}", e);
             }
         }
     }

@@ -1,0 +1,78 @@
+---
+import { getMessages, type Locale } from '../../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const { shared, governance: m } = getMessages(locale).mocks;
+---
+
+<figure class="app-mock-figure">
+  <div class="app-mock na hm" data-theme="nightwatch" role="img" aria-label={m.aria}>
+    <div class="na-head">
+      <span class="na-title">{m.title}</span>
+      <span class="na-seg"><span>{shared.live}</span><span class="is-active">{shared.wargame}</span></span>
+    </div>
+    <div class="na-meta">
+      <p>{m.meta}</p>
+      <span class="na-tabs">
+        <span>{shared.tabStatus}</span>
+        <span class="is-active">{shared.tabGovernance}</span>
+        <span>{shared.tabTreasury}</span>
+        <span>{shared.tabCrew}</span>
+      </span>
+    </div>
+    <div class="hm-tree">
+      <div class="hm-row hm-row--1">
+        <div class="hm-hat">
+          <p class="hm-id">3661</p>
+          <p class="hm-name">{m.topHatName}</p>
+          <p class="hm-wear"><u>{m.topHatWearer}</u><span>{m.of1}</span></p>
+        </div>
+      </div>
+      <div class="hm-row hm-row--3">
+        <div class="hm-hat">
+          <p class="hm-id">3661.3</p>
+          <p class="hm-name">{m.taName}</p>
+          <p class="hm-wear"><u>{m.taWearer}</u><span>{m.of1}</span></p>
+          <div class="hm-btns">
+            <span class="hm-btn">{m.submitProposal}</span>
+            <span class="hm-btn">{m.voteMode}</span>
+          </div>
+        </div>
+        <div class="hm-hat">
+          <p class="hm-id">3661.2</p>
+          <p class="hm-name">{m.qmName}</p>
+          <p class="hm-wear"><u>{m.qmWearer}</u><span>{m.of1}</span></p>
+          <div class="hm-btns">
+            <span class="hm-btn">{m.proposeOffboard}</span>
+          </div>
+        </div>
+        <div class="hm-hat">
+          <p class="hm-id">3661.1</p>
+          <p class="hm-name">{m.mutinyName}</p>
+          <p class="hm-wear"><u>{m.mutinyWearer}</u><span>{m.of1}</span></p>
+          <div class="hm-btns">
+            <span class="hm-btn">{m.startMutiny}</span>
+          </div>
+        </div>
+      </div>
+      <div class="hm-row hm-row--3">
+        <span></span>
+        <div class="hm-hat is-you">
+          <p class="hm-id">3661.2.1</p>
+          <p class="hm-name">{m.crewName}</p>
+          <p class="hm-wear"><u>{m.crewWearer}</u><span>{m.crewCount}</span></p>
+        </div>
+        <div class="hm-hat">
+          <p class="hm-id">3661.1.1</p>
+          <p class="hm-name">{m.captainName}</p>
+          <p class="hm-wear"><u>{m.captainWearer}</u><span>{m.of1}</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+  <figcaption><span>{shared.captionNightWatch}</span><span>{m.caption2}</span></figcaption>
+</figure>

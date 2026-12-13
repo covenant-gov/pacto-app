@@ -156,8 +156,114 @@ describe('WalletTransferStubModal prefill guard', () => {
     );
   });
 
-  it('does not fetch USD prices on sepolia', async () => {
+  it('unlocks Confirm from a request payee when peer exchange has not landed', async () => {
+    backupVerified.set(true);
+    const to = '0x3333333333333333333333333333333333333333';
+    vi.mocked(walletBuildAndSendTransaction).mockResolvedValue({
+      ok: true,
+      result: { txHash: '0xdef', network: 'mainnet', chainId: 1 },
+    });
+    render(WalletTransferStubModal, {
+      props: {
+        mode: 'send',
+        npub: 'npub1peer',
+        peerDisplayName: 'Peer',
+        onClose: vi.fn(),
+        postDmPlaintext: vi.fn(async () => true),
+        peerWalletReady: false,
+        formPrefill: prefill({ toEvmAddress: to }),
+      },
+    });
+
+    const confirm = screen.getByRole('button', { name: 'Confirm' }) as HTMLButtonElement;
+    expect(confirm.disabled).toBe(false);
+    expect(
+      screen.queryByText('Share addresses with Peer before this payment can send.'),
+    ).toBeNull();
+
+    await fireEvent.click(confirm);
+
+    expect(walletBuildAndSendTransaction).toHaveBeenCalledWith(
+      'npub1peer',
+      'mainnet',
+      'ETH',
+      '1.5',
+      undefined,
+      to,
+      false,
+    );
+  });
+
+  it('keeps Confirm blocked when peer exchange is missing and no request payee', async () => {
+    render(WalletTransferStubModal, {
+      props: {
+        mode: 'send',
+        npub: 'npub1peer',
+        peerDisplayName: 'Peer',
+        onClose: vi.fn(),
+        peerWalletReady: false,
+        formPrefill: prefill({ toEvmAddress: '' }),
+      },
+    });
+
+    expect((screen.getByRole('button', { name: 'Confirm' }) as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+    expect(
+      screen.getByText('Share addresses with Peer before this payment can send.'),
+    ).toBeTruthy();
+  });
+
+  it('clears the token amount when the dollar field is cleared or invalid', async () => {
+    vi.mocked(getWalletUsdSpotPrices).mockResolvedValue({
+      ok: true,
+      prices: {
+        ethUsd: 3500,
+        usdcUsd: 1,
+        usdtUsd: 1,
+        source: 'chainlink',
+        feedNetwork: 'ethereum-mainnet',
+        fetchedAtMsEpoch: 1,
+      },
+    });
+    render(WalletTransferStubModal, {
+      props: {
+        mode: 'send',
+        npub: 'npub1peer',
+        peerDisplayName: 'Peer',
+        onClose: vi.fn(),
+        peerWalletReady: true,
+      },
+    });
+    await Promise.resolve();
+    await Promise.resolve();
+
+    const usdInput = screen.getByLabelText('Approximate amount in US dollars') as HTMLInputElement;
+    const amountInput = screen.getByLabelText('Amount') as HTMLInputElement;
+    const confirm = screen.getByRole('button', { name: 'Confirm' }) as HTMLButtonElement;
+
+    await fireEvent.input(usdInput, { target: { value: '3500' } });
+    expect(amountInput.value).toBe('1');
+    expect(confirm.disabled).toBe(false);
+
+    await fireEvent.input(usdInput, { target: { value: '' } });
+    expect(amountInput.value).toBe('');
+    expect(confirm.disabled).toBe(true);
+
+    await fireEvent.input(usdInput, { target: { value: '3500' } });
+    expect(amountInput.value).toBe('1');
+
+    await fireEvent.input(usdInput, { target: { value: '12.5abc' } });
+    expect(amountInput.value).toBe('');
+    expect(confirm.disabled).toBe(true);
+  });
+
+  it('prices a sepolia amount from the mainnet spot', async () => {
     vi.mocked(getWalletUsdSpotPrices).mockClear();
+    vi.mocked(getWalletUsdSpotPrices).mockResolvedValue({
+      ok: false,
+      message: 'not fetched in test',
+    });
     render(WalletTransferStubModal, {
       props: {
         mode: 'send',
@@ -168,6 +274,7 @@ describe('WalletTransferStubModal prefill guard', () => {
       },
     });
     await Promise.resolve();
-    expect(getWalletUsdSpotPrices).not.toHaveBeenCalled();
+    await Promise.resolve();
+    expect(getWalletUsdSpotPrices).toHaveBeenCalledWith('mainnet');
   });
 });

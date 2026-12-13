@@ -20,7 +20,7 @@ Live production shell map (stores, libs, dashboards): [docs/shell/LAYOUT.md](../
 
 - UI primitives: **shadcn-svelte** under `src/lib/components/ui` (`components.json`).
 - Icons: `@lucide/svelte`.
-- Fonts: Instrument Sans (`--font-ui`); JetBrains Mono (`--font-mono-family`) for keys, addresses, chain IDs, technical data.
+- Fonts: Manrope (`--font-ui`); DM Mono (`--font-mono-family`) for keys, addresses, chain IDs, technical data.
 - Themes: `[data-theme="<id>"]` on `<html>`. Registry: `src/stores/theme.ts`.
 - New `.svelte` files: Svelte 5 runes (`$props`, `$state`, `$derived`). No `export let` / `on:` / slots in new files.
 - Stores stay on `svelte/store`. Do not convert store modules to runes.

@@ -8,7 +8,8 @@
   import { resolveShownName } from '../../lib/username/shown-name';
   import VerifiedName from '../profile/VerifiedName.svelte';
   import { usernameState } from '../../stores/username';
-  import { commonsTagGradient } from '../../lib/commons/tag-catalog';
+  import TopicArt from './TopicArt.svelte';
+  import TopicChip from './TopicChip.svelte';
   import {
     cancelUserCommonsBroadcast,
     fetchActiveUserCommonsBroadcast,
@@ -120,7 +121,6 @@
       type="button"
       class="commons-personal-avatar"
       class:is-active={hasActive}
-      style={avatarSrc ? '' : `background-image: ${commonsTagGradient(npub || displayName)}`}
       aria-label={$t('commons.personal.profileSettings')}
       title={$t('commons.personal.profileSettings')}
       onclick={openProfile}
@@ -128,6 +128,7 @@
       {#if avatarSrc}
         <img src={avatarSrc} alt="" loading="lazy" decoding="async" />
       {:else}
+        <TopicArt variant="avatar" slug={npub || displayName} />
         <span aria-hidden="true">{(displayName || '?').charAt(0).toUpperCase()}</span>
       {/if}
     </button>
@@ -170,7 +171,7 @@
         {#if lastBroadcast.tags.length > 0}
           <ul class="commons-personal-tags" role="list">
             {#each lastBroadcast.tags as tag (tag)}
-              <li>#{tag}</li>
+              <li><TopicChip slug={tag} /></li>
             {/each}
           </ul>
         {/if}
@@ -237,10 +238,11 @@
   }
 
   .commons-personal-avatar span {
+    position: relative;
+    z-index: 1;
     font-size: 1.25rem;
     font-weight: 700;
-    color: rgba(255, 255, 255, 0.92);
-    text-shadow: 0 1px 6px rgba(0, 0, 0, 0.4);
+    color: var(--text-primary);
   }
 
   .commons-personal-block {
@@ -352,13 +354,7 @@
   }
 
   .commons-personal-tags li {
-    font-size: 0.6875rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    padding: 2px 8px;
-    border: 1px solid var(--border-subtle);
-    color: var(--text-secondary);
-    text-transform: uppercase;
+    display: inline-flex;
   }
 
   .muted {

@@ -5,6 +5,12 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/svelte';
 const acceptStagedChannelWelcome = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const acceptOfferedWelcome = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
 const resolveOneCatchUpEntry = vi.hoisted(() => vi.fn().mockResolvedValue(undefined));
+const closeCatchUpDrawer = vi.hoisted(() => vi.fn());
+const treasuryAuthorityCrewVote = vi.hoisted(() => vi.fn().mockResolvedValue({ txHash: '0x1' }));
+const getSquadCapabilities = vi.hoisted(() => vi.fn());
+const showToast = vi.hoisted(() => vi.fn());
+const getJoinInboxState = vi.hoisted(() => vi.fn());
+const acceptJoinRequest = vi.hoisted(() => vi.fn());
 
 vi.mock('../../lib/invites/accept-invite', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../../lib/invites/accept-invite')>();
@@ -24,7 +30,16 @@ vi.mock('../../lib/invites/pending-welcomes', async (importOriginal) => {
 
 vi.mock('../../stores/catch-up', () => ({
   resolveOneCatchUpEntry: (...args: unknown[]) => resolveOneCatchUpEntry(...args),
+  closeCatchUpDrawer: (...args: unknown[]) => closeCatchUpDrawer(...args),
   hydrateCatchUpCount: vi.fn(),
+}));
+
+vi.mock('../../lib/squad/join-inbox', () => ({
+  getJoinInboxState: (...args: unknown[]) => getJoinInboxState(...args),
+}));
+
+vi.mock('../../lib/squad/accept-join-request', () => ({
+  acceptJoinRequest: (...args: unknown[]) => acceptJoinRequest(...args),
 }));
 
 vi.mock('../../stores/events-navigation', () => ({
@@ -32,9 +47,34 @@ vi.mock('../../stores/events-navigation', () => ({
   focusSquadEventSeries: vi.fn(),
 }));
 
+vi.mock('../../stores/toast', () => ({
+  showToast: (...args: unknown[]) => showToast(...args),
+}));
+
+vi.mock('../../stores/backup-verification', () => ({
+  requireBackupVerified: () => true,
+}));
+
+vi.mock('../../lib/governance/api/treasury', () => ({
+  treasuryAuthorityCrewVote: (...args: unknown[]) => treasuryAuthorityCrewVote(...args),
+  treasuryAuthorityCaptainVote: vi.fn(),
+  treasuryAuthorityExecute: vi.fn(),
+  listTreasuryProposals: vi.fn(),
+}));
+
+vi.mock('../../lib/governance/api/squad-admin', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../lib/governance/api/squad-admin')>();
+  return {
+    ...actual,
+    getSquadCapabilities: (...args: unknown[]) => getSquadCapabilities(...args),
+  };
+});
+
 import CatchUpEntry from './CatchUpEntry.svelte';
 import { pendingMlsWelcomes } from '../../stores/mls-chat';
-import { squads, type Squad } from '../../stores/squads';
+import { squadInfraByParentId, squads, type Squad } from '../../stores/squads';
+import { pendingJoinRequestsBySquadId } from '../../stores/squad-join-requests';
+import { clearOnChainJobs } from '../../stores/pending-on-chain';
 import { backendDmMessages } from '../../stores/dm';
 import type { CatchUpEntry as CatchUpEntryType } from '../../lib/api/catch-up';
 import { formatEventTimestampMs } from '../../lib/squad/squad-event-display';
@@ -64,6 +104,40 @@ describe('CatchUpEntry', () => {
     acceptStagedChannelWelcome.mockReset().mockResolvedValue(undefined);
     acceptOfferedWelcome.mockReset().mockResolvedValue(undefined);
     resolveOneCatchUpEntry.mockReset().mockResolvedValue(undefined);
+    closeCatchUpDrawer.mockReset();
+    treasuryAuthorityCrewVote.mockReset().mockResolvedValue({ txHash: '0x1' });
+    showToast.mockReset();
+    getJoinInboxState.mockReset();
+    acceptJoinRequest.mockReset();
+    clearOnChainJobs();
+    pendingJoinRequestsBySquadId.set({});
+    getSquadCapabilities.mockReset().mockResolvedValue({
+      rosterAddress: '0x1111111111111111111111111111111111111111',
+      wearsCaptain: false,
+      wearsCrew: true,
+      captainIsSafe: false,
+      roleLabel: 'Crew',
+      squadAdminFull: false,
+      squadAdminPaused: false,
+      capabilities: { crewVote: { allowed: true, reason: '' } },
+    });
+    squadInfraByParentId.set({
+      'squad-1': [
+        {
+          id: 'infra',
+          parentId: 'squad-1',
+          infraType: 'pacto_gov',
+          chain: 'sepolia',
+          canonicalRef: 'ref',
+          providerPayload: JSON.stringify({
+            treasuryAuthority: '0xabc',
+            safe: '0xsafe',
+          }),
+          createdAtMs: 0,
+          updatedAtMs: 0,
+        },
+      ],
+    });
   });
 
   afterEach(() => {
@@ -74,6 +148,9 @@ describe('CatchUpEntry', () => {
     backendDmMessages.set({});
     resetPendingOpenChannelJoins();
     setCurrentNpubForPersistence(null);
+    squadInfraByParentId.set({});
+    pendingJoinRequestsBySquadId.set({});
+    clearOnChainJobs();
   });
 
   it('disables Accept when no matching pending welcome exists for the entry chatId', () => {
@@ -142,5 +219,114 @@ describe('CatchUpEntry', () => {
       });
     });
     expect(acceptOfferedWelcome).not.toHaveBeenCalled();
+  });
+
+  it('votes yea on a treasury prompt and clears the row', async () => {
+    render(CatchUpEntry, {
+      props: {
+        entry: {
+          id: 'row-1',
+          kind: 'action_prompt',
+          chatId: 'grp-ann',
+          sourceEventId: 'gov-vote:treasury:squad-1:7',
+          createdAt: 0,
+          resolvedAt: null,
+        },
+      },
+    });
+    await fireEvent.click(screen.getByRole('button', { name: 'Vote yea' }));
+    await vi.waitFor(() => {
+      expect(treasuryAuthorityCrewVote).toHaveBeenCalledWith(
+        expect.objectContaining({
+          parentId: 'squad-1',
+          proposalId: '7',
+          support: true,
+          treasuryAuthority: '0xabc',
+        }),
+      );
+      expect(resolveOneCatchUpEntry).toHaveBeenCalledWith('gov-vote:treasury:squad-1:7');
+    });
+  });
+
+  it('keeps the row when a treasury vote fails', async () => {
+    treasuryAuthorityCrewVote.mockRejectedValueOnce(new Error('nope'));
+    render(CatchUpEntry, {
+      props: {
+        entry: {
+          id: 'row-1',
+          kind: 'action_prompt',
+          chatId: 'grp-ann',
+          sourceEventId: 'gov-vote:treasury:squad-1:7',
+          createdAt: 0,
+          resolvedAt: null,
+        },
+      },
+    });
+    await fireEvent.click(screen.getByRole('button', { name: 'Vote yea' }));
+    await vi.waitFor(() => {
+      expect(showToast).toHaveBeenCalledWith('nope', undefined, undefined, { error: true });
+    });
+    expect(resolveOneCatchUpEntry).not.toHaveBeenCalled();
+  });
+
+  it('closes the drawer when Open navigates', async () => {
+    squads.set([
+      {
+        id: 'squad-1',
+        name: 'Crew',
+        channels: [{ name: 'announcements', groupId: 'grp-ann', order: 0 }],
+        kind: 'squad',
+      } as unknown as Squad,
+    ]);
+    render(CatchUpEntry, {
+      props: {
+        entry: {
+          id: 'c1',
+          kind: 'mention',
+          chatId: 'grp-ann',
+          sourceEventId: 'e1',
+          createdAt: 0,
+          resolvedAt: null,
+        },
+      },
+    });
+    await fireEvent.click(screen.getByText('Mention'));
+    expect(closeCatchUpDrawer).toHaveBeenCalledOnce();
+  });
+
+  it('does not admit a join request unless this account holds the inbox secret', async () => {
+    getJoinInboxState.mockResolvedValue({ iAmHolder: false, hasLocalSecret: true });
+    squads.set([{ id: 'squad-1', name: 'Crew', channels: [], kind: 'squad' } as unknown as Squad]);
+    pendingJoinRequestsBySquadId.set({
+      'squad-1': [
+        {
+          eventId: 'evt-1',
+          requesterNpub: 'npub1req',
+          squadId: 'squad-1',
+          squadName: 'Crew',
+          broadcastEventId: 'b1',
+          createdAt: 0,
+          status: 'pending',
+        },
+      ],
+    });
+    render(CatchUpEntry, {
+      props: {
+        entry: {
+          id: 'row-join',
+          kind: 'action_prompt',
+          chatId: 'grp-ann',
+          sourceEventId: 'join-request:evt-1',
+          createdAt: 0,
+          resolvedAt: null,
+        },
+      },
+    });
+    await fireEvent.click(screen.getByRole('button', { name: 'Accept' }));
+    await vi.waitFor(() => {
+      expect(getJoinInboxState).toHaveBeenCalledWith('squad-1');
+    });
+    expect(acceptJoinRequest).not.toHaveBeenCalled();
+    expect(resolveOneCatchUpEntry).not.toHaveBeenCalled();
   });
 });

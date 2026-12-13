@@ -13,8 +13,10 @@
   import { usernameState } from '../../stores/username';
   import { commonsJoinRequestRevision } from '../../lib/commons/commons-join-request';
   import { hideCommonsBroadcast } from '../../lib/commons/commons-hidden';
-  import { commonsTagGradient } from '../../lib/commons/tag-catalog';
+  import { topicCoverSlug } from '../../lib/commons/topic-visual';
   import SquadAvatar from '../squad/SquadAvatar.svelte';
+  import TopicArt from './TopicArt.svelte';
+  import TopicChip from './TopicChip.svelte';
   import HideIconButton from '../ui/HideIconButton.svelte';
   import {
     COMMONS_MESSAGE_PREVIEW_MAX,
@@ -22,6 +24,7 @@
     truncateCommonsMessage,
   } from '../../lib/commons/message-preview';
   import CommonsBroadcastDetailModal from './CommonsBroadcastDetailModal.svelte';
+  import { commonsLists } from '../../lib/commons/commons-lists';
 
   interface Props {
     broadcast: CommonsBroadcastDto;
@@ -50,6 +53,10 @@
     return tFn('commons.duration.daysLeft', { values: { days: d } });
   }
 
+  const visibleTags = $derived(
+    broadcast.tags.filter((tag) => tag !== 'new' && !$commonsLists.mutedTags.includes(tag))
+  );
+
   const presentation = $derived.by(() => {
     $commonsJoinRequestRevision;
     const hasExistingDm = broadcast.authorNpub in $dmChatsByNpub;
@@ -75,6 +82,7 @@
   const subtitle = $derived(presentation.subtitle);
   const coverImage = $derived(presentation.coverImage);
   const coverSeed = $derived(presentation.coverSeed);
+  const coverSlug = $derived(topicCoverSlug(broadcast.tags, coverSeed));
   const squadLabel = $derived(presentation.squadLabel);
   const joinBlockReason = $derived(presentation.joinBlockReason);
   const joinInFlight = $derived(presentation.joinInFlight);
@@ -145,13 +153,13 @@
   onclick={handleCardClick}
   onkeydown={handleCardKeydown}
 >
-  <div class="commons-tile-cover" style={isSquad || coverImage ? '' : `background-image: ${commonsTagGradient(coverSeed)}`}>
+  <div class="commons-tile-cover">
     {#if isSquad}
       <SquadAvatar variant="cover" src={broadcast.squadIconUrl} name={title} seed={coverSeed} />
     {:else if coverImage}
       <img class="commons-tile-img" src={coverImage} alt="" loading="lazy" decoding="async" />
     {:else}
-      <span class="commons-tile-initial" aria-hidden="true">{(title || '?').charAt(0).toUpperCase()}</span>
+      <TopicArt variant="cover" slug={coverSlug} />
     {/if}
     <div class="commons-tile-hide-wrap">
       <HideIconButton
@@ -174,10 +182,10 @@
       </span>
     </p>
 
-    {#if broadcast.tags.length > 0}
+    {#if visibleTags.length > 0}
       <ul class="commons-tile-tags" role="list">
-        {#each broadcast.tags as tag (tag)}
-          <li>#{tag}</li>
+        {#each visibleTags as tag (tag)}
+          <li><TopicChip slug={tag} /></li>
         {/each}
       </ul>
     {/if}
@@ -264,13 +272,6 @@
     object-fit: cover;
   }
 
-  .commons-tile-initial {
-    font-size: 2.5rem;
-    font-weight: 700;
-    color: rgba(255, 255, 255, 0.92);
-    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4);
-  }
-
   .commons-tile-expiry {
     position: absolute;
     bottom: 8px;
@@ -350,13 +351,7 @@
   }
 
   .commons-tile-tags li {
-    font-size: 0.6875rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-    padding: 3px 8px;
-    border: 1px solid var(--border-subtle);
-    color: var(--text-secondary);
-    text-transform: uppercase;
+    display: inline-flex;
   }
 
   .commons-tile-actions {

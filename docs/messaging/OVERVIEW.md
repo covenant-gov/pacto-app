@@ -2,7 +2,7 @@
 
 End-to-end view of **direct messages** vs **MLS group** chats: same inner rumor kinds, different wire transport and chat identifiers.
 
-**Related:** [`ATTACHMENTS.md`](./ATTACHMENTS.md), [`SYNC_STATUS.md`](./SYNC_STATUS.md), [`docs/nostr/ARCHITECTURE.md`](../nostr/ARCHITECTURE.md), [`docs/mls/`](../mls/), [`docs/storage-layout/`](../storage-layout/).
+**Related:** [`ATTACHMENTS.md`](./ATTACHMENTS.md), [`SYNC_STATUS.md`](./SYNC_STATUS.md), [`DM_PINS.md`](./DM_PINS.md), [`DM_THREAD_MENU.md`](./DM_THREAD_MENU.md), [`DM_COMPOSER.md`](./DM_COMPOSER.md), [`docs/nostr/ARCHITECTURE.md`](../nostr/ARCHITECTURE.md), [`docs/mls/`](../mls/), [`docs/storage-layout/`](../storage-layout/).
 
 ---
 
@@ -17,6 +17,8 @@ Pacto uses one **unified chat model** (`Chat` / `ChatType` in `src-tauri/src/cha
 | **Wire transport** | **NIP-59** — Kind **1059** (`GiftWrap`), encrypted to recipient pubkey | Kind **444** (`MlsGroupMessage`); group = **`h` tag** (wire group id, hex) |
 | **Inner payload** | NIP-17-style **rumors**: Kind **14** (text), **15** (files), **16** (edits), **7** (reactions), **30078** (typing), … | Same rumor kinds after MLS decryption |
 | **Invites** | Kind **443** (`MlsWelcome`) **inside** a Gift Wrap (1059) | Same — welcome is not a normal DM rumor path |
+
+Replaceable **kind 30078** with `d=pacto:dm-pins` is **encrypted pin prefs** (NIP-44 to self), not a typing rumor. See [`DM_PINS.md`](./DM_PINS.md).
 
 **Conversation id**
 
@@ -55,7 +57,10 @@ Entry points include **`message`** (text), **`file_message`**, **`voice_message`
 ### Sync
 
 - **DM:** `fetch_messages` loads Gift Wraps; **`handle_event`** fills state + DB. The windowed backfill loop and its `sync_progress` / `sync_slice_finished` / `sync_finished` events are documented in [`SYNC_STATUS.md`](./SYNC_STATUS.md).
-- **DM delete:** UI removes the peer from Friends immediately; `delete_dm_chat` still records **`dm_deletion_cutoffs`**, purges local chat/events (already-missing chat is success), and gift-wrap ingest discards wraps with rumored `created_at <= deleted_at` (both inbound and outbound). Open-conversation loads ignore results for deleted or deselected peers; in-flight `message_new` does not rehydrate a peer while delete is running. Unexpected backend failures restore the row and reselect it if it was the open thread. Later messages land as **Requests** until the user sends again. Blocked peers still take precedence over the cutoff.
+- **DM delete:** UI removes the peer from Friends immediately; `delete_dm_chat` still records **`dm_deletion_cutoffs`**, purges local chat/events (already-missing chat is success), and gift-wrap ingest discards wraps with rumored `created_at <= deleted_at` (both inbound and outbound). Open-conversation loads ignore results for deleted or deselected peers; in-flight `message_new` does not rehydrate a peer while delete is running. Unexpected backend failures restore the row and reselect it if it was the open thread. Later messages land as **Requests** until the user sends again, unless **Who can message me** drops the sender. Delete also removes **`dm_accepted_requests`**, so an accepted chat does not return to Friends on the next inbound message. Blocked peers still take precedence over the cutoff. Outbound history is remembered in **`dm_messaged_before`** so a returning request can still be Known.
+- **Request trust:** inbound-only DMs get a **`dm_request_meta`** row (`first_seen_at` + `known` / `unknown` / `spam`). Spam-tier rows older than 30 days are deleted on startup/daily purge using the same cutoff path. MLS welcomes are the **Squad invites** group on the Requests tab; Pending is unanswered outbound DMs. **Accept** (or a reply) persists via **`dm_accepted_requests`** so Friends survives restart without an outbound event. Deleting the chat removes that row. The open request is a text-only preview (no receipts, media, or live links). Bulk Accept / Decline / Block and local **Report spam** (`report_dm_peer`, no Nostr publish) are documented in [`DM_REQUESTS.md`](./DM_REQUESTS.md).
+- **Row preview:** each DM chat stores `last_message_preview`, `last_message_at` (unix ms), and `last_message_from_me` on the chat row. Friends, Pinned, and Pending show that line plus a relative time. The text is one line with URLs removed, or a token: `photo`, `file`, `gif`, `wallet`. Hidden protocol rows are skipped. An unaccepted request stores the oldest inbound line instead (URLs stay as text, no time on the row). Send, receive, and edit update the columns. A background pass after `init_finished` fills chats that are still null, then emits one `dm_row_previews` batch. The sidebar reads `dmChatsByNpub` only.
+- **Who can message me** (`settings.dm_message_policy`, default `everyone`): `squads` stores new senders only when they share an MLS squad or an existing DM chat remains; `nobody` stores only existing chats. A denied wrap is recorded in **`dm_policy_skipped_giftwraps`** and is not stored. Saving the setting clears that list and refetches those wraps. A policy read error does not store the wrap and does not mark it skipped. Blocked peers and deletion cutoffs still use **`discarded_giftwraps`**.
 - **MLS:** after DM sync / init, **`sync_mls_groups_now`** (per-group cursors, Kind 444 history).
 
 ### Edits

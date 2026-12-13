@@ -1,12 +1,18 @@
 /**
  * Warm Commons after unlock: cached broadcasts (DB-only).
- * Tag art preloads on first Commons browse open — not on cold login.
  */
 
 import { get, writable } from 'svelte/store';
-import { fetchCommonsBroadcasts, fetchCommonsBroadcastsCached } from '../api/commons';
+import {
+  fetchCommonsBroadcasts,
+  fetchCommonsBroadcastsByTags,
+  fetchCommonsBroadcastsByRegion,
+  fetchCommonsBroadcastsCached,
+} from '../api/commons';
+import { commonsLists, hydrateCommonsLists, resetCommonsLists } from './commons-lists';
+import { activeFollowedRegions } from './followed-regions';
+import { dedupeCommonsBroadcasts } from './commons-feed';
 import { getInvokeErrorMessage } from '../utils/tauri-errors';
-import { COMMONS_TAG_TREE, commonsTagArtSrc } from './tag-catalog';
 import type { CommonsBroadcastDto } from './types';
 import { t } from 'svelte-i18n';
 
@@ -17,31 +23,18 @@ export const commonsFeedError = writable<string | null>(null);
 const LIVE_CHANGE_DEBOUNCE_MS = 250;
 
 let prefetchStarted = false;
-let tagArtPreloadStarted = false;
 let liveChangeDebounceTimer: ReturnType<typeof setTimeout> | undefined;
 let lastLiveChangeAt = 0;
 
 export function resetCommonsPrefetchSession(): void {
   prefetchStarted = false;
-  tagArtPreloadStarted = false;
   commonsBroadcasts.set([]);
   commonsFeedError.set(null);
   commonsFeedSyncing.set(false);
+  resetCommonsLists();
   clearTimeout(liveChangeDebounceTimer);
   liveChangeDebounceTimer = undefined;
   lastLiveChangeAt = 0;
-}
-
-/** Warm category tile images on first Commons open. */
-export function preloadCommonsTagArt(): void {
-  if (tagArtPreloadStarted) return;
-  tagArtPreloadStarted = true;
-  for (const category of COMMONS_TAG_TREE) {
-    const src = commonsTagArtSrc(category);
-    if (!src) continue;
-    const img = new Image();
-    img.src = src;
-  }
 }
 
 async function prefetchCachedBroadcasts(): Promise<void> {
@@ -60,6 +53,32 @@ export function scheduleCommonsStartupPrefetch(): void {
   if (prefetchStarted) return;
   prefetchStarted = true;
   void prefetchCachedBroadcasts();
+  void hydrateCommonsLists().then(() => mergeFollowedRegionBroadcasts());
+}
+
+export async function mergeFollowedRegionBroadcasts(): Promise<void> {
+  const codes = activeFollowedRegions(get(commonsLists).followedRegions).map((r) => r.code);
+  await Promise.all(codes.map((code) => mergeCommonsBroadcastsByRegion(code)));
+}
+
+export async function mergeCommonsBroadcastsByTags(tags: string[]): Promise<void> {
+  if (tags.length === 0) return;
+  try {
+    const rows = await fetchCommonsBroadcastsByTags(tags, 100);
+    commonsBroadcasts.update((current) => dedupeCommonsBroadcasts([...rows, ...current]));
+  } catch {
+    // Keep the cached feed if the tagged fetch fails.
+  }
+}
+
+export async function mergeCommonsBroadcastsByRegion(regionCode: string): Promise<void> {
+  if (!regionCode.trim()) return;
+  try {
+    const rows = await fetchCommonsBroadcastsByRegion(regionCode, 100);
+    commonsBroadcasts.update((current) => dedupeCommonsBroadcasts([...rows, ...current]));
+  } catch {
+    // Keep the cached feed if the region fetch fails.
+  }
 }
 
 export async function refreshCommonsBroadcasts(

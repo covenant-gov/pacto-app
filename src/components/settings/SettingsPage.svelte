@@ -7,6 +7,7 @@
     settingsSectionCollapsed,
     type SettingsSectionId,
   } from '../../lib/settings/settings-section-collapse';
+  import { openSecurityBackupSection, requestedSettingsSection } from '../../stores/sensitive-export';
 
   let { onBack, children }: { onBack: () => void; children: Snippet } = $props();
 
@@ -17,7 +18,6 @@
     { id: 'settings-notifications', labelKey: 'nav.settings.sections.notifications' },
     { id: 'settings-commons', labelKey: 'nav.settings.sections.commons' },
     { id: 'settings-experimental', labelKey: 'nav.settings.sections.experimental' },
-    { id: 'settings-backup', labelKey: 'nav.settings.sections.backup' },
     { id: 'settings-dangerzone', labelKey: 'nav.settings.sections.dangerzone' },
   ] as const satisfies ReadonlyArray<{ id: SettingsSectionId; labelKey: string }>;
 
@@ -30,6 +30,16 @@
     setSettingsSectionCollapsed(sectionId, false);
     activeSectionId = sectionId;
   }
+
+  $effect(() => {
+    const sectionId = $requestedSettingsSection;
+    if (!sectionId) return;
+    openSection(sectionId);
+    requestAnimationFrame(() => {
+      document.getElementById(sectionId)?.scrollIntoView({ block: 'start' });
+      requestedSettingsSection.set(null);
+    });
+  });
 
   function updateActiveSection() {
     const scrollRoot = settingsMainEl;
@@ -103,6 +113,17 @@
               {$t(link.labelKey)}
             </a>
           </li>
+          {#if link.id === 'settings-experimental'}
+            <li>
+              <button
+                type="button"
+                class="settings-sidebar-link"
+                onclick={() => openSecurityBackupSection()}
+              >
+                {$t('nav.settings.sections.securityBackup')}
+              </button>
+            </li>
+          {/if}
         {/each}
       </ul>
     </nav>
@@ -204,12 +225,18 @@
 
   .settings-sidebar-link {
     display: block;
+    width: 100%;
     padding: 10px 12px;
+    border: none;
     border-radius: 8px;
+    background: transparent;
+    font-family: inherit;
     font-size: 0.9375rem;
     font-weight: 500;
     color: var(--text-secondary);
+    text-align: left;
     text-decoration: none;
+    cursor: pointer;
     outline: none;
     transition: background-color 0.15s, color 0.15s;
   }

@@ -41,6 +41,8 @@ pub struct SquadRow {
     pub visibility: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub commons_tags: Option<Vec<String>>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub region_code: Option<String>,
     pub created_at_ms: i64,
     pub updated_at_ms: i64,
 }
@@ -58,6 +60,8 @@ pub struct SquadUpsert {
     #[serde(default)]
     pub visibility: Option<String>,
     pub commons_tags: Option<Vec<String>>,
+    #[serde(default)]
+    pub region_code: Option<String>,
     #[serde(default)]
     pub created_at_ms: Option<i64>,
     #[serde(default)]
@@ -100,13 +104,7 @@ fn normalize_visibility(raw: Option<&str>) -> Result<String, String> {
 }
 
 fn normalize_commons_tag(raw: &str) -> Option<String> {
-    let t = raw.trim().trim_start_matches('#').to_ascii_lowercase();
-    if t.is_empty() || t.len() > 32 {
-        return None;
-    }
-    if !t.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'_') {
-        return None;
-    }
+    let t = crate::commons::normalize_commons_tag(raw)?;
     if t == "new" {
         return None;
     }
@@ -144,6 +142,21 @@ fn normalize_commons_tags(
         return Err("commonsTags must contain at least one valid tag".to_string());
     }
     Ok(Some(out))
+}
+
+fn normalize_region_code(
+    raw: Option<&str>,
+    visibility: &str,
+) -> Result<Option<String>, String> {
+    if visibility != VIS_PUBLIC {
+        return Ok(None);
+    }
+    let Some(code) = raw.map(str::trim).filter(|s| !s.is_empty()) else {
+        return Ok(None);
+    };
+    let leaf = crate::commons_regions::resolve_region(code)
+        .ok_or_else(|| format!("Unknown region: {code}"))?;
+    Ok(Some(leaf.code.clone()))
 }
 
 fn validate_channels(channels: &[SquadChannelRow]) -> Result<(), String> {
@@ -208,6 +221,7 @@ fn prepare_row(input: SquadUpsert) -> Result<SquadRow, String> {
     let kind = normalize_kind(input.kind.as_deref())?;
     let visibility = normalize_visibility(input.visibility.as_deref())?;
     let commons_tags = normalize_commons_tags(input.commons_tags.as_deref(), visibility.as_str())?;
+    let region_code = normalize_region_code(input.region_code.as_deref(), visibility.as_str())?;
     let paired_squads = validate_paired_squads(kind.as_str(), input.paired_squads.as_deref())?;
     let ts = now_ms();
     let created_at_ms = input.created_at_ms.unwrap_or(ts);
@@ -228,6 +242,7 @@ fn prepare_row(input: SquadUpsert) -> Result<SquadRow, String> {
         paired_squads,
         visibility,
         commons_tags,
+        region_code,
         created_at_ms,
         updated_at_ms,
     })
@@ -244,6 +259,7 @@ fn row_from_query(
     channels_json: String,
     created_at_ms: i64,
     updated_at_ms: i64,
+    region_code: Option<String>,
 ) -> Result<SquadRow, String> {
     let channels: Vec<SquadChannelRow> = serde_json::from_str(channels_json.as_str())
         .map_err(|e| format!("Invalid channels JSON: {e}"))?;
@@ -270,6 +286,7 @@ fn row_from_query(
         paired_squads,
         visibility,
         commons_tags,
+        region_code,
         created_at_ms,
         updated_at_ms,
     })
@@ -295,8 +312,8 @@ pub(crate) fn upsert_squad_inner(
     };
 
     conn.execute(
-        "INSERT INTO squads (id, name, icon_url, kind, visibility, commons_tags, paired_squads, channels, created_at_ms, updated_at_ms)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+        "INSERT INTO squads (id, name, icon_url, kind, visibility, commons_tags, paired_squads, channels, created_at_ms, updated_at_ms, region_code)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)
          ON CONFLICT(id) DO UPDATE SET
            name = excluded.name,
            icon_url = excluded.icon_url,
@@ -305,7 +322,8 @@ pub(crate) fn upsert_squad_inner(
            commons_tags = excluded.commons_tags,
            paired_squads = excluded.paired_squads,
            channels = excluded.channels,
-           updated_at_ms = excluded.updated_at_ms",
+           updated_at_ms = excluded.updated_at_ms,
+           region_code = excluded.region_code",
         rusqlite::params![
             row.id.as_str(),
             row.name.as_str(),
@@ -317,6 +335,7 @@ pub(crate) fn upsert_squad_inner(
             channels_json.as_str(),
             row.created_at_ms,
             row.updated_at_ms,
+            row.region_code.as_deref(),
         ],
     )
     .map_err(|e| format!("Failed to upsert squad: {e}"))?;
@@ -326,7 +345,7 @@ pub(crate) fn upsert_squad_inner(
 pub(crate) fn list_squads_inner(conn: &rusqlite::Connection) -> Result<Vec<SquadRow>, String> {
     let mut stmt = conn
         .prepare(
-            "SELECT id, name, icon_url, kind, visibility, commons_tags, paired_squads, channels, created_at_ms, updated_at_ms
+            "SELECT id, name, icon_url, kind, visibility, commons_tags, paired_squads, channels, created_at_ms, updated_at_ms, region_code
              FROM squads ORDER BY created_at_ms ASC, id ASC",
         )
         .map_err(|e| format!("Failed to prepare list squads: {e}"))?;
@@ -343,6 +362,7 @@ pub(crate) fn list_squads_inner(conn: &rusqlite::Connection) -> Result<Vec<Squad
                 r.get::<_, String>(7)?,
                 r.get::<_, i64>(8)?,
                 r.get::<_, i64>(9)?,
+                r.get::<_, Option<String>>(10)?,
             ))
         })
         .map_err(|e| format!("Failed to list squads: {e}"))?;
@@ -359,6 +379,7 @@ pub(crate) fn list_squads_inner(conn: &rusqlite::Connection) -> Result<Vec<Squad
             channels,
             created,
             updated,
+            region_code,
         ) = row.map_err(|e| format!("Failed to read squad row: {e}"))?;
         match row_from_query(
             id.clone(),
@@ -371,6 +392,7 @@ pub(crate) fn list_squads_inner(conn: &rusqlite::Connection) -> Result<Vec<Squad
             channels,
             created,
             updated,
+            region_code,
         ) {
             Ok(parsed) => out.push(parsed),
             Err(e) => {
@@ -391,7 +413,7 @@ pub(crate) fn get_squad_inner(
     }
     let row = conn
         .query_row(
-            "SELECT id, name, icon_url, kind, visibility, commons_tags, paired_squads, channels, created_at_ms, updated_at_ms
+            "SELECT id, name, icon_url, kind, visibility, commons_tags, paired_squads, channels, created_at_ms, updated_at_ms, region_code
              FROM squads WHERE id = ?1",
             rusqlite::params![pid],
             |r| {
@@ -406,6 +428,7 @@ pub(crate) fn get_squad_inner(
                     r.get::<_, String>(7)?,
                     r.get::<_, i64>(8)?,
                     r.get::<_, i64>(9)?,
+                    r.get::<_, Option<String>>(10)?,
                 ))
             },
         )
@@ -423,6 +446,7 @@ pub(crate) fn get_squad_inner(
             channels,
             created,
             updated,
+            region_code,
         )) => Some(row_from_query(
             id,
             name,
@@ -434,6 +458,7 @@ pub(crate) fn get_squad_inner(
             channels,
             created,
             updated,
+            region_code,
         )?),
         None => None,
     })
@@ -561,6 +586,7 @@ mod tests {
             paired_squads: None,
             visibility: Some(VIS_PRIVATE.to_string()),
             commons_tags: None,
+            region_code: None,
             created_at_ms: Some(1000),
             updated_at_ms: Some(1000),
         }
@@ -576,6 +602,7 @@ mod tests {
                 kind TEXT NOT NULL DEFAULT 'squad',
                 visibility TEXT NOT NULL DEFAULT 'private',
                 commons_tags TEXT,
+                region_code TEXT,
                 paired_squads TEXT,
                 channels TEXT NOT NULL,
                 created_at_ms INTEGER NOT NULL,
@@ -771,6 +798,27 @@ mod tests {
     }
 
     #[test]
+    fn public_squad_region_code_validated() {
+        assert_eq!(normalize_region_code(None, VIS_PRIVATE).unwrap(), None);
+        assert_eq!(
+            normalize_region_code(Some("us-ca-bayarea"), VIS_PRIVATE).unwrap(),
+            None
+        );
+        assert_eq!(
+            normalize_region_code(Some("us-ca-sf"), VIS_PUBLIC)
+                .unwrap()
+                .as_deref(),
+            Some("us-ca-bayarea")
+        );
+        assert!(normalize_region_code(Some("not-a-place"), VIS_PUBLIC).is_err());
+        let mut input = sample_upsert("grp-announce", "Alpha");
+        input.visibility = Some(VIS_PUBLIC.to_string());
+        input.region_code = Some("us-ca-bayarea".into());
+        let row = prepare_row(input).expect("region");
+        assert_eq!(row.region_code.as_deref(), Some("us-ca-bayarea"));
+    }
+
+    #[test]
     fn public_squad_commons_tags_validated() {
         let tags = vec!["pacto".to_string()];
         assert_eq!(
@@ -780,12 +828,34 @@ mod tests {
         assert_eq!(normalize_commons_tags(None, VIS_PUBLIC).unwrap(), None);
         assert_eq!(normalize_commons_tags(Some(&[]), VIS_PUBLIC).unwrap(), None);
         assert!(normalize_commons_tags(Some(&["new".to_string()]), VIS_PUBLIC).is_err());
+        assert_eq!(
+            normalize_commons_tags(
+                Some(&[
+                    "a".to_string(),
+                    "b".to_string(),
+                    "c".to_string(),
+                    "d".to_string(),
+                    "e".to_string()
+                ]),
+                VIS_PUBLIC
+            )
+            .unwrap(),
+            Some(vec![
+                "a".to_string(),
+                "b".to_string(),
+                "c".to_string(),
+                "d".to_string(),
+                "e".to_string()
+            ])
+        );
         assert!(normalize_commons_tags(
             Some(&[
                 "a".to_string(),
                 "b".to_string(),
                 "c".to_string(),
-                "d".to_string()
+                "d".to_string(),
+                "e".to_string(),
+                "f".to_string()
             ]),
             VIS_PUBLIC
         )
@@ -885,6 +955,7 @@ mod tests {
             "not-json".to_string(),
             1,
             2,
+            None,
         );
         assert!(result.is_err());
     }

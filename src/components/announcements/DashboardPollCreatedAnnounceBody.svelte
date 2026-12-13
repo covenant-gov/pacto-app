@@ -14,10 +14,23 @@
     authorName: string;
     timestamp: string;
   } = $props();
+
+  const methodLabel = $derived(
+    payload.vote_method === 'multi'
+      ? $t('announcements.pollCreated.methodMulti')
+      : payload.vote_method === 'ranked'
+        ? $t('announcements.pollCreated.methodRanked')
+        : payload.vote_method === 'single'
+          ? $t('announcements.pollCreated.methodSingle')
+          : ''
+  );
 </script>
 
 <div class="poll-announce-body">
-  <p class="poll-announce-badge">{$t('announcements.pollCreated.badge')}</p>
+  <p class="poll-announce-badge">
+    {$t('announcements.pollCreated.badge')}
+    {#if methodLabel}<span class="poll-announce-method">{methodLabel}</span>{/if}
+  </p>
   <h3 class="poll-announce-title">{payload.title}</h3>
   <p class="poll-announce-meta">
     {#if authorName}{authorName}{/if}
@@ -38,6 +51,11 @@
     text-transform: uppercase;
     letter-spacing: 0.06em;
     color: var(--brand);
+  }
+
+  .poll-announce-method {
+    margin-left: 8px;
+    color: var(--text-muted);
   }
 
   .poll-announce-title {

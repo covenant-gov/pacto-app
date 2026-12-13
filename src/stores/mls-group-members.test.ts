@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { get } from 'svelte/store';
 import * as nostrApi from '../lib/api/nostr';
+
+vi.mock('../lib/dm/apply-request-tiers', () => ({
+  scheduleRequestTierClassify: vi.fn(),
+  startSpamRequestPurgeJob: vi.fn(),
+  stopSpamRequestPurgeJob: vi.fn(),
+}));
 import {
   SETTINGS_CHANNEL_ID,
   SQUAD_GOVERNANCE_CHANNEL_ID,

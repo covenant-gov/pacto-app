@@ -19,7 +19,6 @@
   import CopyableKeyPill from '../ui/CopyableKeyPill.svelte';
   import InfoTip from '../ui/InfoTip.svelte';
   import MoreActionsMenu from '../ui/MoreActionsMenu.svelte';
-  import EvmAccountKeyExportModal from './EvmAccountKeyExportModal.svelte';
   import SettingsCollapsibleSection from './SettingsCollapsibleSection.svelte';
   import SettingsFormModal from './SettingsFormModal.svelte';
 
@@ -39,8 +38,6 @@
   let editAccountId = $state<string | null>(null);
   let editLabel = $state('');
 
-  let exportAccount: EvmAccountRow | null = $state(null);
-  let exportModalOpen = $state(false);
 
   $effect(() => {
     void accountNpub;
@@ -91,15 +88,6 @@
     editLabel = acc.label?.trim() || evmAccountDisplayName(acc);
   }
 
-  function openExport(acc: EvmAccountRow) {
-    exportAccount = acc;
-    exportModalOpen = true;
-  }
-
-  function closeExport() {
-    exportModalOpen = false;
-    exportAccount = null;
-  }
 
   async function submitForm() {
     if (formBusy || !formMode) return;
@@ -193,11 +181,6 @@
               ariaLabel={$t('wallet.accountActionsMenu')}
               items={[
                 {
-                  id: 'export-key',
-                  label: $t('wallet.exportKey'),
-                  onSelect: () => openExport(acc),
-                },
-                {
                   id: 'edit-name',
                   label: $t('wallet.editAccountName'),
                   onSelect: () => openEdit(acc),
@@ -261,7 +244,6 @@
   </SettingsFormModal>
 {/if}
 
-<EvmAccountKeyExportModal open={exportModalOpen} account={exportAccount} onClose={closeExport} />
 </TooltipProvider>
 
 <style>

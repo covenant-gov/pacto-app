@@ -2,7 +2,12 @@
   import { t, locale } from 'svelte-i18n';
   import { eventTimeFormat } from '../../stores/event-time-format';
   import type { CatchUpEntry } from '../../lib/api/catch-up';
-  import { resolveOneCatchUpEntry } from '../../stores/catch-up';
+  import { closeCatchUpDrawer, resolveOneCatchUpEntry } from '../../stores/catch-up';
+  import {
+    classifyCatchUpInlineActions,
+    type CatchUpInlineButton,
+  } from '../../lib/catch-up/inline-action';
+  import { runCatchUpInlineAction } from '../../lib/catch-up/run-inline-action';
   import {
     resolveCatchUpTarget,
     navigateToTarget,
@@ -83,6 +88,8 @@
 
   let resolving = $state(false);
   let accepting = $state(false);
+  let actingKey = $state<string | null>(null);
+  let inlineButtons = $derived(classifyCatchUpInlineActions(entry));
 
   let matchingWelcome = $derived(
     entry.kind === 'welcome'
@@ -92,6 +99,7 @@
 
   function open() {
     if (!target) return;
+    closeCatchUpDrawer();
     if (target.kind === 'dm-requests') {
       activeTopNavTab.set('dms');
       activeDmTab.set('requests');
@@ -101,16 +109,26 @@
     navigateToTarget(target);
   }
 
-  async function resolve() {
-    if (resolving) return;
+  async function resolve(): Promise<boolean> {
+    if (resolving) return false;
     resolving = true;
     try {
       await resolveOneCatchUpEntry(entry.sourceEventId);
+      return true;
     } catch (e) {
       showToast(e instanceof Error ? e.message : $t('notifications.catchup.resolveError'));
+      return false;
     } finally {
       resolving = false;
     }
+  }
+
+  function toastOutcome(toastKey?: string, toastValues?: Record<string, string | number>, message?: string) {
+    if (message) {
+      showToast(message);
+      return;
+    }
+    if (toastKey) showToast($t(toastKey, { values: toastValues }));
   }
 
   async function accept() {
@@ -134,26 +152,61 @@
       } else {
         await acceptOfferedWelcome(offeredWelcomeFromPendingMls(matchingWelcome));
       }
-      await resolve();
+      const cleared = await resolve();
+      if (cleared) showToast($t('messaging.inviteCard.acceptanceSentToast'));
     } catch (e) {
       showToast(e instanceof Error ? e.message : $t('messaging.inviteCard.acceptFailed'));
     } finally {
       accepting = false;
     }
   }
+
+  function actionDisabled(button: CatchUpInlineButton): boolean {
+    if (button.action.kind === 'accept-invite') return accepting || !matchingWelcome;
+    return actingKey !== null;
+  }
+
+  async function runInline(button: CatchUpInlineButton) {
+    if (button.action.kind === 'accept-invite') {
+      await accept();
+      return;
+    }
+    if (actingKey) return;
+    actingKey = button.key;
+    try {
+      const result = await runCatchUpInlineAction(button.action, entry.sourceEventId);
+      if (!result.ok) {
+        toastOutcome(result.toastKey, result.toastValues, result.message);
+        return;
+      }
+      if (result.deferred) return;
+      toastOutcome(result.toastKey, result.toastValues, result.message);
+      await resolve();
+    } catch (e) {
+      showToast(e instanceof Error ? e.message : $t('notifications.catchup.actionUnavailable'));
+    } finally {
+      actingKey = null;
+    }
+  }
 </script>
 
 <li class="catch-up-entry">
-  {#if entry.kind === 'welcome'}
+  {#each inlineButtons as button (button.key)}
     <button
       type="button"
-      class="catch-up-entry-accept"
-      onclick={accept}
-      disabled={accepting || !matchingWelcome}
+      class="catch-up-entry-action"
+      class:primary={button.primary}
+      onclick={() => void runInline(button)}
+      disabled={actionDisabled(button)}
+      aria-busy={actingKey === button.key || (button.action.kind === 'accept-invite' && accepting)}
     >
-      {accepting ? $t('messaging.inviteCard.accepting') : $t('messaging.inviteCard.accept')}
+      {#if button.action.kind === 'accept-invite' && accepting}
+        {$t('messaging.inviteCard.accepting')}
+      {:else}
+        {$t(button.labelKey)}
+      {/if}
     </button>
-  {/if}
+  {/each}
   <button type="button" class="catch-up-entry-open" onclick={open} disabled={!target}>
     <span class="catch-up-entry-kind catch-up-entry-kind-{entry.kind}">
       {$t(`notifications.catchup.entryKind.${entry.kind}`)}
@@ -176,8 +229,46 @@
   .catch-up-entry {
     display: flex;
     align-items: stretch;
+    flex-wrap: wrap;
     gap: 4px;
     border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .catch-up-entry-action {
+    flex-shrink: 0;
+    margin: 8px 0 8px 8px;
+    padding: 4px 10px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-panel);
+    color: var(--text-secondary);
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .catch-up-entry-action.primary {
+    border: none;
+    background: var(--brand);
+    color: var(--on-brand);
+  }
+
+  .catch-up-entry-action:hover:not(:disabled):not(.primary) {
+    background: var(--bg-hover);
+  }
+
+  .catch-up-entry-action.primary:hover:not(:disabled) {
+    filter: brightness(1.05);
+  }
+
+  .catch-up-entry-action:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  .catch-up-entry-action:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
   }
 
   .catch-up-entry-open {
@@ -228,28 +319,6 @@
     white-space: nowrap;
     font-size: 0.875rem;
     color: var(--text-primary);
-  }
-
-  .catch-up-entry-accept {
-    flex-shrink: 0;
-    margin: 8px 0 8px 8px;
-    padding: 4px 10px;
-    border: none;
-    border-radius: 8px;
-    background: var(--brand);
-    color: var(--on-brand);
-    font-size: 0.75rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .catch-up-entry-accept:hover:not(:disabled) {
-    filter: brightness(1.05);
-  }
-
-  .catch-up-entry-accept:disabled {
-    opacity: 0.6;
-    cursor: default;
   }
 
   .catch-up-entry-resolve {

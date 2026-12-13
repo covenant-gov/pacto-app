@@ -32,6 +32,7 @@
   } from '../../lib/wallet';
   import { getAddress, isAddress, parseUnits } from 'viem';
   import { formatAssetAmount } from '../../lib/evm/format-token-amount';
+  import { shortEvmAddress } from '../../lib/governance/hats-tree-annotations';
   import { showToast } from '../../stores/toast';
   import { waitForOnChainConfirmationInBackground } from '../../lib/evm/on-chain-background';
   import { requireBackupVerified } from '../../stores/backup-verification';
@@ -47,7 +48,7 @@
     /** Chains enabled in Wallet settings (catalog order subset). */
     enabledChainIds?: SupportedChainId[];
     /** Viewed squad account. Balances load for this address and it signs the send. */
-    fromAccount?: { id: string; address: string } | null;
+    fromAccount?: { id: string; address: string; name?: string } | null;
   }
 
   let {
@@ -320,6 +321,20 @@
 {#if open}
   <Modal {titleId} descriptionId={descId} onClose={() => !sending && onClose()} dismissible={!sending} contentClass="wallet-amount-modal">
     <h2 id={titleId}>{$t('wallet.sendTitle')}</h2>
+    {#if !isFiatSettlementNetwork(chainId)}
+      <p class="home-send-test" role="status">
+        {$t('wallet.sendTestFundsBanner', { values: { network: getWalletNetworkDisplayName(chainId) } })}
+      </p>
+    {/if}
+    {#if fromAddress}
+      <p class="home-send-from">
+        <span class="home-send-from-label">{$t('wallet.fromAccount')}</span>
+        {#if fromAccount?.name}
+          <strong>{fromAccount.name}</strong>
+        {/if}
+        <span class="home-send-from-addr">{shortEvmAddress(fromAddress)}</span>
+      </p>
+    {/if}
     <p id={descId} class="home-send-desc">
       {$t('wallet.sendDesc', { values: { '0x': '0x' } })}
     </p>
@@ -347,7 +362,11 @@
         <span class="home-send-label-text">{$t('wallet.networkLabel')}</span>
         <select class="home-send-select" bind:value={chainId} aria-label={$t('wallet.networkLabel')} disabled={sending}>
           {#each chainsForUi as cid (cid)}
-            <option value={cid}>{getWalletNetworkDisplayName(cid)}</option>
+            <option value={cid}>
+              {isFiatSettlementNetwork(cid)
+                ? $t('wallet.networkOptionLive', { values: { network: getWalletNetworkDisplayName(cid) } })
+                : $t('wallet.networkOptionTest', { values: { network: getWalletNetworkDisplayName(cid) } })}
+            </option>
           {/each}
         </select>
       </label>
@@ -436,6 +455,39 @@
     font-size: 0.875rem;
     color: var(--text-secondary);
     line-height: 1.45;
+  }
+
+  .home-send-test {
+    margin: 0 0 12px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: var(--warning-soft);
+    color: var(--text-primary);
+    font-size: 0.8125rem;
+    line-height: 1.4;
+  }
+
+  .home-send-from {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+    margin: 0 0 16px;
+    font-size: 0.875rem;
+    color: var(--text-primary);
+  }
+
+  .home-send-from-label {
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+  }
+
+  .home-send-from-addr {
+    font-family: ui-monospace, monospace;
+    color: var(--text-secondary);
   }
 
   .home-send-fields {

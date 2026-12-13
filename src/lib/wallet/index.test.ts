@@ -28,6 +28,9 @@ describe('wallet index re-exports', () => {
     expect(wallet.formatApproxFiatUsd).toBeInstanceOf(Function);
     expect(wallet.fiatKindForAsset).toBeInstanceOf(Function);
     expect(wallet.isFiatSettlementNetwork).toBeInstanceOf(Function);
+    expect(wallet.dmAmountPriceFeed).toBeInstanceOf(Function);
+    expect(wallet.approxUsdToTokenAmount).toBeInstanceOf(Function);
+    expect(wallet.dmHeadlineAsset).toBeInstanceOf(Function);
   });
 
   it('re-exports asset and watched-token helpers', () => {

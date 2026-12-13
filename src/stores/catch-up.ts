@@ -26,6 +26,27 @@ export const catchUpEntries = writable<CatchUpEntry[]>([]);
  */
 export const catchUpCount = writable<number>(0);
 
+/** Right-hand Catch up drawer. The bell toggles this; it is not a top-nav tab. */
+export const catchUpDrawerOpen = writable(false);
+
+export function toggleCatchUpDrawer(): void {
+  catchUpDrawerOpen.update((open) => !open);
+}
+
+export function closeCatchUpDrawer(): void {
+  catchUpDrawerOpen.set(false);
+}
+
+/** Bell button, so closing the drawer can return focus when the opener unmounted. */
+export const catchUpBellButton = writable<HTMLButtonElement | null>(null);
+
+export function focusCatchUpBell(): void {
+  queueMicrotask(() => {
+    const el = get(catchUpBellButton);
+    if (el && document.contains(el)) el.focus();
+  });
+}
+
 export const catchUpLoading = writable<boolean>(false);
 export const catchUpError = writable<string>('');
 export const catchUpFilter = writable<CatchUpFilter>({});
@@ -85,6 +106,7 @@ export function resetCatchUpStore(): void {
   hydrateGen++;
   catchUpEntries.set([]);
   catchUpCount.set(0);
+  catchUpDrawerOpen.set(false);
   catchUpLoading.set(false);
   catchUpError.set('');
   catchUpFilter.set({});

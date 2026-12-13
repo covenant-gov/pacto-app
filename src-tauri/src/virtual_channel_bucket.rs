@@ -222,6 +222,14 @@ mod tests {
     }
 
     #[test]
+    fn dashboard_poll_vote_option_ids_derive_polls_bucket() {
+        let content = r#"{"schema":"pacto.dashboard_poll.v1","action":"vote","parent_id":"p","poll_id":"poll","option_ids":["a","b"]}"#;
+        let bucket =
+            normalize_virtual_bucket_for_message(event_kind::APPLICATION_SPECIFIC, content, &[]);
+        assert_eq!(bucket.as_deref(), Some("polls"));
+    }
+
+    #[test]
     fn dashboard_poll_vote_d_tag_derives_polls_bucket() {
         let content = r#"{"schema":"pacto.dashboard_poll.v1","action":"vote","parent_id":"p","poll_id":"poll","option_id":"a"}"#;
         let tags = vec![vec![

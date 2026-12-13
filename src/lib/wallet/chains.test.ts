@@ -3,6 +3,8 @@ import {
   SUPPORTED_CHAINS,
   createWalletPublicClient,
   explorerAddressUrl,
+  explorerNftContractUrl,
+  explorerNftItemUrl,
   getChainConfig,
   parseSupportedChainId,
   safeAppHomeUrl,
@@ -68,6 +70,40 @@ describe('createWalletPublicClient', () => {
 describe('explorerAddressUrl', () => {
   it('returns empty string for local (no explorer configured)', () => {
     expect(explorerAddressUrl('local', '0x1111111111111111111111111111111111111111')).toBe('');
+  });
+});
+
+describe('explorerNftItemUrl', () => {
+  const contract = '0x1111111111111111111111111111111111111111';
+
+  it('builds the sepolia nft item path', () => {
+    expect(explorerNftItemUrl('sepolia', contract, '7')).toBe(
+      `https://sepolia.etherscan.io/nft/${contract}/7`,
+    );
+  });
+
+  it('returns empty when the chain has no explorer', () => {
+    expect(explorerNftItemUrl('local', contract, '7')).toBe('');
+  });
+
+  it('returns empty when contract or token id is blank', () => {
+    expect(explorerNftItemUrl('sepolia', '  ', '7')).toBe('');
+    expect(explorerNftItemUrl('sepolia', contract, '  ')).toBe('');
+  });
+});
+
+describe('explorerNftContractUrl', () => {
+  const contract = '0x1111111111111111111111111111111111111111';
+
+  it('builds the sepolia token collection path', () => {
+    expect(explorerNftContractUrl('sepolia', contract)).toBe(
+      `https://sepolia.etherscan.io/token/${contract}`,
+    );
+  });
+
+  it('returns empty when the chain has no explorer or the contract is blank', () => {
+    expect(explorerNftContractUrl('local', contract)).toBe('');
+    expect(explorerNftContractUrl('sepolia', '  ')).toBe('');
   });
 });
 

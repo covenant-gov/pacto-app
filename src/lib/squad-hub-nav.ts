@@ -11,6 +11,7 @@ import {
   activeTopNavTab,
   lastChannelBySquadId,
   lastHubChannelNameBySquadId,
+  lastOpenedChannelId,
   lastOpenedSquadId,
 } from '../stores/navigation';
 import {
@@ -28,6 +29,7 @@ import {
   remapObsoleteHubChannelId,
   defaultGovernanceStackChannelId,
   isSquadGovernanceChromeChannelId,
+  SQUAD_GOVERNANCE_CHANNEL_NAME,
 } from './squad/hub-channel-names';
 import { resolveHubChannelNameForGroupSelection } from './mls/virtual-channel-bucket';
 import { pactoGovInfraRow } from './governance/api';
@@ -202,6 +204,33 @@ export function syncSquadsHubSelection(): void {
 /** Pick last-opened squad (or first) when Squads tab has rows but no active parent. */
 export function restoreSquadsHubSelection(): void {
   syncSquadsHubSelection();
+}
+
+/** Open one channel in a squad, including the governance stack row. */
+export function openSquadChannel(squadId: string, channel: { groupId: string; name: string }): void {
+  activeTopNavTab.set('squads');
+  const squad = get(squads).find((s) => s.id === squadId);
+  if (!squad) return;
+
+  const groupId =
+    channel.name === SQUAD_GOVERNANCE_CHANNEL_NAME
+      ? governanceChannelIdForSidebarClick(squadId, get(lastChannelBySquadId))
+      : channel.groupId;
+  const virtual = isVirtualHubChannelId(groupId);
+
+  activeSquadId.set(squadId);
+  lastOpenedSquadId.set(squadId);
+  lastOpenedChannelId.set(groupId);
+  activeChannelId.set(groupId);
+  activeHubChannelName.set(virtual ? null : channel.name);
+  activeView.set('hub');
+  lastChannelBySquadId.update((m) => ({ ...m, [squadId]: groupId }));
+  lastHubChannelNameBySquadId.update((m) => {
+    const next = { ...m };
+    if (virtual) delete next[squadId];
+    else next[squadId] = channel.name;
+    return next;
+  });
 }
 
 /** Open any squad or squad-pair in the standard Squads hub. */

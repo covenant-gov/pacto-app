@@ -1,0 +1,62 @@
+/* Brine — warm ink field, coral brand. Typography: app.css. */
+[data-theme="brine"] {
+  color-scheme: dark;
+
+  --bg-page: #161c1b;
+  --bg-panel: #1c2322;
+  --bg-elevated: #242c2b;
+  --bg-hover: #2c3534;
+
+  --text-primary: #f1f4f3;
+  --text-secondary: #c7cfcd;
+  --text-muted: #9aa6a4;
+
+  --border: #2f3837;
+  --border-subtle: #262e2d;
+
+  --brand: #ff7a59;
+  --brand-hover: #ff9479;
+  --on-brand: #1e0c06;
+  --brand-soft: rgba(255, 122, 89, 0.13);
+  --brand-line: rgba(255, 122, 89, 0.34);
+  --danger: #ff6b7a;
+  --success: #5eeaa0;
+  --warning: #fbbf24;
+  --success-soft: rgba(94, 234, 160, 0.13);
+  --warning-soft: rgba(251, 191, 36, 0.12);
+  --danger-soft: rgba(255, 107, 122, 0.13);
+  --notif: #ff6b7a;
+  --on-notif: #1e0c06;
+  --on-success: #062016;
+  --shell-rail-bg: #101514;
+  --user-strip-bg: #101514;
+  --gov-avatar-bg: #12352a;
+  --role-quartermaster: #c7cfcd;
+  --role-community-manager: #f1f4f3;
+  --mention-accent: #ffb39f;
+  --danger-muted-fg: #fecaca;
+  --art-ink: #101514;
+  --art-paper: #e2eae6;
+  --art-accent: #ff7a59;
+
+  --code-bg: var(--bg-elevated);
+  --code-border: var(--border-subtle);
+  --blockquote-border: var(--brand);
+  --spoiler-bg: var(--text-primary);
+  --reply-border: var(--brand);
+
+  --icon-dropdown-filter: brightness(0) invert(1);
+
+  --channel-active-bg: #1c2322;
+  --channel-active-fg: #f1f4f3;
+  --dither-fill: color-mix(in oklch, var(--brand) 48%, var(--bg-panel));
+
+  --commons-tile-scrim-top: rgba(0, 0, 0, 0.28);
+  --commons-tile-scrim-mid: rgba(0, 0, 0, 0.42);
+  --commons-tile-scrim-bottom: rgba(0, 0, 0, 0.68);
+  --commons-tile-veil: transparent;
+  --commons-tile-art-filter: none;
+  --commons-tile-text: #fff;
+  --commons-tile-title-shadow: 0 1px 6px rgba(0, 0, 0, 0.5);
+  --commons-tile-desc-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}

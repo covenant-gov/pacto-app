@@ -1,6 +1,6 @@
 import { THEME_OPTIONS, type Theme } from '../../../stores/theme';
 
-/** Playground-only skins. Do not register in THEME_OPTIONS or app.html. */
+/** Playground-only skins. Not in THEME_OPTIONS. app.html allows them on /design only. */
 export const SKETCH_THEME_OPTIONS = [
 	{ value: 'techno-light-paper', label: 'Techno Light · Paper' },
 	{ value: 'techno-light-signal', label: 'Techno Light · Signal' },

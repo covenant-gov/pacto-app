@@ -226,7 +226,7 @@ fn baseline_existing_account(conn: &mut rusqlite::Connection) -> Result<(), Stri
 }
 
 /// Minimal V1–V27 tables for baseline tests. Real accounts had `mls_groups` from V1,
-/// `squad_infra` from V14, and `squad_member_evm` from V16.
+/// `squad_infra` from V14, `squad_member_evm` from V16, and dashboard polls from V21.
 #[cfg(test)]
 pub(crate) fn seed_pre_v28_schema(conn: &rusqlite::Connection) {
     conn.execute_batch(
@@ -320,7 +320,63 @@ pub(crate) fn seed_pre_v28_schema(conn: &rusqlite::Connection) {
             updated_at_ms INTEGER NOT NULL,
             PRIMARY KEY (parent_id, member_npub)
         );
-        CREATE INDEX idx_squad_member_evm_parent ON squad_member_evm(parent_id);",
+        CREATE INDEX idx_squad_member_evm_parent ON squad_member_evm(parent_id);
+        CREATE TABLE dashboard_polls (
+            poll_id TEXT PRIMARY KEY NOT NULL,
+            parent_id TEXT NOT NULL,
+            announcements_group_id TEXT NOT NULL,
+            title TEXT NOT NULL,
+            description TEXT NOT NULL DEFAULT '',
+            options_json TEXT NOT NULL,
+            created_at_ms INTEGER NOT NULL,
+            created_by_npub TEXT NOT NULL,
+            create_event_id TEXT NOT NULL,
+            content_hash TEXT NOT NULL
+        );
+        CREATE INDEX idx_dashboard_polls_parent ON dashboard_polls(parent_id, created_at_ms);
+        CREATE TABLE dashboard_poll_votes (
+            poll_id TEXT NOT NULL,
+            voter_npub TEXT NOT NULL,
+            option_id TEXT NOT NULL,
+            vote_event_id TEXT NOT NULL,
+            voted_at_ms INTEGER NOT NULL,
+            PRIMARY KEY (poll_id, voter_npub)
+        );
+        CREATE INDEX idx_dashboard_poll_votes_poll ON dashboard_poll_votes(poll_id);
+        CREATE TABLE commons_broadcasts (
+            event_id TEXT PRIMARY KEY NOT NULL,
+            author_pubkey TEXT NOT NULL,
+            author_npub TEXT NOT NULL,
+            subject TEXT NOT NULL,
+            subject_id TEXT NOT NULL,
+            message TEXT NOT NULL,
+            duration_hours INTEGER NOT NULL,
+            expires_at INTEGER NOT NULL,
+            tags_json TEXT NOT NULL,
+            audience TEXT,
+            squad_id TEXT,
+            squad_name TEXT,
+            squad_kind TEXT,
+            squad_icon_url TEXT,
+            created_at INTEGER NOT NULL,
+            content_json TEXT NOT NULL,
+            cancelled INTEGER NOT NULL DEFAULT 0
+        );
+        CREATE INDEX idx_commons_broadcasts_expires ON commons_broadcasts(expires_at);
+        CREATE INDEX idx_commons_broadcasts_subject ON commons_broadcasts(subject_id, created_at);
+        CREATE TABLE squads (
+            id TEXT PRIMARY KEY,
+            name TEXT NOT NULL,
+            icon_url TEXT,
+            kind TEXT NOT NULL DEFAULT 'squad',
+            visibility TEXT NOT NULL DEFAULT 'private',
+            commons_tags TEXT,
+            paired_squads TEXT,
+            channels TEXT NOT NULL,
+            created_at_ms INTEGER NOT NULL,
+            updated_at_ms INTEGER NOT NULL
+        );
+        CREATE INDEX idx_squads_updated ON squads(updated_at_ms DESC);",
     )
     .expect("seed pre-V28 schema");
 }
@@ -481,6 +537,63 @@ mod tests {
             ran_above_ceiling > 0,
             "a migration above the ceiling must actually run, not be silently absent or stamped"
         );
+    }
+
+    #[test]
+    fn ballot_migration_keeps_existing_votes() {
+        let mut conn = rusqlite::Connection::open_in_memory().expect("in-memory db");
+        seed_pre_v28_schema(&conn);
+        conn.execute(
+            "INSERT INTO dashboard_polls (
+                poll_id, parent_id, announcements_group_id, title, description, options_json,
+                created_at_ms, created_by_npub, create_event_id, content_hash
+            ) VALUES ('p1', 'parent', 'g', 'T', '', ?1, 1, 'npub', 'ev', 'hash')",
+            [r#"[{"id":"opt-a","label":"A"},{"id":"say \"hi\"","label":"Q"}]"#],
+        )
+        .expect("insert poll");
+        conn.execute(
+            "INSERT INTO dashboard_poll_votes (poll_id, voter_npub, option_id, vote_event_id, voted_at_ms)
+             VALUES ('p1', 'voter-a', 'opt-a', 'e1', 1)",
+            [],
+        )
+        .expect("insert vote");
+        conn.execute(
+            "INSERT INTO dashboard_poll_votes (poll_id, voter_npub, option_id, vote_event_id, voted_at_ms)
+             VALUES ('p1', 'voter-q', ?1, 'e2', 2)",
+            [r#"say "hi""#],
+        )
+        .expect("insert quoted vote");
+
+        run_migrations(&mut conn).expect("migrations");
+
+        let plain: String = conn
+            .query_row(
+                "SELECT ballot_json FROM dashboard_poll_votes WHERE voter_npub = 'voter-a'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("plain ballot");
+        assert_eq!(plain, r#"["opt-a"]"#);
+
+        let quoted: String = conn
+            .query_row(
+                "SELECT ballot_json FROM dashboard_poll_votes WHERE voter_npub = 'voter-q'",
+                [],
+                |row| row.get(0),
+            )
+            .expect("quoted ballot");
+        assert_eq!(quoted, r#"["say \"hi\""]"#);
+
+        let mut info = conn
+            .prepare("PRAGMA table_info(dashboard_poll_votes)")
+            .expect("table info");
+        let names: Vec<String> = info
+            .query_map([], |row| row.get::<_, String>(1))
+            .expect("columns")
+            .map(|name| name.expect("column name"))
+            .collect();
+        assert!(names.iter().any(|name| name == "ballot_json"));
+        assert!(!names.iter().any(|name| name == "option_id"));
     }
 
     #[test]

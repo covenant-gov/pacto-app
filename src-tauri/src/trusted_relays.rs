@@ -61,6 +61,65 @@ pub(crate) fn trusted_relays_in_pool(pool: &HashMap<RelayUrl, impl Sized>) -> Ve
     filter_trusted_relays_in_pool(trusted_relays(), pool)
 }
 
+fn parse_relay_urls(urls: &[&str]) -> Vec<RelayUrl> {
+    urls.iter()
+        .map(|url| RelayUrl::parse(url).expect("compiled Commons/trusted relay URLs are valid"))
+        .collect()
+}
+
+fn default_public_commons_relays() -> Vec<RelayUrl> {
+    parse_relay_urls(crate::app_config::COMMONS_PUBLIC_RELAYS)
+}
+
+/// Public Commons relays after applying the debug override policy.
+///
+/// When `PACTO_TRUSTED_RELAYS` is set, the compiled public list is omitted so
+/// sandbox traffic never hits Damus/Primal/nos.lol. `PACTO_COMMONS_PUBLIC_RELAYS`
+/// (debug only) can then point at a local relay.
+pub(crate) fn public_commons_relays() -> Vec<RelayUrl> {
+    resolved_public_commons_relays()
+}
+
+/// Write/read set for Commons: trusted union public (deduped, trusted first).
+pub(crate) fn commons_relays() -> Vec<RelayUrl> {
+    let mut out = trusted_relays().to_vec();
+    for url in public_commons_relays() {
+        if !out.iter().any(|existing| existing == &url) {
+            out.push(url);
+        }
+    }
+    out
+}
+
+#[cfg(debug_assertions)]
+fn public_commons_from_policy(
+    trusted_overridden: bool,
+    commons_public_env: Option<&str>,
+) -> Vec<RelayUrl> {
+    if !trusted_overridden {
+        return default_public_commons_relays();
+    }
+    match commons_public_env {
+        Some(raw) => resolve_override(raw).unwrap_or_default(),
+        None => Vec::new(),
+    }
+}
+
+#[cfg(debug_assertions)]
+fn resolved_public_commons_relays() -> Vec<RelayUrl> {
+    public_commons_from_policy(
+        is_overridden(),
+        std::env::var("PACTO_COMMONS_PUBLIC_RELAYS")
+            .ok()
+            .as_deref(),
+    )
+}
+
+#[cfg(not(debug_assertions))]
+fn resolved_public_commons_relays() -> Vec<RelayUrl> {
+    default_public_commons_relays()
+}
+
 /// True only when `PACTO_TRUSTED_RELAYS` redirected the set. Release builds
 /// never read the variable, so this is always false there.
 ///
@@ -445,6 +504,39 @@ mod tests {
             resolved.relays,
             vec![RelayUrl::parse("wss://relay.example.com").unwrap()]
         );
+    }
+
+    #[test]
+    fn default_public_commons_relays_are_the_three_issue_hosts() {
+        let urls: Vec<String> = default_public_commons_relays()
+            .iter()
+            .map(|u| u.to_string())
+            .collect();
+        assert_eq!(
+            urls,
+            vec![
+                "wss://relay.damus.io",
+                "wss://relay.primal.net",
+                "wss://nos.lol"
+            ]
+        );
+    }
+
+    #[cfg(debug_assertions)]
+    #[test]
+    fn trusted_override_suppresses_compiled_public_commons_relays() {
+        let urls = public_commons_from_policy(true, None);
+        assert!(urls.is_empty());
+        let local = public_commons_from_policy(true, Some("wss://localhost:7001"));
+        assert_eq!(
+            local,
+            vec![RelayUrl::parse("wss://localhost:7001").unwrap()]
+        );
+        let hosts: Vec<String> = public_commons_from_policy(false, None)
+            .iter()
+            .map(|u| u.to_string())
+            .collect();
+        assert!(hosts.iter().any(|h| h.contains("relay.damus.io")));
     }
 
     #[test]

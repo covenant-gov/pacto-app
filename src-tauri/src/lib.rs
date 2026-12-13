@@ -57,6 +57,9 @@ mod notification;
 
 mod catch_up;
 
+mod dm_request;
+mod dm_row_preview;
+
 mod profile;
 pub use profile::{Profile, Status};
 
@@ -68,8 +71,15 @@ pub use chat::{Chat, ChatMetadata, ChatType, NotificationLevel};
 mod dashboard_poll;
 
 mod commons;
-mod public_channel;
+mod commons_events;
+mod commons_regions;
+mod commons_trending;
+mod commons_lists;
+#[cfg(test)]
+mod commons_local_relay;
+mod dm_pins;
 mod join_inbox;
+mod public_channel;
 
 mod sticker_pack;
 
@@ -595,9 +605,21 @@ impl ChatState {
         counts
     }
 
+    /// Dock/tray total: the per-chat map minus inbound-only request DMs.
+    fn dock_unread_count(&self, counts_by_chat: &std::collections::HashMap<String, u32>) -> u32 {
+        counts_by_chat
+            .iter()
+            .filter(|(id, _)| {
+                self.get_chat(id)
+                    .map(|chat| !chat.is_request_bucket_dm())
+                    .unwrap_or(true)
+            })
+            .map(|(_, n)| n)
+            .sum()
+    }
+
     /// Total unread count across every chat. Kept for test assertions;
-    /// the real dock-badge total is folded independently in
-    /// `update_unread_counter` rather than calling this.
+    /// the dock badge uses `dock_unread_count` instead.
     #[cfg(test)]
     fn count_unread_messages(&self) -> u32 {
         self.unread_counts_by_chat().values().sum()
@@ -1466,10 +1488,35 @@ pub fn run() {
             squad_event_reminders::set_squad_event_reminder_prefs,
             squad_event_reminders::resolve_squad_event_reminder_catch_up,
             commons::commons_publish_broadcast,
+            commons::commons_update_broadcast,
             commons::commons_list_cached_broadcasts,
             commons::commons_fetch_broadcasts,
+            commons::commons_fetch_broadcasts_by_tags,
+            commons::commons_fetch_broadcasts_by_region,
+            commons::commons_trending_tags,
+            commons_lists::commons_lists_cached,
+            commons_lists::commons_lists_sync,
+            commons_lists::commons_follow_tag,
+            commons_lists::commons_mute_tag,
+            commons_lists::commons_bundle_upsert,
+            commons_lists::commons_bundle_delete,
+            commons_lists::commons_follow_bundle,
+            commons_lists::commons_follow_region,
             commons::commons_get_local_active,
             commons::commons_cancel_broadcast,
+            commons_events::commons_publish_public_event,
+            commons_events::commons_update_public_event,
+            commons_events::commons_cancel_public_event,
+            commons_events::commons_list_cached_public_events,
+            commons_events::commons_fetch_public_events,
+            commons_events::commons_publish_public_event_rsvp,
+            commons_events::commons_record_public_event_rsvp,
+            commons_events::commons_list_public_event_rsvps,
+            commons_events::commons_approve_public_event_rsvp,
+            commons_events::commons_public_event_member_address,
+            commons_events::commons_get_public_event_for_mls,
+            dm_pins::publish_dm_pins,
+            dm_pins::fetch_dm_pins,
             public_channel::create_public_channel,
             public_channel::send_public_channel_message,
             public_channel::watch_public_channels,
@@ -1505,6 +1552,16 @@ pub fn run() {
             chat::mark_as_read,
             chat::set_notification_level,
             profile::toggle_blocked,
+            profile::report_dm_peer,
+            cmds::dm_request::get_dm_message_policy,
+            cmds::dm_request::set_dm_message_policy,
+            cmds::dm_request::list_dm_request_classify_inputs,
+            cmds::dm_request::set_dm_request_tiers,
+            cmds::dm_request::accept_dm_request,
+            cmds::dm_request::purge_stale_spam_dm_requests,
+            cmds::dm_mute::set_dm_chat_mute,
+            cmds::dm_mute::clear_dm_chat_mute,
+            cmds::dm_mute::list_dm_chat_mutes,
             profile::set_nickname,
             profile::get_profile,
             message::message,
@@ -1738,6 +1795,9 @@ pub fn run() {
             export::export_sensitive_to_clipboard,
             export::clear_clipboard,
             export::copy_session_seed_to_clipboard,
+            export::download_session_seed_to_downloads,
+            export::export_sensitive_to_downloads,
+            export::export_sensitive_plaintext,
             // Image cache commands
             image_cache::get_or_cache_image,
             image_cache::clear_image_cache,

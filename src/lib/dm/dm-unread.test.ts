@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { countMessagesAfter, formatUnreadBadgeCount, isScrollAtBottom } from './dm-unread';
+import { countMessagesAfter, formatUnreadBadgeCount, isScrollAtBottom, sumUnreadForChats } from './dm-unread';
+
+describe('sumUnreadForChats', () => {
+  it('sums the listed chats and ignores MLS ids that were not passed', () => {
+    expect(
+      sumUnreadForChats({ npub1alice: 2, npub1bob: 0, 'mls-group-1': 9 }, ['npub1alice', 'npub1bob']),
+    ).toBe(2);
+    expect(sumUnreadForChats({ npub1alice: 2 }, ['npub1alice', 'npub1alice'])).toBe(2);
+  });
+});
 
 describe('formatUnreadBadgeCount', () => {
   it('formats counts for badges', () => {

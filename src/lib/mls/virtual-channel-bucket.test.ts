@@ -42,6 +42,17 @@ describe('deriveVirtualBucketFromMessageContent', () => {
         })
       )
     ).toBe('polls');
+    expect(
+      deriveVirtualBucketFromMessageContent(
+        JSON.stringify({
+          schema: 'pacto.dashboard_poll.v1',
+          action: 'vote',
+          parent_id: 'p',
+          poll_id: 'poll',
+          option_ids: ['o1', 'o2'],
+        })
+      )
+    ).toBe('polls');
   });
 
   it('classifies announcement-shaped payloads', () => {

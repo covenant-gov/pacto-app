@@ -36,6 +36,8 @@ export interface NostrProfile {
   nip05: string;
   /** Local-only: hidden from DM lists; incoming DMs discarded after decrypt. */
   blocked?: boolean;
+  /** Local-only block source: `blocked` or `reported`. */
+  block_reason?: string | null;
   bot: boolean;
   // Cached image paths (for offline support)
   avatar_cached: string;
@@ -253,6 +255,64 @@ export async function setNickname(npub: string, nickname: string): Promise<boole
 /** Toggle local DM block for a contact. Relays still deliver gift wraps; backend drops payload after decrypt. */
 export async function toggleDmBlock(npub: string): Promise<boolean> {
   return (await invoke('toggle_blocked', { npub })) as boolean;
+}
+
+/** Local report: block and hide. Nothing is published to Nostr. */
+export async function reportDmPeer(npub: string): Promise<void> {
+  await invoke('report_dm_peer', { npub });
+}
+
+export type DmMessagePolicy = 'everyone' | 'squads' | 'nobody';
+
+export type DmRequestMetaDto = {
+  peerNpub: string;
+  firstSeenAt: number;
+  tier: string;
+  verifiedUsername: boolean;
+};
+
+export type DmRequestClassifyInputDto = {
+  peerNpub: string;
+  firstSeenAt: number;
+  tier: string;
+  firstInboundText: string;
+  inboundInBurstWindow: number;
+  noProfile: boolean;
+  sharesSquad: boolean;
+  messagedBefore: boolean;
+  verifiedUsername: boolean;
+};
+
+export type DmRequestTierWrite = {
+  peerNpub: string;
+  tier: string;
+  verifiedUsername: boolean;
+};
+
+export async function getDmMessagePolicy(): Promise<DmMessagePolicy> {
+  const raw = (await invoke('get_dm_message_policy')) as string;
+  if (raw === 'squads' || raw === 'nobody') return raw;
+  return 'everyone';
+}
+
+export async function setDmMessagePolicy(policy: DmMessagePolicy): Promise<void> {
+  await invoke('set_dm_message_policy', { policy });
+}
+
+export async function listDmRequestClassifyInputs(): Promise<DmRequestClassifyInputDto[]> {
+  return invoke<DmRequestClassifyInputDto[]>('list_dm_request_classify_inputs');
+}
+
+export async function setDmRequestTiers(rows: DmRequestTierWrite[]): Promise<void> {
+  await invoke('set_dm_request_tiers', { rows });
+}
+
+export async function purgeStaleSpamDmRequests(): Promise<string[]> {
+  return invoke<string[]>('purge_stale_spam_dm_requests');
+}
+
+export async function acceptDmRequest(npubs: string[]): Promise<void> {
+  await invoke('accept_dm_request', { npubs });
 }
 
 /**
@@ -561,6 +621,11 @@ export async function listMlsGroups(): Promise<string[]> {
   return ids;
 }
 
+/** Publish a fresh local KeyPackage before asking an admin to restore missing membership. */
+export async function regenerateDeviceKeypackage(): Promise<void> {
+  await invoke('regenerate_device_keypackage', { cache: false });
+}
+
 /**
  * Get first stored Safe address for a parent (legacy). Prefer `listParentTreasurySafes`.
  */
@@ -824,9 +889,14 @@ export interface DashboardPollDto {
   parent_id: string;
   title: string;
   description: string;
-  options: { id: string; label: string; votes: number }[];
+  options: { id: string; label: string; weight: number; supporters: number }[];
   created_at_ms: number;
   created_by_npub: string;
+  vote_method: 'single' | 'multi' | 'ranked';
+  /** Ranked: `"all"` or top N. Absent for single and multi. */
+  rank_limit: number | string | null;
+  /** Multi cap. Null means no cap. */
+  max_selections: number | null;
 }
 
 export async function listDashboardPolls(parentId: string): Promise<DashboardPollDto[]> {
@@ -841,6 +911,10 @@ export async function sendDashboardPollCreate(params: {
   title: string;
   description: string;
   options: { id: string; label: string }[];
+  voteMethod?: string | null;
+  /** `"all"` or a decimal N. Omit for single and multi. */
+  rankLimit?: string | null;
+  maxSelections?: number | null;
 }): Promise<void> {
   await invoke('send_dashboard_poll_create', {
     mlsGroupId: params.mlsGroupId,
@@ -849,6 +923,9 @@ export async function sendDashboardPollCreate(params: {
     title: params.title,
     description: params.description,
     options: params.options,
+    voteMethod: params.voteMethod ?? null,
+    rankLimit: params.rankLimit ?? null,
+    maxSelections: params.maxSelections ?? null,
   });
 }
 
@@ -862,12 +939,12 @@ export async function sendDashboardPollVote(params: {
   mlsGroupId: string;
   parentId: string;
   pollId: string;
-  optionId: string;
+  optionIds: string[];
 }): Promise<void> {
   await invoke('send_dashboard_poll_vote', {
     mlsGroupId: params.mlsGroupId,
     parentId: params.parentId,
     pollId: params.pollId,
-    optionId: params.optionId,
+    optionIds: params.optionIds,
   });
 }
