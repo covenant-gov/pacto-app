@@ -4,6 +4,37 @@ All notable changes to this project will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+## v0.8.3
+
+### Bug Fixes
+- Share squad tools, public channels, and last-account logout (#568) by @daopunk, closes #482
+- Recover missing channels after lost welcomes (#588) by @logicminds
+
+
+### Chores
+- Enable graphify code-graph queries via mcp (#589) by @logicminds
+
+
+### Documentation
+- Inventory one-shot legacy upgrade remappers (#612) by @logicminds, closes #530
+
+
+### Features
+- Show the claimed username and simplify the wallet (#566) by @daopunk
+- Restore experimental settings with imported-key opt-in (#567) by @daopunk
+- Let users verify on-chain actions on the block explorer (#576) by @daopunk
+- Show approx usd, fill desktop width, and hide anvil in release (#586) by @daopunk, closes #580, #583, #584
+- Download recovery phrase and consolidate security-backup export (#591) by @daopunk, closes #578, #582
+- Add multi and ranked ballots to squad polls (#590) by @daopunk, closes #587
+- Sponsor funding sheet and username nft explorer links (#592) by @daopunk
+- Ship rebrand skins and the layout-c shell (#608) by @daopunk, closes #595, #596, #597, #598, #599
+- Split account wallet surfaces and simplify dm money (#609) by @daopunk, closes #604, #605, #606, #607
+- Merge top nav into macos overlay title bar (#613) by @daopunk, closes #610
+- Complete dm redesign phase c1 through hybrid inbox and row previews (#636) by @daopunk, closes #614, #615, #616, #617, #618, #619, #620, #621, #622, #623, #624
+- Ship full commons redesign — explorer, live square, map, events, newcomers (#640) by @daopunk, closes #475, #625, #626, #627, #628, #629, #630, #631, #632, #633, #634, #635
+- Colombian spanish landing site, plain-language how-it-works, retire logo contest (#648) by @daopunk, closes #646, #647
+- Ship website-v5 landing across home how-it-works wargame and blog (#668) by @daopunk, closes #649, #650, #651, #652, #653, #654, #655, #656
+
 ## v0.8.2
 
 ### Bug Fixes

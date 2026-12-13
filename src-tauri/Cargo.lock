@@ -7116,7 +7116,7 @@ dependencies = [
 
 [[package]]
 name = "pacto"
-version = "0.8.2"
+version = "0.8.3"
 dependencies = [
  "aes 0.8.4",
  "aes-gcm",
