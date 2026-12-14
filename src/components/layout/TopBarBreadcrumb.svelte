@@ -128,6 +128,7 @@
             squads: $t('nav.topNavbar.tabs.squads'),
             commons: $t('nav.topNavbar.tabs.commons'),
             catchUp: $t('nav.topBar.catchUpAria'),
+            calendar: $t('nav.topNavbar.tabs.calendar'),
           },
           squadName: $activeTopNavTab === 'squads' ? (squad?.name ?? null) : null,
           channelLabel,

@@ -112,6 +112,15 @@ describe('weekly submission ids', () => {
       editingId: 'existing',
     });
     expect(edit).toMatchObject({ op: 'update', params: { eventId: 'existing' } });
+    const following = buildSquadEventSubmission({
+      values: form(),
+      ids,
+      mlsGroupId: 'g',
+      parentId: 'p',
+      editingId: 'existing',
+      editScope: 'following',
+    });
+    expect(following).toMatchObject({ op: 'updateFollowing', params: { eventId: 'existing' } });
   });
 });
 

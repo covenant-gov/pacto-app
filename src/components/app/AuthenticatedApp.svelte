@@ -19,6 +19,7 @@
   import DmRequestPreview from '../../components/dm/DmRequestPreview.svelte';
   import CatchUpDrawer from '../../components/layout/CatchUpDrawer.svelte';
   import CatchUpView from '../../components/catch-up/CatchUpView.svelte';
+  import MyCalendarView from '../../components/calendar/MyCalendarView.svelte';
   import CommandPaletteHost from '../../components/command-palette/CommandPaletteHost.svelte';
   import { initMacOverlayTitleBar } from '../../lib/shell/macos-overlay-titlebar';
   import DmWalletAside from '../../components/dm/DmWalletAside.svelte';
@@ -999,6 +1000,8 @@
         <AccountProfileView />
       {:else if $activeView === 'catch-up'}
         <CatchUpView />
+      {:else if $activeView === 'calendar'}
+        <MyCalendarView />
       {:else if $activeView === 'settings'}
         <AccountSettingsView />
       {:else if $activeTopNavTab === 'commons'}

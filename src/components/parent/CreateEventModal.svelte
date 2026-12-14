@@ -22,6 +22,7 @@
     sendSquadEventCreate,
     sendSquadEventSeries,
     sendSquadEventUpdate,
+    sendSquadEventUpdateFollowing,
     type SquadEventDto,
     type SquadEventPlace,
   } from '../../lib/api/squad-events';
@@ -40,6 +41,7 @@
     squadEventDraftIds,
     timeZoneOptions,
     validateSquadEventForm,
+    type SquadEventEditScope,
     type SquadEventFormValues,
   } from '../../lib/squad/squad-event-form';
   import { formatEventCivil, formatEventDuration, viewerTimeZone } from '../../lib/squad/squad-event-display';
@@ -80,6 +82,8 @@
   let durationError = $state(false);
   let presetMinutes = $state<number | null>(null);
   let original = $state<SquadEventFormValues | undefined>();
+  let editScope = $state<SquadEventEditScope>('this');
+  const seriesEdit = $derived(Boolean(editing?.seriesId));
   const occurrences = $derived(squadEventOccurrences(values));
   const timeOpts = $derived({ locale: $locale ?? undefined, clockFormat: $eventTimeFormat });
 
@@ -145,6 +149,7 @@
       retryDraft = cached != null;
       if (cached) values = structuredClone(cached);
       original = editing ? formValuesFromEvent(editing) : undefined;
+      editScope = 'this';
       presetMinutes = null;
       durationError = false;
       error = '';
@@ -290,6 +295,7 @@
       mlsGroupId: gid,
       parentId: pid,
       editingId: editing?.id ?? null,
+      editScope: seriesEdit ? editScope : 'this',
     });
     const submittedValues = structuredClone($state.snapshot(values));
     retryDrafts.set(key, submittedValues);
@@ -300,16 +306,15 @@
     try {
       if (submission.op === 'update') {
         await sendSquadEventUpdate(submission.params);
+      } else if (submission.op === 'updateFollowing') {
+        await sendSquadEventUpdateFollowing(submission.params);
       } else if (submission.op === 'series') {
         await sendSquadEventSeries(submission.params);
       } else {
         await sendSquadEventCreate(submission.params);
       }
-      if (submittedValues.makePublic && submission.op !== 'series') {
-        const mlsEventId =
-          submission.op === 'update'
-            ? submission.params.eventId
-            : submission.params.eventId;
+      if (submittedValues.makePublic && submission.op !== 'series' && submission.op !== 'updateFollowing') {
+        const mlsEventId = submission.params.eventId;
         try {
           await syncCommonsPublicEvent({
             values: submittedValues,
@@ -328,10 +333,20 @@
       }
       if (squadEventDraftIds(key) !== ids) return;
       pendingDrafts.delete(key);
-      if (submission.op !== 'update') settleSquadEventDraftIds(key, submission.op, ids);
+      if (submission.op !== 'update' && submission.op !== 'updateFollowing') {
+        settleSquadEventDraftIds(key, submission.op, ids);
+      }
       retryDrafts.delete(key);
       if (!alive || key !== draftKey) return;
-      showToast(tFn(submission.op === 'update' ? 'events.create.updated' : submission.op === 'series' ? 'events.create.seriesPublished' : 'events.create.published'));
+      const toastKey =
+        submission.op === 'updateFollowing'
+          ? 'events.create.updatedFollowing'
+          : submission.op === 'update'
+            ? 'events.create.updated'
+            : submission.op === 'series'
+              ? 'events.create.seriesPublished'
+              : 'events.create.published';
+      showToast(tFn(toastKey));
       retryDraft = false;
       saving = false;
       onclose();
@@ -485,6 +500,20 @@
         />
       {/if}
       <p class="field-hint">{$t('events.create.placePrivacyHint')}</p>
+
+      {#if isEdit && seriesEdit}
+        <fieldset class="edit-scope" disabled={saving}>
+          <legend class="field-label">{$t('events.create.editScopeLabel')}</legend>
+          <label class="field-check">
+            <input type="radio" name="edit-scope" value="this" bind:group={editScope} />
+            {$t('events.create.editScopeThis')}
+          </label>
+          <label class="field-check">
+            <input type="radio" name="edit-scope" value="following" bind:group={editScope} />
+            {$t('events.create.editScopeFollowing')}
+          </label>
+        </fieldset>
+      {/if}
 
       {#if !values.weekly && (canMakePublic || values.makePublic)}
         <label class="field-check">
@@ -647,6 +676,19 @@
     margin: 12px 16px 0 0;
     font-size: 0.875rem;
     color: var(--text-primary);
+  }
+
+  .edit-scope {
+    border: none;
+    margin: 12px 0 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .edit-scope .field-check {
+    margin: 0;
   }
 
   .field-place {

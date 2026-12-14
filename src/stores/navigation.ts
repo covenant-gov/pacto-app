@@ -15,7 +15,7 @@ export const activeChannelId = writable<string | null>(null);
 /** Disambiguates the selected hub row when multiple channels share one MLS group id. */
 export const activeHubChannelName = writable<string | null>(null);
 
-export type ViewType = 'hub' | 'profile' | 'wallet' | 'settings' | 'catch-up';
+export type ViewType = 'hub' | 'profile' | 'wallet' | 'settings' | 'catch-up' | 'calendar';
 export const activeView = writable<ViewType>('hub');
 
 /** Which account surface the avatar menu opened. */
@@ -51,6 +51,14 @@ export function openCatchUpFullView() {
   accountDestination.set(null);
   activeView.set('catch-up');
   focusCatchUpBell();
+}
+
+/** Cross-squad My calendar index. Not a top-nav space. */
+export function openMyCalendar() {
+  closeCatchUpDrawer();
+  accountDestination.set(null);
+  clearHubSelectionForAccountView();
+  activeView.set('calendar');
 }
 
 /** #governance segmented mode; unknown persisted values reset to `status`. */
