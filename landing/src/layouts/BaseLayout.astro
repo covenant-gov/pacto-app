@@ -5,6 +5,7 @@ import {
   getMessages,
   LANG_STORAGE_KEY,
   localePath,
+  ogImageAssetPath,
   type Locale,
   type LandingPageId,
 } from '../i18n';
@@ -26,9 +27,11 @@ const {
   locale = 'en',
   logicalPath = '',
   page = 'home',
-  ogImagePath = 'assets/og-image.jpg',
+  ogImagePath: ogImagePathProp,
   ogImageAlt: ogImageAltProp,
 } = Astro.props;
+
+const ogImagePath = ogImagePathProp ?? ogImageAssetPath(locale);
 
 const m = getMessages(locale);
 const ogImageAlt = ogImageAltProp ?? m.layout.ogImageAlt;
