@@ -32,6 +32,19 @@ export function absolutePageUrl(locale: Locale, logicalPath = ''): string {
   return new URL(`${localePrefix(locale)}${logicalPath}`, `${SITE_ORIGIN}${SITE_BASE}`).href;
 }
 
+/** Cache-bust query so crawlers refetch the OG card after a replace. */
+export const OG_IMAGE_CACHE_VERSION = '2';
+
+/** Shared OG JPEG under `public/assets/` — never locale-prefixed. */
+export function ogImageAssetPath(locale: Locale): string {
+  const file = locale === 'es' ? 'og-image-es.jpg' : 'og-image.jpg';
+  return `assets/${file}?v=${OG_IMAGE_CACHE_VERSION}`;
+}
+
+export function absoluteOgImageUrl(locale: Locale): string {
+  return new URL(ogImageAssetPath(locale), `${SITE_ORIGIN}${SITE_BASE}`).href;
+}
+
 export function alternateLocale(current: Locale): Locale {
   return current === 'en' ? 'es' : 'en';
 }

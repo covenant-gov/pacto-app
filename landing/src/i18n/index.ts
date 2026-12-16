@@ -8,8 +8,11 @@ export type { Locale, LandingMessages, LandingPageId } from './types';
 export {
   localePath,
   absolutePageUrl,
+  absoluteOgImageUrl,
   alternateLocale,
   localePrefix,
+  ogImageAssetPath,
+  OG_IMAGE_CACHE_VERSION,
   siteBase,
   siteAssetUrl,
 } from './paths';

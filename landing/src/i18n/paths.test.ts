@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { localePath, siteAssetUrl, siteBase } from './paths';
+import {
+  absoluteOgImageUrl,
+  localePath,
+  ogImageAssetPath,
+  siteAssetUrl,
+  siteBase,
+} from './paths';
 
 const BASE = '/pacto-app/';
 
@@ -17,5 +23,25 @@ describe('siteAssetUrl', () => {
     expect(siteAssetUrl('/assets/logo-hands.jpg', '/pacto-app')).toBe(
       '/pacto-app/assets/logo-hands.jpg',
     );
+  });
+});
+
+describe('ogImageAssetPath', () => {
+  it('picks the English card with a cache-bust query', () => {
+    expect(ogImageAssetPath('en')).toBe('assets/og-image.jpg?v=2');
+  });
+
+  it('picks the Spanish card with a cache-bust query', () => {
+    expect(ogImageAssetPath('es')).toBe('assets/og-image-es.jpg?v=2');
+  });
+
+  it('resolves absolute OG URLs under the site assets root', () => {
+    expect(absoluteOgImageUrl('en')).toBe(
+      'https://covenant-gov.github.io/pacto-app/assets/og-image.jpg?v=2',
+    );
+    expect(absoluteOgImageUrl('es')).toBe(
+      'https://covenant-gov.github.io/pacto-app/assets/og-image-es.jpg?v=2',
+    );
+    expect(absoluteOgImageUrl('es')).not.toContain('/es/assets/');
   });
 });
