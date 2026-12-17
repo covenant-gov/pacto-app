@@ -149,7 +149,7 @@ pub async fn send_gov_module_call<R: Runtime>(
                             return Err(wallet_err_json(
                                 "SPONSOR_PATH_UNAVAILABLE",
                                 format!(
-                                    "Roster key can't cover this write's gas and the sponsored UserOp is not fully configured ({e}). Fund the roster key, or save a Pimlico API key on Status (optional PIMLICO_API_KEY / BUNDLER_RPC_URL fallback) so the Rust backend can reach an EntryPoint v0.7 bundler."
+                                    "Roster key can't cover this write's gas and the sponsored UserOp is not fully configured ({e}). Fund the roster key, or save a Pimlico API key under Settings → EVM → Sponsored gas (Pimlico) (optional PIMLICO_API_KEY / BUNDLER_RPC_URL fallback) so the Rust backend can reach an EntryPoint v0.7 bundler."
                                 ),
                                 None,
                             ));
@@ -191,7 +191,7 @@ pub async fn send_gov_module_call<R: Runtime>(
                             return Err(wallet_err_json(
                                 "SPONSOR_PATH_UNAVAILABLE",
                                 format!(
-                                    "No squad sponsor pool is available and the global sponsored path is not fully configured ({e}). Fund the roster key, fund the global pool, or save a Pimlico API key on Status."
+                                    "No squad sponsor pool is available and the global sponsored path is not fully configured ({e}). Fund the roster key, fund the global pool, or save a Pimlico API key under Settings → EVM → Sponsored gas (Pimlico)."
                                 ),
                                 None,
                             ));

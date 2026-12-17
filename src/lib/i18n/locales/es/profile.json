@@ -86,7 +86,7 @@
 	"profile.username.errors.stale7702": "Actualizando tu cuenta en cadena para el reclamo patrocinado. Si persiste, reinicia la app.",
 	"profile.username.errors.paymaster7702Mismatch": "El libro de direcciones está desactualizado. Reinicia por completo la app de escritorio.",
 	"profile.username.errors.noGasPath": "No hay ruta de gas disponible (pool bootstrap, tu saldo o patrocinador global).",
-	"profile.username.errors.bundlerConfig": "El gas patrocinado no está configurado. Añade una clave Pimlico en Ajustes → EVM.",
+	"profile.username.errors.bundlerConfig": "El gas patrocinado no está configurado. Añade una clave Pimlico en Ajustes → EVM → Gas patrocinado (Pimlico).",
 	"profile.pimlicoGate.title": "Añade una clave Pimlico",
 	"profile.pimlicoGate.continueMint": "¿Continuar para acuñar @{name}?",
 	"profile.pimlicoGate.continueAction": "¿Continuar esta acción?",

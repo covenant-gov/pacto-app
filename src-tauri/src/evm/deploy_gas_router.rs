@@ -172,7 +172,7 @@ pub async fn send_factory_call<R: Runtime>(
                 return Err(wallet_err_json(
                     "SPONSOR_PATH_UNAVAILABLE",
                     format!(
-                        "Global sponsored factory deploy is not fully configured ({e}). Fund the roster key or save a Pimlico API key on Status."
+                        "Global sponsored factory deploy is not fully configured ({e}). Fund the roster key or save a Pimlico API key under Settings → EVM → Sponsored gas (Pimlico)."
                     ),
                     None,
                 ));

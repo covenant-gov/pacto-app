@@ -81,7 +81,7 @@
 	"squad.rpc.label.publicNode": "Public node",
 	"squad.rpc.label.custom": "Custom",
 	"squad.rpc.error.invalidUrl": "Enter a valid http(s) RPC URL.",
-	"squad.rpc.error.bundlerUrl": "That URL is a bundler, not a chain RPC. Use Alchemy or Pocket here; save a Pimlico key on Sponsored gas.",
+	"squad.rpc.error.bundlerUrl": "That URL is a bundler, not a chain RPC. Use Alchemy or Pocket here; save a Pimlico key in Settings → EVM → Sponsored gas (Pimlico).",
 	"squad.rpc.error.backupNeedsPrimary": "Set a custom primary RPC before adding a backup.",
 	"squad.rpc.error.selectNetworkFirst": "Select a squad network first.",
 	"squad.rpc.error.publishFailed": "Saved locally, but could not share the RPC update with the squad.",

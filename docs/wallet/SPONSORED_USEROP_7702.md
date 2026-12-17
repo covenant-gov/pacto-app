@@ -14,7 +14,7 @@ Incident notes stay incident-only: [`docs/solutions/wallet/sponsored-userop-7702
 |-------|------------|
 | Account | `PactoSimple7702Account` (`erc4337.accountImplementation` / global `allowed7702Implementation` in the address book; pacto-aa) |
 | EntryPoint | v0.7 `0x0000000071727De22E5E9d8BAf0edAc6f37da032` |
-| Bundler | Pimlico (Settings Sponsored gas / `PIMLICO_API_KEY` / `BUNDLER_RPC_URL`) — **not** Alchemy AA |
+| Bundler | Pimlico (Settings → EVM → Sponsored gas (Pimlico) / `PIMLICO_API_KEY` / `BUNDLER_RPC_URL`) — **not** Alchemy AA |
 | Auth | `sign_eip7702_authorization` (yParity 0/1); skip when sender already has correct `0xef0100` stub |
 | Signature | Bare ECDSA `sign_hash(userOpHash)` (65 bytes) — not `personal_sign`, not MAv2 |
 | Nonce | EntryPoint nonce **key 0** |
