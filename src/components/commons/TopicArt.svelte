@@ -5,21 +5,15 @@
 
   let {
     slug,
-    variant = 'tile',
-    title = '',
+    variant = 'cover',
   }: {
     slug: string;
-    variant?: 'tile' | 'cover' | 'avatar' | 'chip';
-    title?: string;
+    variant?: 'cover' | 'avatar';
   } = $props();
 
   const visual = $derived(topicVisual(slug));
-  const vars = $derived(topicVisualStyle(visual, { chip: variant === 'chip' }));
+  const vars = $derived(topicVisualStyle(visual));
   const dither = $derived(ditherMaskStyle(visual.pattern));
-  const showIcon = $derived(variant !== 'avatar');
-  const showFade = $derived(variant === 'tile' || variant === 'cover');
-  const showTitle = $derived(variant === 'tile' && title.length > 0);
-  const iconSize = $derived(variant === 'chip' ? 11 : variant === 'cover' ? 28 : 22);
 </script>
 
 <div
@@ -28,22 +22,13 @@
   aria-hidden="true"
 >
   <span class="topic-art-dither" style={dither}></span>
-  {#if showFade}
+  {#if variant === 'cover'}
     <span class="topic-art-fade"></span>
-  {/if}
-  {#if variant === 'tile' || variant === 'cover'}
     <span class="topic-art-frame"></span>
     <span class="topic-art-content">
       <span class="topic-art-badge">
-        <TopicIcon name={visual.icon} size={iconSize} />
+        <TopicIcon name={visual.icon} size={28} />
       </span>
-      {#if showTitle}
-        <span class="topic-art-title">{title}</span>
-      {/if}
-    </span>
-  {:else if showIcon}
-    <span class="topic-art-icon">
-      <TopicIcon name={visual.icon} size={iconSize} />
     </span>
   {/if}
 </div>
@@ -110,37 +95,11 @@
     color: color-mix(in oklch, var(--tint) 78%, var(--text-primary));
   }
 
-  .topic-art-title {
-    max-width: 100%;
-    padding: 4px 10px;
-    font-family: var(--font-ui);
-    font-size: 0.8125rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    line-height: 1.2;
-    text-transform: uppercase;
-    text-align: center;
-    color: var(--text-primary);
-    background: color-mix(in oklch, var(--bg-page) 80%, transparent);
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .topic-art-tile,
-  .topic-art-cover {
-    width: 100%;
-    height: 100%;
-    aspect-ratio: 16 / 10;
-    border: 1px solid var(--border-subtle);
-  }
-
   .topic-art-cover {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
-    aspect-ratio: auto;
     border: none;
   }
 
@@ -155,22 +114,5 @@
     width: 100%;
     height: 100%;
     border: none;
-  }
-
-  .topic-art-icon {
-    position: relative;
-    z-index: 1;
-    display: grid;
-    place-items: center;
-  }
-
-  .topic-art-chip {
-    width: 20px;
-    height: 20px;
-    flex-shrink: 0;
-    border-radius: 50%;
-    border: 1px solid var(--border-subtle);
-    display: grid;
-    place-items: center;
   }
 </style>

@@ -63,7 +63,7 @@
         disabled={saving || (!on && selected.length >= 5)}
         onclick={() => toggle(group.slug)}
       >
-        <TopicChip slug={group.slug} label={group.slug} />
+        <TopicChip slug={group.slug} />
       </button>
     {/each}
   </div>
@@ -108,18 +108,17 @@
   .newcomer-topic {
     display: inline-flex;
     align-items: center;
-    padding: 4px 10px 4px 4px;
+    padding: 4px 12px;
+    min-height: 30px;
     border-radius: 999px;
     border: 1px solid var(--border-subtle);
-    background: var(--bg-base, var(--bg-primary));
-    color: var(--text-secondary);
+    background: var(--bg-elevated);
     cursor: pointer;
   }
 
   .newcomer-topic.on {
     border-color: var(--brand);
-    background: var(--brand-soft);
-    color: var(--text-primary);
+    box-shadow: inset 0 0 0 1px var(--brand);
   }
 
   .newcomer-topic:hover:not(:disabled) {

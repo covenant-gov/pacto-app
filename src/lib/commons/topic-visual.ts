@@ -83,12 +83,11 @@ export function topicCoverSlug(tags: readonly string[], fallback: string): strin
   return fallback;
 }
 
-export function topicVisualStyle(visual: TopicVisual, opts?: { chip?: boolean }): string {
-  const tile = opts?.chip ? `calc(${visual.tile}px * 0.5)` : `${visual.tile}px`;
+export function topicVisualStyle(visual: TopicVisual): string {
   return [
     `--tint: ${visual.tint}`,
     `--dither-mix: ${visual.mix}`,
-    `--dither-tile: ${tile}`,
+    `--dither-tile: ${visual.tile}px`,
     `--topic-fade: ${visual.fade}deg`,
   ].join('; ');
 }

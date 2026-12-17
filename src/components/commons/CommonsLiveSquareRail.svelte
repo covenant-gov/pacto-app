@@ -26,6 +26,7 @@
   let loadingTrending = $state(true);
 
   const muted = $derived(new Set($commonsLists.mutedTags.map((t) => t.toLowerCase())));
+  const followedTags = $derived($commonsLists.followedTags);
 
   const heatingTags = $derived(
     trending.filter((slug) => !muted.has(slug.toLowerCase()))
@@ -65,6 +66,7 @@
               type="button"
               class="live-heating-chip"
               class:active={activeTags.includes(slug)}
+              class:followed={followedTags.includes(slug)}
               aria-pressed={activeTags.includes(slug)}
               onclick={() => onSelectTag(slug)}
             >
@@ -111,28 +113,41 @@
     margin: 0;
     padding: 0;
     display: flex;
-    flex-direction: column;
-    gap: 4px;
+    flex-wrap: wrap;
+    gap: 8px;
   }
 
   .live-heating-chip {
-    display: flex;
-    width: 100%;
+    display: inline-flex;
     align-items: center;
-    padding: 8px 10px;
+    padding: 4px 12px;
+    min-height: 30px;
     border: 1px solid var(--border-subtle);
-    border-radius: 8px;
+    border-radius: 999px;
     background: var(--bg-elevated);
     cursor: pointer;
-    text-align: left;
   }
 
   .live-heating-chip:hover {
     background: var(--bg-hover);
   }
 
+  .live-heating-chip.followed {
+    border-color: var(--brand-line);
+    background: var(--brand-soft);
+  }
+
+  .live-heating-chip.followed:hover {
+    background: var(--bg-hover);
+  }
+
+  .live-heating-chip.followed :global(.topic-chip-label) {
+    color: var(--text-primary);
+  }
+
   .live-heating-chip.active {
     border-color: var(--brand);
+    box-shadow: inset 0 0 0 1px var(--brand);
   }
 
   .muted {

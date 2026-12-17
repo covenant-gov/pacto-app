@@ -156,7 +156,7 @@
   {#if selected.length > 0}
     <ul class="tag-picker-chips" role="list">
       {#each selected as tag (tag)}
-        <li>
+        <li class:followed={followed.includes(tag)}>
           <TopicChip slug={tag} />
           <MoreActionsMenu
             ariaLabel={$t('commons.lists.tagActionsAria', { values: { tag } })}
@@ -290,6 +290,28 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    padding: 4px 12px;
+    min-height: 30px;
+    border-radius: 999px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-elevated);
+  }
+
+  .tag-picker-chips li:hover {
+    background: var(--bg-hover);
+  }
+
+  .tag-picker-chips li.followed {
+    border-color: var(--brand-line);
+    background: var(--brand-soft);
+  }
+
+  .tag-picker-chips li.followed:hover {
+    background: var(--bg-hover);
+  }
+
+  .tag-picker-chips li.followed :global(.topic-chip-label) {
+    color: var(--text-primary);
   }
 
   .tag-picker-chip-remove {
