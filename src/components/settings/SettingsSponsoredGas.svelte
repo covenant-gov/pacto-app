@@ -38,6 +38,7 @@
   let busy = $state<Busy>(null);
   let keyInputEl = $state<HTMLInputElement | null>(null);
   let lastFocusNonce = $state(0);
+  let pendingFocus = $state(false);
 
   let showForm = $derived(editing || !hasStoredKey);
   let maskedKey = $derived(
@@ -56,8 +57,7 @@
       keySource = dto.keySource;
       storedKeyLast4 = dto.storedKeyLast4;
     } catch {
-      loadError = true;
-      source = null;
+      if (source === null) loadError = true;
     } finally {
       loading = false;
     }
@@ -93,10 +93,19 @@
     if (nonce <= lastFocusNonce) return;
     lastFocusNonce = nonce;
     editing = true;
+    pendingFocus = true;
+  });
+
+  $effect(() => {
+    if (!pendingFocus || loading || !showForm) return;
+    const input = keyInputEl;
+    if (!input) return;
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
+        if (!pendingFocus) return;
         document.getElementById('settings-evm-pimlico')?.scrollIntoView({ block: 'nearest' });
-        keyInputEl?.focus();
+        input.focus();
+        pendingFocus = false;
       });
     });
   });
@@ -108,6 +117,11 @@
       pendingUnreachableKey = '';
       formError = '';
     }
+  }
+
+  function last4(key: string): string | null {
+    const chars = [...key];
+    return chars.length >= 4 ? chars.slice(-4).join('') : null;
   }
 
   function resetFormFlags() {
@@ -161,6 +175,9 @@
       }
       savedUnchecked = opts?.saveAnyway === true;
       showToast($t('settings.sponsoredGas.toastSaved'));
+      hasStoredKey = true;
+      keySource = 'stored';
+      storedKeyLast4 = last4(classified.key);
       keyDraft = '';
       editing = false;
       unreachable = false;
@@ -214,6 +231,9 @@
       await clearPimlicoApiKey();
       savedUnchecked = false;
       showToast($t('settings.sponsoredGas.toastCleared'));
+      hasStoredKey = false;
+      storedKeyLast4 = null;
+      if (keySource === 'stored') keySource = 'none';
       cancelReplace();
       await refreshStatus();
     } catch (e) {

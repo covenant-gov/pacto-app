@@ -10,6 +10,7 @@ import {
   type BundlerStatusDto,
 } from '../../lib/api/bundler';
 import { settingsSponsoredGasFocusNonce } from '../../stores/sensitive-export';
+import { showToast } from '../../stores/toast';
 import SettingsSponsoredGas from './SettingsSponsoredGas.svelte';
 
 vi.mock('../../lib/api/bundler', async () => {
@@ -41,6 +42,7 @@ const mockGet = vi.mocked(getBundlerStatus);
 const mockSet = vi.mocked(setPimlicoApiKey);
 const mockClear = vi.mocked(clearPimlicoApiKey);
 const mockTest = vi.mocked(testPimlicoApiKey);
+const mockToast = vi.mocked(showToast);
 
 const emptyStatus: BundlerStatusDto = {
   source: 'none',
@@ -73,6 +75,7 @@ beforeEach(() => {
   mockSet.mockReset();
   mockClear.mockReset();
   mockTest.mockReset();
+  mockToast.mockReset();
   mockGet.mockResolvedValue(emptyStatus);
   mockSet.mockResolvedValue(undefined);
   mockClear.mockResolvedValue(undefined);
@@ -211,6 +214,49 @@ describe('SettingsSponsoredGas', () => {
       expect(mockTest).toHaveBeenCalledWith({ network: 'sepolia' });
       expect(screen.getByText('Key works.')).toBeTruthy();
     });
+  });
+
+  it('focuses the key input after the first status read finishes', async () => {
+    let resolveStatus: (value: BundlerStatusDto) => void = () => {};
+    mockGet.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveStatus = resolve;
+        }),
+    );
+    render(SettingsSponsoredGas);
+    expect(await screen.findByText('Checking bundler…')).toBeTruthy();
+    settingsSponsoredGasFocusNonce.set(1);
+    expect(screen.queryByLabelText('Pimlico API key')).toBeNull();
+    resolveStatus(storedStatus);
+    const input = await screen.findByLabelText('Pimlico API key');
+    await waitFor(() => {
+      expect(document.activeElement).toBe(input);
+    });
+  });
+
+  it('keeps the saved key when the status reload fails', async () => {
+    mockGet.mockResolvedValueOnce(emptyStatus).mockRejectedValueOnce(new Error('down'));
+    render(SettingsSponsoredGas);
+    await typeKey('pim_live');
+    await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => {
+      expect(screen.getByText('pim_••••live')).toBeTruthy();
+    });
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(mockToast).toHaveBeenCalledWith('Pimlico key saved.');
+  });
+
+  it('keeps the key field when a clear cannot reload status', async () => {
+    mockGet.mockResolvedValueOnce(storedStatus).mockRejectedValueOnce(new Error('down'));
+    render(SettingsSponsoredGas);
+    await waitFor(() => {
+      expect(screen.getByText('pim_••••7K2Q')).toBeTruthy();
+    });
+    await fireEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    expect(await screen.findByLabelText('Pimlico API key')).toBeTruthy();
+    expect(screen.queryByText('pim_••••7K2Q')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
   });
 
   it('opens and focuses the key input when a key is already saved', async () => {
