@@ -1067,6 +1067,32 @@ async fn bundler_rpc(url: &str, body: &Value) -> Result<Value, BundlerRpcError> 
     })
 }
 
+/// One-shot Pimlico key probe: 10s, no retries, no URL in the result.
+const PIMLICO_KEY_PROBE_TIMEOUT: Duration = Duration::from_secs(10);
+
+pub(crate) struct PimlicoKeyProbeHttp {
+    pub status: u16,
+    pub body: String,
+}
+
+pub(crate) async fn pimlico_key_probe(url: &str) -> Result<PimlicoKeyProbeHttp, ()> {
+    let client = crate::net_transport::http_client_builder()
+        .map_err(|_| ())?
+        .timeout(PIMLICO_KEY_PROBE_TIMEOUT)
+        .build()
+        .map_err(|_| ())?;
+    let body = json!({
+        "jsonrpc": "2.0",
+        "id": 1,
+        "method": "pimlico_getUserOperationGasPrice",
+        "params": []
+    });
+    let res = client.post(url).json(&body).send().await.map_err(|_| ())?;
+    let status = res.status().as_u16();
+    let text = res.text().await.unwrap_or_default();
+    Ok(PimlicoKeyProbeHttp { status, body: text })
+}
+
 /// Structured `wallet_err_json` code when present.
 pub(crate) fn wallet_error_code(err: &str) -> Option<String> {
     let parsed: Value = serde_json::from_str(err).ok()?;
