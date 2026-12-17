@@ -32,6 +32,9 @@ export const commonsUserHasActiveBroadcast = writable(false);
 /** One-shot: empty-map CTA asks the composer to open a live broadcast in edit. */
 export const commonsBroadcastModalEditRequest = writable(false);
 
+/** One-shot: Explorer placeholder asks the composer to focus the tag field. */
+export const commonsBroadcastModalFocusTagsRequest = writable(false);
+
 export function resetCommonsArea(): void {
   commonsArea.set('explorer');
   commonsAreaFilterRequest.set(null);
@@ -52,6 +55,12 @@ export function openCommonsBroadcastModal(options?: { edit?: boolean }): void {
   commonsBroadcastModalOpen.set(true);
 }
 
+/** Opens the personal composer and focuses the tag field after it loads. */
+export function openCommonsBroadcastModalForTags(): void {
+  commonsBroadcastModalFocusTagsRequest.set(true);
+  openCommonsBroadcastModal();
+}
+
 /** Returns the edit request and clears it. */
 export function takeCommonsBroadcastModalEditRequest(): boolean {
   const edit = get(commonsBroadcastModalEditRequest);
@@ -59,9 +68,17 @@ export function takeCommonsBroadcastModalEditRequest(): boolean {
   return edit;
 }
 
+/** Returns the tag-focus request and clears it. */
+export function takeCommonsBroadcastModalFocusTagsRequest(): boolean {
+  const focus = get(commonsBroadcastModalFocusTagsRequest);
+  commonsBroadcastModalFocusTagsRequest.set(false);
+  return focus;
+}
+
 export function closeCommonsBroadcastModal(): void {
   if (!get(commonsBroadcastModalOpen)) return;
   commonsBroadcastModalOpen.set(false);
   commonsBroadcastModalEditRequest.set(false);
+  commonsBroadcastModalFocusTagsRequest.set(false);
   commonsBroadcastModalClosedNonce.update((n) => n + 1);
 }

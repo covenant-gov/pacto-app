@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { t } from 'svelte-i18n';
   import CommonsTagMenu from './CommonsTagMenu.svelte';
   import TopicChip from './TopicChip.svelte';
@@ -27,6 +27,7 @@
   let listOpen = $state(false);
   let categoryBrowse = $state(false);
   let container: HTMLDivElement;
+  let tagInput = $state<HTMLInputElement | undefined>();
   let blurCloseTimer: ReturnType<typeof setTimeout> | null = null;
   let trending: string[] = $state([]);
 
@@ -150,6 +151,14 @@
   });
 
   const showFlatList = $derived(!categoryBrowse && listOpen);
+
+  export function focusInput(): void {
+    categoryBrowse = false;
+    void tick().then(() => {
+      listOpen = true;
+      tagInput?.focus();
+    });
+  }
 </script>
 
 <div class="tag-picker" bind:this={container}>
@@ -194,6 +203,7 @@
         type="text"
         class="tag-picker-input"
         {placeholder}
+        bind:this={tagInput}
         bind:value={query}
         onfocus={openFlatList}
         onblur={scheduleCloseFlatList}

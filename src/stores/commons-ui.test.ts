@@ -5,10 +5,13 @@ import {
   commonsBroadcastModalOpen,
   commonsBroadcastModalClosedNonce,
   commonsBroadcastModalEditRequest,
+  commonsBroadcastModalFocusTagsRequest,
   commonsUserHasActiveBroadcast,
   syncCommonsUserActiveBroadcast,
   openCommonsBroadcastModal,
+  openCommonsBroadcastModalForTags,
   takeCommonsBroadcastModalEditRequest,
+  takeCommonsBroadcastModalFocusTagsRequest,
   closeCommonsBroadcastModal,
 } from './commons-ui';
 import { fetchActiveUserCommonsBroadcast } from '../lib/commons/user-broadcast';
@@ -26,6 +29,7 @@ describe('commons-ui', () => {
     commonsBroadcastModalOpen.set(false);
     commonsBroadcastModalClosedNonce.set(0);
     commonsBroadcastModalEditRequest.set(false);
+    commonsBroadcastModalFocusTagsRequest.set(false);
     commonsUserHasActiveBroadcast.set(false);
   });
 
@@ -74,6 +78,21 @@ describe('commons-ui', () => {
     closeCommonsBroadcastModal();
     expect(get(commonsBroadcastModalEditRequest)).toBe(false);
     expect(takeCommonsBroadcastModalEditRequest()).toBe(false);
+  });
+
+  it('opens the composer for a new tag and take consumes the focus request', () => {
+    openCommonsBroadcastModalForTags();
+    expect(get(commonsBroadcastModalOpen)).toBe(true);
+    expect(get(commonsBroadcastModalFocusTagsRequest)).toBe(true);
+    expect(takeCommonsBroadcastModalFocusTagsRequest()).toBe(true);
+    expect(takeCommonsBroadcastModalFocusTagsRequest()).toBe(false);
+  });
+
+  it('close clears an untaken tag focus request', () => {
+    openCommonsBroadcastModalForTags();
+    closeCommonsBroadcastModal();
+    expect(get(commonsBroadcastModalFocusTagsRequest)).toBe(false);
+    expect(takeCommonsBroadcastModalFocusTagsRequest()).toBe(false);
   });
 
   it('opens the broadcast modal when an active broadcast exists', () => {

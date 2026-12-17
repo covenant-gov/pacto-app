@@ -11,6 +11,7 @@
   import { pickFirstPublicEvents, upcomingCommonsPublicEvents } from '../../lib/commons/commons-events-feed';
   import { commonsLists } from '../../lib/commons/commons-lists';
   import CommonsNewcomerPicker from './CommonsNewcomerPicker.svelte';
+  import CommonsTagBar from './CommonsTagBar.svelte';
   import { currentUser } from '../../stores/auth-session';
   import { squads, squadsCatalogHydrated } from '../../stores/squads';
   import { dmChatsByNpub, dmChatsHydrated } from '../../stores/dm';
@@ -83,6 +84,8 @@
     />
   </div>
 </header>
+
+<CommonsTagBar />
 
 {#if followedRegions.length > 0}
   <section class="explorer-following" aria-labelledby="commons-following-heading">

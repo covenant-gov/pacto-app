@@ -31,7 +31,7 @@ Wire/storage may still use `visibility: 'public' | 'private'` for Commons eligib
 
 1. Open **Commons** (⌘3) → **featured mosaic** (not the Broadcasts feed).
 2. Mosaic tiles: featured broadcast (followed tags / my region, else newest), events (followed tags first), map preview, newcomers (next online and in-region events), squads recruiting (followed tags or region first, else any live squad card). Empty tiles stay honest (no fake activity).
-3. Tile clicks open the matching area. The Explorer tag bar returns in #691. Breadcrumb **Commons › Area**; first crumb returns to the explorer. Re-selecting the Commons top-nav tab resets to the explorer.
+3. The tag bar under the header lists followed tags, then heating up, then tags on live broadcasts. A pill opens Broadcasts filtered by that tag. With no visible tags, a dashed placeholder opens the personal broadcast composer on the tag field. Tile clicks open the matching area. Breadcrumb **Commons › Area**; first crumb returns to the explorer. Re-selecting the Commons top-nav tab resets to the explorer.
 4. **Events** opens the city/online public calendar. **Newcomers** opens the first-event path. **Map** opens the regional map (world → country → subdivision → metro).
 
 ### Newcomers
@@ -64,7 +64,7 @@ Distinct from Settings → Commons **home region** (`pacto_commons_my_region_v1_
 1. Open **Broadcasts** from the mosaic (or Settings bundle / topic chip).
 2. **Layout:** left rail (**Your broadcast** + **Heating up** trending tags from local SQLite) and main column (**Here now** status rings + **All / New here / Squads** filters + card list).
 3. **Here now** shows distinct live authors (active, non-cancelled broadcasts only). Remaining TTL drives the ring. When fewer than **4** distinct people are live, the row pads with other still-active broadcasts (newest first). Public calendar events are **never** padded into Here now.
-4. Heating-up chips and explorer deep-links apply tag/category/region filters as removable chips. Category tile search = **ANY** of the group slug plus leaves; tag chips = **AND** (bundles use **OR**).
+4. Heating-up chips and the explorer tag bar apply tag filters as removable chips (AND). Bundles use OR. Region filters stay.
 5. Cards show name, tags, message, time until expiry. Recruiting slots label as **Recruiting**.
 6. **Message** (user) → opens DM with that npub (block list honored).
 7. **Request to join** (squad, any slot) → structured DM to the **Join inbox** npub (24 h rate limit; see [`JOIN_INBOX.md`](./JOIN_INBOX.md)).

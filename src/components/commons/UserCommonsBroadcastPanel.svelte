@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
   import { get } from 'svelte/store';
   import { t } from 'svelte-i18n';
   import { showToast } from '../../stores/toast';
@@ -21,6 +21,7 @@
   import {
     commonsUserHasActiveBroadcast,
     takeCommonsBroadcastModalEditRequest,
+    takeCommonsBroadcastModalFocusTagsRequest,
   } from '../../stores/commons-ui';
   import { confirmKeyedLinkWarning, needsKeyedLinkWarning } from '../../lib/docs/keyed-link-warning';
   import CommonsPublicWarning from './CommonsPublicWarning.svelte';
@@ -46,6 +47,7 @@
   let keyedLinkWarningOpen = $state(false);
   let editing = $state(false);
   let cooldownTimer: ReturnType<typeof setInterval> | null = null;
+  let tagPicker = $state<{ focusInput: () => void } | undefined>();
 
   const tFn = get(t);
 
@@ -90,8 +92,15 @@
   }
 
   onMount(() => {
+    const focusTags = takeCommonsBroadcastModalFocusTagsRequest();
     const startEditing = takeCommonsBroadcastModalEditRequest();
-    void loadActiveBroadcast(startEditing);
+    void (async () => {
+      await loadActiveBroadcast(startEditing);
+      if (!focusTags) return;
+      if (activeBroadcast) startEdit();
+      await tick();
+      tagPicker?.focusInput();
+    })();
     cooldownTimer = setInterval(updateCooldownLabel, 30_000);
   });
 
@@ -142,7 +151,7 @@
 <form class="user-broadcast-panel" onsubmit={(e) => { e.preventDefault(); handleSubmit(); }}>
   <CommonsPublicWarning region={!!regionCode} />
   <span class="broadcast-label">{$t('commons.broadcast.tagsLabelPersonal')}</span>
-  <CommonsTagPicker bind:selected={tags} disabled={onCooldown || publishing} />
+  <CommonsTagPicker bind:this={tagPicker} bind:selected={tags} disabled={onCooldown || publishing} />
   <span class="broadcast-label">
     {$t('commons.region.optional')}
     <InfoTip text={$t('commons.region.publicTip')} ariaLabel={$t('commons.region.publicTipAria')} />
