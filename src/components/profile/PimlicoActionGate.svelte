@@ -63,6 +63,15 @@
     };
   });
 
+  function onKeyInput(event: Event) {
+    const next = (event.currentTarget as HTMLInputElement).value;
+    if (unreachable && next.trim() !== pendingUnreachableKey) {
+      unreachable = false;
+      pendingUnreachableKey = '';
+      formError = '';
+    }
+  }
+
   function saveErrorMessage(code: ReturnType<typeof pimlicoSaveErrorCode>, err: unknown): string {
     if (code === 'PIMLICO_INVALID_KEY') return $t('settings.sponsoredGas.error.invalid');
     if (code === 'PIMLICO_UNREACHABLE') return $t('settings.sponsoredGas.error.unreachable');
@@ -164,6 +173,7 @@
           autocomplete="off"
           spellcheck="false"
           bind:value={keyDraft}
+          oninput={onKeyInput}
           placeholder={$t('settings.sponsoredGas.keyPlaceholder')}
           disabled={saving}
         />

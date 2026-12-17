@@ -130,6 +130,14 @@ describe('PimlicoActionGate', () => {
       expect(screen.getByRole('alert').textContent).toBe('Pimlico could not be reached.');
     });
     expect(screen.queryByRole('button', { name: 'Save anyway' })).toBeTruthy();
+    await typeKey('pim_other');
+    expect(screen.queryByRole('button', { name: 'Save anyway' })).toBeNull();
+    await typeKey('pim_live');
+    mockSet.mockRejectedValueOnce('{"code":"PIMLICO_UNREACHABLE","message":"down"}');
+    await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Save anyway' })).toBeTruthy();
+    });
     mockSet.mockResolvedValueOnce(undefined);
     await fireEvent.click(screen.getByRole('button', { name: 'Save anyway' }));
     await waitFor(() => {

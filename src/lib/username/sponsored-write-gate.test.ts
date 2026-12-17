@@ -54,6 +54,24 @@ describe('startUsernameClaim', () => {
     });
     expect(onNeedsKey).not.toHaveBeenCalled();
   });
+
+  it('does not open the key gate when mint throws after the probe is ready', async () => {
+    mockPromptBackup.mockImplementation((fn) => fn());
+    mockNeedsKey.mockResolvedValue(false);
+    const onNeedsKey = vi.fn();
+    const onReadyToMint = vi.fn(() => {
+      throw new Error('mint failed');
+    });
+    const leaked = new Promise<unknown>((resolve) => {
+      process.once('unhandledRejection', resolve);
+    });
+    startUsernameClaim({ network: 'sepolia', onNeedsKey, onReadyToMint });
+    await vi.waitFor(() => {
+      expect(onReadyToMint).toHaveBeenCalledTimes(1);
+    });
+    await leaked;
+    expect(onNeedsKey).not.toHaveBeenCalled();
+  });
 });
 
 describe('runSponsoredWriteOrPrompt', () => {

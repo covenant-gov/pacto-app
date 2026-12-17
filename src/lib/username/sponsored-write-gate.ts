@@ -8,14 +8,15 @@ export function startUsernameClaim(opts: {
   onReadyToMint: () => void;
 }): void {
   promptBackupThenContinue(() => {
-    void sponsoredWriteNeedsPimlicoPrompt(opts.network)
-      .then((needs) => {
+    void sponsoredWriteNeedsPimlicoPrompt(opts.network).then(
+      (needs) => {
         if (needs) opts.onNeedsKey();
         else opts.onReadyToMint();
-      })
-      .catch(() => {
+      },
+      () => {
         opts.onNeedsKey();
-      });
+      },
+    );
   });
 }
 

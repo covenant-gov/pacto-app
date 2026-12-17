@@ -80,6 +80,7 @@
   $effect(() => {
     const network = squadNetwork ?? 'sepolia';
     let cancelled = false;
+    bundlerSource = null;
     bundlerLoading = true;
     bundlerError = false;
     void getBundlerStatus(network)

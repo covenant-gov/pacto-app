@@ -92,6 +92,7 @@
     const nonce = $settingsSponsoredGasFocusNonce;
     if (nonce <= lastFocusNonce) return;
     lastFocusNonce = nonce;
+    editing = true;
     requestAnimationFrame(() => {
       requestAnimationFrame(() => {
         document.getElementById('settings-evm-pimlico')?.scrollIntoView({ block: 'nearest' });
@@ -99,6 +100,15 @@
       });
     });
   });
+
+  function onKeyInput(event: Event) {
+    const next = (event.currentTarget as HTMLInputElement).value;
+    if (unreachable && next.trim() !== pendingUnreachableKey) {
+      unreachable = false;
+      pendingUnreachableKey = '';
+      formError = '';
+    }
+  }
 
   function resetFormFlags() {
     formError = '';
@@ -255,6 +265,7 @@
           spellcheck="false"
           bind:this={keyInputEl}
           bind:value={keyDraft}
+          oninput={onKeyInput}
           placeholder={$t('settings.sponsoredGas.keyPlaceholder')}
           disabled={busy !== null}
         />

@@ -1215,7 +1215,8 @@ mod tests {
         let full = "pim_abcd1234";
         let last4 = stored_key_last4(full).unwrap();
         assert_ne!(last4, full);
-        assert!(!full.ends_with(&last4) || last4.len() == 4);
+        assert_eq!(last4.len(), 4);
+        assert!(full.ends_with(&last4));
     }
 
     #[test]

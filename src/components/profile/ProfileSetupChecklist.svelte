@@ -1,5 +1,7 @@
 <script lang="ts">
   import { t } from 'svelte-i18n';
+  import { getInvokeErrorMessage } from '../../lib/utils/tauri-errors';
+  import { showToast } from '../../stores/toast';
   import {
     getBundlerStatus,
     type BundlerStatusDto,
@@ -29,7 +31,8 @@
 
   let hidden = $state(false);
   let expanded = $state(false);
-  let bundlerReady = $state(false);
+  let bundlerKnown = $state(false);
+  let refreshGen = 0;
   let bundler = $state<BundlerStatusDto>({
     source: 'none',
     hasStoredKey: false,
@@ -47,17 +50,14 @@
   let keyMask = $derived(setupChecklistKeyMask(bundler.storedKeyLast4));
 
   async function refreshBundler() {
+    const gen = ++refreshGen;
     try {
-      bundler = await getBundlerStatus(USERNAME_NETWORK);
+      const next = await getBundlerStatus(USERNAME_NETWORK);
+      if (gen !== refreshGen) return;
+      bundler = next;
+      bundlerKnown = true;
     } catch {
-      bundler = {
-        source: 'none',
-        hasStoredKey: false,
-        keySource: 'none',
-        storedKeyLast4: null,
-      };
-    } finally {
-      bundlerReady = true;
+      /* keep the last successful status; a failed first read stays unknown */
     }
   }
 
@@ -78,7 +78,7 @@
   });
 
   $effect(() => {
-    if (!bundlerReady || allDone || !hidden) return;
+    if (!bundlerKnown || allDone || !hidden) return;
     hidden = false;
     void setSetupChecklistHiddenSetting(false);
   });
@@ -96,9 +96,13 @@
   }
 
   async function onHide() {
-    hidden = true;
-    expanded = false;
-    await setSetupChecklistHiddenSetting(true);
+    try {
+      await setSetupChecklistHiddenSetting(true);
+      hidden = true;
+      expanded = false;
+    } catch (e) {
+      showToast(getInvokeErrorMessage(e), undefined, undefined, { error: true });
+    }
   }
 </script>
 

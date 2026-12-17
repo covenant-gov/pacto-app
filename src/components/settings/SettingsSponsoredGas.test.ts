@@ -120,6 +120,14 @@ describe('SettingsSponsoredGas', () => {
       expect(screen.getByRole('alert').textContent).toBe('Pimlico could not be reached.');
     });
     expect(screen.queryByRole('button', { name: 'Save anyway' })).toBeTruthy();
+    await typeKey('pim_other');
+    expect(screen.queryByRole('button', { name: 'Save anyway' })).toBeNull();
+    await typeKey('pim_live');
+    mockSet.mockRejectedValueOnce('{"code":"PIMLICO_UNREACHABLE","message":"down"}');
+    await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => {
+      expect(screen.queryByRole('button', { name: 'Save anyway' })).toBeTruthy();
+    });
     mockSet.mockResolvedValueOnce(undefined);
     await fireEvent.click(screen.getByRole('button', { name: 'Save anyway' }));
     await waitFor(() => {
@@ -202,6 +210,20 @@ describe('SettingsSponsoredGas', () => {
     await waitFor(() => {
       expect(mockTest).toHaveBeenCalledWith({ network: 'sepolia' });
       expect(screen.getByText('Key works.')).toBeTruthy();
+    });
+  });
+
+  it('opens and focuses the key input when a key is already saved', async () => {
+    mockGet.mockResolvedValue(storedStatus);
+    render(SettingsSponsoredGas);
+    await waitFor(() => {
+      expect(screen.getByText('pim_••••7K2Q')).toBeTruthy();
+    });
+    expect(screen.queryByLabelText('Pimlico API key')).toBeNull();
+    settingsSponsoredGasFocusNonce.set(1);
+    const input = await screen.findByLabelText('Pimlico API key');
+    await waitFor(() => {
+      expect(document.activeElement).toBe(input);
     });
   });
 
