@@ -5,9 +5,7 @@
   import {
     commonsHiddenRevision,
     getHiddenCommonsBroadcasts,
-    getHiddenCommonsCategoryIds,
     unhideCommonsBroadcast,
-    unhideCommonsCategory,
   } from '../../lib/commons/commons-hidden';
   import CommonsTagPicker from '../commons/CommonsTagPicker.svelte';
   import CommonsRegionPicker from '../commons/CommonsRegionPicker.svelte';
@@ -30,29 +28,10 @@
     return getHiddenCommonsBroadcasts();
   });
 
-  interface HiddenCategoryRow {
-    id: string;
-    title: string;
-  }
-
   const followedRegions = $derived(activeFollowedRegions($commonsLists.followedRegions));
-
-  const hiddenCategories = $derived.by(() => {
-    $commonsHiddenRevision;
-    const rows: HiddenCategoryRow[] = [];
-    for (const id of getHiddenCommonsCategoryIds()) {
-      rows.push({ id, title: id });
-    }
-    return rows;
-  });
 
   function handleUnhideBroadcast(eventId: string, title: string) {
     unhideCommonsBroadcast(eventId);
-    showToast($t('commons.hiddenSection.unhideToast', { values: { title } }));
-  }
-
-  function handleUnhideCategory(id: string, title: string) {
-    unhideCommonsCategory(id);
     showToast($t('commons.hiddenSection.unhideToast', { values: { title } }));
   }
 
@@ -130,29 +109,6 @@
                   },
                 ]}
               />
-            </li>
-          {/each}
-        </ul>
-      {/if}
-    </div>
-
-    <div class="hidden-commons-group">
-      <h3 class="hidden-commons-subheading">{$t('commons.hiddenSection.categoriesTitle')}</h3>
-      {#if hiddenCategories.length === 0}
-        <p class="hidden-commons-empty">{$t('commons.hiddenSection.emptyCategories')}</p>
-      {:else}
-        <ul class="hidden-commons-list" role="list">
-          {#each hiddenCategories as row (row.id)}
-            <li class="hidden-commons-row">
-              <span class="hidden-commons-title">{row.title}</span>
-              <button
-                type="button"
-                class="hidden-commons-unhide"
-                aria-label={$t('commons.hiddenSection.unhideAria', { values: { title: row.title } })}
-                onclick={() => handleUnhideCategory(row.id, row.title)}
-              >
-                {$t('commons.hiddenSection.unhide')}
-              </button>
             </li>
           {/each}
         </ul>

@@ -38,6 +38,12 @@ describe('openCommonsArea', () => {
     expect(get(commonsArea)).toBe('events');
   });
 
+  it('sends a stale newcomers request to the explorer', () => {
+    openCommonsArea('newcomers');
+    expect(get(commonsArea)).toBe('explorer');
+    expect(get(commonsAreaFilterRequest)).toBeNull();
+  });
+
   it('selectTopNavSpace commons resets to explorer', () => {
     activeTopNavTab.set('dms');
     openCommonsArea('broadcasts');

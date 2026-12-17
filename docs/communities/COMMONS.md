@@ -1,6 +1,6 @@
 # Commons — public discovery
 
-**Commons** is the leftmost top-nav mode (**Commons | DMs | Squads**). Opening Commons lands on a **featured mosaic explorer** that routes into areas: **Broadcasts**, **Events**, **Map**, and **Newcomers**. **Broadcasts** is the **Live Square** discovery feed (time-bounded public posts from users and from **squads with Commons on**, filterable by hashtags and optional coarse **regions**). **Events** lists optional public **NIP-52** calendar copies of squad events (Join inbox–signed; street address redacted). **Map** is an offline regional basemap with opt-in activity circles. **Newcomers** is a skippable topic picker plus a first-event RSVP path for accounts with no squads, no DMs, and no prior broadcast.
+**Commons** is the leftmost top-nav mode (**Commons | DMs | Squads**). Opening Commons lands on a **featured mosaic explorer** that routes into areas: **Broadcasts**, **Events**, and **Map**. **Broadcasts** is the **Live Square** discovery feed (time-bounded public posts from users and from **squads with Commons on**, filterable by hashtags and optional coarse **regions**). **Events** lists optional public **NIP-52** calendar copies of squad events (Join inbox–signed; street address redacted). **Map** is an offline regional basemap with opt-in activity circles.
 
 Broadcasts are **public Nostr events** — not MLS, not Gift Wrap. Anyone on the Commons relay set can read tag text and messages. The **squad itself stays private** (encrypted MLS); the broadcast is only a discovery mirror. Squad identity on cards uses the stable **announcements MLS `groupId`** ([`DESIGN.md`](./DESIGN.md)).
 
@@ -30,17 +30,9 @@ Wire/storage may still use `visibility: 'public' | 'private'` for Commons eligib
 ### Explorer home
 
 1. Open **Commons** (⌘3) → **featured mosaic** (not the Broadcasts feed).
-2. Mosaic tiles: featured broadcast (followed tags / my region, else newest), events (followed tags first), map preview, newcomers (next online and in-region events), squads recruiting (followed tags or region first, else any live squad card). Empty tiles stay honest (no fake activity).
+2. Mosaic tiles: featured broadcast (followed tags / my region, else newest), events (followed tags first), map preview, squads recruiting (followed tags or region first, else any live squad card). Empty tiles stay honest (no fake activity).
 3. The tag bar under the header lists followed tags, then heating up, then tags on live broadcasts. A pill opens Broadcasts filtered by that tag. With no visible tags, a dashed placeholder opens the personal broadcast composer on the tag field. Tile clicks open the matching area. Breadcrumb **Commons › Area**; first crumb returns to the explorer. Re-selecting the Commons top-nav tab resets to the explorer.
-4. **Events** opens the city/online public calendar. **Newcomers** opens the first-event path. **Map** opens the regional map (world → country → subdivision → metro).
-
-### Newcomers
-
-Shown only after the DM list and squad catalog have loaded, and only when the account has **no squads**, **no DM chats**, and has **never** published a user broadcast. The explorer shows an inline topic picker plus an optional local region. The topic list is empty until #692 removes the picker.
-
-- **Follow topics** writes private kind **10015** follows (`setCommonsTagFollowed`) and, when set, `commonsMyRegion` locally. It does not call region-follow, publish a broadcast, or publish a NIP-52 event.
-- **Just browse** dismisses the picker and leaves the explorer on whatever is already public. Dismissal is npub-scoped (`pacto_commons_newcomer_picker_v1`) and is not cleared on logout.
-- The Newcomers area lists the next **online** public event and, when a region is set, the next **in-person** event in that region, with the same RSVP actions as the Events area. **New here** opens Live Square filtered to new users. Empty relays show honest empty copy. Opening the area publishes nothing.
+4. **Events** opens the city/online public calendar. **Map** opens the regional map (world → country → subdivision → metro).
 
 ### Map (regional)
 
@@ -79,7 +71,7 @@ Squad discovery cards are **authored by the Join inbox identity** (same UX as me
 
 ### Publish — user
 
-- **Commons → + Broadcast** (personal panel) → broadcast modal (tags, duration, message, optional region). No audience choice. `CommonsTagPicker` suggests followed tags, then local trending; typing a valid unused slug adds it. Reserved `#new` is rejected. Region prefills from Settings → Commons (local only) and can be cleared per broadcast.
+- **Commons → + Broadcast** (personal panel) → broadcast modal (tags, duration, message, optional region). No audience choice. `CommonsTagPicker` is a free-text field: suggestions are **Following**, then **Heating up**. A valid unused slug is offered as **Use #…**. Reserved `#new` is rejected. There is no category browser. Region prefills from Settings → Commons (local only) and can be cleared per broadcast.
 - No visibility toggle: broadcasting makes the user discoverable for the broadcast's TTL.
 - The **first broadcast ever** is auto-classified as a new user and tagged `#new`; later broadcasts are active users.
 
@@ -264,12 +256,12 @@ Cleared on logout via `clearAccountState`, except `pacto_commons_broadcasted_<np
 | Squad re-broadcast | `src/lib/commons/squad-broadcast.ts`, `BroadcastSquadModal.svelte` |
 | User broadcast | `src/lib/commons/user-broadcast.ts`, `UserCommonsBroadcastPanel.svelte`, `PersonalBroadcastModal.svelte` |
 | Public events (NIP-52) | `src-tauri/src/commons_events.rs`, `src/lib/api/commons-events.ts`, `commons-events-feed.ts`, `commons-events-prefetch.ts`, `publish-public-from-squad-event.ts`, `CommonsEventsArea.svelte`, CreateEventModal Make public, EventDetail host queue |
-| Explorer + areas | `CommonsView.svelte` (router), `CommonsExplorerMosaic.svelte`, `CommonsNewcomerPicker.svelte`, `CommonsNewcomersArea.svelte`, `CommonsBroadcastsArea.svelte`, `CommonsEventsArea.svelte`, `CommonsMapArea.svelte`, `CommonsComingSoonArea.svelte`; area state in `stores/commons-ui.ts` + `open-commons-area.ts`. Gate: `newcomer-gate.ts` |
+| Explorer + areas | `CommonsView.svelte` (router), `CommonsExplorerMosaic.svelte`, `CommonsTagBar.svelte`, `CommonsBroadcastsArea.svelte`, `CommonsEventsArea.svelte`, `CommonsMapArea.svelte`, `CommonsComingSoonArea.svelte`; area state in `stores/commons-ui.ts` + `open-commons-area.ts` |
 | Regional map | `src/lib/commons/map/` (`basemap.ts`, `projection.ts`, `region-counts.ts`), `CommonsWorldMap.svelte`, `CommonsMapRegionList.svelte`, `CommonsFollowRegion.svelte`; deps `d3-geo`, `topojson-client`, `world-atlas` (Natural Earth 110m, bundled — no runtime tile fetch) |
 | Feed UI | `CommonsBroadcastsArea.svelte`, `CommonsBroadcastCard.svelte`, `CommonsRegionPicker.svelte` |
 | Featured pick | `commons-featured.ts` (followed tags + home region + followed cities, else newest) |
-| Tag browse / search | `CommonsTagMenu.svelte`, `CommonsTagPicker.svelte` (searchable picker; suggestions are followed tags, then local trending) |
-| Follow / mute / bundles | `src-tauri/src/commons_lists.rs`, `src/lib/api/commons-lists.ts`, `src/lib/commons/commons-lists.ts`, Settings → Commons |
+| Tag picker | `CommonsTagPicker.svelte` (Following, then Heating up, plus a custom slug). Shared by personal broadcast, squad broadcast, public events, and Settings bundles. |
+| Follow / mute / bundles | `src-tauri/src/commons_lists.rs`, `src/lib/api/commons-lists.ts`, `src/lib/commons/commons-lists.ts`, Settings → Commons (muted tags and bundles; no hidden categories) |
 | Followed regions | kind 30000 `pacto_followed_regions` (private `l` tags); `followed-regions.ts`; Map Follow + explorer strip |
 | Local trending | `src-tauri/src/commons_trending.rs` |
 | Personal panel | `CommonsPersonalPanel.svelte` |

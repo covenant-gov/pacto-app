@@ -2,9 +2,8 @@ import { writable } from 'svelte/store';
 import { persistenceKey } from '../../stores/persistence-context';
 
 export const PACTO_COMMONS_HIDDEN_BROADCASTS_PREFIX = 'pacto_commons_hidden_broadcasts';
-export const PACTO_COMMONS_HIDDEN_CATEGORIES_PREFIX = 'pacto_commons_hidden_categories';
 
-/** Bumps whenever hidden broadcast/category state changes so Commons UI reacts without a remount. */
+/** Bumps whenever hidden broadcasts change so Commons UI reacts without a remount. */
 export const commonsHiddenRevision = writable(0);
 
 /** Snapshot of a hidden broadcast, kept so the "manage hidden" list can render after the broadcast expires. */
@@ -72,48 +71,4 @@ export function getHiddenCommonsBroadcasts(): HiddenCommonsBroadcastRecord[] {
 /** Hidden broadcast event ids, for excluding them from the live feed. */
 export function getHiddenCommonsBroadcastIds(): Set<string> {
   return new Set(Object.keys(readHiddenBroadcastMap()));
-}
-
-/** Hidden default-category ids, for excluding their tiles from the browse grid and listing in settings. */
-export function getHiddenCommonsCategoryIds(): string[] {
-  if (typeof localStorage === 'undefined') return [];
-  const key = persistenceKey(PACTO_COMMONS_HIDDEN_CATEGORIES_PREFIX);
-  if (!key) return [];
-  try {
-    const raw = localStorage.getItem(key);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw) as unknown;
-    return Array.isArray(parsed) ? parsed.filter((x): x is string => typeof x === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeHiddenCategoryIds(ids: string[]): void {
-  if (typeof localStorage === 'undefined') return;
-  const key = persistenceKey(PACTO_COMMONS_HIDDEN_CATEGORIES_PREFIX);
-  if (!key) return;
-  try {
-    localStorage.setItem(key, JSON.stringify(ids));
-  } catch {
-    // ignore quota
-  }
-}
-
-/** Hide a default Commons category tile; non-destructive, reversible via `unhideCommonsCategory`. */
-export function hideCommonsCategory(id: string): void {
-  const trimmed = id.trim();
-  if (!trimmed) return;
-  const ids = getHiddenCommonsCategoryIds();
-  if (ids.includes(trimmed)) return;
-  writeHiddenCategoryIds([...ids, trimmed]);
-  commonsHiddenRevision.update((n) => n + 1);
-}
-
-export function unhideCommonsCategory(id: string): void {
-  const trimmed = id.trim();
-  const ids = getHiddenCommonsCategoryIds();
-  if (!ids.includes(trimmed)) return;
-  writeHiddenCategoryIds(ids.filter((x) => x !== trimmed));
-  commonsHiddenRevision.update((n) => n + 1);
 }

@@ -1,7 +1,14 @@
 import { get, writable } from 'svelte/store';
 import { fetchActiveUserCommonsBroadcast } from '../lib/commons/user-broadcast';
 
-export type CommonsArea = 'explorer' | 'broadcasts' | 'events' | 'map' | 'newcomers';
+const COMMONS_AREAS = ['explorer', 'broadcasts', 'events', 'map'] as const;
+
+export type CommonsArea = (typeof COMMONS_AREAS)[number];
+
+/** Known areas stay; a stale `newcomers` request (or anything else) opens the explorer. */
+export function resolveCommonsArea(area: string): CommonsArea {
+  return (COMMONS_AREAS as readonly string[]).includes(area) ? (area as CommonsArea) : 'explorer';
+}
 
 export type CommonsAreaFilterRequest = {
   tags?: string[];
@@ -11,7 +18,7 @@ export type CommonsAreaFilterRequest = {
   audienceFilter?: 'any' | 'new_user' | 'active_user';
 };
 
-/** Explorer / Broadcasts / Events / Map / Newcomers. */
+/** Explorer / Broadcasts / Events / Map. */
 export const commonsArea = writable<CommonsArea>('explorer');
 
 /** Apply filters when entering Broadcasts (bundle, topic chip, recruiting). */

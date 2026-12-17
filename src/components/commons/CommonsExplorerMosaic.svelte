@@ -8,20 +8,9 @@
   import { openCommonsArea } from '../../lib/commons/open-commons-area';
   import { commonsBroadcasts, commonsFeedSyncing } from '../../lib/commons/commons-prefetch';
   import { commonsPublicEvents } from '../../lib/commons/commons-events-prefetch';
-  import { pickFirstPublicEvents, upcomingCommonsPublicEvents } from '../../lib/commons/commons-events-feed';
+  import { upcomingCommonsPublicEvents } from '../../lib/commons/commons-events-feed';
   import { commonsLists } from '../../lib/commons/commons-lists';
-  import CommonsNewcomerPicker from './CommonsNewcomerPicker.svelte';
   import CommonsTagBar from './CommonsTagBar.svelte';
-  import { currentUser } from '../../stores/auth-session';
-  import { squads, squadsCatalogHydrated } from '../../stores/squads';
-  import { dmChatsByNpub, dmChatsHydrated } from '../../stores/dm';
-  import { hasEverBroadcast } from '../../lib/commons/first-broadcast';
-  import {
-    isNewcomerPickerDismissed,
-    newcomerPickerRevision,
-    shouldShowNewcomerPicker,
-  } from '../../lib/commons/newcomer-gate';
-  import { commonsBroadcastModalClosedNonce } from '../../stores/commons-ui';
   import { truncateCommonsMessage } from '../../lib/commons/message-preview';
   import { commonsMyRegion } from '../../stores/commons-my-region';
   import { activeFollowedRegions } from '../../lib/commons/followed-regions';
@@ -53,24 +42,6 @@
       followedTags: $commonsLists.followedTags,
     })
   );
-  const firstEvents = $derived(
-    pickFirstPublicEvents($commonsPublicEvents, { regionCode: $commonsMyRegion, nowSecs })
-  );
-  const newcomerPreview = $derived(
-    [firstEvents.online, firstEvents.regional].filter((event) => event != null)
-  );
-  const showNewcomerPicker = $derived.by(() => {
-    $newcomerPickerRevision;
-    $commonsBroadcastModalClosedNonce;
-    const npub = $currentUser?.npub ?? '';
-    return shouldShowNewcomerPicker({
-      squadCount: $squads.length,
-      dmCount: Object.keys($dmChatsByNpub).length,
-      everBroadcast: npub ? hasEverBroadcast(npub) : true,
-      dismissed: isNewcomerPickerDismissed(),
-      hydrated: $dmChatsHydrated && $squadsCatalogHydrated,
-    });
-  });
 </script>
 
 <header class="explorer-header">
@@ -106,10 +77,6 @@
       {/each}
     </ul>
   </section>
-{/if}
-
-{#if showNewcomerPicker}
-  <CommonsNewcomerPicker />
 {/if}
 
 <div class="explorer-mosaic" role="navigation" aria-label={$t('commons.explorer.mosaicAria')}>
@@ -174,26 +141,6 @@
       </svg>
     </div>
     <p class="explorer-empty">{$t('commons.explorer.mapEmpty')}</p>
-  </button>
-
-  <button
-    type="button"
-    class="explorer-tile"
-    onclick={() => openCommonsArea('newcomers')}
-  >
-    <span class="explorer-tile-kicker">{$t('commons.areas.newcomers')}</span>
-    {#if newcomerPreview.length === 0}
-      <p class="explorer-empty">{$t('commons.explorer.newcomersBody')}</p>
-    {:else}
-      <ul class="explorer-recruiting-list" role="list">
-        {#each newcomerPreview as event (event.eventId)}
-          <li class="explorer-recruiting-item">
-            <span class="explorer-recruiting-name">{event.title}</span>
-          </li>
-        {/each}
-      </ul>
-    {/if}
-    <span class="explorer-cta">{$t('commons.explorer.openArea')}</span>
   </button>
 
   <button
