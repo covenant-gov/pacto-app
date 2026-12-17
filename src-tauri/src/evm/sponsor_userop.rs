@@ -50,7 +50,8 @@ pub fn erc4337_account_implementation(network_key: &str) -> Option<Address> {
 }
 
 /// Account SQLite settings key for an in-app Pimlico API key (never MLS / `.env`).
-const PIMLICO_API_KEY_SETTING: &str = "pimlico_api_key";
+pub(crate) const PIMLICO_API_KEY_SETTING: &str = "pimlico_api_key";
+const PIMLICO_ENC_PREFIX: &str = "enc:v1:";
 
 /// EntryPoint v0.7 bundler URL: optional `BUNDLER_RPC_URL` override, else stored key, else `PIMLICO_API_KEY`.
 /// Non-`https://` overrides error with `BUNDLER_CONFIG` (no URL echo).
@@ -164,12 +165,13 @@ fn stored_key_last4(raw: &str) -> Option<String> {
 
 #[tauri::command]
 pub fn get_bundler_status<R: Runtime>(app: AppHandle<R>, network: String) -> BundlerStatusDto {
-    let stored_raw = stored_pimlico_key_raw(&app);
+    let has_stored_key = stored_pimlico_blob(&app).is_some();
+    let stored_key = load_stored_pimlico_key(&app);
     BundlerStatusDto {
-        source: bundler_status_source_with_stored(&network, stored_raw.as_deref()).to_string(),
-        has_stored_key: stored_raw.is_some(),
-        key_source: bundler_key_source(stored_raw.as_deref()).to_string(),
-        stored_key_last4: stored_raw.as_deref().and_then(stored_key_last4),
+        source: bundler_status_source_with_stored(&network, stored_key.as_deref()).to_string(),
+        has_stored_key,
+        key_source: bundler_key_source(stored_key.as_deref()).to_string(),
+        stored_key_last4: stored_key.as_deref().and_then(stored_key_last4),
     }
 }
 
@@ -193,7 +195,47 @@ fn validate_pimlico_api_key(raw: &str) -> Result<String, String> {
     Ok(key.to_string())
 }
 
-fn stored_pimlico_key_raw<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
+pub(crate) fn pimlico_enc_subkey(session: &[u8; 32]) -> [u8; 32] {
+    use sha2::{Digest, Sha256};
+    let mut hasher = Sha256::new();
+    hasher.update(b"pacto/pimlico-api-key/v1");
+    hasher.update(session);
+    hasher.finalize().into()
+}
+
+pub(crate) fn encrypt_pimlico_plaintext_with_session(
+    plaintext: &str,
+    session: &[u8; 32],
+) -> String {
+    let hex = crate::crypto::encrypt_with_key(plaintext, &pimlico_enc_subkey(session));
+    format!("{PIMLICO_ENC_PREFIX}{hex}")
+}
+
+pub(crate) fn decrypt_pimlico_stored_value(stored: &str, session: &[u8; 32]) -> Option<String> {
+    let hex = stored.strip_prefix(PIMLICO_ENC_PREFIX)?;
+    crate::crypto::decrypt_with_key(hex, &pimlico_enc_subkey(session)).ok()
+}
+
+fn encrypt_pimlico_api_key(plaintext: &str) -> Result<String, String> {
+    let session = crate::current_encryption_key().ok_or_else(|| {
+        wallet_err_json(
+            "BUNDLER_CONFIG",
+            "Unlock the app to save a Pimlico API key.",
+            None,
+        )
+    })?;
+    Ok(encrypt_pimlico_plaintext_with_session(plaintext, &session))
+}
+
+pub(crate) fn pimlico_stored_is_enc_v1(stored: &str) -> bool {
+    stored.starts_with(PIMLICO_ENC_PREFIX)
+}
+
+pub(crate) fn plaintext_pimlico_key(raw: &str) -> Option<String> {
+    validate_pimlico_api_key(raw).ok()
+}
+
+fn stored_pimlico_blob<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
     db::get_sql_setting(app.clone(), PIMLICO_API_KEY_SETTING.to_string())
         .ok()
         .flatten()
@@ -202,7 +244,17 @@ fn stored_pimlico_key_raw<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
 }
 
 pub(crate) fn load_stored_pimlico_key<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
-    stored_pimlico_key_raw(app).and_then(|k| validate_pimlico_api_key(&k).ok())
+    let blob = stored_pimlico_blob(app)?;
+    if pimlico_stored_is_enc_v1(&blob) {
+        let session = crate::current_encryption_key()?;
+        return decrypt_pimlico_stored_value(&blob, &session);
+    }
+    let key = plaintext_pimlico_key(&blob)?;
+    if let Some(session) = crate::current_encryption_key() {
+        let wrapped = encrypt_pimlico_plaintext_with_session(&key, &session);
+        let _ = db::set_sql_setting(app.clone(), PIMLICO_API_KEY_SETTING.to_string(), wrapped);
+    }
+    Some(key)
 }
 
 fn pimlico_env_key() -> Option<String> {
@@ -383,7 +435,8 @@ pub async fn set_pimlico_api_key<R: Runtime>(
     })?;
     let probe = probe_candidate_pimlico_key(&key).await;
     pimlico_save_gate(probe, save_anyway.unwrap_or(false))?;
-    db::set_sql_setting(app, PIMLICO_API_KEY_SETTING.to_string(), key)
+    let stored = encrypt_pimlico_api_key(&key)?;
+    db::set_sql_setting(app, PIMLICO_API_KEY_SETTING.to_string(), stored)
 }
 
 #[tauri::command]
@@ -1246,5 +1299,91 @@ mod tests {
         assert_eq!(unreachable, PimlicoKeyTestResult::Unreachable);
         assert!(pimlico_save_gate(unreachable, false).is_err());
         assert!(pimlico_save_gate(unreachable, true).is_ok());
+    }
+
+    #[test]
+    fn pimlico_enc_v1_round_trip_hides_plaintext() {
+        let session = [7u8; 32];
+        let key = "pim_abcd1234";
+        let stored = encrypt_pimlico_plaintext_with_session(key, &session);
+        assert!(pimlico_stored_is_enc_v1(&stored));
+        assert!(stored.starts_with("enc:v1:"));
+        assert!(!stored.contains(key));
+        assert_eq!(
+            decrypt_pimlico_stored_value(&stored, &session).as_deref(),
+            Some(key)
+        );
+        let last4 = stored_key_last4(key).unwrap();
+        assert_eq!(last4, "1234");
+        assert_ne!(stored_key_last4(&stored).as_deref(), Some(last4.as_str()));
+    }
+
+    #[test]
+    fn pimlico_enc_wrong_key_or_seed_ciphertext_does_not_decrypt() {
+        let session = [3u8; 32];
+        let other = [4u8; 32];
+        let key = "pim_secret_key";
+        let stored = encrypt_pimlico_plaintext_with_session(key, &session);
+        assert!(decrypt_pimlico_stored_value(&stored, &other).is_none());
+        assert!(decrypt_pimlico_stored_value(key, &session).is_none());
+        let seed_hex = crate::crypto::encrypt_with_key("nsec1secret", &session);
+        let swapped = format!("enc:v1:{seed_hex}");
+        assert!(decrypt_pimlico_stored_value(&swapped, &session).is_none());
+        assert!(!format!("{:?}", decrypt_pimlico_stored_value(&stored, &other)).contains(key));
+    }
+
+    #[test]
+    fn pimlico_plaintext_blob_migrates_in_sqlite() {
+        let session = [9u8; 32];
+        let key = "pim_abcd1234";
+        let conn = rusqlite::Connection::open_in_memory().expect("db");
+        conn.execute(
+            "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO settings (key, value) VALUES (?1, ?2)",
+            rusqlite::params![PIMLICO_API_KEY_SETTING, key],
+        )
+        .unwrap();
+        let blob: String = conn
+            .query_row(
+                "SELECT value FROM settings WHERE key = ?1",
+                rusqlite::params![PIMLICO_API_KEY_SETTING],
+                |row| row.get(0),
+            )
+            .unwrap();
+        let plaintext = plaintext_pimlico_key(&blob).expect("plaintext");
+        let wrapped = encrypt_pimlico_plaintext_with_session(&plaintext, &session);
+        conn.execute(
+            "INSERT OR REPLACE INTO settings (key, value) VALUES (?1, ?2)",
+            rusqlite::params![PIMLICO_API_KEY_SETTING, wrapped],
+        )
+        .unwrap();
+        let stored: String = conn
+            .query_row(
+                "SELECT value FROM settings WHERE key = ?1",
+                rusqlite::params![PIMLICO_API_KEY_SETTING],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert!(pimlico_stored_is_enc_v1(&stored));
+        assert!(!stored.contains(key));
+        assert_eq!(
+            decrypt_pimlico_stored_value(&stored, &session).as_deref(),
+            Some(key)
+        );
+    }
+
+    #[test]
+    fn encrypt_pimlico_api_key_requires_session() {
+        let _lock = crate::session::test_support::GLOBAL_STATE_LOCK.lock();
+        crate::clear_encryption_key();
+        let err = encrypt_pimlico_api_key("pim_abcd1234").unwrap_err();
+        assert!(err.contains("Unlock the app to save a Pimlico API key."));
+        assert!(err.contains("BUNDLER_CONFIG"));
+        assert!(!err.contains("pim_abcd1234"));
+        assert!(!err.contains("apikey="));
     }
 }
