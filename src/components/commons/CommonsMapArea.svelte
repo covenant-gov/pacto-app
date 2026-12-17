@@ -178,7 +178,11 @@
       <div class="map-empty">
         <p class="map-empty-title" role="status">{$t('commons.map.emptyTitle')}</p>
         <p class="map-empty-body">{$t('commons.map.emptyBody')}</p>
-        <button type="button" class="btn-primary map-empty-cta" onclick={openCommonsBroadcastModal}>
+        <button
+          type="button"
+          class="btn-primary map-empty-cta"
+          onclick={() => openCommonsBroadcastModal({ edit: $commonsUserHasActiveBroadcast })}
+        >
           {$t(
             $commonsUserHasActiveBroadcast ? 'commons.map.emptyCtaEdit' : 'commons.map.emptyCta'
           )}

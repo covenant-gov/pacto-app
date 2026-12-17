@@ -30,6 +30,9 @@ export const commonsBroadcastModalClosedNonce = writable(0);
 /** True while the signed-in user has a non-expired Commons user broadcast. */
 export const commonsUserHasActiveBroadcast = writable(false);
 
+/** One-shot: empty-map CTA asks the composer to open a live broadcast in edit. */
+export const commonsBroadcastModalEditRequest = writable(false);
+
 export function resetCommonsArea(): void {
   commonsArea.set('explorer');
   commonsAreaFilterRequest.set(null);
@@ -45,12 +48,21 @@ export async function syncCommonsUserActiveBroadcast(npub: string | undefined): 
   commonsUserHasActiveBroadcast.set(!!active);
 }
 
-export function openCommonsBroadcastModal(): void {
+export function openCommonsBroadcastModal(options?: { edit?: boolean }): void {
+  commonsBroadcastModalEditRequest.set(options?.edit === true);
   commonsBroadcastModalOpen.set(true);
+}
+
+/** Returns the edit request and clears it. */
+export function takeCommonsBroadcastModalEditRequest(): boolean {
+  const edit = get(commonsBroadcastModalEditRequest);
+  commonsBroadcastModalEditRequest.set(false);
+  return edit;
 }
 
 export function closeCommonsBroadcastModal(): void {
   if (!get(commonsBroadcastModalOpen)) return;
   commonsBroadcastModalOpen.set(false);
+  commonsBroadcastModalEditRequest.set(false);
   commonsBroadcastModalClosedNonce.update((n) => n + 1);
 }
