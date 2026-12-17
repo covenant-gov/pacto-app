@@ -4,6 +4,7 @@ import {
   commonsArea,
   commonsAreaFilterRequest,
   resetCommonsArea,
+  resolveCommonsArea,
 } from '../../stores/commons-ui';
 import { activeTopNavTab, activeView } from '../../stores/navigation';
 import { openCommonsArea } from './open-commons-area';
@@ -36,6 +37,11 @@ describe('openCommonsArea', () => {
     commonsArea.set('explorer');
     openCommonsArea('events');
     expect(get(commonsArea)).toBe('events');
+  });
+
+  it('sends an unknown area to the explorer', () => {
+    expect(resolveCommonsArea('elsewhere')).toBe('explorer');
+    expect(resolveCommonsArea('broadcasts')).toBe('broadcasts');
   });
 
   it('selectTopNavSpace commons resets to explorer', () => {

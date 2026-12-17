@@ -4,7 +4,6 @@
   import CommonsBroadcastsArea from './CommonsBroadcastsArea.svelte';
   import CommonsComingSoonArea from './CommonsComingSoonArea.svelte';
   import CommonsEventsArea from './CommonsEventsArea.svelte';
-  import CommonsNewcomersArea from './CommonsNewcomersArea.svelte';
   import CommonsExplorerMosaic from './CommonsExplorerMosaic.svelte';
   import CommonsMapArea from './CommonsMapArea.svelte';
   import type { CommonsBroadcastDto } from '../../lib/commons/types';
@@ -148,8 +147,6 @@
         onRefresh={() => loadFeed()}
         onFeedChanged={() => loadFeed({ silent: true })}
       />
-    {:else if $commonsArea === 'newcomers'}
-      <CommonsNewcomersArea onRefresh={() => loadFeed()} />
     {:else}
       <CommonsComingSoonArea area={$commonsArea} />
     {/if}

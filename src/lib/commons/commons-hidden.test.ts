@@ -5,11 +5,8 @@ import {
   commonsHiddenRevision,
   getHiddenCommonsBroadcastIds,
   getHiddenCommonsBroadcasts,
-  getHiddenCommonsCategoryIds,
   hideCommonsBroadcast,
-  hideCommonsCategory,
   unhideCommonsBroadcast,
-  unhideCommonsCategory,
 } from './commons-hidden';
 
 describe('commons hidden state', () => {
@@ -73,20 +70,6 @@ describe('commons hidden state', () => {
     const before = get(commonsHiddenRevision);
     unhideCommonsBroadcast('missing');
     expect(get(commonsHiddenRevision)).toBe(before);
-  });
-
-  it('hides and unhides a category, bumping the revision', () => {
-    const before = get(commonsHiddenRevision);
-    hideCommonsCategory('politics');
-    expect(get(commonsHiddenRevision)).toBe(before + 1);
-    expect(getHiddenCommonsCategoryIds()).toEqual(['politics']);
-
-    hideCommonsCategory('politics');
-    expect(get(commonsHiddenRevision)).toBe(before + 1);
-
-    unhideCommonsCategory('politics');
-    expect(get(commonsHiddenRevision)).toBe(before + 2);
-    expect(getHiddenCommonsCategoryIds()).toEqual([]);
   });
 
   it('scopes hidden state per npub', () => {

@@ -1,5 +1,4 @@
 import type { CommonsPublicEventDto, CommonsPublicEventPlace } from '../api/commons-events';
-import { regionMatchesFilter } from './regions';
 
 export type CommonsEventsPlaceFilter = 'all' | 'irl' | 'online';
 
@@ -101,24 +100,6 @@ export function upcomingCommonsPublicEvents(
   const matched = active.filter((event) => eventMatchesTags(event, followed));
   const rest = active.filter((event) => !eventMatchesTags(event, followed));
   return [...matched, ...rest].slice(0, limit);
-}
-
-/** Next online event, and the next in-person event in the viewer's region. */
-export function pickFirstPublicEvents(
-  events: CommonsPublicEventDto[],
-  options: { regionCode?: string | null; nowSecs?: number } = {}
-): { online: CommonsPublicEventDto | null; regional: CommonsPublicEventDto | null } {
-  const nowSecs = options.nowSecs ?? Math.floor(Date.now() / 1000);
-  const active = filterCommonsPublicEvents(events, { nowSecs });
-  const online = active.find((event) => event.place === 'online') ?? null;
-  const regionCode = options.regionCode?.trim() || null;
-  const regional = regionCode
-    ? active.find(
-        (event) =>
-          event.place === 'offline' && regionMatchesFilter(event.regionCode, regionCode)
-      ) ?? null
-    : null;
-  return { online, regional };
 }
 
 export function placeLabelKey(place: CommonsPublicEventPlace): string {

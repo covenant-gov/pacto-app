@@ -1,10 +1,22 @@
+<script lang="ts" module>
+  let pickerSerial = 0;
+
+  function nextPickerId(): string {
+    pickerSerial += 1;
+    return `commons-tag-picker-${pickerSerial}`;
+  }
+</script>
+
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, tick } from 'svelte';
   import { t } from 'svelte-i18n';
-  import CommonsTagMenu from './CommonsTagMenu.svelte';
   import TopicChip from './TopicChip.svelte';
   import MoreActionsMenu from '../ui/MoreActionsMenu.svelte';
-  import { getLocalizedSuggestionTopics, getTopic, isHiddenTopicSlug, topicLabel } from '../../lib/topics/topics';
+  import {
+    buildCommonsTagPickerSuggestions,
+    commonsTagPickerChoices,
+    commonsTagPickerShowsInvalid,
+  } from '../../lib/commons/commons-tag-picker';
   import { isReservedCommonsTag, normalizeCommonsTag } from '../../lib/commons/tags';
   import { appConfig } from '../../stores/app-config';
   import { fetchCommonsTrendingTags } from '../../lib/api/commons';
@@ -24,72 +36,99 @@
     placeholder = $t('commons.tagPicker.searchPlaceholder'),
   }: Props = $props();
 
+  const listId = nextPickerId();
+
   let query = $state('');
   let listOpen = $state(false);
-  let categoryBrowse = $state(false);
+  let activeIndex = $state(-1);
   let container: HTMLDivElement;
+  let tagInput = $state<HTMLInputElement | undefined>();
   let blurCloseTimer: ReturnType<typeof setTimeout> | null = null;
   let trending: string[] = $state([]);
 
   const resolvedMaxTags = $derived(maxTags ?? $appConfig.commonsMaxTags);
   const atMax = $derived(selected.length >= resolvedMaxTags);
-  const q = $derived(query.trim().toLowerCase());
-  const activeSet = $derived(new Set(selected));
-  const muted = $derived(new Set($commonsLists.mutedTags));
+  const q = $derived(query.trim().toLowerCase().replace(/^#+/, ''));
   const followed = $derived($commonsLists.followedTags);
-
-  const suggestions = $derived.by(() => {
-    const bySlug = new Map(getLocalizedSuggestionTopics($t).map((leaf) => [leaf.slug, leaf]));
-    for (const slug of [...trending, ...followed]) {
-      if (bySlug.has(slug) || muted.has(slug) || isHiddenTopicSlug(slug) || isReservedCommonsTag(slug)) {
-        continue;
-      }
-      bySlug.set(slug, { slug, title: topicLabel(slug, $t) });
-    }
-    return [...bySlug.values()].filter((leaf) => !muted.has(leaf.slug) && !isHiddenTopicSlug(leaf.slug));
-  });
-  const flatMatches = $derived(
-    suggestions.filter((leaf) => {
-      if (!q) return true;
-      return leaf.title.toLowerCase().includes(q) || leaf.slug.includes(q);
+  const normalizedQuery = $derived(normalizeCommonsTag(query));
+  const suggestions = $derived(
+    buildCommonsTagPickerSuggestions({
+      followed,
+      trending,
+      muted: $commonsLists.mutedTags,
+      query,
     })
   );
-
+  const followedMatches = $derived(suggestions.followed);
+  const heatingMatches = $derived(suggestions.heating);
+  const suggestionSlugs = $derived(
+    new Set([...followedMatches, ...heatingMatches].map((slug) => slug.toLowerCase()))
+  );
   const customSlug = $derived.by(() => {
-    const normalized = normalizeCommonsTag(query);
-    if (!normalized || isReservedCommonsTag(normalized)) return null;
-    if (selected.includes(normalized)) return null;
-    if (getTopic(normalized)) return null;
-    return normalized;
+    if (!normalizedQuery || isReservedCommonsTag(normalizedQuery)) return null;
+    if (selected.includes(normalizedQuery)) return null;
+    if (suggestionSlugs.has(normalizedQuery)) return null;
+    return normalizedQuery;
   });
+  const choices = $derived(
+    commonsTagPickerChoices({
+      customSlug,
+      followed: followedMatches,
+      heating: heatingMatches,
+    })
+  );
+  const highlight = $derived(
+    choices.length === 0 || activeIndex < 0 ? -1 : Math.min(activeIndex, choices.length - 1)
+  );
+  const queryInvalid = $derived(
+    commonsTagPickerShowsInvalid({
+      query,
+      normalized: normalizedQuery,
+      reserved: normalizedQuery !== null && isReservedCommonsTag(normalizedQuery),
+      matchCount: followedMatches.length + heatingMatches.length,
+    })
+  );
+  const showEmptyNote = $derived(followed.length === 0 && trending.length === 0 && query.trim() === '');
+  const unselectedMatches = $derived(
+    [...followedMatches, ...heatingMatches].filter((slug) => !selected.includes(slug))
+  );
+  const showMenu = $derived(
+    listOpen &&
+      !atMax &&
+      (customSlug !== null ||
+        queryInvalid ||
+        followedMatches.length > 0 ||
+        heatingMatches.length > 0 ||
+        showEmptyNote)
+  );
 
-  function selectTag(tag: string) {
+  function addTag(tag: string) {
+    const normalized = normalizeCommonsTag(tag);
+    if (!normalized || isReservedCommonsTag(normalized) || selected.includes(normalized) || atMax) return;
+    selected = [...selected, normalized];
+    query = '';
+    activeIndex = -1;
+  }
+
+  function toggleTag(tag: string) {
     const normalized = normalizeCommonsTag(tag);
     if (!normalized || isReservedCommonsTag(normalized)) return;
     if (selected.includes(normalized)) {
       selected = selected.filter((item) => item !== normalized);
       return;
     }
-    if (atMax) return;
-    selected = [...selected, normalized];
-    query = '';
+    addTag(normalized);
   }
 
   function removeTag(tag: string) {
     selected = selected.filter((item) => item !== tag);
   }
 
-  function openCategoryBrowse() {
-    categoryBrowse = true;
-    listOpen = false;
-    query = '';
-  }
-
-  function closeCategoryBrowse() {
-    categoryBrowse = false;
-  }
-
-  function openFlatList() {
+  function openList() {
+    if (atMax) {
+      listOpen = false;
+      return;
+    }
     if (blurCloseTimer) {
       clearTimeout(blurCloseTimer);
       blurCloseTimer = null;
@@ -97,50 +136,76 @@
     listOpen = true;
   }
 
-  function scheduleCloseFlatList() {
+  function scheduleCloseList() {
     if (blurCloseTimer) clearTimeout(blurCloseTimer);
     blurCloseTimer = setTimeout(() => {
       listOpen = false;
+      activeIndex = -1;
       blurCloseTimer = null;
     }, 150);
+  }
+
+  function onQueryInput() {
+    activeIndex = -1;
+    openList();
+  }
+
+  function moveHighlight(delta: number) {
+    const count = choices.length;
+    if (count === 0) return;
+    if (activeIndex < 0) {
+      activeIndex = delta > 0 ? 0 : count - 1;
+      return;
+    }
+    activeIndex = (activeIndex + delta + count) % count;
   }
 
   function handleKeydown(e: KeyboardEvent) {
     if (e.key === 'Escape') {
       e.stopPropagation();
-      if (categoryBrowse) {
-        closeCategoryBrowse();
-        return;
-      }
-      if (listOpen) {
-        listOpen = false;
-        return;
-      }
+      if (listOpen) listOpen = false;
+      activeIndex = -1;
       return;
     }
-    if (e.key === 'Enter') {
+    if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && showMenu && choices.length > 0) {
       e.preventDefault();
+      moveHighlight(e.key === 'ArrowDown' ? 1 : -1);
+      return;
+    }
+    if (e.key === 'Enter' || e.key === ',') {
+      e.preventDefault();
+      if (e.key === 'Enter' && highlight >= 0) {
+        const choice = choices[highlight];
+        if (choice) {
+          addTag(choice.slug);
+          return;
+        }
+      }
       if (customSlug) {
-        selectTag(customSlug);
+        addTag(customSlug);
         return;
       }
-      const unselected = flatMatches.filter((m) => !selected.includes(m.slug));
-      if (unselected.length === 1) selectTag(unselected[0].slug);
+      if (q && unselectedMatches.length === 1) addTag(unselectedMatches[0]);
+      return;
+    }
+    if (e.key === 'Backspace' && query === '' && selected.length > 0) {
+      e.preventDefault();
+      selected = selected.slice(0, -1);
     }
   }
 
   onMount(() => {
     void fetchCommonsTrendingTags()
       .then((rows) => {
-        trending = rows.filter((slug) => !isHiddenTopicSlug(slug) && !muted.has(slug));
+        trending = rows.filter((slug) => !isReservedCommonsTag(slug));
       })
       .catch(() => {
         trending = [];
       });
     function onDocMouseDown(e: MouseEvent) {
-      if (categoryBrowse) return;
       if (container && !container.contains(e.target as Node)) {
         listOpen = false;
+        activeIndex = -1;
       }
     }
     document.addEventListener('mousedown', onDocMouseDown);
@@ -150,14 +215,51 @@
     };
   });
 
-  const showFlatList = $derived(!categoryBrowse && listOpen);
+  export function focusInput(): void {
+    void tick().then(() => {
+      tagInput?.focus();
+      if (!atMax) listOpen = true;
+    });
+  }
+
+  $effect(() => {
+    if (highlight < 0) return;
+    document.getElementById(`${listId}-opt-${highlight}`)?.scrollIntoView({ block: 'nearest' });
+  });
 </script>
+
+{#snippet tagGroup(title: string, slugs: string[], offset: number)}
+  {#if slugs.length > 0}
+    <p class="tag-picker-group">{title}</p>
+    <ul class="tag-picker-flat" role="presentation">
+      {#each slugs as slug, i (slug)}
+        <li>
+          <button
+            type="button"
+            class="tag-picker-flat-item"
+            class:is-selected={selected.includes(slug)}
+            class:is-highlighted={highlight === offset + i}
+            id="{listId}-opt-{offset + i}"
+            role="option"
+            aria-selected={selected.includes(slug)}
+            onmousedown={(e) => {
+              e.preventDefault();
+              toggleTag(slug);
+            }}
+          >
+            #{slug}
+          </button>
+        </li>
+      {/each}
+    </ul>
+  {/if}
+{/snippet}
 
 <div class="tag-picker" bind:this={container}>
   {#if selected.length > 0}
     <ul class="tag-picker-chips" role="list">
       {#each selected as tag (tag)}
-        <li>
+        <li class:followed={followed.includes(tag)}>
           <TopicChip slug={tag} />
           <MoreActionsMenu
             ariaLabel={$t('commons.lists.tagActionsAria', { values: { tag } })}
@@ -189,84 +291,66 @@
     </ul>
   {/if}
 
-  <div class="tag-picker-field" class:tag-picker-field-category={categoryBrowse}>
-    {#if !categoryBrowse}
-      <input
-        type="text"
-        class="tag-picker-input"
-        {placeholder}
-        bind:value={query}
-        onfocus={openFlatList}
-        onblur={scheduleCloseFlatList}
-        oninput={openFlatList}
-        onkeydown={handleKeydown}
-        {disabled}
-        role="combobox"
-        aria-controls="commons-tag-picker-flat-list"
-        aria-autocomplete="list"
-        aria-expanded={listOpen}
-      />
-    {/if}
-    <button
-      type="button"
-      class="tag-picker-toggle"
-      aria-label={categoryBrowse ? $t('commons.tagPicker.backToSearch') : $t('commons.tagPicker.browseByCategory')}
-      aria-expanded={categoryBrowse}
-      onclick={() => (categoryBrowse ? closeCategoryBrowse() : openCategoryBrowse())}
-      {disabled}
-    >
-      {categoryBrowse ? '–' : '+'}
-    </button>
-  </div>
+  <input
+    type="text"
+    class="tag-picker-input"
+    {placeholder}
+    bind:this={tagInput}
+    bind:value={query}
+    onfocus={openList}
+    onblur={scheduleCloseList}
+    oninput={onQueryInput}
+    onkeydown={handleKeydown}
+    {disabled}
+    role="combobox"
+    aria-controls={listId}
+    aria-activedescendant={highlight >= 0 ? `${listId}-opt-${highlight}` : undefined}
+    aria-autocomplete="list"
+    aria-expanded={showMenu}
+  />
 
   {#if atMax}
-    <p class="tag-picker-hint">{$t('commons.tagPicker.maxTagsHint', { values: { maxTags: resolvedMaxTags } })}</p>
+    <p class="tag-picker-hint">
+      {$t('commons.tagPicker.maxTagsHint', { values: { maxTags: resolvedMaxTags } })}
+    </p>
   {/if}
 
-  {#if categoryBrowse}
-    <div class="tag-picker-menu" id="commons-tag-picker-category-menu">
-      <CommonsTagMenu compact activeTags={selected} onToggleTag={selectTag} />
-    </div>
-  {:else if showFlatList}
+  {#if showMenu}
     <div
       class="tag-picker-menu"
-      id="commons-tag-picker-flat-list"
+      id={listId}
       role="listbox"
       tabindex="-1"
       onmousedown={(e) => e.preventDefault()}
     >
-      {#if customSlug && !atMax}
+      {#if customSlug}
         <button
           type="button"
           class="tag-picker-custom"
+          class:is-highlighted={highlight === 0}
+          id="{listId}-opt-0"
           role="option"
           aria-selected="false"
-          onmousedown={(e) => { e.preventDefault(); selectTag(customSlug); }}
+          onmousedown={(e) => {
+            e.preventDefault();
+            addTag(customSlug);
+          }}
         >
-          {$t('commons.tagPicker.useCustom', { values: { tag: customSlug } })}
+          <span>{$t('commons.tagPicker.useCustom', { values: { tag: customSlug } })}</span>
+          <span class="tag-picker-new-label">{$t('commons.tagPicker.newTag')}</span>
         </button>
       {/if}
-      {#if flatMatches.length === 0 && !customSlug}
-        <p class="tag-picker-empty">{$t('commons.tagPicker.noMatches', { values: { query } })}</p>
-      {:else if flatMatches.length > 0}
-        <ul class="tag-picker-flat" role="list">
-          {#each flatMatches as leaf (leaf.slug)}
-            <li>
-              <button
-                type="button"
-                class="tag-picker-flat-item"
-                class:is-selected={activeSet.has(leaf.slug)}
-                role="option"
-                aria-selected={activeSet.has(leaf.slug)}
-                disabled={atMax && !activeSet.has(leaf.slug)}
-                onmousedown={(e) => { e.preventDefault(); selectTag(leaf.slug); }}
-              >
-                <span class="tag-picker-flat-title">{leaf.title}</span>
-                <span class="tag-picker-flat-tag">#{leaf.slug}</span>
-              </button>
-            </li>
-          {/each}
-        </ul>
+      {#if queryInvalid}
+        <p class="tag-picker-invalid">{$t('commons.tagPicker.invalid')}</p>
+      {/if}
+      {@render tagGroup($t('commons.tagPicker.followedGroup'), followedMatches, customSlug ? 1 : 0)}
+      {@render tagGroup(
+        $t('commons.tagPicker.trendingGroup'),
+        heatingMatches,
+        (customSlug ? 1 : 0) + followedMatches.length
+      )}
+      {#if showEmptyNote}
+        <p class="tag-picker-empty">{$t('commons.tagPicker.emptySuggestions')}</p>
       {/if}
     </div>
   {/if}
@@ -291,6 +375,28 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
+    padding: 4px 12px;
+    min-height: 30px;
+    border-radius: 999px;
+    border: 1px solid var(--border-subtle);
+    background: var(--bg-elevated);
+  }
+
+  .tag-picker-chips li:hover {
+    background: var(--bg-hover);
+  }
+
+  .tag-picker-chips li.followed {
+    border-color: var(--brand-line);
+    background: var(--brand-soft);
+  }
+
+  .tag-picker-chips li.followed:hover {
+    background: var(--bg-hover);
+  }
+
+  .tag-picker-chips li.followed :global(.topic-chip-label) {
+    color: var(--text-primary);
   }
 
   .tag-picker-chip-remove {
@@ -303,19 +409,9 @@
     padding: 0 2px;
   }
 
-  .tag-picker-field {
-    display: flex;
-    gap: 8px;
-  }
-
-  .tag-picker-field-category {
-    justify-content: flex-end;
-    min-height: 36px;
-  }
-
   .tag-picker-input {
-    flex: 1;
     box-sizing: border-box;
+    width: 100%;
     padding: 8px 12px;
     border: 1px solid var(--border);
     border-radius: 8px;
@@ -323,24 +419,6 @@
     color: var(--text-primary);
     font-size: 0.875rem;
     line-height: 1.35;
-  }
-
-  .tag-picker-toggle {
-    flex-shrink: 0;
-    width: 36px;
-    height: 36px;
-    border: 1px solid var(--border-subtle);
-    border-radius: 8px;
-    background: var(--bg-panel);
-    color: var(--text-secondary);
-    font-size: 1rem;
-    line-height: 1;
-    cursor: pointer;
-  }
-
-  .tag-picker-toggle:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
   }
 
   .tag-picker-hint {
@@ -353,49 +431,72 @@
     margin-top: 6px;
     max-height: 220px;
     overflow-y: auto;
+    border: 1px solid var(--border-subtle);
     border-radius: 8px;
+    background: var(--bg-panel);
     font-size: 0.875rem;
   }
 
+  .tag-picker-invalid,
   .tag-picker-empty,
   .tag-picker-custom {
     margin: 0;
-    padding: 10px 12px;
+    padding: 8px 10px;
     font-size: 0.8125rem;
-    width: 100%;
-    text-align: left;
-    border: 1px solid var(--border-subtle);
-    background: var(--bg-panel);
-    color: var(--text-primary);
+  }
+
+  .tag-picker-invalid {
+    padding: 6px 10px;
+    font-size: 0.75rem;
+    color: var(--danger);
   }
 
   .tag-picker-empty {
+    line-height: 1.25rem;
     color: var(--text-muted);
   }
 
   .tag-picker-custom {
-    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    border: none;
+    background: var(--bg-hover);
     color: var(--text-primary);
-    margin-bottom: 4px;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
   }
 
-  .tag-picker-custom:hover {
-    background: var(--bg-hover);
+  .tag-picker-new-label {
+    margin-left: auto;
+    font-weight: 500;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+  }
+
+  .tag-picker-group {
+    margin: 0;
+    padding: 8px 10px 4px;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    line-height: 1rem;
+    text-transform: uppercase;
+    color: var(--text-muted);
   }
 
   .tag-picker-flat {
     list-style: none;
     margin: 0;
     padding: 0;
-    border: 1px solid var(--border-subtle);
-    background: var(--bg-panel);
   }
 
   .tag-picker-flat-item {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 10px;
     width: 100%;
     padding: 8px 12px;
     border: none;
@@ -411,7 +512,7 @@
     border-bottom: none;
   }
 
-  .tag-picker-flat-item:hover:not(:disabled) {
+  .tag-picker-flat-item:hover {
     background: var(--bg-hover);
   }
 
@@ -419,18 +520,8 @@
     background: color-mix(in srgb, var(--brand) 12%, transparent);
   }
 
-  .tag-picker-flat-item:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-
-  .tag-picker-flat-title {
-    font-weight: 500;
-  }
-
-  .tag-picker-flat-tag {
-    font-size: 0.6875rem;
-    color: var(--text-muted);
-    text-transform: lowercase;
+  .tag-picker-custom.is-highlighted,
+  .tag-picker-flat-item.is-highlighted {
+    background: var(--bg-hover);
   }
 </style>

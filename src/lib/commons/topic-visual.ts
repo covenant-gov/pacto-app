@@ -1,6 +1,6 @@
 import type { DitherPattern } from '../dither';
 import { DITHER_PATTERNS } from '../dither';
-import { topicIcon, type TopicIconName } from '../topics/topics';
+import { DEFAULT_TOPIC_ICON, type TopicIconName } from '../topics/topics';
 import { isReservedCommonsTag, normalizeCommonsTag } from './tags';
 
 export const TOPIC_VISUAL_SALT = 'pacto-topic-v87859:';
@@ -70,7 +70,7 @@ export function topicVisual(slug: string): TopicVisual {
     mix: pick(TOPIC_MIXES, b),
     tile: pick(TOPIC_TILES, c),
     fade: pick(TOPIC_FADES, d),
-    icon: topicIcon(slug),
+    icon: DEFAULT_TOPIC_ICON,
   };
 }
 
@@ -83,12 +83,11 @@ export function topicCoverSlug(tags: readonly string[], fallback: string): strin
   return fallback;
 }
 
-export function topicVisualStyle(visual: TopicVisual, opts?: { chip?: boolean }): string {
-  const tile = opts?.chip ? `calc(${visual.tile}px * 0.5)` : `${visual.tile}px`;
+export function topicVisualStyle(visual: TopicVisual): string {
   return [
     `--tint: ${visual.tint}`,
     `--dither-mix: ${visual.mix}`,
-    `--dither-tile: ${tile}`,
+    `--dither-tile: ${visual.tile}px`,
     `--topic-fade: ${visual.fade}deg`,
   ].join('; ');
 }

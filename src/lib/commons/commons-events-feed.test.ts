@@ -4,7 +4,6 @@ import {
   filterCommonsPublicEvents,
   groupCommonsPublicEventsByDate,
   isCommonsPublicEventActive,
-  pickFirstPublicEvents,
   upcomingCommonsPublicEvents,
 } from './commons-events-feed';
 
@@ -99,7 +98,7 @@ describe('commons-events-feed', () => {
     expect(groups[0]?.events[0]?.eventId).toBe('sooner');
   });
 
-  it('prefers followed tags in the upcoming slice and splits first events', () => {
+  it('prefers followed tags in the upcoming slice', () => {
     const now = 1_700_000_000;
     const list = [
       event({
@@ -129,9 +128,5 @@ describe('commons-events-feed', () => {
     expect(
       upcomingCommonsPublicEvents(list, 1, now, { followedTags: ['neo'] }).map((e) => e.eventId)
     ).toEqual(['tagged']);
-    const first = pickFirstPublicEvents(list, { regionCode: 'us-ca', nowSecs: now });
-    expect(first.online?.eventId).toBe('plain');
-    expect(first.regional?.eventId).toBe('bay');
-    expect(pickFirstPublicEvents(list, { nowSecs: now }).regional).toBeNull();
   });
 });

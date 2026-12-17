@@ -2,6 +2,7 @@ import { get } from 'svelte/store';
 import {
   commonsArea,
   commonsAreaFilterRequest,
+  resolveCommonsArea,
   type CommonsArea,
   type CommonsAreaFilterRequest,
 } from '../../stores/commons-ui';
@@ -16,6 +17,6 @@ export function openCommonsArea(
   if (get(activeTopNavTab) !== 'commons') {
     selectTopNavSpace('commons');
   }
-  commonsArea.set(area);
+  commonsArea.set(resolveCommonsArea(area));
   commonsAreaFilterRequest.set(filters ?? null);
 }

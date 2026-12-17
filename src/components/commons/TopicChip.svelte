@@ -1,31 +1,29 @@
 <script lang="ts">
-  import TopicArt from './TopicArt.svelte';
-
-  let {
-    slug,
-    label = undefined,
-  }: {
-    slug: string;
-    label?: string;
-  } = $props();
-
-  const text = $derived(label ?? `#${slug}`);
+  let { slug }: { slug: string } = $props();
 </script>
 
 <span class="topic-chip">
-  <TopicArt variant="chip" {slug} />
-  <span class="topic-chip-label">{text}</span>
+  <span class="topic-chip-hash" aria-hidden="true">#</span>
+  <span class="topic-chip-label">{slug}</span>
 </span>
 
 <style>
   .topic-chip {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 3px;
     min-height: 24px;
   }
 
+  .topic-chip-hash {
+    font-family: var(--font-mono-family);
+    font-weight: 500;
+    font-size: 0.8125rem;
+    color: var(--brand-hover);
+  }
+
   .topic-chip-label {
+    font-family: var(--font-ui);
     font-size: 0.8125rem;
     font-weight: 600;
     letter-spacing: 0.02em;
