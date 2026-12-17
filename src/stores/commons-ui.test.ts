@@ -4,9 +4,11 @@ import type { CommonsBroadcastLocalState } from '../lib/commons/types';
 import {
   commonsBroadcastModalOpen,
   commonsBroadcastModalClosedNonce,
+  commonsBroadcastModalEditRequest,
   commonsUserHasActiveBroadcast,
   syncCommonsUserActiveBroadcast,
   openCommonsBroadcastModal,
+  takeCommonsBroadcastModalEditRequest,
   closeCommonsBroadcastModal,
 } from './commons-ui';
 import { fetchActiveUserCommonsBroadcast } from '../lib/commons/user-broadcast';
@@ -23,6 +25,7 @@ describe('commons-ui', () => {
   afterEach(() => {
     commonsBroadcastModalOpen.set(false);
     commonsBroadcastModalClosedNonce.set(0);
+    commonsBroadcastModalEditRequest.set(false);
     commonsUserHasActiveBroadcast.set(false);
   });
 
@@ -55,12 +58,28 @@ describe('commons-ui', () => {
   it('opens the broadcast modal when no active broadcast', () => {
     openCommonsBroadcastModal();
     expect(get(commonsBroadcastModalOpen)).toBe(true);
+    expect(get(commonsBroadcastModalEditRequest)).toBe(false);
   });
 
-  it('does not open the broadcast modal when an active broadcast exists', () => {
+  it('opens in edit only when requested, and take consumes the request', () => {
+    openCommonsBroadcastModal({ edit: true });
+    expect(get(commonsBroadcastModalEditRequest)).toBe(true);
+    expect(takeCommonsBroadcastModalEditRequest()).toBe(true);
+    expect(takeCommonsBroadcastModalEditRequest()).toBe(false);
+    expect(get(commonsBroadcastModalEditRequest)).toBe(false);
+  });
+
+  it('close clears an untaken edit request', () => {
+    openCommonsBroadcastModal({ edit: true });
+    closeCommonsBroadcastModal();
+    expect(get(commonsBroadcastModalEditRequest)).toBe(false);
+    expect(takeCommonsBroadcastModalEditRequest()).toBe(false);
+  });
+
+  it('opens the broadcast modal when an active broadcast exists', () => {
     commonsUserHasActiveBroadcast.set(true);
     openCommonsBroadcastModal();
-    expect(get(commonsBroadcastModalOpen)).toBe(false);
+    expect(get(commonsBroadcastModalOpen)).toBe(true);
   });
 
   it('closes the modal and bumps the closed nonce', () => {

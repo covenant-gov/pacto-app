@@ -117,7 +117,6 @@
   import {
     closeCommonsBroadcastModal,
     commonsBroadcastModalOpen,
-    commonsUserHasActiveBroadcast,
   } from '../../stores/commons-ui';
   import {
     listSquadInfra,
@@ -176,8 +175,7 @@
     ($activeTopNavTab !== 'commons' ||
       $activeView === 'profile' ||
       $activeView === 'wallet' ||
-      $activeView === 'settings' ||
-      $commonsUserHasActiveBroadcast)
+      $activeView === 'settings')
   ) {
     closeCommonsBroadcastModal();
   }

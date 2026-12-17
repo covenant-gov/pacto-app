@@ -18,7 +18,10 @@
     type CommonsBroadcastDurationHours,
   } from '../../lib/commons/broadcast-duration';
   import type { CommonsBroadcastLocalState } from '../../lib/commons/types';
-  import { commonsUserHasActiveBroadcast } from '../../stores/commons-ui';
+  import {
+    commonsUserHasActiveBroadcast,
+    takeCommonsBroadcastModalEditRequest,
+  } from '../../stores/commons-ui';
   import { confirmKeyedLinkWarning, needsKeyedLinkWarning } from '../../lib/docs/keyed-link-warning';
   import CommonsPublicWarning from './CommonsPublicWarning.svelte';
   import EditIconButton from '../ui/EditIconButton.svelte';
@@ -74,19 +77,21 @@
     }
   }
 
-  async function loadActiveBroadcast() {
+  async function loadActiveBroadcast(startEditing = false) {
     if (!userNpub) return;
     loadingActive = true;
     try {
       activeBroadcast = await fetchActiveUserCommonsBroadcast(userNpub);
       updateCooldownLabel();
+      if (startEditing && activeBroadcast) startEdit();
     } finally {
       loadingActive = false;
     }
   }
 
   onMount(() => {
-    void loadActiveBroadcast();
+    const startEditing = takeCommonsBroadcastModalEditRequest();
+    void loadActiveBroadcast(startEditing);
     cooldownTimer = setInterval(updateCooldownLabel, 30_000);
   });
 

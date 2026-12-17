@@ -11,7 +11,12 @@
     commonsFeedSyncing,
     mergeCommonsBroadcastsByRegion,
   } from '../../lib/commons/commons-prefetch';
-  import { commonsAreaFilterRequest } from '../../stores/commons-ui';
+  import {
+    commonsAreaFilterRequest,
+    commonsBroadcastModalClosedNonce,
+    commonsUserHasActiveBroadcast,
+    openCommonsBroadcastModal,
+  } from '../../stores/commons-ui';
   import {
     aggregateRegionCounts,
     circlesForFocus,
@@ -23,12 +28,14 @@
 
   interface Props {
     onRefresh?: () => void;
+    onFeedChanged?: () => void;
   }
 
-  let { onRefresh = () => {} }: Props = $props();
+  let { onRefresh = () => {}, onFeedChanged = () => {} }: Props = $props();
 
   let focusCode: string | null = $state(null);
   let regionFetchBusy = $state(false);
+  let lastModalClosedNonce = 0;
 
   const counts = $derived(aggregateRegionCounts($commonsBroadcasts, $squads));
   const circles = $derived(circlesForFocus(counts, focusCode));
@@ -37,6 +44,12 @@
     focusCode && resolveRegion(focusCode)
       ? displayName(focusCode, $locale ?? 'en')
       : null
+  );
+  const showEmptyWorld = $derived(
+    focusCode == null &&
+      circles.length === 0 &&
+      !$commonsFeedError &&
+      !($commonsFeedSyncing && $commonsBroadcasts.length === 0)
   );
 
   const regionBroadcasts = $derived.by(() => {
@@ -60,6 +73,13 @@
     const live = resolveRegion(req.regionCode);
     if (live) focusCode = live.code;
     commonsAreaFilterRequest.set(null);
+  });
+
+  $effect(() => {
+    if ($commonsBroadcastModalClosedNonce !== lastModalClosedNonce) {
+      lastModalClosedNonce = $commonsBroadcastModalClosedNonce;
+      onFeedChanged();
+    }
   });
 
   $effect(() => {
@@ -154,8 +174,24 @@
 <div class="map-layout" class:zoomed={focusCode != null}>
   <div class="map-canvas">
     <CommonsWorldMap {focusCode} {circles} onSelect={selectRegion} />
+    {#if showEmptyWorld}
+      <div class="map-empty">
+        <p class="map-empty-title" role="status">{$t('commons.map.emptyTitle')}</p>
+        <p class="map-empty-body">{$t('commons.map.emptyBody')}</p>
+        <button
+          type="button"
+          class="btn-primary map-empty-cta"
+          onclick={() => openCommonsBroadcastModal({ edit: $commonsUserHasActiveBroadcast })}
+        >
+          {$t(
+            $commonsUserHasActiveBroadcast ? 'commons.map.emptyCtaEdit' : 'commons.map.emptyCta'
+          )}
+        </button>
+      </div>
+    {/if}
   </div>
 
+  {#if !showEmptyWorld}
   <aside class="map-side" aria-label={$t('commons.map.sideAria')}>
     {#if focusCode}
       <CommonsFollowRegion code={focusCode} />
@@ -215,6 +251,7 @@
       </section>
     {/if}
   </aside>
+  {/if}
 </div>
 
 <style>
@@ -299,8 +336,49 @@
   }
 
   .map-canvas {
+    position: relative;
     min-height: 320px;
     height: clamp(320px, 52vh, 560px);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .map-empty {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 24px;
+    text-align: center;
+    pointer-events: none;
+    background: color-mix(in srgb, var(--bg-page) 55%, transparent);
+  }
+
+  .map-empty-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .map-empty-body {
+    margin: 0;
+    max-width: 28rem;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+  }
+
+  .map-empty-cta {
+    pointer-events: auto;
+  }
+
+  .map-empty-cta:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
   }
 
   .map-side {
