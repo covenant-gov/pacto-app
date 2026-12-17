@@ -116,32 +116,6 @@ describe('filterCommonsBroadcasts', () => {
     expect(list.map((b) => b.eventId)).toEqual(['u']);
   });
 
-  it('matches any tag in a category (OR)', () => {
-    const list = filterCommonsBroadcasts(
-      [
-        row({ eventId: 'lib', tags: ['libertarian'] }),
-        row({ eventId: 'right', tags: ['right'] }),
-        row({ eventId: 'other', tags: ['dao'] }),
-      ],
-      { ...DEFAULT_COMMONS_FEED_FILTERS, categoryId: 'libertarianism' },
-      now
-    );
-    expect(list.map((b) => b.eventId).sort()).toEqual(['lib', 'right']);
-  });
-
-  it('matches a featured group slug on its own tile', () => {
-    const list = filterCommonsBroadcasts(
-      [
-        row({ eventId: 'featured', tags: ['anarchism'] }),
-        row({ eventId: 'leaf', tags: ['black_block'] }),
-        row({ eventId: 'other', tags: ['dao'] }),
-      ],
-      { ...DEFAULT_COMMONS_FEED_FILTERS, categoryId: 'anarchism' },
-      now
-    );
-    expect(list.map((b) => b.eventId).sort()).toEqual(['featured', 'leaf']);
-  });
-
   it('keeps custom tags in AND filters', () => {
     const list = filterCommonsBroadcasts(
       [
@@ -152,18 +126,6 @@ describe('filterCommonsBroadcasts', () => {
       now
     );
     expect(list.map((b) => b.eventId)).toEqual(['hit']);
-  });
-
-  it('prefers focused tags over category when both are set', () => {
-    const list = filterCommonsBroadcasts(
-      [
-        row({ eventId: 'both', tags: ['libertarian', 'right'] }),
-        row({ eventId: 'lib-only', tags: ['libertarian'] }),
-      ],
-      { ...DEFAULT_COMMONS_FEED_FILTERS, categoryId: 'libertarianism', tags: ['libertarian', 'right'] },
-      now
-    );
-    expect(list.map((b) => b.eventId)).toEqual(['both']);
   });
 
   it('matches region ancestry and drops other regions', () => {

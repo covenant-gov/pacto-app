@@ -5,7 +5,6 @@
   import TopicChip from './TopicChip.svelte';
   import { fetchCommonsTrendingTags } from '../../lib/api/commons';
   import { commonsLists } from '../../lib/commons/commons-lists';
-  import { isHiddenTopicSlug } from '../../lib/topics/topics';
 
   interface Props {
     refreshKey?: number;
@@ -29,7 +28,7 @@
   const muted = $derived(new Set($commonsLists.mutedTags.map((t) => t.toLowerCase())));
 
   const heatingTags = $derived(
-    trending.filter((slug) => !isHiddenTopicSlug(slug) && !muted.has(slug.toLowerCase()))
+    trending.filter((slug) => !muted.has(slug.toLowerCase()))
   );
 
   onMount(() => {

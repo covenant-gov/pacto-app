@@ -37,7 +37,6 @@
   } from '../../lib/commons/commons-live-square';
   import type { CommonsBroadcastDto } from '../../lib/commons/types';
   import { displayName, resolveRegion } from '../../lib/commons/regions';
-  import { getTopicGroup, getLocalizedTopicGroup } from '../../lib/topics/topics';
 
   interface Props {
     onRefresh?: () => void;
@@ -48,7 +47,6 @@
 
   let filterTags: string[] = $state([...DEFAULT_COMMONS_FEED_FILTERS.tags]);
   let tagMatch: 'and' | 'or' = $state('and');
-  let filterCategoryId: string | null = $state(DEFAULT_COMMONS_FEED_FILTERS.categoryId);
   let filterRegionCode: string | null = $state(null);
   let liveFilter: CommonsLiveSquareFilter = $state('all');
 
@@ -63,7 +61,6 @@
   const feedFilters = $derived({
     tags: filterTags,
     tagMatch,
-    categoryId: filterCategoryId,
     subjectFilter,
     audienceFilter,
     regionCode: filterRegionCode,
@@ -78,16 +75,8 @@
   );
   const hereNow = $derived(pickHereNow(filteredBroadcasts));
   const hasFilters = $derived(
-    filterTags.length > 0 ||
-      filterCategoryId != null ||
-      filterRegionCode != null ||
-      liveFilter !== 'all'
+    filterTags.length > 0 || filterRegionCode != null || liveFilter !== 'all'
   );
-
-  const categoryChipLabel = $derived.by(() => {
-    if (!filterCategoryId) return null;
-    return getLocalizedTopicGroup($t, filterCategoryId)?.title ?? getTopicGroup(filterCategoryId)?.slug ?? filterCategoryId;
-  });
 
   const regionChipLabel = $derived.by(() => {
     if (!filterRegionCode) return null;
@@ -98,18 +87,12 @@
 
   function applyAreaFilters(request: {
     tags?: string[];
-    categoryId?: string | null;
     regionCode?: string | null;
     tagMatch?: 'and' | 'or';
     subjectFilter?: CommonsSubjectFilter;
     audienceFilter?: CommonsAudienceFilter;
   }) {
-    if (request.categoryId) {
-      filterCategoryId = request.categoryId;
-      filterTags = [];
-      tagMatch = 'and';
-    } else if (request.tags && request.tags.length > 0) {
-      filterCategoryId = null;
+    if (request.tags && request.tags.length > 0) {
       filterTags = [...request.tags];
       tagMatch = request.tagMatch ?? 'and';
     }
@@ -153,17 +136,12 @@
       return;
     }
     if (filterTags.length >= $appConfig.commonsMaxTags) return;
-    filterCategoryId = null;
     tagMatch = 'and';
     filterTags = [...filterTags, tag];
   }
 
   function removeFilterTag(tag: string) {
     filterTags = filterTags.filter((t) => t !== tag);
-  }
-
-  function clearCategory() {
-    filterCategoryId = null;
   }
 
   function clearRegion() {
@@ -237,16 +215,8 @@
       {/each}
     </div>
 
-    {#if filterTags.length > 0 || filterCategoryId || filterRegionCode}
+    {#if filterTags.length > 0 || filterRegionCode}
       <ul class="live-chips" role="list">
-        {#if filterCategoryId && categoryChipLabel}
-          <li>
-            <button type="button" class="live-chip" onclick={clearCategory}>
-              {categoryChipLabel}
-              <span aria-hidden="true">×</span>
-            </button>
-          </li>
-        {/if}
         {#each filterTags as tag (tag)}
           <li>
             <button

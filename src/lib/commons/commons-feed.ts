@@ -1,4 +1,3 @@
-import { getTopicGroup, topicGroupFilterSlugs } from '../topics/topics';
 import { regionMatchesFilter } from './regions';
 import type { CommonsBroadcastDto } from './types';
 import { commonsSlotOf } from './types';
@@ -6,14 +5,10 @@ import { commonsSlotOf } from './types';
 export type CommonsSubjectFilter = 'both' | 'squads' | 'users';
 export type CommonsAudienceFilter = 'any' | 'new_user' | 'active_user';
 
-export type CommonsBrowseMode = 'categories' | 'latest';
-
 export interface CommonsFeedFilters {
   /** Focused search: AND by default; bundle open uses OR. */
   tags: string[];
   tagMatch?: 'and' | 'or';
-  /** Category browse: broadcast must include any tag in the category. Mutually exclusive with `tags`. */
-  categoryId: string | null;
   subjectFilter: CommonsSubjectFilter;
   audienceFilter: CommonsAudienceFilter;
   regionCode?: string | null;
@@ -22,7 +17,6 @@ export interface CommonsFeedFilters {
 export const DEFAULT_COMMONS_FEED_FILTERS: CommonsFeedFilters = {
   tags: [],
   tagMatch: 'and',
-  categoryId: null,
   subjectFilter: 'both',
   audienceFilter: 'any',
   regionCode: null,
@@ -73,27 +67,14 @@ function matchesAudienceFilter(
 function matchesTagFilter(
   broadcast: CommonsBroadcastDto,
   tags: string[],
-  categoryId: string | null,
   tagMatch: 'and' | 'or' = 'and'
 ): boolean {
+  if (tags.length === 0) return true;
   const eventTags = new Set(broadcast.tags.map((t) => t.toLowerCase()));
-
-  if (tags.length > 0) {
-    const wanted = tags.map((t) => t.toLowerCase());
-    return tagMatch === 'or'
-      ? wanted.some((t) => eventTags.has(t))
-      : wanted.every((t) => eventTags.has(t));
-  }
-
-  // Category tile search: any group slug or leaf tag qualifies.
-  if (categoryId) {
-    const group = getTopicGroup(categoryId);
-    if (!group) return true;
-    const slugs = topicGroupFilterSlugs(group).map((t) => t.toLowerCase());
-    return slugs.some((t) => eventTags.has(t));
-  }
-
-  return true;
+  const wanted = tags.map((t) => t.toLowerCase());
+  return tagMatch === 'or'
+    ? wanted.some((t) => eventTags.has(t))
+    : wanted.every((t) => eventTags.has(t));
 }
 
 export function filterCommonsBroadcasts(
@@ -108,7 +89,7 @@ export function filterCommonsBroadcasts(
     .filter((b) => isCommonsBroadcastActive(b, nowSecs))
     .filter((b) => matchesSubjectFilter(b, filters.subjectFilter))
     .filter((b) => matchesAudienceFilter(b, filters.audienceFilter))
-    .filter((b) => matchesTagFilter(b, filters.tags, filters.categoryId, filters.tagMatch ?? 'and'))
+    .filter((b) => matchesTagFilter(b, filters.tags, filters.tagMatch ?? 'and'))
     .filter((b) => {
       const wanted = filters.regionCode?.trim();
       if (!wanted) return true;

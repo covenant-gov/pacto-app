@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_TOPIC_ICON, TOPIC_GROUPS, topicIcon } from '../topics/topics';
+import { DEFAULT_TOPIC_ICON } from '../topics/topics';
 import { TOPIC_TINTS, topicCoverSlug, topicVisual } from './topic-visual';
 
 const SEED_SNAPSHOT: Record<
@@ -53,7 +53,7 @@ describe('topicVisual', () => {
         },
         slug
       ).toEqual(expected);
-      expect(visual.icon).toBe(topicIcon(slug));
+      expect(visual.icon).toBe(DEFAULT_TOPIC_ICON);
       pairs.add(`${visual.pattern}:${tintKey(visual.tint)}`);
     }
     expect(pairs.size).toBe(20);
@@ -67,12 +67,6 @@ describe('topicVisual', () => {
     expect(topicVisual('tenantunion').icon).toBe(DEFAULT_TOPIC_ICON);
     expect(topicVisual('new').icon).toBe(DEFAULT_TOPIC_ICON);
     expect(topicVisual('npub1coverseedexample').icon).toBe(DEFAULT_TOPIC_ICON);
-  });
-
-  it('gives featured groups a non-hash icon', () => {
-    for (const group of TOPIC_GROUPS) {
-      expect(topicVisual(group.slug).icon).toBe(group.icon);
-    }
   });
 });
 

@@ -9,7 +9,6 @@
     unhideCommonsBroadcast,
     unhideCommonsCategory,
   } from '../../lib/commons/commons-hidden';
-  import { getLocalizedTopicGroup } from '../../lib/topics/topics';
   import CommonsTagPicker from '../commons/CommonsTagPicker.svelte';
   import CommonsRegionPicker from '../commons/CommonsRegionPicker.svelte';
   import InfoTip from '../ui/InfoTip.svelte';
@@ -42,8 +41,7 @@
     $commonsHiddenRevision;
     const rows: HiddenCategoryRow[] = [];
     for (const id of getHiddenCommonsCategoryIds()) {
-      const category = getLocalizedTopicGroup($t, id);
-      if (category) rows.push({ id, title: category.title });
+      rows.push({ id, title: id });
     }
     return rows;
   });
@@ -53,8 +51,8 @@
     showToast($t('commons.hiddenSection.unhideToast', { values: { title } }));
   }
 
-  function handleUnhideCategory(categoryId: string, title: string) {
-    unhideCommonsCategory(categoryId);
+  function handleUnhideCategory(id: string, title: string) {
+    unhideCommonsCategory(id);
     showToast($t('commons.hiddenSection.unhideToast', { values: { title } }));
   }
 

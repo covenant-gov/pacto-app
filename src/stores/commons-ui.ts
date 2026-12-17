@@ -5,7 +5,6 @@ export type CommonsArea = 'explorer' | 'broadcasts' | 'events' | 'map' | 'newcom
 
 export type CommonsAreaFilterRequest = {
   tags?: string[];
-  categoryId?: string | null;
   regionCode?: string | null;
   tagMatch?: 'and' | 'or';
   subjectFilter?: 'both' | 'squads' | 'users';

@@ -1,9 +1,6 @@
 //! Local Commons tag trending (7-day window, LRU 500 tags).
 
 use rusqlite::{params, Connection};
-use serde::Deserialize;
-use std::collections::HashSet;
-use std::sync::OnceLock;
 
 use crate::commons::normalize_commons_tag;
 
@@ -13,23 +10,8 @@ const TRENDING_LIST_CAP: usize = 10;
 const TRENDING_TAG_LRU_CAP: usize = 500;
 const PACTO_REGION_LABEL: &str = "pacto.region";
 
-#[derive(Deserialize)]
-struct FeaturedFile {
-    hidden: Vec<String>,
-}
-
-fn hidden_slugs() -> &'static HashSet<String> {
-    static HIDDEN: OnceLock<HashSet<String>> = OnceLock::new();
-    HIDDEN.get_or_init(|| {
-        const RAW: &str = include_str!("../../src/lib/commons/featured-topics.json");
-        let parsed: FeaturedFile =
-            serde_json::from_str(RAW).unwrap_or(FeaturedFile { hidden: vec![] });
-        parsed.hidden.into_iter().map(|s| s.to_lowercase()).collect()
-    })
-}
-
 fn skip_trending_tag(tag: &str) -> bool {
-    tag == "new" || tag == PACTO_REGION_LABEL || hidden_slugs().contains(tag)
+    tag == "new" || tag == PACTO_REGION_LABEL
 }
 
 pub fn record_trending_tags(conn: &Connection, pubkey_hex: &str, created_at: i64, tags: &[String]) {

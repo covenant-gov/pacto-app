@@ -1,7 +1,6 @@
 <script lang="ts">
   import { t, locale } from 'svelte-i18n';
   import RefreshIconButton from '../ui/RefreshIconButton.svelte';
-  import TopicChip from './TopicChip.svelte';
   import {
     pickFeaturedBroadcast,
     pickRecruitingSquadBroadcasts,
@@ -23,15 +22,6 @@
   } from '../../lib/commons/newcomer-gate';
   import { commonsBroadcastModalClosedNonce } from '../../stores/commons-ui';
   import { truncateCommonsMessage } from '../../lib/commons/message-preview';
-  import {
-    TOPIC_GROUPS,
-    filterVisibleTopicGroups,
-    getLocalizedTopicGroup,
-  } from '../../lib/topics/topics';
-  import {
-    commonsHiddenRevision,
-    getHiddenCommonsCategoryIds,
-  } from '../../lib/commons/commons-hidden';
   import { commonsMyRegion } from '../../stores/commons-my-region';
   import { activeFollowedRegions } from '../../lib/commons/followed-regions';
   import { displayName } from '../../lib/commons/regions';
@@ -41,12 +31,6 @@
   }
 
   let { onRefresh = () => {} }: Props = $props();
-
-  const hiddenCategoryIds = $derived.by(() => {
-    $commonsHiddenRevision;
-    return new Set(getHiddenCommonsCategoryIds());
-  });
-  const topicGroups = $derived(filterVisibleTopicGroups(TOPIC_GROUPS, hiddenCategoryIds));
 
   const followedRegions = $derived(activeFollowedRegions($commonsLists.followedRegions));
   const featured = $derived(
@@ -99,19 +83,6 @@
     />
   </div>
 </header>
-
-<div class="explorer-chips" role="navigation" aria-label={$t('commons.explorer.topicsAria')}>
-  {#each topicGroups as group (group.slug)}
-    {@const localized = getLocalizedTopicGroup($t, group.slug)}
-    <button
-      type="button"
-      class="explorer-chip"
-      onclick={() => openCommonsArea('broadcasts', { categoryId: group.slug })}
-    >
-      <TopicChip slug={group.slug} label={localized?.title ?? group.slug} />
-    </button>
-  {/each}
-</div>
 
 {#if followedRegions.length > 0}
   <section class="explorer-following" aria-labelledby="commons-following-heading">
@@ -261,35 +232,6 @@
     letter-spacing: 0.02em;
     text-transform: uppercase;
     color: var(--text-primary);
-  }
-
-  .explorer-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  .explorer-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    padding: 4px 10px 4px 4px;
-    border-radius: 999px;
-    border: 1px solid var(--border-subtle);
-    background: var(--bg-elevated);
-    color: var(--text-secondary);
-    font-size: 0.8125rem;
-    cursor: pointer;
-  }
-
-  .explorer-chip:hover {
-    background: var(--bg-hover);
-    color: var(--text-primary);
-  }
-
-  .explorer-chip:focus-visible {
-    outline: 2px solid var(--brand);
-    outline-offset: 2px;
   }
 
   .explorer-following {

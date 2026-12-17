@@ -5,24 +5,11 @@
   import CommonsRegionPicker from './CommonsRegionPicker.svelte';
   import { setCommonsTagFollowed } from '../../lib/commons/commons-lists';
   import { dismissNewcomerPicker } from '../../lib/commons/newcomer-gate';
-  import {
-    TOPIC_GROUPS,
-    filterVisibleTopicGroups,
-    getLocalizedTopicGroup,
-  } from '../../lib/topics/topics';
-  import {
-    commonsHiddenRevision,
-    getHiddenCommonsCategoryIds,
-  } from '../../lib/commons/commons-hidden';
   import { commonsMyRegion } from '../../stores/commons-my-region';
   import { showToast } from '../../stores/toast';
   import { getInvokeErrorMessage } from '../../lib/utils/tauri-errors';
 
-  const hiddenCategoryIds = $derived.by(() => {
-    $commonsHiddenRevision;
-    return new Set(getHiddenCommonsCategoryIds());
-  });
-  const topicGroups = $derived(filterVisibleTopicGroups(TOPIC_GROUPS, hiddenCategoryIds));
+  const topicGroups: { slug: string }[] = [];
 
   let selected = $state<string[]>([]);
   let regionCode = $state<string | null>(null);
@@ -67,7 +54,6 @@
   <h2 id="newcomer-picker-title" class="newcomer-picker-title">{$t('commons.newcomer.pickerTitle')}</h2>
   <div class="newcomer-picker-topics" role="group" aria-label={$t('commons.newcomer.topicsAria')}>
     {#each topicGroups as group (group.slug)}
-      {@const localized = getLocalizedTopicGroup($t, group.slug)}
       {@const on = selected.includes(group.slug)}
       <button
         type="button"
@@ -77,7 +63,7 @@
         disabled={saving || (!on && selected.length >= 5)}
         onclick={() => toggle(group.slug)}
       >
-        <TopicChip slug={group.slug} label={localized?.title ?? group.slug} />
+        <TopicChip slug={group.slug} label={group.slug} />
       </button>
     {/each}
   </div>

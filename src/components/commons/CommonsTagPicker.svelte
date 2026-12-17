@@ -4,7 +4,6 @@
   import CommonsTagMenu from './CommonsTagMenu.svelte';
   import TopicChip from './TopicChip.svelte';
   import MoreActionsMenu from '../ui/MoreActionsMenu.svelte';
-  import { getLocalizedSuggestionTopics, getTopic, isHiddenTopicSlug, topicLabel } from '../../lib/topics/topics';
   import { isReservedCommonsTag, normalizeCommonsTag } from '../../lib/commons/tags';
   import { appConfig } from '../../stores/app-config';
   import { fetchCommonsTrendingTags } from '../../lib/api/commons';
@@ -39,14 +38,14 @@
   const followed = $derived($commonsLists.followedTags);
 
   const suggestions = $derived.by(() => {
-    const bySlug = new Map(getLocalizedSuggestionTopics($t).map((leaf) => [leaf.slug, leaf]));
-    for (const slug of [...trending, ...followed]) {
-      if (bySlug.has(slug) || muted.has(slug) || isHiddenTopicSlug(slug) || isReservedCommonsTag(slug)) {
-        continue;
-      }
-      bySlug.set(slug, { slug, title: topicLabel(slug, $t) });
+    const seen = new Set<string>();
+    const out: { slug: string; title: string }[] = [];
+    for (const slug of [...followed, ...trending]) {
+      if (seen.has(slug) || muted.has(slug) || isReservedCommonsTag(slug)) continue;
+      seen.add(slug);
+      out.push({ slug, title: slug });
     }
-    return [...bySlug.values()].filter((leaf) => !muted.has(leaf.slug) && !isHiddenTopicSlug(leaf.slug));
+    return out;
   });
   const flatMatches = $derived(
     suggestions.filter((leaf) => {
@@ -59,7 +58,7 @@
     const normalized = normalizeCommonsTag(query);
     if (!normalized || isReservedCommonsTag(normalized)) return null;
     if (selected.includes(normalized)) return null;
-    if (getTopic(normalized)) return null;
+    if (suggestions.some((leaf) => leaf.slug === normalized)) return null;
     return normalized;
   });
 
@@ -132,7 +131,7 @@
   onMount(() => {
     void fetchCommonsTrendingTags()
       .then((rows) => {
-        trending = rows.filter((slug) => !isHiddenTopicSlug(slug) && !muted.has(slug));
+        trending = rows.filter((slug) => !isReservedCommonsTag(slug));
       })
       .catch(() => {
         trending = [];

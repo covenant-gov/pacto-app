@@ -101,19 +101,19 @@ function writeHiddenCategoryIds(ids: string[]): void {
 }
 
 /** Hide a default Commons category tile; non-destructive, reversible via `unhideCommonsCategory`. */
-export function hideCommonsCategory(categoryId: string): void {
-  const id = categoryId.trim();
-  if (!id) return;
+export function hideCommonsCategory(id: string): void {
+  const trimmed = id.trim();
+  if (!trimmed) return;
   const ids = getHiddenCommonsCategoryIds();
-  if (ids.includes(id)) return;
-  writeHiddenCategoryIds([...ids, id]);
+  if (ids.includes(trimmed)) return;
+  writeHiddenCategoryIds([...ids, trimmed]);
   commonsHiddenRevision.update((n) => n + 1);
 }
 
-export function unhideCommonsCategory(categoryId: string): void {
-  const id = categoryId.trim();
+export function unhideCommonsCategory(id: string): void {
+  const trimmed = id.trim();
   const ids = getHiddenCommonsCategoryIds();
-  if (!ids.includes(id)) return;
-  writeHiddenCategoryIds(ids.filter((x) => x !== id));
+  if (!ids.includes(trimmed)) return;
+  writeHiddenCategoryIds(ids.filter((x) => x !== trimmed));
   commonsHiddenRevision.update((n) => n + 1);
 }

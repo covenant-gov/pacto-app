@@ -1,10 +1,14 @@
 <script lang="ts">
   import { t } from 'svelte-i18n';
-  import { TOPIC_GROUPS, localizeTopicGroup, type TopicGroup } from '../../lib/topics/topics';
   import { commonsLists } from '../../lib/commons/commons-lists';
 
+  interface TagMenuGroup {
+    slug: string;
+    children: { slug: string }[];
+  }
+
   interface Props {
-    categories?: TopicGroup[];
+    categories?: TagMenuGroup[];
     activeTags?: string[];
     countsByTag?: Record<string, number>;
     onToggleTag?: (tag: string) => void;
@@ -13,7 +17,7 @@
   }
 
   let {
-    categories = TOPIC_GROUPS,
+    categories = [],
     activeTags = [],
     countsByTag = {},
     onToggleTag = () => {},
@@ -38,8 +42,7 @@
 <div class="commons-menu" class:commons-menu-compact={compact} role="group" aria-label={$t('commons.tagMenu.browseTags')}>
   <ul class="commons-menu-list" role="list">
     {#each visibleGroups as group (group.slug)}
-      {@const category = localizeTopicGroup($t, group)}
-      {@const children = category.children.filter((child) => !muted.has(child.slug))}
+      {@const children = group.children.filter((child) => !muted.has(child.slug))}
       {@const open = expandAll || openIds.has(group.slug)}
       <li class="commons-menu-row">
         <button
@@ -49,7 +52,7 @@
           aria-expanded={open}
           onclick={() => toggle(group.slug)}
         >
-          <span class="commons-menu-cat-title">{category.title}</span>
+          <span class="commons-menu-cat-title">{group.slug}</span>
           <span class="commons-menu-chevron" aria-hidden="true">{open ? '–' : '+'}</span>
         </button>
         {#if open}
@@ -64,7 +67,7 @@
                   aria-pressed={activeSet.has(child.slug)}
                   onclick={() => onToggleTag(child.slug)}
                 >
-                  {child.title}{#if count > 0}<span class="commons-menu-child-count">{count}</span>{/if}
+                  {child.slug}{#if count > 0}<span class="commons-menu-child-count">{count}</span>{/if}
                 </button>
               </li>
             {/each}
