@@ -11,7 +11,12 @@
     commonsFeedSyncing,
     mergeCommonsBroadcastsByRegion,
   } from '../../lib/commons/commons-prefetch';
-  import { commonsAreaFilterRequest, openCommonsBroadcastModal } from '../../stores/commons-ui';
+  import {
+    commonsAreaFilterRequest,
+    commonsBroadcastModalClosedNonce,
+    commonsUserHasActiveBroadcast,
+    openCommonsBroadcastModal,
+  } from '../../stores/commons-ui';
   import {
     aggregateRegionCounts,
     circlesForFocus,
@@ -23,12 +28,14 @@
 
   interface Props {
     onRefresh?: () => void;
+    onFeedChanged?: () => void;
   }
 
-  let { onRefresh = () => {} }: Props = $props();
+  let { onRefresh = () => {}, onFeedChanged = () => {} }: Props = $props();
 
   let focusCode: string | null = $state(null);
   let regionFetchBusy = $state(false);
+  let lastModalClosedNonce = 0;
 
   const counts = $derived(aggregateRegionCounts($commonsBroadcasts, $squads));
   const circles = $derived(circlesForFocus(counts, focusCode));
@@ -66,6 +73,13 @@
     const live = resolveRegion(req.regionCode);
     if (live) focusCode = live.code;
     commonsAreaFilterRequest.set(null);
+  });
+
+  $effect(() => {
+    if ($commonsBroadcastModalClosedNonce !== lastModalClosedNonce) {
+      lastModalClosedNonce = $commonsBroadcastModalClosedNonce;
+      onFeedChanged();
+    }
   });
 
   $effect(() => {
@@ -161,17 +175,19 @@
   <div class="map-canvas">
     <CommonsWorldMap {focusCode} {circles} onSelect={selectRegion} />
     {#if showEmptyWorld}
-      <div class="map-empty" role="status">
-        <p class="map-empty-title">{$t('commons.map.emptyTitle')}</p>
+      <div class="map-empty">
+        <p class="map-empty-title" role="status">{$t('commons.map.emptyTitle')}</p>
         <p class="map-empty-body">{$t('commons.map.emptyBody')}</p>
-        <button type="button" class="map-empty-cta" onclick={openCommonsBroadcastModal}>
-          {$t('commons.map.emptyCta')}
+        <button type="button" class="btn-primary map-empty-cta" onclick={openCommonsBroadcastModal}>
+          {$t(
+            $commonsUserHasActiveBroadcast ? 'commons.map.emptyCtaEdit' : 'commons.map.emptyCta'
+          )}
         </button>
-        <p class="map-empty-note">{$t('commons.map.emptySquadNote')}</p>
       </div>
     {/if}
   </div>
 
+  {#if !showEmptyWorld}
   <aside class="map-side" aria-label={$t('commons.map.sideAria')}>
     {#if focusCode}
       <CommonsFollowRegion code={focusCode} />
@@ -231,6 +247,7 @@
       </section>
     {/if}
   </aside>
+  {/if}
 </div>
 
 <style>
@@ -318,6 +335,8 @@
     position: relative;
     min-height: 320px;
     height: clamp(320px, 52vh, 560px);
+    border-radius: 12px;
+    overflow: hidden;
   }
 
   .map-empty {
@@ -332,7 +351,7 @@
     padding: 24px;
     text-align: center;
     pointer-events: none;
-    background: color-mix(in srgb, var(--bg-primary) 55%, transparent);
+    background: color-mix(in srgb, var(--bg-page) 55%, transparent);
   }
 
   .map-empty-title {
@@ -351,30 +370,11 @@
 
   .map-empty-cta {
     pointer-events: auto;
-    border: none;
-    border-radius: 8px;
-    padding: 8px 14px;
-    background: var(--brand);
-    color: var(--on-brand);
-    font-size: 0.875rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-
-  .map-empty-cta:hover {
-    filter: brightness(1.05);
   }
 
   .map-empty-cta:focus-visible {
     outline: 2px solid var(--brand);
     outline-offset: 2px;
-  }
-
-  .map-empty-note {
-    margin: 0;
-    max-width: 28rem;
-    font-size: 0.75rem;
-    color: var(--text-muted);
   }
 
   .map-side {

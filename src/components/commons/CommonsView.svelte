@@ -144,7 +144,10 @@
     {:else if $commonsArea === 'events'}
       <CommonsEventsArea onRefresh={() => loadFeed()} />
     {:else if $commonsArea === 'map'}
-      <CommonsMapArea onRefresh={() => loadFeed()} />
+      <CommonsMapArea
+        onRefresh={() => loadFeed()}
+        onFeedChanged={() => loadFeed({ silent: true })}
+      />
     {:else if $commonsArea === 'newcomers'}
       <CommonsNewcomersArea onRefresh={() => loadFeed()} />
     {:else}

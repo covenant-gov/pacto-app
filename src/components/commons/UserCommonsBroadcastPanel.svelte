@@ -80,6 +80,7 @@
     try {
       activeBroadcast = await fetchActiveUserCommonsBroadcast(userNpub);
       updateCooldownLabel();
+      if (activeBroadcast) startEdit();
     } finally {
       loadingActive = false;
     }
