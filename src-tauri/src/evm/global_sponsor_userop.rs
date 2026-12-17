@@ -71,7 +71,7 @@ pub async fn send_sponsored_username_userop<R: Runtime>(
     let bundler = bundler_rpc_url_with_stored(&net_key, stored_key.as_deref())?.ok_or_else(|| {
         wallet_err_json(
             "BUNDLER_CONFIG",
-            "Save a Pimlico API key on Status, or set PIMLICO_API_KEY (or BUNDLER_RPC_URL), for an EntryPoint v0.7 bundler.",
+            "Save a Pimlico API key under Settings → EVM → Sponsored gas (Pimlico), or set PIMLICO_API_KEY (or BUNDLER_RPC_URL), for an EntryPoint v0.7 bundler.",
             None,
         )
     })?;
@@ -245,7 +245,7 @@ pub async fn send_sponsored_global_gov_userop<R: Runtime>(
     let bundler = bundler_rpc_url_with_stored(&net_key, stored_key.as_deref())?.ok_or_else(|| {
         wallet_err_json(
             "BUNDLER_CONFIG",
-            "Save a Pimlico API key on Status, or set PIMLICO_API_KEY (or BUNDLER_RPC_URL), for an EntryPoint v0.7 bundler.",
+            "Save a Pimlico API key under Settings → EVM → Sponsored gas (Pimlico), or set PIMLICO_API_KEY (or BUNDLER_RPC_URL), for an EntryPoint v0.7 bundler.",
             None,
         )
     })?;
@@ -465,7 +465,7 @@ pub async fn send_sponsored_global_factory_userop<R: Runtime>(
     let bundler = bundler_rpc_url_with_stored(&net_key, stored_key.as_deref())?.ok_or_else(|| {
         wallet_err_json(
             "BUNDLER_CONFIG",
-            "Save a Pimlico API key on Status, or set PIMLICO_API_KEY (or BUNDLER_RPC_URL), for an EntryPoint v0.7 bundler.",
+            "Save a Pimlico API key under Settings → EVM → Sponsored gas (Pimlico), or set PIMLICO_API_KEY (or BUNDLER_RPC_URL), for an EntryPoint v0.7 bundler.",
             None,
         )
     })?;

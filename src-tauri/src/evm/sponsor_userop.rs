@@ -6,6 +6,7 @@ use alloy::providers::Provider;
 use alloy::signers::Signer;
 use alloy::sol_types::SolCall;
 use serde::Serialize;
+use serde_json::Value;
 use std::str::FromStr;
 use tauri::{AppHandle, Runtime};
 
@@ -49,7 +50,8 @@ pub fn erc4337_account_implementation(network_key: &str) -> Option<Address> {
 }
 
 /// Account SQLite settings key for an in-app Pimlico API key (never MLS / `.env`).
-const PIMLICO_API_KEY_SETTING: &str = "pimlico_api_key";
+pub(crate) const PIMLICO_API_KEY_SETTING: &str = "pimlico_api_key";
+const PIMLICO_ENC_PREFIX: &str = "enc:v1:";
 
 /// EntryPoint v0.7 bundler URL: optional `BUNDLER_RPC_URL` override, else stored key, else `PIMLICO_API_KEY`.
 /// Non-`https://` overrides error with `BUNDLER_CONFIG` (no URL echo).
@@ -132,14 +134,43 @@ fn bundler_status_source_with_stored(network_key: &str, stored_key: Option<&str>
 pub struct BundlerStatusDto {
     pub source: String,
     pub has_stored_key: bool,
+    pub key_source: String,
+    pub stored_key_last4: Option<String>,
+}
+
+fn bundler_key_source(stored_key: Option<&str>) -> &'static str {
+    if bundler_override_raw().is_some() {
+        return "override";
+    }
+    if stored_key
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .is_some()
+    {
+        return "stored";
+    }
+    if pimlico_env_key().is_some() {
+        return "env";
+    }
+    "none"
+}
+
+fn stored_key_last4(raw: &str) -> Option<String> {
+    let key = raw.trim();
+    if key.len() < 4 {
+        return None;
+    }
+    Some(key[key.len() - 4..].to_string())
 }
 
 #[tauri::command]
 pub fn get_bundler_status<R: Runtime>(app: AppHandle<R>, network: String) -> BundlerStatusDto {
-    let stored_raw = stored_pimlico_key_raw(&app);
+    let stored_key = load_stored_pimlico_key(&app);
     BundlerStatusDto {
-        source: bundler_status_source_with_stored(&network, stored_raw.as_deref()).to_string(),
-        has_stored_key: stored_raw.is_some(),
+        source: bundler_status_source_with_stored(&network, stored_key.as_deref()).to_string(),
+        has_stored_key: stored_key.is_some(),
+        key_source: bundler_key_source(stored_key.as_deref()).to_string(),
+        stored_key_last4: stored_key.as_deref().and_then(stored_key_last4),
     }
 }
 
@@ -163,7 +194,47 @@ fn validate_pimlico_api_key(raw: &str) -> Result<String, String> {
     Ok(key.to_string())
 }
 
-fn stored_pimlico_key_raw<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
+pub(crate) fn pimlico_enc_subkey(session: &[u8; 32]) -> [u8; 32] {
+    use sha2::{Digest, Sha256};
+    let mut hasher = Sha256::new();
+    hasher.update(b"pacto/pimlico-api-key/v1");
+    hasher.update(session);
+    hasher.finalize().into()
+}
+
+pub(crate) fn encrypt_pimlico_plaintext_with_session(
+    plaintext: &str,
+    session: &[u8; 32],
+) -> String {
+    let hex = crate::crypto::encrypt_with_key(plaintext, &pimlico_enc_subkey(session));
+    format!("{PIMLICO_ENC_PREFIX}{hex}")
+}
+
+pub(crate) fn decrypt_pimlico_stored_value(stored: &str, session: &[u8; 32]) -> Option<String> {
+    let hex = stored.strip_prefix(PIMLICO_ENC_PREFIX)?;
+    crate::crypto::decrypt_with_key(hex, &pimlico_enc_subkey(session)).ok()
+}
+
+fn encrypt_pimlico_api_key(plaintext: &str) -> Result<String, String> {
+    let session = crate::current_encryption_key().ok_or_else(|| {
+        wallet_err_json(
+            "BUNDLER_CONFIG",
+            "Unlock the app to save a Pimlico API key.",
+            None,
+        )
+    })?;
+    Ok(encrypt_pimlico_plaintext_with_session(plaintext, &session))
+}
+
+pub(crate) fn pimlico_stored_is_enc_v1(stored: &str) -> bool {
+    stored.starts_with(PIMLICO_ENC_PREFIX)
+}
+
+pub(crate) fn plaintext_pimlico_key(raw: &str) -> Option<String> {
+    validate_pimlico_api_key(raw).ok()
+}
+
+fn stored_pimlico_blob<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
     db::get_sql_setting(app.clone(), PIMLICO_API_KEY_SETTING.to_string())
         .ok()
         .flatten()
@@ -172,7 +243,17 @@ fn stored_pimlico_key_raw<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
 }
 
 pub(crate) fn load_stored_pimlico_key<R: Runtime>(app: &AppHandle<R>) -> Option<String> {
-    stored_pimlico_key_raw(app).and_then(|k| validate_pimlico_api_key(&k).ok())
+    let blob = stored_pimlico_blob(app)?;
+    if pimlico_stored_is_enc_v1(&blob) {
+        let session = crate::current_encryption_key()?;
+        return decrypt_pimlico_stored_value(&blob, &session);
+    }
+    let key = plaintext_pimlico_key(&blob)?;
+    if let Some(session) = crate::current_encryption_key() {
+        let wrapped = encrypt_pimlico_plaintext_with_session(&key, &session);
+        let _ = db::set_sql_setting(app.clone(), PIMLICO_API_KEY_SETTING.to_string(), wrapped);
+    }
+    Some(key)
 }
 
 fn pimlico_env_key() -> Option<String> {
@@ -204,13 +285,157 @@ fn pimlico_bundler_rpc_url(network_key: &str) -> Option<String> {
     pimlico_bundler_rpc_url_with_key(network_key, None)
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum PimlicoKeyTestResult {
+    Ok,
+    InvalidKey,
+    Unreachable,
+    NotConfigured,
+}
+
+impl PimlicoKeyTestResult {
+    fn as_str(self) -> &'static str {
+        match self {
+            Self::Ok => "ok",
+            Self::InvalidKey => "invalid_key",
+            Self::Unreachable => "unreachable",
+            Self::NotConfigured => "not_configured",
+        }
+    }
+}
+
+#[derive(Serialize)]
+pub struct PimlicoKeyTestDto {
+    pub result: String,
+}
+
+fn json_rpc_error_is_invalid_key(value: &Value) -> bool {
+    let Some(err) = value.get("error") else {
+        return false;
+    };
+    let text = err.to_string().to_ascii_lowercase();
+    text.contains("unauthorized")
+        || text.contains("forbidden")
+        || text.contains("invalid api")
+        || text.contains("invalid key")
+        || text.contains("api key")
+}
+
+fn classify_pimlico_probe(status: u16, body: &str) -> PimlicoKeyTestResult {
+    if status == 401 || status == 403 {
+        return PimlicoKeyTestResult::InvalidKey;
+    }
+    if !(200..300).contains(&status) {
+        return PimlicoKeyTestResult::Unreachable;
+    }
+    let Ok(value) = serde_json::from_str::<Value>(body) else {
+        return PimlicoKeyTestResult::Unreachable;
+    };
+    if json_rpc_error_is_invalid_key(&value) {
+        return PimlicoKeyTestResult::InvalidKey;
+    }
+    if parse_user_operation_gas_price_response(&value).is_ok() {
+        return PimlicoKeyTestResult::Ok;
+    }
+    PimlicoKeyTestResult::Unreachable
+}
+
+fn pimlico_save_gate(probe: PimlicoKeyTestResult, save_anyway: bool) -> Result<(), String> {
+    match probe {
+        PimlicoKeyTestResult::Ok => Ok(()),
+        PimlicoKeyTestResult::Unreachable if save_anyway => Ok(()),
+        PimlicoKeyTestResult::InvalidKey | PimlicoKeyTestResult::NotConfigured => {
+            Err(wallet_err_json(
+                "PIMLICO_INVALID_KEY",
+                "Pimlico rejected this API key.",
+                None,
+            ))
+        }
+        PimlicoKeyTestResult::Unreachable => Err(wallet_err_json(
+            "PIMLICO_UNREACHABLE",
+            "Could not reach Pimlico to check this key.",
+            None,
+        )),
+    }
+}
+
+fn pimlico_sepolia_rpc_url(key: &str) -> String {
+    format!("https://api.pimlico.io/v2/11155111/rpc?apikey={key}")
+}
+
+#[cfg(test)]
+thread_local! {
+    static PIMLICO_PROBE_OVERRIDE: std::cell::Cell<Option<PimlicoKeyTestResult>> =
+        const { std::cell::Cell::new(None) };
+}
+
+async fn probe_pimlico_url(url: &str) -> PimlicoKeyTestResult {
+    #[cfg(test)]
+    {
+        if let Some(over) = PIMLICO_PROBE_OVERRIDE.with(|c| c.get()) {
+            return over;
+        }
+    }
+    match super::userop::transport::pimlico_key_probe(url).await {
+        Err(()) => PimlicoKeyTestResult::Unreachable,
+        Ok(http) => classify_pimlico_probe(http.status, &http.body),
+    }
+}
+
+async fn probe_candidate_pimlico_key(key: &str) -> PimlicoKeyTestResult {
+    probe_pimlico_url(&pimlico_sepolia_rpc_url(key)).await
+}
+
+fn candidate_key_test_result(raw: &str) -> Option<PimlicoKeyTestResult> {
+    match validate_pimlico_api_key(raw) {
+        Err(_) => Some(PimlicoKeyTestResult::InvalidKey),
+        Ok(_) => None,
+    }
+}
+
 #[tauri::command]
-pub fn set_pimlico_api_key<R: Runtime>(app: AppHandle<R>, key: String) -> Result<(), String> {
+pub async fn test_pimlico_api_key<R: Runtime>(
+    app: AppHandle<R>,
+    key: Option<String>,
+    network: Option<String>,
+) -> Result<PimlicoKeyTestDto, String> {
+    let result = match key.as_deref() {
+        Some(raw) => {
+            if let Some(invalid) = candidate_key_test_result(raw) {
+                invalid
+            } else {
+                let key = raw.trim();
+                probe_candidate_pimlico_key(key).await
+            }
+        }
+        None => {
+            let network = network.as_deref().unwrap_or("sepolia");
+            let stored = load_stored_pimlico_key(&app);
+            match bundler_rpc_url_with_stored(network, stored.as_deref()) {
+                Ok(Some(url)) => probe_pimlico_url(&url).await,
+                Ok(None) | Err(_) => PimlicoKeyTestResult::NotConfigured,
+            }
+        }
+    };
+    Ok(PimlicoKeyTestDto {
+        result: result.as_str().to_string(),
+    })
+}
+
+#[tauri::command]
+pub async fn set_pimlico_api_key<R: Runtime>(
+    app: AppHandle<R>,
+    key: String,
+    save_anyway: Option<bool>,
+) -> Result<(), String> {
     let key = validate_pimlico_api_key(&key)?;
     crate::account_manager::get_current_account().map_err(|_| {
         wallet_err_json("BUNDLER_CONFIG", "Sign in to save a Pimlico API key.", None)
     })?;
-    db::set_sql_setting(app, PIMLICO_API_KEY_SETTING.to_string(), key)
+    let probe = probe_candidate_pimlico_key(&key).await;
+    pimlico_save_gate(probe, save_anyway.unwrap_or(false))?;
+    let stored = encrypt_pimlico_api_key(&key)?;
+    db::set_sql_setting(app, PIMLICO_API_KEY_SETTING.to_string(), stored)
 }
 
 #[tauri::command]
@@ -386,7 +611,7 @@ pub async fn send_sponsored_gov_userop<R: Runtime>(
     let bundler = bundler_rpc_url_with_stored(&net_key, stored_key.as_deref())?.ok_or_else(|| {
         wallet_err_json(
             "BUNDLER_CONFIG",
-            "Save a Pimlico API key on Status, or set PIMLICO_API_KEY (or BUNDLER_RPC_URL), for an EntryPoint v0.7 bundler when the roster key has no ETH.",
+            "Save a Pimlico API key under Settings → EVM → Sponsored gas (Pimlico), or set PIMLICO_API_KEY (or BUNDLER_RPC_URL), for an EntryPoint v0.7 bundler when the roster key has no ETH.",
             None,
         )
     })?;
@@ -607,6 +832,18 @@ pub(crate) fn is_soft_sponsor_config_error(err: &str) -> bool {
     )
 }
 
+/// Missing bundler stays `BUNDLER_CONFIG` so the UI can open Settings.
+/// Other soft config errors become `SPONSOR_PATH_UNAVAILABLE`.
+pub(crate) fn surface_soft_sponsor_config_error(
+    err: String,
+    unavailable_message: String,
+) -> String {
+    if wallet_error_code(&err).as_deref() == Some("BUNDLER_CONFIG") {
+        return err;
+    }
+    wallet_err_json("SPONSOR_PATH_UNAVAILABLE", unavailable_message, None)
+}
+
 /// Preflight failures that EOA fallback cannot fix; surface to the user instead of continuing.
 pub(crate) fn is_hard_sponsor_preflight_error(err: &str) -> bool {
     matches!(
@@ -640,6 +877,21 @@ mod tests {
         assert!(is_hard_sponsor_preflight_error(&err("BUNDLER_FEE")));
         assert!(!is_hard_sponsor_preflight_error(&err("BUNDLER_CONFIG")));
         assert!(is_soft_sponsor_config_error(&err("BUNDLER_CONFIG")));
+        let bundler = err("BUNDLER_CONFIG");
+        let surfaced = surface_soft_sponsor_config_error(bundler.clone(), "wrapped".into());
+        assert_eq!(surfaced, bundler);
+        assert_eq!(
+            wallet_error_code(&surfaced).as_deref(),
+            Some("BUNDLER_CONFIG")
+        );
+        let wrapped =
+            surface_soft_sponsor_config_error(err("ERC4337_ACCOUNT_CONFIG"), "no impl".into());
+        assert_eq!(
+            wallet_error_code(&wrapped).as_deref(),
+            Some("SPONSOR_PATH_UNAVAILABLE")
+        );
+        assert!(wrapped.contains("no impl"));
+        assert!(!wrapped.contains("BUNDLER_CONFIG"));
     }
 
     fn war_game_payload(ta: &str, game_squad_id: B256, status: &str) -> String {
@@ -932,5 +1184,233 @@ mod tests {
             bundler_status_source_with_stored("sepolia", Some("stored-pimlico-key")),
             "blocked_alchemy_override"
         );
+        assert_eq!(bundler_key_source(Some("stored-pimlico-key")), "override");
+    }
+
+    #[test]
+    fn bundler_key_source_stored_env_none() {
+        let _lock = ENV_TEST_MUTEX.lock();
+        let prev_b = std::env::var_os("BUNDLER_RPC_URL");
+        let prev_p = std::env::var_os("PIMLICO_API_KEY");
+        let _gb = EnvVarGuard("BUNDLER_RPC_URL", prev_b);
+        let _gp = EnvVarGuard("PIMLICO_API_KEY", prev_p);
+        std::env::remove_var("BUNDLER_RPC_URL");
+        std::env::set_var("PIMLICO_API_KEY", "env-pimlico-key");
+        assert_eq!(bundler_key_source(Some("stored-pimlico-key")), "stored");
+        assert_eq!(bundler_key_source(None), "env");
+        std::env::remove_var("PIMLICO_API_KEY");
+        assert_eq!(bundler_key_source(None), "none");
+        assert_eq!(
+            bundler_status_source_with_stored("sepolia", Some("stored")),
+            "pimlico"
+        );
+    }
+
+    #[test]
+    fn stored_key_last4_omits_short_and_never_full_key() {
+        assert_eq!(stored_key_last4("pim_abcd1234").as_deref(), Some("1234"));
+        assert_eq!(stored_key_last4("  abcd  ").as_deref(), Some("abcd"));
+        assert_eq!(stored_key_last4("abc"), None);
+        assert_eq!(stored_key_last4(""), None);
+        let full = "pim_abcd1234";
+        let last4 = stored_key_last4(full).unwrap();
+        assert_ne!(last4, full);
+        assert_eq!(last4.len(), 4);
+        assert!(full.ends_with(&last4));
+    }
+
+    #[test]
+    fn classify_pimlico_probe_invalid_vs_unreachable_vs_ok() {
+        assert_eq!(
+            classify_pimlico_probe(401, r#"{"error":"Unauthorized"}"#),
+            PimlicoKeyTestResult::InvalidKey
+        );
+        assert_eq!(
+            classify_pimlico_probe(403, "forbidden"),
+            PimlicoKeyTestResult::InvalidKey
+        );
+        let leaky = r#"{"error":{"message":"Unauthorized https://api.pimlico.io/v2/11155111/rpc?apikey=secret"}}"#;
+        assert_eq!(
+            classify_pimlico_probe(200, leaky),
+            PimlicoKeyTestResult::InvalidKey
+        );
+        assert_eq!(
+            classify_pimlico_probe(500, "oops"),
+            PimlicoKeyTestResult::Unreachable
+        );
+        assert_eq!(
+            classify_pimlico_probe(429, "slow"),
+            PimlicoKeyTestResult::Unreachable
+        );
+        assert_eq!(
+            classify_pimlico_probe(200, "not-json"),
+            PimlicoKeyTestResult::Unreachable
+        );
+        let ok = json!({
+            "jsonrpc": "2.0",
+            "id": 1,
+            "result": {
+                "standard": {
+                    "maxFeePerGas": "0x28fa6ae00",
+                    "maxPriorityFeePerGas": "0x3b9aca00"
+                }
+            }
+        })
+        .to_string();
+        assert_eq!(classify_pimlico_probe(200, &ok), PimlicoKeyTestResult::Ok);
+    }
+
+    #[test]
+    fn pimlico_save_gate_rejects_invalid_and_unreachable_unless_save_anyway() {
+        let invalid = pimlico_save_gate(PimlicoKeyTestResult::InvalidKey, false).unwrap_err();
+        assert!(invalid.contains("PIMLICO_INVALID_KEY"));
+        assert!(!invalid.contains("apikey="));
+        assert!(!invalid.contains("secret"));
+        assert!(pimlico_save_gate(PimlicoKeyTestResult::InvalidKey, true).is_err());
+
+        let unreachable = pimlico_save_gate(PimlicoKeyTestResult::Unreachable, false).unwrap_err();
+        assert!(unreachable.contains("PIMLICO_UNREACHABLE"));
+        assert!(!unreachable.contains("apikey="));
+        assert!(pimlico_save_gate(PimlicoKeyTestResult::Unreachable, true).is_ok());
+        assert!(pimlico_save_gate(PimlicoKeyTestResult::Ok, false).is_ok());
+    }
+
+    #[test]
+    fn candidate_key_format_maps_to_invalid_without_http() {
+        assert_eq!(
+            candidate_key_test_result("https://api.pimlico.io/v2/11155111/rpc?apikey=secret"),
+            Some(PimlicoKeyTestResult::InvalidKey)
+        );
+        assert_eq!(
+            candidate_key_test_result(""),
+            Some(PimlicoKeyTestResult::InvalidKey)
+        );
+        assert_eq!(candidate_key_test_result("pim_ok_key"), None);
+        let url = pimlico_sepolia_rpc_url("secret-key-value");
+        let redacted = crate::evm::wallet_security::redact_urls_in_text(&url);
+        assert!(!redacted.contains("secret-key-value"));
+        assert!(!redacted.contains("apikey=secret-key-value"));
+    }
+
+    #[test]
+    fn pimlico_probe_classifier_never_echoes_key_material() {
+        let body =
+            r#"{"error":{"code":-32000,"message":"invalid api key apikey=secret-key-value"}}"#;
+        let result = classify_pimlico_probe(200, body);
+        assert_eq!(result, PimlicoKeyTestResult::InvalidKey);
+        assert_eq!(result.as_str(), "invalid_key");
+        let err = pimlico_save_gate(result, false).unwrap_err();
+        assert!(!err.contains("secret-key-value"));
+        assert!(!err.contains("apikey="));
+    }
+
+    struct ProbeOverrideGuard;
+    impl Drop for ProbeOverrideGuard {
+        fn drop(&mut self) {
+            PIMLICO_PROBE_OVERRIDE.with(|c| c.set(None));
+        }
+    }
+
+    #[tokio::test]
+    async fn probe_override_skips_network_and_blocks_save() {
+        PIMLICO_PROBE_OVERRIDE.with(|c| c.set(Some(PimlicoKeyTestResult::InvalidKey)));
+        let _g = ProbeOverrideGuard;
+        let result = probe_candidate_pimlico_key("pim_test_key").await;
+        assert_eq!(result, PimlicoKeyTestResult::InvalidKey);
+        let err = pimlico_save_gate(result, false).unwrap_err();
+        assert!(err.contains("PIMLICO_INVALID_KEY"));
+        assert!(!err.contains("pim_test_key"));
+
+        PIMLICO_PROBE_OVERRIDE.with(|c| c.set(Some(PimlicoKeyTestResult::Unreachable)));
+        let unreachable = probe_candidate_pimlico_key("pim_test_key").await;
+        assert_eq!(unreachable, PimlicoKeyTestResult::Unreachable);
+        assert!(pimlico_save_gate(unreachable, false).is_err());
+        assert!(pimlico_save_gate(unreachable, true).is_ok());
+    }
+
+    #[test]
+    fn pimlico_enc_v1_round_trip_hides_plaintext() {
+        let session = [7u8; 32];
+        let key = "pim_abcd1234";
+        let stored = encrypt_pimlico_plaintext_with_session(key, &session);
+        assert!(pimlico_stored_is_enc_v1(&stored));
+        assert!(stored.starts_with("enc:v1:"));
+        assert!(!stored.contains(key));
+        assert_eq!(
+            decrypt_pimlico_stored_value(&stored, &session).as_deref(),
+            Some(key)
+        );
+        let last4 = stored_key_last4(key).unwrap();
+        assert_eq!(last4, "1234");
+        assert_ne!(stored_key_last4(&stored).as_deref(), Some(last4.as_str()));
+    }
+
+    #[test]
+    fn pimlico_enc_wrong_key_or_seed_ciphertext_does_not_decrypt() {
+        let session = [3u8; 32];
+        let other = [4u8; 32];
+        let key = "pim_secret_key";
+        let stored = encrypt_pimlico_plaintext_with_session(key, &session);
+        assert!(decrypt_pimlico_stored_value(&stored, &other).is_none());
+        assert!(decrypt_pimlico_stored_value(key, &session).is_none());
+        let seed_hex = crate::crypto::encrypt_with_key("nsec1secret", &session);
+        let swapped = format!("enc:v1:{seed_hex}");
+        assert!(decrypt_pimlico_stored_value(&swapped, &session).is_none());
+        assert!(!format!("{:?}", decrypt_pimlico_stored_value(&stored, &other)).contains(key));
+    }
+
+    #[test]
+    fn pimlico_plaintext_blob_migrates_in_sqlite() {
+        let session = [9u8; 32];
+        let key = "pim_abcd1234";
+        let conn = rusqlite::Connection::open_in_memory().expect("db");
+        conn.execute(
+            "CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO settings (key, value) VALUES (?1, ?2)",
+            rusqlite::params![PIMLICO_API_KEY_SETTING, key],
+        )
+        .unwrap();
+        let blob: String = conn
+            .query_row(
+                "SELECT value FROM settings WHERE key = ?1",
+                rusqlite::params![PIMLICO_API_KEY_SETTING],
+                |row| row.get(0),
+            )
+            .unwrap();
+        let plaintext = plaintext_pimlico_key(&blob).expect("plaintext");
+        let wrapped = encrypt_pimlico_plaintext_with_session(&plaintext, &session);
+        conn.execute(
+            "INSERT OR REPLACE INTO settings (key, value) VALUES (?1, ?2)",
+            rusqlite::params![PIMLICO_API_KEY_SETTING, wrapped],
+        )
+        .unwrap();
+        let stored: String = conn
+            .query_row(
+                "SELECT value FROM settings WHERE key = ?1",
+                rusqlite::params![PIMLICO_API_KEY_SETTING],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert!(pimlico_stored_is_enc_v1(&stored));
+        assert!(!stored.contains(key));
+        assert_eq!(
+            decrypt_pimlico_stored_value(&stored, &session).as_deref(),
+            Some(key)
+        );
+    }
+
+    #[test]
+    fn encrypt_pimlico_api_key_requires_session() {
+        let _lock = crate::session::test_support::GLOBAL_STATE_LOCK.lock();
+        crate::clear_encryption_key();
+        let err = encrypt_pimlico_api_key("pim_abcd1234").unwrap_err();
+        assert!(err.contains("Unlock the app to save a Pimlico API key."));
+        assert!(err.contains("BUNDLER_CONFIG"));
+        assert!(!err.contains("pim_abcd1234"));
+        assert!(!err.contains("apikey="));
     }
 }

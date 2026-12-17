@@ -1,10 +1,13 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { get } from 'svelte/store';
 import {
+  backupContinueAfterClose,
   backupVerified,
   backupVerificationModalOpen,
+  consumeBackupContinue,
   loadBackupVerified,
   markBackupVerified,
+  promptBackupThenContinue,
   requireBackupVerified,
 } from './backup-verification';
 
@@ -25,6 +28,7 @@ describe('backup-verification store', () => {
   beforeEach(() => {
     backupVerified.set(null);
     backupVerificationModalOpen.set(false);
+    backupContinueAfterClose.set(null);
     vi.clearAllMocks();
   });
 
@@ -56,5 +60,27 @@ describe('backup-verification store', () => {
     backupVerified.set(false);
     expect(requireBackupVerified()).toBe(false);
     expect(get(backupVerificationModalOpen)).toBe(true);
+  });
+
+  it('promptBackupThenContinue runs immediately when verified', () => {
+    backupVerified.set(true);
+    const onContinue = vi.fn();
+    promptBackupThenContinue(onContinue);
+    expect(onContinue).toHaveBeenCalledTimes(1);
+    expect(get(backupVerificationModalOpen)).toBe(false);
+    expect(consumeBackupContinue()).toBeNull();
+  });
+
+  it('promptBackupThenContinue defers until consumeBackupContinue', () => {
+    backupVerified.set(false);
+    const onContinue = vi.fn();
+    promptBackupThenContinue(onContinue);
+    expect(onContinue).not.toHaveBeenCalled();
+    expect(get(backupVerificationModalOpen)).toBe(true);
+    const cont = consumeBackupContinue();
+    expect(cont).toBe(onContinue);
+    cont?.();
+    expect(onContinue).toHaveBeenCalledTimes(1);
+    expect(consumeBackupContinue()).toBeNull();
   });
 });

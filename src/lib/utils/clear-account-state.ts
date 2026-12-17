@@ -181,7 +181,7 @@ import { stripTrackingMarkersEnabled } from '../../stores/strip-tracking-markers
 import { WEB_PREVIEWS_PREFIX } from '../../stores/web-previews';
 import { FEATURE_FLAG_OVERRIDES_PREFIX, featureFlagOverrides } from '../../stores/feature-flags';
 import { BIOMETRIC_UNLOCK_PREFIX } from '../../stores/biometric-unlock';
-import { backupVerified } from '../../stores/backup-verification';
+import { backupContinueAfterClose, backupVerified } from '../../stores/backup-verification';
 import { profiles } from '../../stores/profiles';
 import {
   MLS_HISTORY_WELCOME_PREFIX,
@@ -405,4 +405,5 @@ export function clearAccountState(npub?: string): void {
   /** Appearance theme is device-level (`pacto_theme`); keep it across logout / new account / import. */
   recentEmojisStore.set([]);
   backupVerified.set(null);
+  backupContinueAfterClose.set(null);
 }

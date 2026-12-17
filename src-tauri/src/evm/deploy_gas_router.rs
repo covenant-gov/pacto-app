@@ -28,7 +28,7 @@ use super::sponsor_userop::{
     call_gas_ceiling_for_calldata, call_gas_with_margin, estimate_call_gas,
     factory_userop_too_large_error, fallback_max_fee, is_bundler_gas_limit_error,
     is_hard_sponsor_preflight_error, is_soft_sponsor_config_error, roster_native_balance_wei,
-    wait_for_user_operation_receipt,
+    surface_soft_sponsor_config_error, wait_for_user_operation_receipt,
 };
 use super::userop::{userop_placeholder_max_cost_wei, UseropPlaceholderLane};
 use super::wallet_chain_config::WalletNetworkConfig;
@@ -169,13 +169,10 @@ pub async fn send_factory_call<R: Runtime>(
                 });
             }
             Err(e) if is_soft_sponsor_config_error(&e) => {
-                return Err(wallet_err_json(
-                    "SPONSOR_PATH_UNAVAILABLE",
-                    format!(
-                        "Global sponsored factory deploy is not fully configured ({e}). Fund the roster key or save a Pimlico API key on Status."
-                    ),
-                    None,
-                ));
+                let message = format!(
+                    "Global sponsored factory deploy is not fully configured ({e}). Fund the roster key or save a Pimlico API key under Settings → EVM → Sponsored gas (Pimlico)."
+                );
+                return Err(surface_soft_sponsor_config_error(e, message));
             }
             Err(e) if is_hard_sponsor_preflight_error(&e) => return Err(e),
             Err(e) if is_bundler_gas_limit_error(&e) => {

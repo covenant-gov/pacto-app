@@ -51,6 +51,15 @@ fn set_setting(conn: &rusqlite::Connection, key: &str, value: &str) -> Result<()
     Ok(())
 }
 
+fn delete_setting(conn: &rusqlite::Connection, key: &str) -> Result<(), String> {
+    conn.execute(
+        "DELETE FROM settings WHERE key = ?1",
+        rusqlite::params![key],
+    )
+    .map_err(|_| format!("Failed to delete settings row {key}"))?;
+    Ok(())
+}
+
 fn settings_key_exists(conn: &rusqlite::Connection, key: &str) -> Result<bool, String> {
     let count: i64 = conn
         .query_row(
@@ -190,6 +199,15 @@ fn count_encrypted_rows(conn: &rusqlite::Connection) -> Result<usize, String> {
         )
         .map_err(|e| format!("Failed to count settings rows: {}", e))?;
     count += settings_count as usize;
+
+    let pimlico_count: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM settings WHERE key = 'pimlico_api_key' AND value IS NOT NULL AND TRIM(value) != ''",
+            [],
+            |row| row.get(0),
+        )
+        .map_err(|e| format!("Failed to count pimlico_api_key rows: {}", e))?;
+    count += pimlico_count as usize;
 
     if table_exists(conn, "evm_accounts")? {
         let evm_count: i64 = conn
@@ -402,7 +420,44 @@ fn migrate_all_tables(
         )?;
     }
 
+    reencrypted += migrate_pimlico_api_key_row(conn, legacy_key, new_key)?;
+
     Ok(reencrypted)
+}
+
+fn migrate_pimlico_api_key_row(
+    conn: &mut rusqlite::Connection,
+    legacy_session: &[u8; 32],
+    new_session: &[u8; 32],
+) -> Result<usize, String> {
+    use crate::evm::sponsor_userop::{
+        decrypt_pimlico_stored_value, encrypt_pimlico_plaintext_with_session,
+        pimlico_stored_is_enc_v1, plaintext_pimlico_key, PIMLICO_API_KEY_SETTING,
+    };
+
+    let Some(stored) = get_setting(conn, PIMLICO_API_KEY_SETTING)?.filter(|s| !s.trim().is_empty())
+    else {
+        return Ok(0);
+    };
+    let stored = stored.trim().to_string();
+    if pimlico_stored_is_enc_v1(&stored) {
+        if decrypt_pimlico_stored_value(&stored, new_session).is_some() {
+            return Ok(0);
+        }
+        let Some(plaintext) = decrypt_pimlico_stored_value(&stored, legacy_session) else {
+            delete_setting(conn, PIMLICO_API_KEY_SETTING)?;
+            return Ok(0);
+        };
+        let wrapped = encrypt_pimlico_plaintext_with_session(&plaintext, new_session);
+        set_setting(conn, PIMLICO_API_KEY_SETTING, &wrapped)?;
+        return Ok(1);
+    }
+    let Some(plaintext) = plaintext_pimlico_key(&stored) else {
+        return Ok(0);
+    };
+    let wrapped = encrypt_pimlico_plaintext_with_session(&plaintext, new_session);
+    set_setting(conn, PIMLICO_API_KEY_SETTING, &wrapped)?;
+    Ok(1)
 }
 
 /// Decrypt the migration sentinel, trying the new key first (so a retry after
@@ -1361,5 +1416,104 @@ mod tests {
         assert!(!diag.pkey_decrypts_legacy);
         assert!(diag.seed_decrypts_new);
         assert!(!diag.seed_decrypts_legacy);
+    }
+
+    #[test]
+    fn pimlico_enc_v1_row_reencrypts_under_new_subkey() {
+        use crate::evm::sponsor_userop::{
+            decrypt_pimlico_stored_value, encrypt_pimlico_plaintext_with_session,
+            pimlico_stored_is_enc_v1, PIMLICO_API_KEY_SETTING,
+        };
+
+        let mut conn = in_memory_conn();
+        create_schema(&mut conn);
+
+        let password = "1234";
+        let legacy_key = derive_legacy_key(password);
+        let plaintext = "nsec1secret";
+        let pkey = encrypt_with_key(plaintext, &legacy_key);
+        let pimlico_key = "pim_abcd1234";
+        let wrapped = encrypt_pimlico_plaintext_with_session(pimlico_key, &legacy_key);
+
+        set_setting(&conn, "pkey", &pkey).unwrap();
+        set_setting(&conn, PIMLICO_API_KEY_SETTING, &wrapped).unwrap();
+        set_key_derivation_version(&conn, 1).unwrap();
+        let salt = generate_salt();
+        set_key_derivation_salt(&conn, &salt).unwrap();
+
+        migrate_key_derivation_on_conn(&mut conn, password).unwrap();
+
+        let new_key = derive_key_from_salt(password, &salt);
+        let stored = get_setting(&conn, PIMLICO_API_KEY_SETTING)
+            .unwrap()
+            .unwrap();
+        assert!(pimlico_stored_is_enc_v1(&stored));
+        assert!(!stored.contains(pimlico_key));
+        assert_ne!(stored, wrapped);
+        assert_eq!(
+            decrypt_pimlico_stored_value(&stored, &new_key).as_deref(),
+            Some(pimlico_key)
+        );
+        assert!(decrypt_pimlico_stored_value(&stored, &legacy_key).is_none());
+    }
+
+    #[test]
+    fn pimlico_plaintext_row_encrypts_during_key_derivation() {
+        use crate::evm::sponsor_userop::{
+            decrypt_pimlico_stored_value, pimlico_stored_is_enc_v1, PIMLICO_API_KEY_SETTING,
+        };
+
+        let mut conn = in_memory_conn();
+        create_schema(&mut conn);
+
+        let password = "1234";
+        let legacy_key = derive_legacy_key(password);
+        let pkey = encrypt_with_key("nsec1secret", &legacy_key);
+        let pimlico_key = "pim_abcd1234";
+
+        set_setting(&conn, "pkey", &pkey).unwrap();
+        set_setting(&conn, PIMLICO_API_KEY_SETTING, pimlico_key).unwrap();
+        set_key_derivation_version(&conn, 1).unwrap();
+        let salt = generate_salt();
+        set_key_derivation_salt(&conn, &salt).unwrap();
+
+        migrate_key_derivation_on_conn(&mut conn, password).unwrap();
+
+        let new_key = derive_key_from_salt(password, &salt);
+        let stored = get_setting(&conn, PIMLICO_API_KEY_SETTING)
+            .unwrap()
+            .unwrap();
+        assert!(pimlico_stored_is_enc_v1(&stored));
+        assert!(!stored.contains(pimlico_key));
+        assert_eq!(
+            decrypt_pimlico_stored_value(&stored, &new_key).as_deref(),
+            Some(pimlico_key)
+        );
+    }
+
+    #[test]
+    fn pimlico_decrypt_failure_drops_row() {
+        use crate::evm::sponsor_userop::PIMLICO_API_KEY_SETTING;
+
+        let mut conn = in_memory_conn();
+        create_schema(&mut conn);
+
+        let password = "1234";
+        let legacy_key = derive_legacy_key(password);
+        let pkey = encrypt_with_key("nsec1secret", &legacy_key);
+        set_setting(&conn, "pkey", &pkey).unwrap();
+        set_setting(
+            &conn,
+            PIMLICO_API_KEY_SETTING,
+            "enc:v1:ffffffffffffffffffffffffffffffff",
+        )
+        .unwrap();
+
+        let salt = generate_salt();
+        let new_key = derive_key_from_salt(password, &salt);
+        migrate_account_encryption(&mut conn, &legacy_key, &new_key, &pkey).unwrap();
+        assert!(get_setting(&conn, PIMLICO_API_KEY_SETTING)
+            .unwrap()
+            .is_none());
     }
 }

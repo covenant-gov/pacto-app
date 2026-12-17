@@ -5,6 +5,7 @@
   import { consumeProfileUsernameFocus, profileUsernameFocusNonce } from '../../stores/navigation';
   import { openSecurityBackupSection } from '../../stores/sensitive-export';
   import ProfileSection from '../settings/ProfileSection.svelte';
+  import ProfileSetupChecklist from './ProfileSetupChecklist.svelte';
   import ProfileUsernameCard from './ProfileUsernameCard.svelte';
   import ProfileWalletCard from './ProfileWalletCard.svelte';
   import UsernameNftView from './UsernameNftView.svelte';
@@ -25,6 +26,7 @@
       <UsernameNftView onBack={() => (usernameNftOpen = false)} />
     {:else}
       <div class="account-profile-stack">
+        <ProfileSetupChecklist onOpenUsername={() => (usernameNftOpen = true)} />
         <ProfileSection />
         <ProfileUsernameCard onOpen={() => (usernameNftOpen = true)} />
         {#if userNpub}

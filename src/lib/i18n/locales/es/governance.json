@@ -158,6 +158,8 @@
 	"governance.error.factoryUseropTooLarge": "Este despliegue de fábrica necesita más gas del que permiten las UserOps patrocinadas. Fondea la clave que paga con ETH e inténtalo de nuevo.",
 	"governance.error.sponsorRequired": "Se necesita un patrocinador del escuad para esta acción cuando tu clave del escuad no tiene ETH.",
 	"governance.error.sponsorConfig": "El patrocinador del escuad está mal configurado. Pide a un operador que revise la configuración.",
+	"governance.error.bundlerConfig": "El gas patrocinado no está configurado. Añade una clave Pimlico en Ajustes → EVM → Gas patrocinado (Pimlico).",
+	"governance.error.openSettings": "Abrir ajustes",
 	"governance.error.sponsorPaymasterMismatch": "El paymaster del patrocinador no coincide con esta red. Pide a un operador que lo corrija.",
 	"governance.error.sponsorUnavailable": "No se pudo usar el patrocinador del escuad. Inténtalo de nuevo o financia tu clave del escuad.",
 	"governance.error.paymasterRejected": "El paymaster rechazó esta transacción patrocinada. Inténtalo de nuevo o financia tu clave del escuad.",

@@ -73,7 +73,7 @@ Other stored event kinds are plaintext in the `content` column:
 
 Other encrypted SQLite rows:
 
-- `settings` — `pkey` (encrypted BIP-39 seed), `evm_pkey`, `seed` (recovery seed).
+- `settings` — `pkey` (encrypted BIP-39 seed), `evm_pkey`, `seed` (recovery seed), `pimlico_api_key` (`enc:v1:` + ChaCha20-Poly1305 under a domain-separated subkey).
 - `evm_accounts` — `imported_enc` (imported private keys).
 - `join_inbox_secret` — `encrypted_nsec`.
 - `key_derivation_sentinel` — a canary value used to verify the PIN.

@@ -10,9 +10,10 @@
   import { explorerNftContractUrl, explorerNftItemUrl } from '../../lib/wallet/chains';
   import { pactoNftCatalog } from '../../lib/wallet/pacto-nft-catalog';
   import { usernameClaimErrorMessage } from '../../lib/username/username-claim-errors';
+  import { startUsernameClaim } from '../../lib/username/sponsored-write-gate';
+  import { isBundlerConfigError } from '../../lib/api/bundler';
   import { openExternalUrl } from '../../lib/utils/open-external';
   import { getInvokeErrorMessage } from '../../lib/utils/tauri-errors';
-  import { requireBackupVerified } from '../../stores/backup-verification';
   import { showToast, type ToastExternalLink } from '../../stores/toast';
   import {
     USERNAME_NETWORK,
@@ -31,6 +32,7 @@
   import InfoTip from '../ui/InfoTip.svelte';
   import RefreshIconButton from '../ui/RefreshIconButton.svelte';
   import UsernameAddressRotateModal from './UsernameAddressRotateModal.svelte';
+  import PimlicoActionGate from './PimlicoActionGate.svelte';
 
   let { onBack }: { onBack?: () => void } = $props();
 
@@ -41,6 +43,8 @@
   let availability: 'idle' | 'checking' | 'available' | 'taken' | 'invalid' = $state('idle');
   let rotateOpen = $state(false);
   let publishingKind0 = $state(false);
+  let pimlicoGateOpen = $state(false);
+  let pendingClaimName = $state('');
 
   function verifyExternalLink(txHash: string | undefined): ToastExternalLink | undefined {
     const hash = txHash?.trim();
@@ -116,10 +120,7 @@
 
   const canClaim = $derived(claimEnabled(availability, draftName, busy));
 
-  async function onClaim() {
-    if (!requireBackupVerified()) return;
-    const name = normalizeUsernameInput(draftName);
-    if (!isValidUsernameFormat(name) || availability === 'taken') return;
+  async function mintName(name: string) {
     try {
       const result = await claimUsername(name);
       const externalLink = verifyExternalLink(result.txHash);
@@ -134,8 +135,36 @@
       }
       draftName = '';
     } catch (e) {
+      if (isBundlerConfigError(e)) {
+        pendingClaimName = name;
+        pimlicoGateOpen = true;
+        return;
+      }
       showToast(usernameClaimErrorMessage(e), undefined, undefined, { error: true });
     }
+  }
+
+  function openPimlicoGate(name: string) {
+    pendingClaimName = name;
+    pimlicoGateOpen = true;
+  }
+
+  function onClaim() {
+    const name = normalizeUsernameInput(draftName);
+    if (!isValidUsernameFormat(name) || availability === 'taken') return;
+    startUsernameClaim({
+      network: USERNAME_NETWORK,
+      onNeedsKey: () => openPimlicoGate(name),
+      onReadyToMint: () => {
+        void mintName(name);
+      },
+    });
+  }
+
+  function onPimlicoContinue() {
+    const name = pendingClaimName;
+    if (!name) return;
+    void mintName(name);
   }
 
   async function retryKind0() {
@@ -245,6 +274,12 @@
 </div>
 
 <UsernameAddressRotateModal open={rotateOpen} onClose={() => (rotateOpen = false)} />
+<PimlicoActionGate
+  open={pimlicoGateOpen}
+  name={pendingClaimName}
+  onClose={() => (pimlicoGateOpen = false)}
+  onContinue={onPimlicoContinue}
+/>
 
 <style>
   .username-nft {

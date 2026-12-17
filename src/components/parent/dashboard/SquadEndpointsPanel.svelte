@@ -3,10 +3,7 @@
   import EditIconButton from '../../ui/EditIconButton.svelte';
   import DashboardAssetCard from './DashboardAssetCard.svelte';
   import {
-    classifyPimlicoApiKey,
-    clearPimlicoApiKey,
     getBundlerStatus,
-    setPimlicoApiKey,
     type BundlerStatusSource,
   } from '../../../lib/api/bundler';
   import {
@@ -14,10 +11,8 @@
     squadRpcHasBackup,
     type SquadRpcConfig,
   } from '../../../lib/squad/squad-rpc';
-  import { getInvokeErrorMessage } from '../../../lib/utils/tauri-errors';
   import { openExternalUrl } from '../../../lib/utils/open-external';
   import { squadSettingsRpcFocusNonce } from '../../../stores/navigation';
-  import { showToast } from '../../../stores/toast';
   import type { SupportedChainId } from '../../../lib/wallet/chains';
 
   const ALCHEMY_SIGNUP_URL = 'https://www.alchemy.com/';
@@ -46,13 +41,8 @@
   let lastRpcFocusNonce = $state(0);
 
   let bundlerSource = $state<BundlerStatusSource | null>(null);
-  let bundlerHasStoredKey = $state(false);
   let bundlerLoading = $state(false);
   let bundlerError = $state(false);
-  let editingBundler = $state(false);
-  let bundlerKeyDraft = $state('');
-  let bundlerFormError = $state('');
-  let bundlerSaving = $state(false);
 
   const rpcLabelRaw = $derived(formatSquadRpcLabel(squadRpcConfig));
   const rpcLabel = $derived(
@@ -87,32 +77,16 @@
     }
   });
 
-  async function refreshBundlerStatus() {
-    const network = squadNetwork ?? 'sepolia';
-    bundlerLoading = true;
-    bundlerError = false;
-    try {
-      const dto = await getBundlerStatus(network);
-      bundlerSource = dto.source;
-      bundlerHasStoredKey = dto.hasStoredKey;
-    } catch {
-      bundlerError = true;
-      bundlerSource = null;
-    } finally {
-      bundlerLoading = false;
-    }
-  }
-
   $effect(() => {
     const network = squadNetwork ?? 'sepolia';
     let cancelled = false;
+    bundlerSource = null;
     bundlerLoading = true;
     bundlerError = false;
     void getBundlerStatus(network)
       .then((dto) => {
         if (cancelled) return;
         bundlerSource = dto.source;
-        bundlerHasStoredKey = dto.hasStoredKey;
       })
       .catch(() => {
         if (cancelled) return;
@@ -126,55 +100,6 @@
       cancelled = true;
     };
   });
-
-  function openBundlerEdit() {
-    editingBundler = true;
-    bundlerKeyDraft = '';
-    bundlerFormError = '';
-  }
-
-  function cancelBundlerEdit() {
-    editingBundler = false;
-    bundlerKeyDraft = '';
-    bundlerFormError = '';
-  }
-
-  async function saveBundlerKey() {
-    if (bundlerSaving) return;
-    const classified = classifyPimlicoApiKey(bundlerKeyDraft);
-    if (!classified.ok) {
-      bundlerFormError = $t(`squad.bundler.error.${classified.error}`);
-      return;
-    }
-    bundlerSaving = true;
-    bundlerFormError = '';
-    try {
-      await setPimlicoApiKey(classified.key);
-      showToast($t('squad.bundler.toastSaved'));
-      cancelBundlerEdit();
-      await refreshBundlerStatus();
-    } catch (e) {
-      bundlerFormError = getInvokeErrorMessage(e, $t('squad.bundler.toastFailed'));
-    } finally {
-      bundlerSaving = false;
-    }
-  }
-
-  async function clearBundlerKey() {
-    if (bundlerSaving) return;
-    bundlerSaving = true;
-    bundlerFormError = '';
-    try {
-      await clearPimlicoApiKey();
-      showToast($t('squad.bundler.toastCleared'));
-      cancelBundlerEdit();
-      await refreshBundlerStatus();
-    } catch (e) {
-      bundlerFormError = getInvokeErrorMessage(e, $t('squad.bundler.toastFailed'));
-    } finally {
-      bundlerSaving = false;
-    }
-  }
 
   function openRpcEdit(mode: 'primary' | 'backup') {
     editingRpc = mode;
@@ -306,49 +231,7 @@
     heading={$t('squad.bundler.title')}
     hint={$t(bundlerHintKey)}
   >
-    {#snippet headerAction()}
-      {#if !editingBundler}
-        <EditIconButton
-          ariaLabel={$t('squad.bundler.editAria')}
-          title={$t('squad.bundler.editTitle')}
-          onclick={openBundlerEdit}
-        />
-      {/if}
-    {/snippet}
-
-    {#if editingBundler}
-      <label class="field-label" for="squad-bundler-key-input">{$t('squad.bundler.keyLabel')}</label>
-      <input
-        id="squad-bundler-key-input"
-        class="rpc-input"
-        type="password"
-        autocomplete="off"
-        bind:value={bundlerKeyDraft}
-        placeholder={$t('squad.bundler.keyPlaceholder')}
-        aria-label={$t('squad.bundler.keyLabel')}
-      />
-      {#if bundlerFormError}
-        <p class="rpc-error" role="alert">{bundlerFormError}</p>
-      {/if}
-      <div class="card-actions">
-        <button
-          type="button"
-          class="btn-primary"
-          disabled={!bundlerKeyDraft.trim() || bundlerSaving}
-          onclick={() => void saveBundlerKey()}
-        >
-          {bundlerSaving ? $t('squad.bundler.saving') : $t('squad.bundler.save')}
-        </button>
-        <button type="button" class="btn-secondary" disabled={bundlerSaving} onclick={cancelBundlerEdit}>
-          {$t('squad.bundler.cancel')}
-        </button>
-        {#if bundlerHasStoredKey}
-          <button type="button" class="btn-ghost" disabled={bundlerSaving} onclick={() => void clearBundlerKey()}>
-            {$t('squad.bundler.clear')}
-          </button>
-        {/if}
-      </div>
-    {:else if bundlerLoading && !bundlerSource}
+    {#if bundlerLoading && !bundlerSource}
       <p class="status-value muted">{$t('squad.bundler.loading')}</p>
     {:else if bundlerError}
       <p class="rpc-error" role="alert">{$t('squad.bundler.error')}</p>

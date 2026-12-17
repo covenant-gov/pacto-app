@@ -9,6 +9,7 @@
   import { DEFAULT_CHAIN_ID, type SupportedChainId } from '../../../lib/wallet/chains';
   import { explorerExternalLink } from '../../../lib/evm/on-chain-background';
   import { govAndSponsorCompletionToast } from '../../../lib/governance/deploy-completion';
+  import { openSettingsSponsoredGas } from '../../../stores/sensitive-export';
   import type {
     PactoGovCaptainOption,
     PactoGovDeployComplete,
@@ -323,6 +324,7 @@
           label: toast.actionLabel ?? '',
           action: () => {
             if (toast.action === 'open-launchpad') openLaunchpad();
+            else if (toast.action === 'open-settings') openSettingsSponsoredGas();
             else onNavigate('governance');
           },
         }

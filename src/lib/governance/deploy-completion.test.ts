@@ -32,6 +32,25 @@ describe('govAndSponsorCompletionToast', () => {
     });
   });
 
+  it('offers Open Settings when sponsor failed for a missing bundler', () => {
+    expect(
+      govAndSponsorCompletionToast(
+        completion({
+          gov,
+          finishSponsorNeeded: true,
+          sponsorErrorCode: 'BUNDLER_CONFIG',
+          sponsorError: 'Save a Pimlico API key under Settings → EVM → Sponsored gas (Pimlico).',
+        }),
+      ),
+    ).toEqual({
+      message:
+        'Sponsored gas is not configured. Add a Pimlico key in Settings → EVM → Sponsored gas (Pimlico).',
+      error: true,
+      actionLabel: 'Open Settings',
+      action: 'open-settings',
+    });
+  });
+
   it('uses dedicated copy when sponsor failed for global sponsor funds', () => {
     expect(
       govAndSponsorCompletionToast(

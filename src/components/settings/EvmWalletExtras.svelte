@@ -25,6 +25,7 @@
   import { showToast } from '../../stores/toast';
   import SettingsFormModal from './SettingsFormModal.svelte';
   import EnabledChainsMenu from './EnabledChainsMenu.svelte';
+  import SettingsSponsoredGas from './SettingsSponsoredGas.svelte';
 
   const tFn = get(t);
 
@@ -170,7 +171,7 @@
   </div>
 </section>
 
-<section class="evm-extras-section evm-extras-section--last" aria-labelledby="wallet-rpc-heading">
+<section class="evm-extras-section" aria-labelledby="wallet-rpc-heading">
   <div class="evm-extras-section-head">
     <h2 id="wallet-rpc-heading" class="evm-extras-h2">{$t('settings.rpcEndpointsTitle')}</h2>
     <select
@@ -243,6 +244,8 @@
   </div>
 </section>
 
+<SettingsSponsoredGas />
+
 {#if addRpcModalOpen}
   <SettingsFormModal
     titleId="settings-add-rpc-title"
@@ -274,12 +277,6 @@
     margin-bottom: 18px;
     padding-bottom: 16px;
     border-bottom: 1px solid var(--border-subtle);
-  }
-
-  .evm-extras-section--last {
-    border-bottom: none;
-    margin-bottom: 0;
-    padding-bottom: 0;
   }
 
   .evm-extras-section-head {

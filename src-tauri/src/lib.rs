@@ -1678,6 +1678,7 @@ pub fn run() {
             evm::sponsor_userop::get_bundler_status,
             evm::sponsor_userop::set_pimlico_api_key,
             evm::sponsor_userop::clear_pimlico_api_key,
+            evm::sponsor_userop::test_pimlico_api_key,
             evm::username::username_name_available,
             evm::username::username_can_bootstrap_claim,
             evm::username::username_npub_of,

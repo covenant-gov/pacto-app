@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
-const { showToast } = vi.hoisted(() => ({ showToast: vi.fn() }));
+const { showToast, openSettingsSponsoredGas } = vi.hoisted(() => ({
+  showToast: vi.fn(),
+  openSettingsSponsoredGas: vi.fn(),
+}));
 
 vi.mock('svelte-i18n', () => ({
   t: {
@@ -12,6 +15,8 @@ vi.mock('svelte-i18n', () => ({
 }));
 
 vi.mock('../../stores/toast', () => ({ showToast }));
+
+vi.mock('../../stores/sensitive-export', () => ({ openSettingsSponsoredGas }));
 
 import {
   govWriteErrorMessage,
@@ -111,6 +116,32 @@ describe('govWriteErrorMessage', () => {
       undefined,
       { error: true },
     );
+  });
+
+  it('leaves SPONSOR_PATH_UNAVAILABLE without Open Settings', () => {
+    showGovWriteErrorToast('{"code":"SPONSOR_PATH_UNAVAILABLE","message":"x"}', 'Vote');
+    expect(showToast).toHaveBeenCalledWith(
+      'governance.error.sponsorPathUnavailable',
+      undefined,
+      undefined,
+      { error: true },
+    );
+  });
+
+  it('maps BUNDLER_CONFIG and offers Open Settings', () => {
+    expect(govWriteErrorMessage('{"code":"BUNDLER_CONFIG","message":"x"}', 'Vote')).toBe(
+      'governance.error.bundlerConfig',
+    );
+    showGovWriteErrorToast('{"code":"BUNDLER_CONFIG","message":"x"}', 'Vote');
+    expect(showToast).toHaveBeenCalledWith(
+      'governance.error.bundlerConfig',
+      undefined,
+      { label: 'governance.error.openSettings', action: expect.any(Function) },
+      { error: true },
+    );
+    const retry = showToast.mock.calls.at(-1)?.[2] as { action: () => void };
+    retry.action();
+    expect(openSettingsSponsoredGas).toHaveBeenCalled();
   });
 
   it('falls back for unknown codes', () => {

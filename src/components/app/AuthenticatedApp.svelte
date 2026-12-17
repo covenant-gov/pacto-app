@@ -145,7 +145,7 @@
   import { syncSquadsHubSelection } from '../../lib/squad-hub-nav';
   import { portal } from '../../lib/utils/portal';
   import { subscribeAppEvents } from '../../lib/app/tauri-subscriptions';
-  import { backupVerificationModalOpen } from '../../stores/backup-verification';
+  import { backupVerificationModalOpen, consumeBackupContinue } from '../../stores/backup-verification';
   import BackupVerificationModal from '../../components/backup/BackupVerificationModal.svelte';
   import BackupBanner from '../../components/backup/BackupBanner.svelte';
   import { scheduleAllSquadsHubWarmup } from '../../lib/app/hub-prefetch';
@@ -1154,7 +1154,10 @@
     <div use:portal>
       <BackupVerificationModal
         open={$backupVerificationModalOpen}
-        onClose={() => backupVerificationModalOpen.set(false)}
+        onClose={() => {
+          backupVerificationModalOpen.set(false);
+          consumeBackupContinue()?.();
+        }}
       />
     </div>
   {/if}

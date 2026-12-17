@@ -27,8 +27,8 @@ use super::sponsor_preflight::{
 use super::sponsor_userop::{
     call_gas_ceiling_for_calldata, call_gas_with_margin, fallback_max_fee,
     is_hard_sponsor_preflight_error, is_soft_sponsor_config_error, resolve_sponsored_squad_id,
-    roster_native_balance_wei, send_sponsored_gov_userop, wait_for_user_operation_receipt,
-    SponsoredUserOpSend,
+    roster_native_balance_wei, send_sponsored_gov_userop, surface_soft_sponsor_config_error,
+    wait_for_user_operation_receipt, SponsoredUserOpSend,
 };
 use super::sponsored_action_label::sponsored_action_label;
 use super::userop::{userop_placeholder_max_cost_wei, UseropPlaceholderLane};
@@ -146,13 +146,10 @@ pub async fn send_gov_module_call<R: Runtime>(
                     }
                     Err(e) => {
                         if is_soft_sponsor_config_error(&e) {
-                            return Err(wallet_err_json(
-                                "SPONSOR_PATH_UNAVAILABLE",
-                                format!(
-                                    "Roster key can't cover this write's gas and the sponsored UserOp is not fully configured ({e}). Fund the roster key, or save a Pimlico API key on Status (optional PIMLICO_API_KEY / BUNDLER_RPC_URL fallback) so the Rust backend can reach an EntryPoint v0.7 bundler."
-                                ),
-                                None,
-                            ));
+                            let message = format!(
+                                "Roster key can't cover this write's gas and the sponsored UserOp is not fully configured ({e}). Fund the roster key, or save a Pimlico API key under Settings → EVM → Sponsored gas (Pimlico) (optional PIMLICO_API_KEY / BUNDLER_RPC_URL fallback) so the Rust backend can reach an EntryPoint v0.7 bundler."
+                            );
+                            return Err(surface_soft_sponsor_config_error(e, message));
                         }
                         if is_hard_sponsor_preflight_error(&e) {
                             return Err(e);
@@ -188,13 +185,10 @@ pub async fn send_gov_module_call<R: Runtime>(
                     }
                     Err(e) => {
                         if is_soft_sponsor_config_error(&e) {
-                            return Err(wallet_err_json(
-                                "SPONSOR_PATH_UNAVAILABLE",
-                                format!(
-                                    "No squad sponsor pool is available and the global sponsored path is not fully configured ({e}). Fund the roster key, fund the global pool, or save a Pimlico API key on Status."
-                                ),
-                                None,
-                            ));
+                            let message = format!(
+                                "No squad sponsor pool is available and the global sponsored path is not fully configured ({e}). Fund the roster key, fund the global pool, or save a Pimlico API key under Settings → EVM → Sponsored gas (Pimlico)."
+                            );
+                            return Err(surface_soft_sponsor_config_error(e, message));
                         }
                         if is_hard_sponsor_preflight_error(&e) {
                             return Err(e);

@@ -10,6 +10,7 @@ The DM **WalletBar** stays peer-context send. It is not this page.
 
 | Block | Contents |
 |--------|----------|
+| Setup checklist | Backup, Pimlico API key, claim username. Hidden only after all three are done |
 | Identity | Kind 0 edit (avatar and bio; name is read-only once a username is minted), one heading, `@handle` when a username is minted. A check on that heading means this npub has a minted username. The block stays visible during kind 0 load, with a corner spinner while that load is in flight. Edit stays disabled until the username chain read is ready or has failed. The Pacto ID row stays mounted while editing |
 | Pacto ID | Label “Your Pacto ID” plus `InfoTip`. `CopyableKeyPill` copies the raw npub. Share copies `nostr:<npub>`. Show QR opens `Modal` with a real QR of that URI. No seed or key export on this row |
 | Username card | Known Pacto contracts only (catalog from `pacto-protocol-addresses.json`). v1: one full-width username card when claimed (name, token, bound EVM, pending line). Click opens the username view for claim or address rotation. Empty slot is the claim call to action |
@@ -40,7 +41,7 @@ Enabled chains and RPC stay in Settings.
 | Anchor | Section | Contents |
 |--------|---------|----------|
 | `#settings-nostr` | Nostr | Relay list, add/remove custom relays |
-| `#settings-evm` | EVM | Preferred network, enabled chains, RPC |
+| `#settings-evm` | EVM | Preferred network, enabled chains, RPC, Pimlico sponsored-gas key |
 | `#settings-app` | App | Theme selector, Privacy (Who can message me, Blocked, Reported) |
 | `#settings-notifications` | Notifications | App notification prefs |
 | `#settings-commons` | Commons | Hidden Commons tags |
@@ -56,6 +57,7 @@ The sidebar **Security & Backup** item calls `openSecurityBackupSection()`. That
 - **Preferred network** — default filter network; lives with enabled chains in `EvmWalletExtras`.
 - **Enabled chains** — grouped L1 / L2 / testnet; at least one chain must stay on.
 - **RPC endpoints** — personal RPC URLs, default endpoint picker, provider signup links.
+- **Sponsored gas (Pimlico)** — account bundler API key in `SettingsSponsoredGas`.
 
 Squad keys are managed on the wallet view.
 
@@ -73,7 +75,7 @@ Normative cookbook for account chrome. Interaction taste also lives in [docs/des
 |------------|------|
 | **Profile** | Identity, Pacto ID, username NFT, wallet summary link, Security & Backup link |
 | **Wallet** | Squad wallet viewing, squad EVM account management, sponsored-gas disclosure. `activeView === 'wallet'` |
-| **Settings** | Relays, preferred/enabled chains, personal RPC, app prefs, notifications, experimental imported-key opt-in, logout. The sidebar link to Security & Backup opens that destination |
+| **Settings** | Relays, preferred/enabled chains, personal RPC, Pimlico sponsored-gas key, app prefs, notifications, experimental imported-key opt-in, logout. The sidebar link to Security & Backup opens that destination |
 | **Neither** | DM WalletBar send/request (peer chat), squad governance / dashboard — follow-up work outside this doc |
 
 Some Profile blocks still live under `src/components/settings/` (`ProfileSection`, `EvmDashGasSection`). Prefer importing those shared pieces over inventing a parallel tree; do not re-home them without an explicit migration.

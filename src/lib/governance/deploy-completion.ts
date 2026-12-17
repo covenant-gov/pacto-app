@@ -8,7 +8,7 @@ export interface DeployCompletionToast {
   message: string;
   error?: boolean;
   actionLabel?: string;
-  action?: 'open-launchpad' | 'open-governance';
+  action?: 'open-launchpad' | 'open-governance' | 'open-settings';
 }
 
 /** Completion toast for the combined wizard: soft-failures first, then gov/sponsor success copy. */
@@ -17,6 +17,14 @@ export function govAndSponsorCompletionToast(
 ): DeployCompletionToast {
   const tr = get(t);
   if (out.finishSponsorNeeded) {
+    if (out.sponsorErrorCode === 'BUNDLER_CONFIG') {
+      return {
+        message: tr('governance.error.bundlerConfig'),
+        error: true,
+        actionLabel: tr('governance.error.openSettings'),
+        action: 'open-settings',
+      };
+    }
     let message: string;
     if (isGlobalSponsorFundsErrorCode(out.sponsorErrorCode)) {
       message = tr('governance.deployCompletion.sponsorFailedGlobalFunds');
