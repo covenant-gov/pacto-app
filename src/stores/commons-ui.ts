@@ -5,7 +5,7 @@ const COMMONS_AREAS = ['explorer', 'broadcasts', 'events', 'map'] as const;
 
 export type CommonsArea = (typeof COMMONS_AREAS)[number];
 
-/** Known areas stay; a stale `newcomers` request (or anything else) opens the explorer. */
+/** Known areas stay. Anything else opens the explorer. */
 export function resolveCommonsArea(area: string): CommonsArea {
   return (COMMONS_AREAS as readonly string[]).includes(area) ? (area as CommonsArea) : 'explorer';
 }

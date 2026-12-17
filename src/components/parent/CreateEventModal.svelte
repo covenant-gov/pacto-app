@@ -507,7 +507,10 @@
               <p class="create-event-error">{$t('events.create.error.publicRegionRequired')}</p>
             {/if}
           {/if}
-          <span class="field-label">{$t('commons.publicEvent.tagsLabel')}</span>
+          <span class="field-label field-label-tip">
+            {$t('commons.publicEvent.tagsLabel')}
+            <InfoTip text={$t('commons.tagPicker.hint')} ariaLabel={$t('commons.tagPicker.hintAria')} />
+          </span>
           <CommonsTagPicker bind:selected={values.publicTags} disabled={saving} />
         {/if}
       {/if}
@@ -610,6 +613,12 @@
     color: var(--text-muted);
     margin: 12px 0 6px 0;
     padding: 0;
+  }
+
+  .field-label-tip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
   }
 
   .field-input {

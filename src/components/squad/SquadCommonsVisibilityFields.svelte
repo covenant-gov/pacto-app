@@ -48,7 +48,10 @@
 </fieldset>
 
 {#if visibility === 'public'}
-  <span class="commons-tags-label">{$t('commons.broadcast.tagsLabel')}</span>
+  <span class="commons-tags-label">
+    {$t('commons.broadcast.tagsLabel')}
+    <InfoTip text={$t('commons.tagPicker.hint')} ariaLabel={$t('commons.tagPicker.hintAria')} />
+  </span>
   <CommonsTagPicker bind:selected={tags} {disabled} placeholder={$t('commons.tagPicker.searchPlaceholder')} />
   {#if tagError}
     <p class="commons-tags-error" role="alert">{tagError}</p>
@@ -90,7 +93,9 @@
   }
 
   .commons-tags-label {
-    display: block;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     font-size: 0.8125rem;
     font-weight: 500;
     color: var(--text-secondary);

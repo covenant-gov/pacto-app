@@ -150,7 +150,10 @@
 
 <form class="user-broadcast-panel" onsubmit={(e) => { e.preventDefault(); handleSubmit(); }}>
   <CommonsPublicWarning region={!!regionCode} />
-  <span class="broadcast-label">{$t('commons.broadcast.tagsLabelPersonal')}</span>
+  <span class="broadcast-label">
+    {$t('commons.broadcast.tagsLabelPersonal')}
+    <InfoTip text={$t('commons.tagPicker.hint')} ariaLabel={$t('commons.tagPicker.hintAria')} />
+  </span>
   <CommonsTagPicker bind:this={tagPicker} bind:selected={tags} disabled={onCooldown || publishing} />
   <span class="broadcast-label">
     {$t('commons.region.optional')}

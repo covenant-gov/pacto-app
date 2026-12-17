@@ -17,8 +17,10 @@
   let expanded = $state(false);
   let overflows = $state(false);
   let fitCount = $state(0);
+  let probeCount = $state(0);
+  let hasMeasure = $state(false);
   let navEl = $state<HTMLElement | undefined>();
-  let rowEl = $state<HTMLElement | undefined>();
+  let measureEl = $state<HTMLElement | undefined>();
   let measureToken = 0;
 
   const items = $derived(
@@ -35,7 +37,8 @@
     expanded || !overflows ? items : items.slice(0, fitCount)
   );
   const showToggle = $derived(overflows);
-  const hasFollowed = $derived(items.some((item) => item.followed));
+  const hiddenCount = $derived(Math.max(0, items.length - fitCount));
+  const probed = $derived(items.slice(0, probeCount));
 
   $effect(() => {
     const nonce = $commonsBroadcastModalClosedNonce;
@@ -62,8 +65,10 @@
     if (!el || items.length === 0) {
       overflows = false;
       fitCount = 0;
+      hasMeasure = true;
       return;
     }
+    hasMeasure = false;
     let cancelled = false;
     let width = el.clientWidth;
     const run = () => {
@@ -85,29 +90,29 @@
 
   async function measure() {
     const token = ++measureToken;
-    if (expanded || items.length === 0) return;
-    await tick();
-    if (token !== measureToken || !rowEl || expanded) return;
-    overflows = false;
-    fitCount = items.length;
-    await tick();
-    if (token !== measureToken || !rowEl || expanded) return;
-    if (distinctTops(rowEl) <= 2) {
+    if (expanded || items.length === 0 || !navEl || navEl.clientWidth === 0) return;
+    const fits = async (count: number): Promise<boolean | null> => {
+      probeCount = count;
+      await tick();
+      if (token !== measureToken || !measureEl || expanded) return null;
+      return lineCount(measureEl) <= 2;
+    };
+    const allFit = await fits(items.length);
+    if (allFit === null) return;
+    if (allFit) {
       overflows = false;
       fitCount = items.length;
+      hasMeasure = true;
       return;
     }
-    overflows = true;
-    await tick();
     let lo = 0;
     let hi = items.length - 1;
     let best = 0;
     while (lo <= hi) {
       const mid = (lo + hi) >> 1;
-      fitCount = mid;
-      await tick();
-      if (token !== measureToken || !rowEl || expanded) return;
-      if (distinctTops(rowEl) <= 2) {
+      const ok = await fits(mid);
+      if (ok === null) return;
+      if (ok) {
         best = mid;
         lo = mid + 1;
       } else {
@@ -115,13 +120,15 @@
       }
     }
     if (token !== measureToken || expanded) return;
+    overflows = true;
     fitCount = best;
+    hasMeasure = true;
   }
 
-  function distinctTops(root: HTMLElement): number {
+  function lineCount(root: HTMLElement): number {
     const tops = new Set<number>();
-    for (const el of root.querySelectorAll<HTMLElement>('[data-bar-item]')) {
-      tops.add(el.offsetTop);
+    for (const el of root.querySelectorAll<HTMLElement>('[data-measure-item]')) {
+      tops.add(Math.round(el.offsetTop));
     }
     return tops.size;
   }
@@ -144,26 +151,21 @@
         class="tag-pill placeholder"
         title={$t('commons.tagBar.placeholderTip')}
         aria-label={`#${$t('commons.tagBar.placeholder')}`}
-        aria-describedby="commons-tag-bar-placeholder-hint"
         onclick={openCommonsBroadcastModalForTags}
       >
         <TopicChip slug={$t('commons.tagBar.placeholder')} />
       </button>
-      <p class="tag-bar-hint" id="commons-tag-bar-placeholder-hint">
-        {$t('commons.tagBar.placeholderHint')}
-        <button type="button" class="tag-bar-cta" onclick={openCommonsBroadcastModalForTags}>
-          {$t('commons.tagBar.placeholderCta')}
-        </button>
-      </p>
+      <button type="button" class="tag-bar-cta" onclick={openCommonsBroadcastModalForTags}>
+        {$t('commons.tagBar.placeholderCta')}
+      </button>
     </div>
   {:else}
-    <div class="tag-bar-row" bind:this={rowEl}>
+    <div class="tag-bar-row" class:is-measuring={!hasMeasure && !expanded}>
       {#each shown as item (item.slug)}
         <button
           type="button"
           class="tag-pill"
           class:followed={item.followed}
-          data-bar-item
           aria-label={item.followed
             ? $t('commons.tagBar.followedAria', { values: { tag: item.slug } })
             : undefined}
@@ -176,33 +178,58 @@
         </button>
       {/each}
       {#if showToggle}
-        <button type="button" class="tag-bar-toggle" data-bar-item onclick={toggleExpanded}>
+        <button type="button" class="tag-bar-toggle" aria-expanded={expanded} onclick={toggleExpanded}>
           {expanded
             ? $t('commons.tagBar.showLess')
-            : $t('commons.tagBar.showAll', { values: { n: items.length } })}
+            : $t('commons.tagBar.showAll', { values: { n: hiddenCount } })}
         </button>
       {/if}
     </div>
-    {#if hasFollowed}
-      <p class="tag-bar-legend">
-        <span class="tag-bar-legend-followed">
-          <span class="tag-bar-swatch" aria-hidden="true"></span>
-          <Bookmark size={11} fill="var(--brand)" color="var(--brand)" strokeWidth={0} />
-          {$t('commons.tagBar.legendFollowed')}
-        </span>
-        <span>{$t('commons.tagBar.legendRest')}</span>
-      </p>
-    {/if}
+    <div class="tag-bar-measure" bind:this={measureEl} aria-hidden="true">
+      {#each probed as item (item.slug)}
+        <button type="button" tabindex={-1} class="tag-pill" class:followed={item.followed} data-measure-item>
+          <TopicChip slug={item.slug} />
+          {#if item.followed}
+            <Bookmark size={11} fill="var(--brand)" color="var(--brand)" strokeWidth={0} />
+          {/if}
+        </button>
+      {/each}
+      <button type="button" tabindex={-1} class="tag-bar-toggle" data-measure-item>
+        {$t('commons.tagBar.showAll', { values: { n: items.length } })}
+      </button>
+    </div>
   {/if}
 </nav>
 
 <style>
+  .tag-bar {
+    position: relative;
+  }
+
   .tag-bar-row,
-  .tag-bar-empty {
+  .tag-bar-empty,
+  .tag-bar-measure {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+  }
+
+  .tag-bar-measure {
+    position: absolute;
+    visibility: hidden;
+    pointer-events: none;
+    left: 0;
+    right: 0;
+    top: 0;
+    height: 0;
+    overflow: hidden;
+    align-items: flex-start;
+  }
+
+  .tag-bar-row.is-measuring {
+    max-height: calc((30px + 8px + 2px) * 2 + 8px);
+    overflow: hidden;
   }
 
   .tag-bar-empty {
@@ -267,8 +294,10 @@
     border: none;
     background: transparent;
     color: var(--brand);
+    font-family: inherit;
     font-size: 0.8125rem;
     font-weight: 700;
+    line-height: 1.25;
     padding: 4px 6px;
     border-radius: 6px;
     cursor: pointer;
@@ -278,46 +307,17 @@
     background: var(--brand-soft);
   }
 
-  .tag-bar-hint {
-    margin: 0;
-    font-size: 0.8125rem;
-    color: var(--text-muted);
-  }
-
   .tag-bar-cta {
     border: none;
     background: transparent;
     padding: 0;
     color: var(--brand);
     font-weight: 600;
-    font-size: inherit;
+    font-size: 0.8125rem;
     cursor: pointer;
   }
 
   .tag-bar-cta:hover {
     text-decoration: underline;
-  }
-
-  .tag-bar-legend {
-    margin: 10px 0 0;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 14px;
-    font-size: 0.75rem;
-    color: var(--text-muted);
-  }
-
-  .tag-bar-legend-followed {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-  }
-
-  .tag-bar-swatch {
-    width: 14px;
-    height: 14px;
-    border-radius: 999px;
-    border: 1px solid var(--brand-line);
-    background: var(--brand-soft);
   }
 </style>

@@ -321,7 +321,10 @@
       <p class="broadcast-role-denied" role="status">{broadcastDeniedReason}</p>
     {/if}
     <form onsubmit={(e) => { e.preventDefault(); handleSubmit(); }}>
-      <span class="broadcast-label">{$t(tagsLabelKey)}</span>
+      <span class="broadcast-label">
+        {$t(tagsLabelKey)}
+        <InfoTip text={$t('commons.tagPicker.hint')} ariaLabel={$t('commons.tagPicker.hintAria')} />
+      </span>
       <CommonsTagPicker
         bind:selected={tags}
         disabled={busy || !roleAllowed}
