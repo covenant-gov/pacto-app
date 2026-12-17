@@ -103,5 +103,18 @@
 	"profile.nfts.copyBoundEvm": "Copiar dirección EVM vinculada",
 	"profile.nfts.verifiedPactoUsers": "Usuarios Pacto verificados",
 	"profile.nfts.rotateBoundAddress": "Rotar dirección vinculada",
-	"profile.nfts.managePendingTransfer": "Gestionar transferencia pendiente"
+	"profile.nfts.managePendingTransfer": "Gestionar transferencia pendiente",
+	"profile.setupChecklist.title": "Configura tu cuenta",
+	"profile.setupChecklist.aria": "Lista de configuración de la cuenta",
+	"profile.setupChecklist.progress": "{done} de 3 hechos",
+	"profile.setupChecklist.complete": "Configuración completa · 3 de 3",
+	"profile.setupChecklist.hide": "Ocultar",
+	"profile.setupChecklist.show": "Mostrar",
+	"profile.setupChecklist.showAria": "Mostrar pasos de configuración",
+	"profile.setupChecklist.hideAria": "Ocultar lista de configuración",
+	"profile.setupChecklist.backup": "Respaldar cuenta",
+	"profile.setupChecklist.addKey": "Añadir clave API",
+	"profile.setupChecklist.claimUsername": "Reclamar nombre de usuario",
+	"profile.setupChecklist.keyMasked": "pim_••••{last4}",
+	"profile.setupChecklist.keySaved": "Guardada"
 }

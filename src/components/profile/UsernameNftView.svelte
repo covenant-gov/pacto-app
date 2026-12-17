@@ -12,7 +12,6 @@
   import { usernameClaimErrorMessage } from '../../lib/username/username-claim-errors';
   import { openExternalUrl } from '../../lib/utils/open-external';
   import { getInvokeErrorMessage } from '../../lib/utils/tauri-errors';
-  import { requireBackupVerified } from '../../stores/backup-verification';
   import { showToast, type ToastExternalLink } from '../../stores/toast';
   import {
     USERNAME_NETWORK,
@@ -117,7 +116,6 @@
   const canClaim = $derived(claimEnabled(availability, draftName, busy));
 
   async function onClaim() {
-    if (!requireBackupVerified()) return;
     const name = normalizeUsernameInput(draftName);
     if (!isValidUsernameFormat(name) || availability === 'taken') return;
     try {
