@@ -11,7 +11,7 @@
     commonsFeedSyncing,
     mergeCommonsBroadcastsByRegion,
   } from '../../lib/commons/commons-prefetch';
-  import { commonsAreaFilterRequest } from '../../stores/commons-ui';
+  import { commonsAreaFilterRequest, openCommonsBroadcastModal } from '../../stores/commons-ui';
   import {
     aggregateRegionCounts,
     circlesForFocus,
@@ -37,6 +37,12 @@
     focusCode && resolveRegion(focusCode)
       ? displayName(focusCode, $locale ?? 'en')
       : null
+  );
+  const showEmptyWorld = $derived(
+    focusCode == null &&
+      circles.length === 0 &&
+      !$commonsFeedError &&
+      !($commonsFeedSyncing && $commonsBroadcasts.length === 0)
   );
 
   const regionBroadcasts = $derived.by(() => {
@@ -154,6 +160,16 @@
 <div class="map-layout" class:zoomed={focusCode != null}>
   <div class="map-canvas">
     <CommonsWorldMap {focusCode} {circles} onSelect={selectRegion} />
+    {#if showEmptyWorld}
+      <div class="map-empty" role="status">
+        <p class="map-empty-title">{$t('commons.map.emptyTitle')}</p>
+        <p class="map-empty-body">{$t('commons.map.emptyBody')}</p>
+        <button type="button" class="map-empty-cta" onclick={openCommonsBroadcastModal}>
+          {$t('commons.map.emptyCta')}
+        </button>
+        <p class="map-empty-note">{$t('commons.map.emptySquadNote')}</p>
+      </div>
+    {/if}
   </div>
 
   <aside class="map-side" aria-label={$t('commons.map.sideAria')}>
@@ -299,8 +315,66 @@
   }
 
   .map-canvas {
+    position: relative;
     min-height: 320px;
     height: clamp(320px, 52vh, 560px);
+  }
+
+  .map-empty {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    padding: 24px;
+    text-align: center;
+    pointer-events: none;
+    background: color-mix(in srgb, var(--bg-primary) 55%, transparent);
+  }
+
+  .map-empty-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .map-empty-body {
+    margin: 0;
+    max-width: 28rem;
+    font-size: 0.875rem;
+    color: var(--text-secondary);
+  }
+
+  .map-empty-cta {
+    pointer-events: auto;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 14px;
+    background: var(--brand);
+    color: var(--on-brand);
+    font-size: 0.875rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .map-empty-cta:hover {
+    filter: brightness(1.05);
+  }
+
+  .map-empty-cta:focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  .map-empty-note {
+    margin: 0;
+    max-width: 28rem;
+    font-size: 0.75rem;
+    color: var(--text-muted);
   }
 
   .map-side {

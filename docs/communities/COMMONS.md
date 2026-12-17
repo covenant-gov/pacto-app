@@ -44,7 +44,7 @@ Shown only after the DM list and squad catalog have loaded, and only when the ac
 ### Map (regional)
 
 1. Open **Map** from the mosaic.
-2. **World view:** Natural Earth land/countries (bundled TopoJSON; no tile API). Soft circles only for catalog regions with ≥1 opted-in broadcast or public squad (`region_code`). Position and geographic radius come from the catalog (`center` / `radiusKm`); visual weight scales with `log(1 + count)`. Counts roll up ancestors because events carry every ancestor `#l` tag.
+2. **World view:** Natural Earth land/countries (bundled TopoJSON; no tile API). Soft circles only for catalog regions with ≥1 opted-in broadcast or public squad (`region_code`). Position and geographic radius come from the catalog (`center` / `radiusKm`); visual weight scales with `log(1 + count)`. Counts roll up ancestors because events carry every ancestor `#l` tag. When the world view has no circles, the canvas shows an empty CTA that opens the personal broadcast composer (publish or edit, including setting a region); pins remain broadcasts + Commons-on squads with a region — public events never pin the map.
 3. **Zoom:** click a circle (or the accessible region list) to drill country → subdivision → metro. Breadcrumb + Escape go up. Zoomed view fits the catalog circle, highlights the parent country outline when available, and shows a side list of matching broadcasts and public squads.
 4. Circles are never derived from members or device location. No per-person markers.
 5. **Follow** on a zoomed region (optional until date). Followed cities are a private NIP-51 list — not Settings “my region”. Explorer shows a **Following** strip that opens Map at that code.

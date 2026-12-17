@@ -46,7 +46,6 @@ export async function syncCommonsUserActiveBroadcast(npub: string | undefined): 
 }
 
 export function openCommonsBroadcastModal(): void {
-  if (get(commonsUserHasActiveBroadcast)) return;
   commonsBroadcastModalOpen.set(true);
 }
 

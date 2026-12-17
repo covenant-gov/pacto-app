@@ -57,10 +57,10 @@ describe('commons-ui', () => {
     expect(get(commonsBroadcastModalOpen)).toBe(true);
   });
 
-  it('does not open the broadcast modal when an active broadcast exists', () => {
+  it('opens the broadcast modal when an active broadcast exists', () => {
     commonsUserHasActiveBroadcast.set(true);
     openCommonsBroadcastModal();
-    expect(get(commonsBroadcastModalOpen)).toBe(false);
+    expect(get(commonsBroadcastModalOpen)).toBe(true);
   });
 
   it('closes the modal and bumps the closed nonce', () => {
