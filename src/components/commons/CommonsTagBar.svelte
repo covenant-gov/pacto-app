@@ -143,10 +143,11 @@
         type="button"
         class="tag-pill placeholder"
         title={$t('commons.tagBar.placeholderTip')}
+        aria-label={`#${$t('commons.tagBar.placeholder')}`}
         aria-describedby="commons-tag-bar-placeholder-hint"
         onclick={openCommonsBroadcastModalForTags}
       >
-        {$t('commons.tagBar.placeholder')}
+        <TopicChip slug={$t('commons.tagBar.placeholder')} />
       </button>
       <p class="tag-bar-hint" id="commons-tag-bar-placeholder-hint">
         {$t('commons.tagBar.placeholderHint')}
@@ -187,7 +188,7 @@
         <span class="tag-bar-legend-followed">
           <span class="tag-bar-swatch" aria-hidden="true"></span>
           <Bookmark size={11} fill="var(--brand)" color="var(--brand)" strokeWidth={0} />
-          {$t('commons.tagBar.legendFollowing')}
+          {$t('commons.tagBar.legendFollowed')}
         </span>
         <span>{$t('commons.tagBar.legendRest')}</span>
       </p>
@@ -255,17 +256,11 @@
   .tag-pill.placeholder {
     border: 1.5px dashed var(--border);
     background: transparent;
-    color: var(--text-muted);
-    font-family: var(--font-mono-family);
-    font-weight: 500;
-    font-size: 0.8125rem;
-    letter-spacing: 0;
   }
 
   .tag-pill.placeholder:hover {
     border-color: var(--brand);
     background: var(--brand-soft);
-    color: var(--text-primary);
   }
 
   .tag-bar-toggle {

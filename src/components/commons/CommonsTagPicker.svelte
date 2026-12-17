@@ -3,6 +3,7 @@
   import { t } from 'svelte-i18n';
   import TopicChip from './TopicChip.svelte';
   import MoreActionsMenu from '../ui/MoreActionsMenu.svelte';
+  import { buildCommonsTagPickerSuggestions } from '../../lib/commons/commons-tag-picker';
   import { isReservedCommonsTag, normalizeCommonsTag } from '../../lib/commons/tags';
   import { appConfig } from '../../stores/app-config';
   import { fetchCommonsTrendingTags } from '../../lib/api/commons';
@@ -32,28 +33,18 @@
   const resolvedMaxTags = $derived(maxTags ?? $appConfig.commonsMaxTags);
   const atMax = $derived(selected.length >= resolvedMaxTags);
   const q = $derived(query.trim().toLowerCase().replace(/^#+/, ''));
-  const muted = $derived(new Set($commonsLists.mutedTags));
   const followed = $derived($commonsLists.followedTags);
-  const followedSet = $derived(new Set(followed.map((slug) => slug.toLowerCase())));
   const normalizedQuery = $derived(normalizeCommonsTag(query));
-
-  function matchesQuery(slug: string): boolean {
-    if (!q) return true;
-    return slug.toLowerCase().includes(q);
-  }
-
-  const followedMatches = $derived(
-    followed.filter((slug) => !muted.has(slug) && matchesQuery(slug))
+  const suggestions = $derived(
+    buildCommonsTagPickerSuggestions({
+      followed,
+      trending,
+      muted: $commonsLists.mutedTags,
+      query,
+    })
   );
-  const heatingMatches = $derived(
-    trending.filter(
-      (slug) =>
-        !muted.has(slug) &&
-        !followedSet.has(slug.toLowerCase()) &&
-        !isReservedCommonsTag(slug) &&
-        matchesQuery(slug)
-    )
-  );
+  const followedMatches = $derived(suggestions.followed);
+  const heatingMatches = $derived(suggestions.heating);
   const suggestionSlugs = $derived(
     new Set([...followedMatches, ...heatingMatches].map((slug) => slug.toLowerCase()))
   );
