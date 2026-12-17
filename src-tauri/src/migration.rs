@@ -51,6 +51,15 @@ fn set_setting(conn: &rusqlite::Connection, key: &str, value: &str) -> Result<()
     Ok(())
 }
 
+fn delete_setting(conn: &rusqlite::Connection, key: &str) -> Result<(), String> {
+    conn.execute(
+        "DELETE FROM settings WHERE key = ?1",
+        rusqlite::params![key],
+    )
+    .map_err(|_| format!("Failed to delete settings row {key}"))?;
+    Ok(())
+}
+
 fn settings_key_exists(conn: &rusqlite::Connection, key: &str) -> Result<bool, String> {
     let count: i64 = conn
         .query_row(
@@ -435,8 +444,10 @@ fn migrate_pimlico_api_key_row(
         if decrypt_pimlico_stored_value(&stored, new_session).is_some() {
             return Ok(0);
         }
-        let plaintext = decrypt_pimlico_stored_value(&stored, legacy_session)
-            .ok_or_else(|| "Failed to decrypt settings row pimlico_api_key".to_string())?;
+        let Some(plaintext) = decrypt_pimlico_stored_value(&stored, legacy_session) else {
+            delete_setting(conn, PIMLICO_API_KEY_SETTING)?;
+            return Ok(0);
+        };
         let wrapped = encrypt_pimlico_plaintext_with_session(&plaintext, new_session);
         set_setting(conn, PIMLICO_API_KEY_SETTING, &wrapped)?;
         return Ok(1);
@@ -1481,7 +1492,7 @@ mod tests {
     }
 
     #[test]
-    fn pimlico_decrypt_failure_does_not_echo_key() {
+    fn pimlico_decrypt_failure_drops_row() {
         use crate::evm::sponsor_userop::PIMLICO_API_KEY_SETTING;
 
         let mut conn = in_memory_conn();
@@ -1500,9 +1511,9 @@ mod tests {
 
         let salt = generate_salt();
         let new_key = derive_key_from_salt(password, &salt);
-        let err = migrate_account_encryption(&mut conn, &legacy_key, &new_key, &pkey).unwrap_err();
-        assert!(err.contains("Failed to decrypt settings row pimlico_api_key"));
-        assert!(!err.contains("apikey="));
-        assert!(!err.contains("ffff"));
+        migrate_account_encryption(&mut conn, &legacy_key, &new_key, &pkey).unwrap();
+        assert!(get_setting(&conn, PIMLICO_API_KEY_SETTING)
+            .unwrap()
+            .is_none());
     }
 }

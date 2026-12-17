@@ -165,11 +165,10 @@ fn stored_key_last4(raw: &str) -> Option<String> {
 
 #[tauri::command]
 pub fn get_bundler_status<R: Runtime>(app: AppHandle<R>, network: String) -> BundlerStatusDto {
-    let has_stored_key = stored_pimlico_blob(&app).is_some();
     let stored_key = load_stored_pimlico_key(&app);
     BundlerStatusDto {
         source: bundler_status_source_with_stored(&network, stored_key.as_deref()).to_string(),
-        has_stored_key,
+        has_stored_key: stored_key.is_some(),
         key_source: bundler_key_source(stored_key.as_deref()).to_string(),
         stored_key_last4: stored_key.as_deref().and_then(stored_key_last4),
     }
@@ -833,6 +832,18 @@ pub(crate) fn is_soft_sponsor_config_error(err: &str) -> bool {
     )
 }
 
+/// Missing bundler stays `BUNDLER_CONFIG` so the UI can open Settings.
+/// Other soft config errors become `SPONSOR_PATH_UNAVAILABLE`.
+pub(crate) fn surface_soft_sponsor_config_error(
+    err: String,
+    unavailable_message: String,
+) -> String {
+    if wallet_error_code(&err).as_deref() == Some("BUNDLER_CONFIG") {
+        return err;
+    }
+    wallet_err_json("SPONSOR_PATH_UNAVAILABLE", unavailable_message, None)
+}
+
 /// Preflight failures that EOA fallback cannot fix; surface to the user instead of continuing.
 pub(crate) fn is_hard_sponsor_preflight_error(err: &str) -> bool {
     matches!(
@@ -866,6 +877,21 @@ mod tests {
         assert!(is_hard_sponsor_preflight_error(&err("BUNDLER_FEE")));
         assert!(!is_hard_sponsor_preflight_error(&err("BUNDLER_CONFIG")));
         assert!(is_soft_sponsor_config_error(&err("BUNDLER_CONFIG")));
+        let bundler = err("BUNDLER_CONFIG");
+        let surfaced = surface_soft_sponsor_config_error(bundler.clone(), "wrapped".into());
+        assert_eq!(surfaced, bundler);
+        assert_eq!(
+            wallet_error_code(&surfaced).as_deref(),
+            Some("BUNDLER_CONFIG")
+        );
+        let wrapped =
+            surface_soft_sponsor_config_error(err("ERC4337_ACCOUNT_CONFIG"), "no impl".into());
+        assert_eq!(
+            wallet_error_code(&wrapped).as_deref(),
+            Some("SPONSOR_PATH_UNAVAILABLE")
+        );
+        assert!(wrapped.contains("no impl"));
+        assert!(!wrapped.contains("BUNDLER_CONFIG"));
     }
 
     fn war_game_payload(ta: &str, game_squad_id: B256, status: &str) -> String {

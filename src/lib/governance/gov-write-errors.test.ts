@@ -118,6 +118,16 @@ describe('govWriteErrorMessage', () => {
     );
   });
 
+  it('leaves SPONSOR_PATH_UNAVAILABLE without Open Settings', () => {
+    showGovWriteErrorToast('{"code":"SPONSOR_PATH_UNAVAILABLE","message":"x"}', 'Vote');
+    expect(showToast).toHaveBeenCalledWith(
+      'governance.error.sponsorPathUnavailable',
+      undefined,
+      undefined,
+      { error: true },
+    );
+  });
+
   it('maps BUNDLER_CONFIG and offers Open Settings', () => {
     expect(govWriteErrorMessage('{"code":"BUNDLER_CONFIG","message":"x"}', 'Vote')).toBe(
       'governance.error.bundlerConfig',

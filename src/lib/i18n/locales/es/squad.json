@@ -90,7 +90,7 @@
 	"squad.bundler.statusPimlico": "Pimlico listo",
 	"squad.bundler.statusNone": "Sin configurar",
 	"squad.bundler.statusBlockedAlchemy": "Anulación de Alchemy bloqueada",
-	"squad.bundler.hint": "Las escrituras con clave sin ETH usan Pimlico. Guarda una clave aquí. PIMLICO_API_KEY en el .env de la raíz es un respaldo opcional. No pegues esa clave ni una URL de Pimlico en el RPC de cadena.",
+	"squad.bundler.hint": "Las escrituras de escuad sin ETH usan la clave de Pimlico de la cuenta en Ajustes → EVM → Gas patrocinado (Pimlico).",
 	"squad.bundler.hintBlocked": "BUNDLER_RPC_URL apunta a Alchemy. Quita esa anulación para usar la clave de Pimlico de la app (o el respaldo de .env) y reinicia.",
 	"squad.bundler.getKey": "Obtener una clave de Pimlico",
 	"squad.bundler.error": "No se pudo leer el estado del bundler.",
