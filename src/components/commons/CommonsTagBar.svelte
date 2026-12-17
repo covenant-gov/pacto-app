@@ -51,7 +51,7 @@
         if (!cancelled) trending = rows;
       })
       .catch(() => {
-        if (!cancelled) trending = [];
+        // Keep the last successful list.
       });
     return () => {
       cancelled = true;
