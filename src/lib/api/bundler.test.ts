@@ -1,11 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { invoke } from '@tauri-apps/api/core';
 import {
+  bundlerReadyForSponsoredWrites,
   classifyPimlicoApiKey,
   clearPimlicoApiKey,
   getBundlerStatus,
+  isBundlerConfigError,
   pimlicoSaveErrorCode,
   setPimlicoApiKey,
+  sponsoredWriteNeedsPimlicoPrompt,
   testPimlicoApiKey,
 } from './bundler';
 
@@ -102,6 +105,50 @@ describe('pimlicoSaveErrorCode', () => {
       'BUNDLER_CONFIG',
     );
     expect(pimlicoSaveErrorCode('{"code":"OTHER","message":"x"}')).toBeNull();
+  });
+});
+
+describe('bundlerReadyForSponsoredWrites', () => {
+  it('treats env operator key as ready and none/override as needing a prompt', () => {
+    expect(
+      bundlerReadyForSponsoredWrites({ source: 'pimlico' }),
+    ).toBe(true);
+    expect(bundlerReadyForSponsoredWrites({ source: 'none' })).toBe(false);
+    expect(bundlerReadyForSponsoredWrites({ source: 'blocked_alchemy_override' })).toBe(false);
+  });
+});
+
+describe('isBundlerConfigError', () => {
+  it('detects BUNDLER_CONFIG wallet errors', () => {
+    expect(isBundlerConfigError('{"code":"BUNDLER_CONFIG","message":"no"}')).toBe(true);
+    expect(isBundlerConfigError('{"code":"PIMLICO_INVALID_KEY","message":"no"}')).toBe(false);
+  });
+});
+
+describe('sponsoredWriteNeedsPimlicoPrompt', () => {
+  it('is false when source is pimlico even without a stored key', async () => {
+    mockedInvoke.mockResolvedValueOnce({
+      source: 'pimlico',
+      hasStoredKey: false,
+      keySource: 'env',
+      storedKeyLast4: null,
+    });
+    await expect(sponsoredWriteNeedsPimlicoPrompt('sepolia')).resolves.toBe(false);
+  });
+
+  it('is true when source is none', async () => {
+    mockedInvoke.mockResolvedValueOnce({
+      source: 'none',
+      hasStoredKey: false,
+      keySource: 'none',
+      storedKeyLast4: null,
+    });
+    await expect(sponsoredWriteNeedsPimlicoPrompt('sepolia')).resolves.toBe(true);
+  });
+
+  it('is true when status cannot be read', async () => {
+    mockedInvoke.mockRejectedValueOnce(new Error('offline'));
+    await expect(sponsoredWriteNeedsPimlicoPrompt('sepolia')).resolves.toBe(true);
   });
 });
 

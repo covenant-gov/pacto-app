@@ -158,6 +158,8 @@
 	"governance.error.factoryUseropTooLarge": "This factory deploy needs more gas than sponsored UserOps allow. Fund the paying key with ETH and retry.",
 	"governance.error.sponsorRequired": "A squad sponsor is required for this action when your squad key has no ETH.",
 	"governance.error.sponsorConfig": "Squad sponsor is misconfigured. Ask an operator to check sponsor setup.",
+	"governance.error.bundlerConfig": "Sponsored gas is not configured. Add a Pimlico key in Settings → EVM.",
+	"governance.error.openSettings": "Open Settings",
 	"governance.error.sponsorPaymasterMismatch": "Squad sponsor paymaster does not match this network. Ask an operator to fix sponsor config.",
 	"governance.error.sponsorUnavailable": "Could not use the squad sponsor. Try again or fund your squad key.",
 	"governance.error.paymasterRejected": "The paymaster rejected this sponsored transaction. Try again or fund your squad key.",

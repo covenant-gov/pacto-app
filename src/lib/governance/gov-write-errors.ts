@@ -1,6 +1,7 @@
 import { get } from 'svelte/store';
 import { t } from 'svelte-i18n';
 import { showToast } from '../../stores/toast';
+import { openSettingsSponsoredGas } from '../../stores/sensitive-export';
 import { getInvokeErrorMessage } from '../utils/tauri-errors';
 
 const CODE_TO_I18N: Record<string, string> = {
@@ -10,6 +11,7 @@ const CODE_TO_I18N: Record<string, string> = {
   SPONSOR_PATH_UNAVAILABLE: 'governance.error.sponsorPathUnavailable',
   SPONSOR_REQUIRED: 'governance.error.sponsorRequired',
   SPONSOR_CONFIG: 'governance.error.sponsorConfig',
+  BUNDLER_CONFIG: 'governance.error.bundlerConfig',
   SPONSOR_PAYMASTER_MISMATCH: 'governance.error.sponsorPaymasterMismatch',
   SPONSOR_LOOKUP: 'governance.error.sponsorUnavailable',
   SPONSOR_READ: 'governance.error.sponsorUnavailable',
@@ -147,5 +149,10 @@ export function isGlobalSponsorFundsErrorCode(code: string | null | undefined): 
 
 /** Gov-write failure toast; always uses error styling. */
 export function showGovWriteErrorToast(e: unknown, fallbackLabel: string): void {
-  showToast(govWriteErrorMessage(e, fallbackLabel), undefined, undefined, { error: true });
+  const tFn = get(t);
+  const retry =
+    parseWalletErrorCode(e) === 'BUNDLER_CONFIG'
+      ? { label: tFn('governance.error.openSettings'), action: () => openSettingsSponsoredGas() }
+      : undefined;
+  showToast(govWriteErrorMessage(e, fallbackLabel), undefined, retry, { error: true });
 }

@@ -116,3 +116,21 @@ export function pimlicoSaveErrorCode(err: unknown): PimlicoSaveErrorCode | null 
   }
   return null;
 }
+
+/** Resolved Pimlico bundler (stored, env, or override). Not the same as hasStoredKey. */
+export function bundlerReadyForSponsoredWrites(dto: Pick<BundlerStatusDto, 'source'>): boolean {
+  return dto.source === 'pimlico';
+}
+
+export function isBundlerConfigError(err: unknown): boolean {
+  return pimlicoSaveErrorCode(err) === 'BUNDLER_CONFIG';
+}
+
+export async function sponsoredWriteNeedsPimlicoPrompt(network: string): Promise<boolean> {
+  try {
+    const dto = await getBundlerStatus(network);
+    return !bundlerReadyForSponsoredWrites(dto);
+  } catch {
+    return true;
+  }
+}

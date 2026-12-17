@@ -1,6 +1,8 @@
 <script lang="ts">
   import { get } from 'svelte/store';
   import { t } from 'svelte-i18n';
+  import { isBundlerConfigError } from '../../lib/api/bundler';
+  import { runSponsoredWriteOrPrompt } from '../../lib/username/sponsored-write-gate';
   import { getInvokeErrorMessage } from '../../lib/utils/tauri-errors';
   import {
     explorerTxVerifyLabel,
@@ -18,6 +20,7 @@
     usernameState,
   } from '../../stores/username';
   import Modal from '../ui/Modal.svelte';
+  import PimlicoActionGate from './PimlicoActionGate.svelte';
   import VerifyTxButton from '../ui/VerifyTxButton.svelte';
   import { shortEvmAddress } from '../../lib/governance/hats-tree-annotations';
 
@@ -31,6 +34,8 @@
   let newAddress = $state('');
   /** Receipt hash from the latest successful rotate write in this modal. */
   let lastTxHash = $state('');
+  let pimlicoGateOpen = $state(false);
+  let pendingWrite = $state<(() => Promise<void>) | null>(null);
 
   function verifyExternalLink(txHash: string | undefined): ToastExternalLink | undefined {
     const hash = txHash?.trim();
@@ -63,14 +68,36 @@
     return /^0x[0-9a-fA-F]{40}$/.test(value.trim());
   }
 
+  function openPimlicoGate(run: () => Promise<void>) {
+    pendingWrite = run;
+    pimlicoGateOpen = true;
+  }
+
+  async function runRotateWrite(run: () => Promise<void>) {
+    try {
+      await runSponsoredWriteOrPrompt({
+        network: USERNAME_NETWORK,
+        onNeedsKey: () => openPimlicoGate(run),
+        run,
+      });
+    } catch (e) {
+      if (isBundlerConfigError(e)) {
+        openPimlicoGate(run);
+        return;
+      }
+      showToast(getInvokeErrorMessage(e), undefined, undefined, { error: true });
+    }
+  }
+
   async function onInitiate() {
     if (!requireBackupVerified()) return;
     if (!isValidEvmAddress(newAddress)) {
       showToast(get(t)('profile.username.invalidAddress'), undefined, undefined, { error: true });
       return;
     }
-    try {
-      const result = await initiateUsernameAddressTransfer(newAddress);
+    const address = newAddress;
+    await runRotateWrite(async () => {
+      const result = await initiateUsernameAddressTransfer(address);
       const externalLink = rememberTxHash(result.txHash);
       showToast(
         get(t)('profile.username.transferSuccess', { values: { path: result.path } }),
@@ -79,14 +106,12 @@
         { externalLink },
       );
       newAddress = '';
-    } catch (e) {
-      showToast(getInvokeErrorMessage(e), undefined, undefined, { error: true });
-    }
+    });
   }
 
   async function onClaimTransfer() {
     if (!requireBackupVerified()) return;
-    try {
+    await runRotateWrite(async () => {
       const result = await claimUsernameAddressTransfer();
       const externalLink = rememberTxHash(result.txHash);
       showToast(
@@ -95,14 +120,12 @@
         undefined,
         { externalLink },
       );
-    } catch (e) {
-      showToast(getInvokeErrorMessage(e), undefined, undefined, { error: true });
-    }
+    });
   }
 
   async function onCancelTransfer() {
     if (!requireBackupVerified()) return;
-    try {
+    await runRotateWrite(async () => {
       const result = await cancelUsernameAddressTransfer();
       const externalLink = rememberTxHash(result.txHash);
       showToast(
@@ -111,15 +134,28 @@
         undefined,
         { externalLink },
       );
-    } catch (e) {
+    });
+  }
+
+  function onPimlicoContinue() {
+    const run = pendingWrite;
+    pendingWrite = null;
+    if (!run) return;
+    void run().catch((e) => {
+      if (isBundlerConfigError(e)) {
+        openPimlicoGate(run);
+        return;
+      }
       showToast(getInvokeErrorMessage(e), undefined, undefined, { error: true });
-    }
+    });
   }
 
   function handleClose() {
     if (busy) return;
     newAddress = '';
     lastTxHash = '';
+    pimlicoGateOpen = false;
+    pendingWrite = null;
     onClose();
   }
 </script>
@@ -182,6 +218,12 @@
     {/if}
   </Modal>
 {/if}
+
+<PimlicoActionGate
+  open={pimlicoGateOpen}
+  onClose={() => (pimlicoGateOpen = false)}
+  onContinue={onPimlicoContinue}
+/>
 
 <style>
   .rotate-desc {
