@@ -309,13 +309,16 @@ export function resetSquadEventDraftIds(): void {
   draftIdsByKey.clear();
 }
 
+export type SquadEventEditScope = 'this' | 'following';
+
 export type SquadEventSubmission =
   | { op: 'create'; params: { mlsGroupId: string; parentId: string; eventId: string; event: SquadEventInput } }
   | {
       op: 'series';
       params: { mlsGroupId: string; parentId: string; seriesId: string; eventIds: string[]; weekOffsets: number[]; event: SquadEventInput };
     }
-  | { op: 'update'; params: { mlsGroupId: string; parentId: string; eventId: string; event: SquadEventInput } };
+  | { op: 'update'; params: { mlsGroupId: string; parentId: string; eventId: string; event: SquadEventInput } }
+  | { op: 'updateFollowing'; params: { mlsGroupId: string; parentId: string; eventId: string; event: SquadEventInput } };
 
 /** Edit → update of `editingId`; weekly → series with the draft ids; otherwise a single create. */
 export function buildSquadEventSubmission(args: {
@@ -324,10 +327,16 @@ export function buildSquadEventSubmission(args: {
   mlsGroupId: string;
   parentId: string;
   editingId: string | null;
+  editScope?: SquadEventEditScope;
 }): SquadEventSubmission {
-  const { values, ids, mlsGroupId, parentId, editingId } = args;
+  const { values, ids, mlsGroupId, parentId, editingId, editScope = 'this' } = args;
   const event = buildSquadEventInput(values);
-  if (editingId) return { op: 'update', params: { mlsGroupId, parentId, eventId: editingId, event } };
+  if (editingId) {
+    if (editScope === 'following') {
+      return { op: 'updateFollowing', params: { mlsGroupId, parentId, eventId: editingId, event } };
+    }
+    return { op: 'update', params: { mlsGroupId, parentId, eventId: editingId, event } };
+  }
   if (values.weekly) {
     const weekOffsets = squadEventOccurrences(values).map(({ weekOffset }) => weekOffset);
     return {

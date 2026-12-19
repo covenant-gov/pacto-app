@@ -9,7 +9,7 @@ use nostr_sdk::prelude::*;
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
-use tauri::{AppHandle, Emitter, Runtime};
+use tauri::{AppHandle, Emitter, Manager, Runtime};
 
 use crate::nostr_tags;
 use crate::rumor::{ConversationType, RumorContext, RumorEvent, RumorProcessingResult};
@@ -46,6 +46,10 @@ pub mod err {
     pub const INVALID_TIME: &str = "squad_event_invalid_time";
     pub const INVALID_PLACE: &str = "squad_event_invalid_place";
     pub const INVALID_SERIES: &str = "squad_event_invalid_series";
+    /// Following-scope edit cannot flip timed ↔ all-day.
+    pub const FOLLOWING_KIND_LOCKED: &str = "squad_event_following_kind_locked";
+    /// Offline location present; UI must confirm before including addresses in `.ics`.
+    pub const ICS_OFFLINE_LOCATION_CONFIRM: &str = "ics_offline_location_confirm";
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -1132,7 +1136,7 @@ fn card_content(w: &EventWire, applied: &Applied) -> Option<String> {
 /// Replica rows for one parent, with RSVPs. `can_edit` reflects authorship only; callers apply role.
 fn load_events(
     conn: &Connection,
-    parent_id: &str,
+    parent_id: Option<&str>,
     caller_npub: &str,
 ) -> Result<Vec<SquadEventDto>, String> {
     let mut rsvps: HashMap<String, Vec<SquadEventRsvpDto>> = HashMap::new();
@@ -1141,7 +1145,8 @@ fn load_events(
             .prepare(
                 "SELECT r.event_id, r.member_npub, r.status, r.updated_at_ms
                  FROM squad_event_rsvps r JOIN squad_events e ON e.event_id = r.event_id
-                 WHERE e.parent_id = ?1 ORDER BY r.updated_at_ms ASC, r.member_npub ASC",
+                 WHERE (?1 IS NULL OR e.parent_id = ?1)
+                 ORDER BY r.updated_at_ms ASC, r.member_npub ASC",
             )
             .map_err(|e| e.to_string())?;
         let rows = stmt
@@ -1169,7 +1174,9 @@ fn load_events(
 
     let mut stmt = conn
         .prepare(&format!(
-            "SELECT {EVENT_COLUMNS} FROM squad_events WHERE parent_id = ?1 ORDER BY created_at_ms ASC, event_id ASC"
+            "SELECT {EVENT_COLUMNS} FROM squad_events
+             WHERE (?1 IS NULL OR parent_id = ?1)
+             ORDER BY created_at_ms ASC, event_id ASC"
         ))
         .map_err(|e| e.to_string())?;
     let rows = stmt
@@ -1214,6 +1221,162 @@ fn load_events(
             }
         })
         .collect())
+}
+
+fn load_rows_by_ids(conn: &Connection, event_ids: &[String]) -> Result<Vec<EventRow>, String> {
+    let mut out = Vec::with_capacity(event_ids.len());
+    for id in event_ids {
+        require_id(id, "Event id")?;
+        let row = load_row(conn, id)?.ok_or_else(|| err::NOT_FOUND.to_string())?;
+        out.push(row);
+    }
+    Ok(out)
+}
+
+fn load_series_rows(
+    conn: &Connection,
+    parent_id: &str,
+    series_id: &str,
+) -> Result<Vec<EventRow>, String> {
+    let mut stmt = conn
+        .prepare(&format!(
+            "SELECT {EVENT_COLUMNS} FROM squad_events
+             WHERE parent_id = ?1 AND series_id = ?2
+             ORDER BY created_at_ms ASC, event_id ASC"
+        ))
+        .map_err(|e| e.to_string())?;
+    let rows = stmt
+        .query_map(params![parent_id, series_id], row_from_sql)
+        .map_err(|e| e.to_string())?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| format!("Failed to list series events: {e}"))?;
+    Ok(rows)
+}
+
+/// Whether `candidate` starts at or after `anchor` (same kind).
+fn starts_on_or_after(candidate: &EventFields, anchor: &EventFields) -> bool {
+    match (candidate.kind, anchor.kind) {
+        (KIND_TIMED, KIND_TIMED) => match (candidate.start_unix, anchor.start_unix) {
+            (Some(c), Some(a)) => c >= a,
+            _ => false,
+        },
+        (KIND_ALL_DAY, KIND_ALL_DAY) => match (&candidate.start_date, &anchor.start_date) {
+            (Some(c), Some(a)) => c.as_str() >= a.as_str(),
+            _ => false,
+        },
+        _ => false,
+    }
+}
+
+/// Active series mates at/after the anchor start (includes the anchor).
+fn following_active_rows(anchor: &EventRow, mates: Vec<EventRow>) -> Vec<EventRow> {
+    mates
+        .into_iter()
+        .filter(|row| {
+            row.status == EventStatus::Active
+                && starts_on_or_after(&row.fields, &anchor.fields)
+        })
+        .collect()
+}
+
+fn shift_date(date: &str, delta_days: i64) -> Result<String, String> {
+    let d = parse_date(date)?;
+    let shifted = if delta_days >= 0 {
+        d.checked_add_days(chrono::Days::new(delta_days as u64))
+    } else {
+        d.checked_sub_days(chrono::Days::new((-delta_days) as u64))
+    }
+    .ok_or(err::INVALID_TIME)?;
+    Ok(shifted.format(DATE_FORMAT).to_string())
+}
+
+/// Apply anchor old→new metadata and start/end delta onto one following occurrence.
+fn fields_for_following_target(
+    target: &EventFields,
+    old_anchor: &EventFields,
+    new_anchor: &EventFields,
+) -> Result<EventFields, String> {
+    if target.kind != old_anchor.kind || new_anchor.kind != old_anchor.kind {
+        return Err(err::FOLLOWING_KIND_LOCKED.into());
+    }
+    let mut fields = EventFields {
+        title: new_anchor.title.clone(),
+        summary: new_anchor.summary.clone(),
+        place: new_anchor.place,
+        location: new_anchor.location.clone(),
+        channel_id: new_anchor.channel_id.clone(),
+        start_tzid: new_anchor.start_tzid.clone(),
+        kind: target.kind,
+        start_unix: target.start_unix,
+        end_unix: target.end_unix,
+        start_date: target.start_date.clone(),
+        end_date: target.end_date.clone(),
+    };
+    if old_anchor.kind == KIND_TIMED {
+        let old_start = old_anchor.start_unix.ok_or(err::INVALID_TIME)?;
+        let new_start = new_anchor.start_unix.ok_or(err::INVALID_TIME)?;
+        let start_delta = new_start
+            .checked_sub(old_start)
+            .ok_or(err::INVALID_TIME)?;
+        let target_start = target.start_unix.ok_or(err::INVALID_TIME)?;
+        let shifted_start = target_start
+            .checked_add(start_delta)
+            .ok_or(err::INVALID_TIME)?;
+        fields.start_unix = Some(shifted_start);
+        fields.end_unix = match (new_anchor.start_unix, new_anchor.end_unix) {
+            (Some(ns), Some(ne)) => {
+                let duration = ne.checked_sub(ns).ok_or(err::INVALID_TIME)?;
+                Some(
+                    shifted_start
+                        .checked_add(duration)
+                        .ok_or(err::INVALID_TIME)?,
+                )
+            }
+            _ => None,
+        };
+        fields.start_date = None;
+        fields.end_date = None;
+    } else {
+        let old_start = parse_date(old_anchor.start_date.as_deref().ok_or(err::INVALID_TIME)?)?;
+        let new_start = parse_date(new_anchor.start_date.as_deref().ok_or(err::INVALID_TIME)?)?;
+        let delta_days = (new_start - old_start).num_days();
+        let target_start = target.start_date.as_deref().ok_or(err::INVALID_TIME)?;
+        let shifted_start = shift_date(target_start, delta_days)?;
+        fields.start_date = Some(shifted_start.clone());
+        fields.end_date = match (
+            new_anchor.start_date.as_deref(),
+            new_anchor.end_date.as_deref(),
+        ) {
+            (Some(ns), Some(ne)) => {
+                let duration_days = (parse_date(ne)? - parse_date(ns)?).num_days();
+                Some(shift_date(&shifted_start, duration_days)?)
+            }
+            _ => None,
+        };
+        fields.start_unix = None;
+        fields.end_unix = None;
+    }
+    validate_fields(&fields)?;
+    Ok(fields)
+}
+
+async fn apply_can_edit_roles<R: Runtime>(
+    handle: &AppHandle<R>,
+    caller: &str,
+    events: &mut [SquadEventDto],
+) {
+    let mut roles: HashMap<String, SquadGroupRole> = HashMap::new();
+    for ev in events.iter_mut() {
+        let role = match roles.get(&ev.mls_group_id) {
+            Some(role) => *role,
+            None => {
+                let role = squad_records::group_role(handle, &ev.mls_group_id, caller).await;
+                roles.insert(ev.mls_group_id.clone(), role);
+                role
+            }
+        };
+        ev.can_edit = may_edit(role, ev.can_edit);
+    }
 }
 
 fn my_rsvp_updated_at(
@@ -1686,19 +1849,19 @@ pub async fn list_squad_events<R: Runtime>(
     parent_id: String,
 ) -> Result<Vec<SquadEventDto>, String> {
     let caller = crate::account_manager::get_current_account()?;
-    let mut events = with_conn(&handle, |c| load_events(c, &parent_id, &caller))?;
-    let mut roles: HashMap<String, SquadGroupRole> = HashMap::new();
-    for ev in events.iter_mut() {
-        let role = match roles.get(&ev.mls_group_id) {
-            Some(role) => *role,
-            None => {
-                let role = squad_records::group_role(&handle, &ev.mls_group_id, &caller).await;
-                roles.insert(ev.mls_group_id.clone(), role);
-                role
-            }
-        };
-        ev.can_edit = may_edit(role, ev.can_edit);
-    }
+    let mut events = with_conn(&handle, |c| load_events(c, Some(&parent_id), &caller))?;
+    apply_can_edit_roles(&handle, &caller, &mut events).await;
+    Ok(events)
+}
+
+/// Cross-parent calendar index: every `squad_events` row for the unlocked account.
+#[tauri::command]
+pub async fn list_my_calendar_events<R: Runtime>(
+    handle: AppHandle<R>,
+) -> Result<Vec<SquadEventDto>, String> {
+    let caller = crate::account_manager::get_current_account()?;
+    let mut events = with_conn(&handle, |c| load_events(c, None, &caller))?;
+    apply_can_edit_roles(&handle, &caller, &mut events).await;
     Ok(events)
 }
 
@@ -1863,6 +2026,108 @@ pub async fn send_squad_event_update<R: Runtime>(
     };
     apply_and_emit(&handle, &w, meta, role).await?;
     Ok(())
+}
+
+/// Update this series occurrence and every later active mate (same `series_id` + parent).
+#[tauri::command]
+pub async fn send_squad_event_update_following<R: Runtime>(
+    handle: AppHandle<R>,
+    mls_group_id: String,
+    parent_id: String,
+    event_id: String,
+    event: SquadEventInput,
+) -> Result<(), String> {
+    crate::migration::require_key_derivation_version_2_on_handle(&handle)?;
+    ensure_announcements_group(&mls_group_id, &parent_id)?;
+    let (pk, npub) = signer_identity().await?;
+    let role = squad_records::group_role(&handle, &mls_group_id, &npub).await;
+    let anchor = with_conn(&handle, |c| {
+        editable_row(c, &mls_group_id, &parent_id, &event_id, &npub, role)
+    })?;
+    if anchor.status == EventStatus::Cancelled {
+        return Err(err::NOT_EDITABLE.into());
+    }
+    let series_id = anchor
+        .series_id
+        .clone()
+        .filter(|s| !s.trim().is_empty())
+        .ok_or_else(|| err::INVALID_SERIES.to_string())?;
+    let new_anchor = fields_for_update(&event, &anchor.fields)?;
+    if (new_anchor.kind == KIND_ALL_DAY) != (anchor.fields.kind == KIND_ALL_DAY) {
+        return Err(err::FOLLOWING_KIND_LOCKED.into());
+    }
+    let targets = with_conn(&handle, |c| {
+        let mates = load_series_rows(c, &parent_id, &series_id)?;
+        Ok(following_active_rows(&anchor, mates))
+    })?;
+    let mut updates: Vec<(EventRow, EventFields)> = Vec::with_capacity(targets.len());
+    for target in targets {
+        let fields = fields_for_following_target(&target.fields, &anchor.fields, &new_anchor)?;
+        if schedule_changed(&target.fields, &fields) {
+            validate_future(&fields, now_ms() / 1000)?;
+        }
+        updates.push((target, fields));
+    }
+    for (target, fields) in updates {
+        if target.fields == fields {
+            continue;
+        }
+        let stamp = now_ms().max(target.updated_at_ms.saturating_add(1));
+        let w = event_wire(
+            Op::Update,
+            &target.event_id,
+            &parent_id,
+            Some(&series_id),
+            &fields,
+            stamp,
+        );
+        let rumor_id = send_wire(&mls_group_id, &parent_id, pk, &w, false).await?;
+        let meta = OpMeta {
+            rumor_id: &rumor_id,
+            mls_group_id: &mls_group_id,
+            signer_npub: &npub,
+        };
+        apply_and_emit(&handle, &w, meta, role).await?;
+    }
+    Ok(())
+}
+
+/// Build a local `.ics` for the selected replica rows and write it under Downloads.
+#[tauri::command]
+pub async fn export_squad_events_ics<R: Runtime>(
+    handle: AppHandle<R>,
+    event_ids: Vec<String>,
+    include_locations: bool,
+) -> Result<String, String> {
+    if event_ids.is_empty() {
+        return Err(err::NOT_FOUND.into());
+    }
+    let _ = crate::account_manager::get_current_account()?;
+    let rows = with_conn(&handle, |c| load_rows_by_ids(c, &event_ids))?;
+    let export_rows: Vec<crate::squad_event_ics::IcsExportEvent> = rows
+        .into_iter()
+        .map(|row| crate::squad_event_ics::IcsExportEvent {
+            id: row.event_id,
+            title: row.fields.title,
+            summary: row.fields.summary,
+            location: row.fields.location,
+            place: row.fields.place,
+            kind: row.fields.kind,
+            start_unix: row.fields.start_unix,
+            end_unix: row.fields.end_unix,
+            start_date: row.fields.start_date,
+            end_date: row.fields.end_date,
+            start_tzid: row.fields.start_tzid,
+            status: row.status,
+            updated_at_ms: row.updated_at_ms,
+        })
+        .collect();
+    let ics = crate::squad_event_ics::build_vcalendar(&export_rows, include_locations)?;
+    let dir = handle
+        .path()
+        .resolve("", tauri::path::BaseDirectory::Download)
+        .map_err(|e| format!("Failed to resolve Downloads folder: {e}"))?;
+    crate::squad_event_ics::write_ics_to_dir(&dir, &ics)
 }
 
 #[tauri::command]
@@ -2117,7 +2382,7 @@ mod tests {
     }
 
     fn rsvp_of(conn: &Connection, id: &str, npub: &str) -> Option<RsvpStatus> {
-        load_events(conn, PARENT, npub)
+        load_events(conn, Some(PARENT), npub)
             .expect("list")
             .into_iter()
             .find(|e| e.id == id)
@@ -2363,7 +2628,7 @@ mod tests {
             "r3",
             CAROL,
         );
-        let ev = load_events(&conn, PARENT, BOB).unwrap().remove(0);
+        let ev = load_events(&conn, Some(PARENT), BOB).unwrap().remove(0);
         let count = |s: RsvpStatus| ev.rsvps.iter().filter(|r| r.status == s).count();
         assert_eq!(
             (
@@ -2375,7 +2640,7 @@ mod tests {
         );
         assert_eq!(ev.my_rsvp, Some(RsvpStatus::Tentative));
         assert!(!ev.can_edit);
-        assert!(load_events(&conn, PARENT, ALICE).unwrap()[0].can_edit);
+        assert!(load_events(&conn, Some(PARENT), ALICE).unwrap()[0].can_edit);
     }
 
     #[test]
@@ -2485,7 +2750,7 @@ mod tests {
         );
         assert!(!card.contains(SECRET_LOCATION));
 
-        let events = load_events(&conn, PARENT, ALICE).unwrap();
+        let events = load_events(&conn, Some(PARENT), ALICE).unwrap();
         assert!(events.iter().all(|e| e.series_id.as_deref() == Some("s-1")));
         assert!(events
             .iter()
@@ -2814,7 +3079,7 @@ mod tests {
         );
         assert_eq!(a, Applied::Changed { inserted: false });
         assert!(card.is_none());
-        let events = load_events(&conn, PARENT, ALICE).unwrap();
+        let events = load_events(&conn, Some(PARENT), ALICE).unwrap();
         assert_eq!(events.len(), 1);
         assert_eq!(events[0].status, EventStatus::Cancelled);
 
@@ -2905,7 +3170,7 @@ mod tests {
             1_000,
         );
         ingest(&conn, &cancel, "r-cancel", ALICE);
-        let events = load_events(&conn, PARENT, ALICE).unwrap();
+        let events = load_events(&conn, Some(PARENT), ALICE).unwrap();
         let active = events
             .iter()
             .filter(|e| e.status == EventStatus::Active)
@@ -2940,7 +3205,7 @@ mod tests {
         let conn = conn();
         let f = fields("2026-01-15T09:00");
         ingest(&conn, &create("ev-1", &f, 1_000), "r1", ALICE);
-        let before = load_events(&conn, PARENT, ALICE).unwrap();
+        let before = load_events(&conn, Some(PARENT), ALICE).unwrap();
         // ADMIN is admin of their own channel group, which is not the squad's announcements group.
         let meta = |rumor_id| OpMeta {
             rumor_id,
@@ -2972,7 +3237,7 @@ mod tests {
             Applied::Ignored
         );
 
-        assert_eq!(load_events(&conn, PARENT, ALICE).unwrap(), before);
+        assert_eq!(load_events(&conn, Some(PARENT), ALICE).unwrap(), before);
         assert_eq!(count_rows(&conn, "squad_events"), 1);
         assert_eq!(count_rows(&conn, "squad_event_pending_ops"), 0);
     }
@@ -3115,7 +3380,7 @@ mod tests {
             "r1",
             ALICE,
         );
-        let json = serde_json::to_value(load_events(&conn, PARENT, ALICE).unwrap()).unwrap();
+        let json = serde_json::to_value(load_events(&conn, Some(PARENT), ALICE).unwrap()).unwrap();
         let ev = &json[0];
         for key in [
             "id",
@@ -3145,6 +3410,159 @@ mod tests {
         assert_eq!(ev["status"], "active");
         assert_eq!(ev["myRsvp"], "accepted");
         assert_eq!(ev["rsvps"][0]["memberNpub"], ALICE);
+    }
+
+    #[test]
+    fn load_events_all_parents_returns_cross_squad_rows() {
+        let conn = conn();
+        let other_parent = "squad-2";
+        ingest(
+            &conn,
+            &create("ev-a", &fields("2026-04-01T09:00"), 1_000),
+            "r1",
+            ALICE,
+        );
+        let mut other = create("ev-b", &fields("2026-04-02T09:00"), 2_000);
+        other.parent_id = other_parent.into();
+        let meta = OpMeta {
+            rumor_id: "r2",
+            mls_group_id: other_parent,
+            signer_npub: ALICE,
+        };
+        apply_op(&conn, &other, &meta, role_of(ALICE), NOW).expect("apply other");
+        let all = load_events(&conn, None, ALICE).unwrap();
+        assert_eq!(all.len(), 2);
+        let ids: Vec<_> = all.iter().map(|e| e.id.as_str()).collect();
+        assert!(ids.contains(&"ev-a"));
+        assert!(ids.contains(&"ev-b"));
+        assert!(load_events(&conn, Some(PARENT), ALICE).unwrap().len() == 1);
+        assert!(load_events(&conn, Some("empty"), ALICE).unwrap().is_empty());
+    }
+
+    #[test]
+    fn load_events_empty_replica_is_empty() {
+        let conn = conn();
+        assert!(load_events(&conn, None, ALICE).unwrap().is_empty());
+    }
+
+    #[test]
+    fn following_update_shifts_later_active_rows_and_skips_cancelled() {
+        let conn = conn();
+        let series_id = "series-follow";
+        let ids = ["ev-1", "ev-2", "ev-3", "ev-4", "ev-5"];
+        let occ = occurrences(
+            &input("2026-06-01T09:00", Some("2026-06-01T10:00")),
+            ids.len(),
+        )
+        .unwrap();
+        for (i, (id, f)) in ids.iter().zip(&occ).enumerate() {
+            let w = event_wire(
+                Op::Create,
+                id,
+                PARENT,
+                Some(series_id),
+                f,
+                100 + i as i64,
+            );
+            ingest(&conn, &w, &format!("rc{i}"), ALICE);
+        }
+        // Cancel occurrence 5 (index 4) — stays cancelled through following edit.
+        let cancel = event_wire(
+            Op::Cancel,
+            "ev-5",
+            PARENT,
+            Some(series_id),
+            &occ[4],
+            500,
+        );
+        ingest(&conn, &cancel, "rcancel", ALICE);
+
+        let anchor = row(&conn, "ev-3");
+        let mut edit = input("2026-06-15T11:00", Some("2026-06-15T12:30"));
+        edit.title = "Moved standup".into();
+        edit.summary = "New summary".into();
+        let new_anchor = fields_for_update(&edit, &anchor.fields).unwrap();
+        assert_eq!(new_anchor.kind, KIND_TIMED);
+
+        let mates = load_series_rows(&conn, PARENT, series_id).unwrap();
+        let targets = following_active_rows(&anchor, mates);
+        let target_ids: Vec<_> = targets.iter().map(|r| r.event_id.as_str()).collect();
+        assert_eq!(target_ids, vec!["ev-3", "ev-4"]);
+
+        for target in &targets {
+            let fields =
+                fields_for_following_target(&target.fields, &anchor.fields, &new_anchor).unwrap();
+            let w = event_wire(
+                Op::Update,
+                &target.event_id,
+                PARENT,
+                Some(series_id),
+                &fields,
+                1_000 + target.updated_at_ms,
+            );
+            ingest(&conn, &w, &format!("ru-{}", target.event_id), ALICE);
+        }
+
+        let early = row(&conn, "ev-1");
+        assert_eq!(early.fields.start_unix, occ[0].start_unix);
+        assert_eq!(early.fields.title, "Standup");
+        let early2 = row(&conn, "ev-2");
+        assert_eq!(early2.fields.start_unix, occ[1].start_unix);
+
+        let changed3 = row(&conn, "ev-3");
+        assert_eq!(changed3.fields.title, "Moved standup");
+        assert_eq!(changed3.fields.summary, "New summary");
+        assert_eq!(changed3.fields.start_unix, new_anchor.start_unix);
+        assert_eq!(changed3.fields.end_unix, new_anchor.end_unix);
+        assert_eq!(changed3.series_id.as_deref(), Some(series_id));
+
+        let delta = new_anchor.start_unix.unwrap() - anchor.fields.start_unix.unwrap();
+        let changed4 = row(&conn, "ev-4");
+        assert_eq!(
+            changed4.fields.start_unix,
+            Some(occ[3].start_unix.unwrap() + delta)
+        );
+        assert_eq!(changed4.fields.title, "Moved standup");
+        let duration = new_anchor.end_unix.unwrap() - new_anchor.start_unix.unwrap();
+        assert_eq!(
+            changed4.fields.end_unix,
+            Some(changed4.fields.start_unix.unwrap() + duration)
+        );
+
+        let cancelled = row(&conn, "ev-5");
+        assert_eq!(cancelled.status, EventStatus::Cancelled);
+        assert_eq!(cancelled.fields.start_unix, occ[4].start_unix);
+        assert_eq!(cancelled.fields.title, "Standup");
+    }
+
+    #[test]
+    fn following_update_rejects_all_day_kind_flip() {
+        let timed = fields("2026-06-01T09:00");
+        let mut all_day = timed.clone();
+        all_day.kind = KIND_ALL_DAY;
+        all_day.start_unix = None;
+        all_day.end_unix = None;
+        all_day.start_date = Some("2026-06-01".into());
+        all_day.end_date = Some("2026-06-02".into());
+        let err = fields_for_following_target(&timed, &timed, &all_day).unwrap_err();
+        assert_eq!(err, err::FOLLOWING_KIND_LOCKED);
+    }
+
+    #[test]
+    fn following_all_day_shifts_by_civil_day_delta() {
+        let mut base = input("2026-07-01", Some("2026-07-02"));
+        base.all_day = true;
+        let occ = occurrences(&base, 3).unwrap();
+        let mut edited = base.clone();
+        edited.start = "2026-07-03".into();
+        edited.end = Some("2026-07-05".into());
+        edited.title = "Retreat".into();
+        let new_anchor = fields_from_input(&edited).unwrap();
+        let shifted =
+            fields_for_following_target(&occ[1], &occ[0], &new_anchor).unwrap();
+        assert_eq!(shifted.title, "Retreat");
+        assert_eq!(shifted.start_date.as_deref(), Some("2026-07-10"));
+        assert_eq!(shifted.end_date.as_deref(), Some("2026-07-12"));
     }
 
     mod deferred {

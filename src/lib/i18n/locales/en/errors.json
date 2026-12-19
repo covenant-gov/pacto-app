@@ -28,6 +28,7 @@
 	"errors.squadRecords.eventInvalidTime": "Check the start and end.",
 	"errors.squadRecords.eventInvalidPlace": "Add a meeting link or an address.",
 	"errors.squadRecords.eventInvalidSeries": "The weekly meetings could not be created. Try again.",
+	"errors.squadRecords.eventFollowingKindLocked": "This and following events must stay timed or all-day together. Edit this event only to change that.",
 	"errors.squadRecords.docAddRestricted": "You cannot add docs in this squad.",
 	"errors.squadRecords.docNotFound": "This doc is no longer on the shelf.",
 	"errors.squadRecords.docNotEditable": "You cannot change this doc.",

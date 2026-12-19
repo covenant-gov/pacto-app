@@ -24,6 +24,7 @@
     rsvpMembersByStatus,
   } from '../../lib/squad/squad-event-display';
   import {
+    exportSquadEventsIcs,
     getSquadEventReminderPrefs,
     resolveSquadEventReminderCatchUp,
     sendSquadEventCancel,
@@ -102,7 +103,9 @@
   let cancelSending = $state(false);
   let actionError = $state<string | null>(null);
   let editing = $state(false);
-  const busy = $derived(rsvpSending !== null || cancelSending);
+  let exporting = $state(false);
+  let confirmOfflineExport = $state(false);
+  const busy = $derived(rsvpSending !== null || cancelSending || exporting);
 
   let prefs = $state<SquadEventReminderPrefs | null>(null);
   let prefsSaving = $state(false);
@@ -244,6 +247,28 @@
     }
   }
 
+  async function runExport(includeLocations: boolean) {
+    exporting = true;
+    actionError = null;
+    try {
+      const filename = await exportSquadEventsIcs({
+        eventIds: [event.id],
+        includeLocations,
+      });
+      confirmOfflineExport = false;
+      showToast($t('events.detail.exported', { values: { filename } }));
+    } catch (e) {
+      const msg = getInvokeErrorMessage(e);
+      if (msg.includes('ics_offline_location_confirm')) {
+        confirmOfflineExport = true;
+      } else {
+        actionError = msg || $t('events.detail.errorExport');
+      }
+    } finally {
+      exporting = false;
+    }
+  }
+
   async function savePrefs(next: SquadEventReminderPrefs) {
     if (prefsSaving) return;
     const id = eventId;
@@ -270,10 +295,27 @@
       <span aria-hidden="true">←</span>
       {$t('events.detail.back')}
     </button>
-    {#if event.canEdit && !cancelled}
-      <EditIconButton ariaLabel={$t('events.detail.editAria')} title={$t('events.detail.editAria')} disabled={busy} onclick={() => (editing = true)} />
-    {/if}
+    <div class="event-detail-topbar-actions">
+      <button type="button" class="btn-link" disabled={busy} onclick={() => void runExport(false)}>
+        {$t('events.detail.exportIcs')}
+      </button>
+      {#if event.canEdit && !cancelled}
+        <EditIconButton ariaLabel={$t('events.detail.editAria')} title={$t('events.detail.editAria')} disabled={busy} onclick={() => (editing = true)} />
+      {/if}
+    </div>
   </div>
+
+  {#if confirmOfflineExport}
+    <div class="event-detail-warn" role="alertdialog" aria-labelledby="event-ics-warn">
+      <p id="event-ics-warn">{$t('events.detail.offlineWarn')}</p>
+      <div class="event-detail-warn-actions">
+        <button type="button" onclick={() => (confirmOfflineExport = false)}>{$t('events.detail.offlineWarnCancel')}</button>
+        <button type="button" class="primary" disabled={exporting} onclick={() => void runExport(true)}>
+          {$t('events.detail.offlineWarnConfirm')}
+        </button>
+      </div>
+    </div>
+  {/if}
 
   <div class="event-detail-card">
     <div class="event-detail-title-row">
@@ -496,6 +538,35 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
+  }
+
+  .event-detail-topbar-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .event-detail-warn {
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    padding: 12px;
+    background: var(--bg-elevated);
+    color: var(--text-primary);
+  }
+
+  .event-detail-warn-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .event-detail-warn-actions .primary {
+    background: var(--brand);
+    color: var(--on-brand);
+    border: none;
+    border-radius: 8px;
+    padding: 6px 10px;
+    cursor: pointer;
   }
 
   .event-detail-back {

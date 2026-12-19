@@ -26,6 +26,7 @@ describe('squadRecordErrorMessage', () => {
       'squad_event_invalid_time',
       'squad_event_invalid_place',
       'squad_event_invalid_series',
+      'squad_event_following_kind_locked',
       'squad_doc_add_restricted',
       'squad_doc_not_found',
       'squad_doc_not_editable',

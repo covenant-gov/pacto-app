@@ -32,6 +32,7 @@ import {
   openAccountProfile,
   openAccountSettings,
   openCatchUpFullView,
+  openMyCalendar,
   showMembersPanel,
   lastOpenedSquadId,
   lastOpenedChannelId,
@@ -327,6 +328,17 @@ describe('navigation', () => {
     expect(get(catchUpDrawerOpen)).toBe(false);
     expect(get(activeView)).toBe('catch-up');
     expect(TOP_NAV_SPACES).not.toContain('catchup');
+  });
+
+  it('openMyCalendar closes the drawer and is not a top-nav space', () => {
+    catchUpDrawerOpen.set(true);
+    activeChannelId.set('ch-1');
+    activeView.set('hub');
+    openMyCalendar();
+    expect(get(catchUpDrawerOpen)).toBe(false);
+    expect(get(activeView)).toBe('calendar');
+    expect(get(activeChannelId)).toBe(null);
+    expect(TOP_NAV_SPACES).not.toContain('calendar');
   });
 
   it('consumeProfileUsernameFocus only returns true once per bump', () => {

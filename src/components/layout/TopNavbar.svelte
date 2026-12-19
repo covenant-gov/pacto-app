@@ -1,6 +1,7 @@
 <script lang="ts">
   import AvatarMenu from './AvatarMenu.svelte';
   import CatchUpBell from './CatchUpBell.svelte';
+  import CalendarNavButton from '../calendar/CalendarNavButton.svelte';
   import CommandPaletteButton from './CommandPaletteButton.svelte';
   import SpaceSwitcher from './SpaceSwitcher.svelte';
   import TopBarBreadcrumb from './TopBarBreadcrumb.svelte';
@@ -45,6 +46,7 @@
   </div>
   <div class="top-navbar-end">
     <TorStatusIndicator />
+    <CalendarNavButton />
     <CatchUpBell />
     <AvatarMenu />
   </div>

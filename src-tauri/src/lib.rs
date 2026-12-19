@@ -85,6 +85,7 @@ mod sticker_pack;
 
 mod squad_doc;
 mod squad_event;
+mod squad_event_ics;
 mod squad_event_reminders;
 mod squad_event_time;
 mod squad_gov_replica;
@@ -1470,11 +1471,14 @@ pub fn run() {
             dashboard_poll::send_dashboard_poll_vote,
             dashboard_poll::republish_squad_tools,
             squad_event::list_squad_events,
+            squad_event::list_my_calendar_events,
             squad_event::send_squad_event_create,
             squad_event::send_squad_event_series,
             squad_event::send_squad_event_update,
+            squad_event::send_squad_event_update_following,
             squad_event::send_squad_event_cancel,
             squad_event::send_squad_event_rsvp,
+            squad_event::export_squad_events_ics,
             squad_doc::list_squad_docs,
             squad_doc::send_squad_doc_add,
             squad_doc::send_squad_doc_update,

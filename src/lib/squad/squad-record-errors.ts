@@ -13,6 +13,7 @@ const KEY_BY_CODE: Record<string, string> = {
   squad_event_invalid_time: 'errors.squadRecords.eventInvalidTime',
   squad_event_invalid_place: 'errors.squadRecords.eventInvalidPlace',
   squad_event_invalid_series: 'errors.squadRecords.eventInvalidSeries',
+  squad_event_following_kind_locked: 'errors.squadRecords.eventFollowingKindLocked',
   squad_doc_add_restricted: 'errors.squadRecords.docAddRestricted',
   squad_doc_not_found: 'errors.squadRecords.docNotFound',
   squad_doc_not_editable: 'errors.squadRecords.docNotEditable',

@@ -39,6 +39,7 @@ A shared vocabulary for humans and coding agents working on Pacto. Terms are ord
 | Term | Definition |
 |------|------------|
 | **Catch up** | Cross-squad surface listing items the member missed. Indexes items whose canonical home is elsewhere; never a second store of record. |
+| **My calendar** | Cross-squad week/month index of local squad-event replicas. Like Catch up: an index, never a second store of record; no hosted feed URL. |
 | **Notification level** | Per-chat setting with three values: `All messages`, `Mentions only` (default), `Nothing`. Replaces a binary mute toggle. |
 | **Interrupt / Record / Passive** | Severity tiers. Interrupt fires an OS banner and sound; Record is silent but counted and reviewable; Passive renders inline and never counts. |
 

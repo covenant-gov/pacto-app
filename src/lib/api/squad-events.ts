@@ -84,6 +84,11 @@ export async function listSquadEvents(parentId: string): Promise<SquadEventDto[]
   return await invoke<SquadEventDto[]>('list_squad_events', { parentId });
 }
 
+/** Cross-parent calendar index for the unlocked account (local replica only). */
+export async function listMyCalendarEvents(): Promise<SquadEventDto[]> {
+  return await invoke<SquadEventDto[]>('list_my_calendar_events');
+}
+
 /** One meeting: a single announcements card. `eventId` is minted by the caller so a retry reuses it. */
 export async function sendSquadEventCreate(params: {
   mlsGroupId: string;
@@ -113,6 +118,28 @@ export async function sendSquadEventUpdate(params: {
   event: SquadEventInput;
 }): Promise<void> {
   await invoke('send_squad_event_update', params);
+}
+
+/** Series edit: this occurrence and every later active mate (same series + parent). */
+export async function sendSquadEventUpdateFollowing(params: {
+  mlsGroupId: string;
+  parentId: string;
+  eventId: string;
+  event: SquadEventInput;
+}): Promise<void> {
+  await invoke('send_squad_event_update_following', params);
+}
+
+/**
+ * Write selected events to Downloads as `.ics`.
+ * Returns the basename written. Offline addresses require `includeLocations: true`
+ * (otherwise the backend returns `ics_offline_location_confirm`).
+ */
+export async function exportSquadEventsIcs(params: {
+  eventIds: string[];
+  includeLocations: boolean;
+}): Promise<string> {
+  return await invoke<string>('export_squad_events_ics', params);
 }
 
 export async function sendSquadEventCancel(params: {

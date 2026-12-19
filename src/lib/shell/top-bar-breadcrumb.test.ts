@@ -18,6 +18,7 @@ const labels: TopBarBreadcrumbLabels = {
   squads: 'Squads',
   commons: 'Commons',
   catchUp: 'Catch up',
+  calendar: 'My calendar',
 };
 
 describe('buildTopBarBreadcrumb', () => {
@@ -133,6 +134,7 @@ describe('buildTopBarBreadcrumb', () => {
       'Security & Backup',
     ]);
     expect(buildTopBarBreadcrumb({ ...base, view: 'catch-up', destination: null })).toEqual(['Catch up']);
+    expect(buildTopBarBreadcrumb({ ...base, view: 'calendar', destination: null })).toEqual(['My calendar']);
   });
 
   it('keeps the last crumb when the window is narrow', () => {
