@@ -18,7 +18,7 @@ Nostr `ConnectionMode` directly. See §6 for what this deliberately does
 **not** cover.
 
 ```text
-reqwest call sites (blossom, net, image_cache, klipy, whisper)
+reqwest call sites (blossom, net, image_cache, klipy, whisper, squad_doc_fetch)
 Nostr relay pool
                     \
                      -> net_transport::http_client_builder() / nostr_connection_mode()
@@ -48,9 +48,10 @@ evm/rpc/provider.rs (alloy JSON-RPC providers)
   see §2.
 
 Every previously ad-hoc `reqwest::Client::builder()` / `::new()` call site
-(`blossom.rs`, `net.rs`, `image_cache.rs`, `klipy.rs`, `whisper.rs`) now
-goes through `http_client_builder()` and propagates its error instead of
-silently building an unproxied client on failure. The Nostr relay pool goes
+(`blossom.rs`, `net.rs`, `image_cache.rs`, `klipy.rs`, `whisper.rs`,
+`squad_doc_fetch.rs`) now goes through `http_client_builder()` and
+propagates its error instead of silently building an unproxied client on
+failure. The Nostr relay pool goes
 through `nostr_connection_mode()` via `async-wsocket`'s `socks` feature —
 not `nostr_sdk`'s own separate embedded-Tor feature, so there is exactly
 one Arti client instance and one circuit pool for the whole app, never two.
