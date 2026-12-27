@@ -2,8 +2,8 @@
 
 `src-tauri/target` grows without bound on a debug checkout. Reclaim it
 periodically; nothing in the build deletes superseded artifacts for you.
-Common desktop-dev Make entrypoints refuse to start when the tree exceeds a
-documented cap (see [Auto size gate](#auto-size-gate)).
+Most desktop-dev Make entrypoints refuse to start when the tree exceeds a
+documented cap. Isolated launches reclaim first (see [Auto size gate](#auto-size-gate)).
 
 ## Why it grows
 
@@ -33,14 +33,25 @@ metadata-only set of their own.
 
 ## Auto size gate
 
-These targets call `make check-cargo-cap` before launching the app:
+These targets call `make check-cargo-cap` before launching the app and
+**refuse** when the tree is over the cap:
 
-`dev`, `dev-isolated` (`pnpm tauri:dev:iso`), `dev-sandbox` (and
-fresh/seeded via that path), `dev-sandbox-pair`, `dev-account`, `dev-buddy`,
-`dev-world`.
+`dev` on `main`, `dev-sandbox` (and fresh/seeded via that path),
+`dev-sandbox-pair`, `dev-account`, `dev-buddy`, `dev-world`.
 
-Default cap is **25 GiB** (`CARGO_TARGET_CAP_GB`). Over the cap the script
-prints the path, size, and reclaim hints, then exits non-zero.
+`dev-isolated` (`pnpm tauri:dev:iso`) calls `make ensure-cargo-cap` instead.
+Under the cap it launches as usual. Over the cap it LRU-reclaims with the
+same `cargo sweep --maxsize` path as `make cap-cargo`, then remeasures.
+Launch continues only if the tree is then under the cap. Missing
+`cargo-sweep`, or a live working set that still exceeds the cap after
+reclaim, refuses with the same hints as `check-cargo-cap`. Isolated app
+data under `test_fixtures/` is not wiped.
+
+On a non-`main` branch, `make dev` delegates to `dev-isolated`, so it gets
+the same auto-reclaim.
+
+Default cap is **25 GiB** (`CARGO_TARGET_CAP_GB`). Over the cap, refuse
+paths print the path, size, and reclaim hints, then exit non-zero.
 
 | Override | Effect |
 |----------|--------|
@@ -50,13 +61,14 @@ prints the path, size, and reclaim hints, then exits non-zero.
 Bare `pnpm tauri:dev` and IDE/rust-analyzer Cargo builds do **not** run this
 gate.
 
-Regression checks for `check` / `cap`: `node --test scripts/cargo-target-clean.test.mjs`.
+Regression checks for `check` / `cap` / `ensure`: `node --test scripts/cargo-target-clean.test.mjs`.
 
 ## Reclaiming space
 
 | Command | Effect |
 |---------|--------|
 | `make check-cargo-cap` | Refuse (exit 1) if the target exceeds `CARGO_TARGET_CAP_GB` |
+| `make ensure-cargo-cap` | If over cap, LRU-reclaim then refuse if still over. Used by `dev-isolated`. Needs cargo-sweep to reclaim. |
 | `make cap-cargo` / `pnpm cap:cargo` | `cargo sweep --maxsize` down to `CARGO_TARGET_CAP_GB` (default 25). Needs cargo-sweep. |
 | `make clean-cargo` / `pnpm clean:cargo` | Runs `cargo clean` on `src-tauri`. Frees everything; the next build is a full rebuild. |
 | `make sweep-cargo` / `pnpm sweep:cargo [DAYS]` | Runs `cargo sweep --time DAYS` (default 7). Keeps what recent builds used. Change the window with `CARGO_SWEEP_DAYS=14 make sweep-cargo`. |
