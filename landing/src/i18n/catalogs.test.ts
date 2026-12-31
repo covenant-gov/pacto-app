@@ -829,6 +829,120 @@ describe('v2 comparison copy', () => {
   });
 });
 
+const USE_CASES_JARGON =
+  /\bMLS\b|NIP-17|\bE2E\b|\bAztec\b|\bblockchain\b|\bcrypto\b|on-chain|coming soon/i;
+
+function useCasesCatalog(locale: Locale) {
+  const { home } = getMessages(locale);
+  return {
+    useCasesKicker: home.useCasesKicker,
+    useCasesH2: home.useCasesH2,
+    useCasesLede: home.useCasesLede,
+    useCasesCards: home.useCasesCards,
+    partnersTitle: home.partnersTitle,
+    partnersRaidGuildName: home.partnersRaidGuildName,
+    partnersSuperBenefitName: home.partnersSuperBenefitName,
+    partnersDao: home.partnersDao,
+    partnersBuiltBy: home.partnersBuiltBy,
+    partnersBody: home.partnersBody,
+  };
+}
+
+describe('v2 use cases and partners', () => {
+  it('locks English use-case and partner copy', () => {
+    const catalog = useCasesCatalog('en');
+    expect(catalog.useCasesKicker).toBe('Use cases');
+    expect(catalog.useCasesH2).toBe('Built for organizations that cannot afford a single point of failure.');
+    expect(catalog.useCasesLede).toBe(
+      'Illustrative scenes showing how member-run groups combine private rooms, enforceable roles, and shared funds in one app.',
+    );
+    expect(catalog.useCasesCards).toHaveLength(4);
+    expect(catalog.useCasesCards[0]).toEqual({
+      tag: 'Illustrative · Labor or tenant union',
+      h3: 'Chapter organizing and a shared defense fund',
+      body: 'Organizers coordinate workplace or building actions in end-to-end encrypted channels, rotate stewards by majority vote, and release strike or legal-aid funds only when multiple elected officers approve.',
+      meta: 'Encrypted squads · Recallable stewards · Multi-approval treasury',
+    });
+    expect(catalog.useCasesCards[1].tag).toBe('Illustrative · Cooperative');
+    expect(catalog.useCasesCards[2].tag).toBe('Illustrative · Campaign with chapters');
+    expect(catalog.useCasesCards[3].tag).toBe('Illustrative · Journalist network');
+    expect(catalog.useCasesCards[3].meta).toBe(
+      'Encrypted file sharing · No central admin · Swappable relays',
+    );
+    expect(catalog.partnersTitle).toBe('Partners');
+    expect(`${catalog.partnersRaidGuildName} ${catalog.partnersDao}`).toBe('RaidGuild DAO');
+    expect(`${catalog.partnersSuperBenefitName} ${catalog.partnersDao}`).toBe('SuperBenefit DAO');
+    expect(catalog.partnersBuiltBy).toBe('Built by DAOists');
+    expect(catalog.partnersBody).toBe(
+      'Pacto draws on a decade of running DAOs and learning where online self-governance falls short. We build it, and we organize on it.',
+    );
+  });
+
+  it('locks Spanish use-case and partner copy', () => {
+    const catalog = useCasesCatalog('es');
+    expect(catalog.useCasesKicker).toBe('Casos de uso');
+    expect(catalog.useCasesH2).toBe(
+      'Pensada para organizaciones que no pueden permitirse un punto único de falla.',
+    );
+    expect(catalog.useCasesLede).toBe(
+      'Escenarios ilustrativos de cómo grupos autogestionados combinan salas privadas, roles verificables y fondos compartidos en una sola aplicación.',
+    );
+    expect(catalog.useCasesCards).toHaveLength(4);
+    expect(catalog.useCasesCards[0].tag).toBe('Ilustrativo · Sindicato o unión de inquilinos');
+    expect(catalog.useCasesCards[1].tag).toBe('Ilustrativo · Cooperativa');
+    expect(catalog.useCasesCards[2].tag).toBe('Ilustrativo · Campaña con capítulos');
+    expect(catalog.useCasesCards[2].body).toBe(
+      'Cada ciudad opera su propia escuadra mientras pares aliados conectan a los delegados de cada capítulo. Si un repetidor sufre bloqueos o presiones, cambian a otro sin perder cuentas ni historial.',
+    );
+    expect(catalog.useCasesCards[3].tag).toBe('Ilustrativo · Red de periodistas');
+    expect(catalog.partnersTitle).toBe('Aliados');
+    expect(catalog.partnersBuiltBy).toBe('Hecho por DAOístas');
+    expect(catalog.partnersBody).toBe(
+      'Pacto nace de una década operando DAO y aprendiendo dónde falla la autogobernanza en línea. Lo construimos y nos organizamos en él.',
+    );
+  });
+
+  it('renders four use-case cards and linked partner wordmarks', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const useCases = readFileSync(join(here, '../components/UseCases.astro'), 'utf8');
+    const partners = readFileSync(join(here, '../components/Partners.astro'), 'utf8');
+    const home = readFileSync(join(here, '../components/pages/HomePage.astro'), 'utf8');
+    expect(useCases).toMatch(/id="use-cases"/);
+    expect(useCases).toMatch(/id="use-cases-title"/);
+    expect(useCases).toMatch(/class="band--usecases"/);
+    expect(useCases).toMatch(/class="wrap"/);
+    expect(useCases).toMatch(/class="uc-grid"/);
+    expect(useCases).toMatch(/class="uc-card"/);
+    expect(useCases).toMatch(/class="uc-meta"/);
+    expect(useCases).toMatch(/home\.useCasesCards\.map/);
+    expect(partners).toMatch(/id="partners"/);
+    expect(partners).toMatch(/id="partners-title"/);
+    expect(partners).toMatch(/aria-labelledby="partners-title"/);
+    expect(partners).toMatch(/https:\/\/www\.raidguild\.org\//);
+    expect(partners).toMatch(/https:\/\/superbenefit\.org\//);
+    expect(partners).toMatch(/rel="noopener"/);
+    expect(partners).toMatch(/target="_blank"/);
+    expect(partners).toMatch(/home\.partnersBuiltBy/);
+    expect(partners).not.toMatch(/<a[^>]*>\s*\{home\.partnersBuiltBy\}/);
+    expect(partners).not.toMatch(/<img|logo/i);
+    expect(useCases).not.toMatch(/<img|logo/i);
+    expect(home).toMatch(/<UseCases /);
+    expect(home).toMatch(/<Partners /);
+    for (const locale of LOCALES) {
+      expect(useCasesCatalog(locale).useCasesCards, locale).toHaveLength(4);
+    }
+  });
+
+  it('keeps protocol jargon out of use cases and partners copy', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    expect(readFileSync(join(here, '../components/UseCases.astro'), 'utf8')).not.toMatch(USE_CASES_JARGON);
+    expect(readFileSync(join(here, '../components/Partners.astro'), 'utf8')).not.toMatch(USE_CASES_JARGON);
+    for (const locale of LOCALES) {
+      expect(JSON.stringify(useCasesCatalog(locale)), locale).not.toMatch(USE_CASES_JARGON);
+    }
+  });
+});
+
 describe('v2 platform and mocks', () => {
   it.each(LOCALES)('%s keeps platform and mocks catalogs', (locale) => {
     expect(getMessages(locale).platform.getPactoFor).toBeTruthy();

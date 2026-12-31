@@ -1,0 +1,29 @@
+---
+import type { LandingMessages } from '../i18n/types';
+
+interface Props {
+  home: LandingMessages['home'];
+}
+
+const { home } = Astro.props;
+---
+
+<section class="band--usecases" id="use-cases" aria-labelledby="use-cases-title">
+  <div class="wrap">
+    <p class="kicker">{home.useCasesKicker}</p>
+    <h2 id="use-cases-title">{home.useCasesH2}</h2>
+    <p class="lede">{home.useCasesLede}</p>
+    <div class="uc-grid">
+      {home.useCasesCards.map((card) => (
+        <article class="uc-card">
+          <div>
+            <p class="uc-tag">{card.tag}</p>
+            <h3>{card.h3}</h3>
+            <p>{card.body}</p>
+          </div>
+          <div class="uc-meta">{card.meta}</div>
+        </article>
+      ))}
+    </div>
+  </div>
+</section>

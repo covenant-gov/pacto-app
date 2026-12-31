@@ -170,6 +170,13 @@ export interface CompareNoteCopy {
   pacto?: boolean;
 }
 
+export interface UseCaseCardCopy {
+  tag: string;
+  h3: string;
+  body: string;
+  meta: string;
+}
+
 export interface LandingMessages {
   locale: Locale;
   langSwitch: {
@@ -350,7 +357,14 @@ export interface LandingMessages {
     compareNotes: [CompareNoteCopy, CompareNoteCopy, CompareNoteCopy, CompareNoteCopy, CompareNoteCopy];
     useCasesKicker: string;
     useCasesH2: string;
+    useCasesLede: string;
+    useCasesCards: [UseCaseCardCopy, UseCaseCardCopy, UseCaseCardCopy, UseCaseCardCopy];
     partnersTitle: string;
+    partnersRaidGuildName: string;
+    partnersSuperBenefitName: string;
+    partnersDao: string;
+    partnersBuiltBy: string;
+    partnersBody: string;
     verifyKicker: string;
     verifyH2: string;
     downloadKicker: string;

@@ -460,7 +460,41 @@ export const es = {
     ],
     useCasesKicker: 'Casos de uso',
     useCasesH2: 'Pensada para organizaciones que no pueden permitirse un punto único de falla.',
+    useCasesLede:
+      'Escenarios ilustrativos de cómo grupos autogestionados combinan salas privadas, roles verificables y fondos compartidos en una sola aplicación.',
+    useCasesCards: [
+      {
+        tag: 'Ilustrativo · Sindicato o unión de inquilinos',
+        h3: 'Organización por capítulos y fondo común de defensa',
+        body: 'Quienes organizan coordinan acciones laborales o de vivienda en canales cifrados de extremo a extremo, rotan representantes por mayoría y liberan fondos de huelga o defensa legal solo cuando aprueban varios cargos electos.',
+        meta: 'Escuadras cifradas · Representantes revocables · Tesorería de aprobación múltiple',
+      },
+      {
+        tag: 'Ilustrativo · Cooperativa',
+        h3: 'Votaciones, presupuestos compartidos y salas por rol',
+        body: 'Las personas socias deliberan en canales privados, aprueban presupuestos y políticas con conteos verificables en un registro público y gestionan pagos de aprobación múltiple en la misma aplicación de escritorio.',
+        meta: 'Propuestas formales · Conteos en registro público · Finanzas compartidas',
+      },
+      {
+        tag: 'Ilustrativo · Campaña con capítulos',
+        h3: 'Autonomía local sin una sede central que allanar',
+        body: 'Cada ciudad opera su propia escuadra mientras pares aliados conectan a los delegados de cada capítulo. Si un repetidor sufre bloqueos o presiones, cambian a otro sin perder cuentas ni historial.',
+        meta: 'Pares de escuadras · Repetidores intercambiables · Llaves en el dispositivo',
+      },
+      {
+        tag: 'Ilustrativo · Red de periodistas',
+        h3: 'Salas de redacción protegidas y repetidores independientes',
+        body: 'Periodistas y editores comparten borradores y archivos cifrados en salas que ningún dueño de plataforma ni administrador de servidor puede leer, incautar ni cerrar de la noche a la mañana.',
+        meta: 'Archivos cifrados · Sin administrador central · Repetidores intercambiables',
+      },
+    ],
     partnersTitle: 'Aliados',
+    partnersRaidGuildName: 'RaidGuild',
+    partnersSuperBenefitName: 'SuperBenefit',
+    partnersDao: 'DAO',
+    partnersBuiltBy: 'Hecho por DAOístas',
+    partnersBody:
+      'Pacto nace de una década operando DAO y aprendiendo dónde falla la autogobernanza en línea. Lo construimos y nos organizamos en él.',
     verifyKicker: 'Verificación',
     verifyH2: 'Cada afirmación tiene una forma de comprobarse.',
     downloadKicker: 'Empieza hoy',

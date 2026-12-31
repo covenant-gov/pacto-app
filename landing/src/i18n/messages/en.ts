@@ -447,7 +447,41 @@ export const en = {
     ],
     useCasesKicker: 'Use cases',
     useCasesH2: 'Built for organizations that cannot afford a single point of failure.',
+    useCasesLede:
+      'Illustrative scenes showing how member-run groups combine private rooms, enforceable roles, and shared funds in one app.',
+    useCasesCards: [
+      {
+        tag: 'Illustrative · Labor or tenant union',
+        h3: 'Chapter organizing and a shared defense fund',
+        body: 'Organizers coordinate workplace or building actions in end-to-end encrypted channels, rotate stewards by majority vote, and release strike or legal-aid funds only when multiple elected officers approve.',
+        meta: 'Encrypted squads · Recallable stewards · Multi-approval treasury',
+      },
+      {
+        tag: 'Illustrative · Cooperative',
+        h3: 'Member votes, shared budgets, and role-gated rooms',
+        body: 'Worker-owners deliberate in private channels, pass budget and policy proposals with recountable tallies on a public ledger, and manage multi-approval disbursements in the same desktop app.',
+        meta: 'Formal proposals · Public ledger tallies · Shared finance',
+      },
+      {
+        tag: 'Illustrative · Campaign with chapters',
+        h3: 'Local autonomy without a central headquarters to raid',
+        body: 'Each city runs its own squad while partner pairs link chapter delegates. If a relay is blocked or pressured, chapters switch to other relays without losing accounts or message history.',
+        meta: 'Squad pairs · Swappable relays · Keys on devices',
+      },
+      {
+        tag: 'Illustrative · Journalist network',
+        h3: 'Protected newsroom channels and independent relays',
+        body: 'Reporters and editors share encrypted drafts and source files across rooms that no platform owner or single server admin can read, seize, or shut down overnight.',
+        meta: 'Encrypted file sharing · No central admin · Swappable relays',
+      },
+    ],
     partnersTitle: 'Partners',
+    partnersRaidGuildName: 'RaidGuild',
+    partnersSuperBenefitName: 'SuperBenefit',
+    partnersDao: 'DAO',
+    partnersBuiltBy: 'Built by DAOists',
+    partnersBody:
+      'Pacto draws on a decade of running DAOs and learning where online self-governance falls short. We build it, and we organize on it.',
     verifyKicker: 'Verification',
     verifyH2: 'Every claim has a way to check it.',
     downloadKicker: 'Get started',

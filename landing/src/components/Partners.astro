@@ -1,0 +1,35 @@
+---
+import type { LandingMessages } from '../i18n/types';
+
+interface Props {
+  home: LandingMessages['home'];
+}
+
+const { home } = Astro.props;
+const raidGuildHref = 'https://www.raidguild.org/';
+const superBenefitHref = 'https://superbenefit.org/';
+---
+
+<section class="partners" id="partners" aria-labelledby="partners-title">
+  <div class="wrap partners-grid">
+    <div class="partners-list">
+      <h2 id="partners-title">{home.partnersTitle}</h2>
+      <ul>
+        <li>
+          <a href={raidGuildHref} target="_blank" rel="noopener">
+            {home.partnersRaidGuildName} <span>{home.partnersDao}</span>
+          </a>
+        </li>
+        <li>
+          <a href={superBenefitHref} target="_blank" rel="noopener">
+            {home.partnersSuperBenefitName} <span>{home.partnersDao}</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+    <div class="partners-builder">
+      <h3>{home.partnersBuiltBy}</h3>
+      <p>{home.partnersBody}</p>
+    </div>
+  </div>
+</section>
