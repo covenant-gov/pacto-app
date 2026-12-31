@@ -138,6 +138,7 @@ describe('v2 home copy', () => {
       join(here, '../components/pages/HomePage.astro'),
       join(here, '../components/Hero.astro'),
       join(here, '../components/ProblemPlaceholder.astro'),
+      join(here, '../components/Features.astro'),
     ];
     for (const file of files) {
       const source = readFileSync(file, 'utf8');
@@ -157,6 +158,256 @@ describe('v2 home copy', () => {
     expect(home).toMatch(/id="downloadPrimaryBtn"/);
     expect(home).toMatch(/js-download-btn/);
     expect(home).toMatch(/<Hero /);
+    expect(home).toMatch(/<Features /);
+  });
+});
+
+const FEATURE_JARGON =
+  /\bMLS\b|NIP-17|AES-256-GCM|\bBlossom\b|\bE2E\b|\bblockchain\b|\bcrypto\b|on-chain|coming soon/i;
+
+const FEATURE_MOCKS = [
+  'OrganizeMock.astro',
+  'CommunicateMock.astro',
+  'FilesMock.astro',
+  'GovernMock.astro',
+  'FinanceMock.astro',
+  'CommonsMock.astro',
+] as const;
+
+function featureCatalog(locale: Locale) {
+  const { home, mocks } = getMessages(locale);
+  return {
+    featuresKicker: home.featuresKicker,
+    featuresH2: home.featuresH2,
+    featuresLede: home.featuresLede,
+    organize: {
+      kicker: home.featuresOrganizeKicker,
+      h3: home.featuresOrganizeH3,
+      body: home.featuresOrganizeBody,
+      facts: home.featuresOrganizeFacts,
+    },
+    communicate: {
+      kicker: home.featuresCommunicateKicker,
+      h3: home.featuresCommunicateH3,
+      body: home.featuresCommunicateBody,
+      facts: home.featuresCommunicateFacts,
+    },
+    files: {
+      kicker: home.featuresFilesKicker,
+      h3: home.featuresFilesH3,
+      body: home.featuresFilesBody,
+      facts: home.featuresFilesFacts,
+    },
+    govern: {
+      kicker: home.featuresGovernKicker,
+      h3: home.featuresGovernH3,
+      body: home.featuresGovernBody,
+      facts: home.featuresGovernFacts,
+    },
+    finance: {
+      kicker: home.featuresFinanceKicker,
+      h3: home.featuresFinanceH3,
+      body: home.featuresFinanceBody,
+      facts: home.featuresFinanceFacts,
+    },
+    commons: {
+      kicker: home.featuresCommonsKicker,
+      h3: home.featuresCommonsH3,
+      body: home.featuresCommonsBody,
+      facts: home.featuresCommonsFacts,
+    },
+    mocks: {
+      organize: mocks.organize,
+      communicate: mocks.communicate,
+      files: mocks.files,
+      govern: mocks.govern,
+      finance: mocks.finance,
+      commons: mocks.commons,
+    },
+  };
+}
+
+describe('v2 feature tour copy', () => {
+  it('locks English feature copy', () => {
+    const { home } = getMessages('en');
+    expect(home.featuresKicker).toBe('Features');
+    expect(home.featuresH2).toBe('Everything an organization needs in one desktop app.');
+    expect(home.featuresLede).toBe(
+      'Built for chapters, committees, and partner coalitions — without handing control to a workspace owner.',
+    );
+    expect(home.featuresOrganizeKicker).toBe('01 · Organize');
+    expect(home.featuresOrganizeH3).toBe('Squads, channels, and replaceable roles.');
+    expect(home.featuresOrganizeBody).toBe(
+      "Structure chapters, committees, and cross-organization pairs with dedicated channels and announcements. Roles come from the group's governance, not from whoever created the room.",
+    );
+    expect(home.featuresOrganizeFacts).toEqual([
+      'Squads & partner pairs',
+      'Announcements & channels',
+      'Recallable officer roles',
+    ]);
+    expect(home.featuresCommunicateKicker).toBe('02 · Communicate');
+    expect(home.featuresCommunicateH3).toBe('Encrypted group chat and direct messages.');
+    expect(home.featuresCommunicateBody).toBe(
+      "Squad channels use end-to-end encryption with keys kept on members' devices, and direct messages hide who sent them from relays. Messages route across independent relays your group can swap anytime.",
+    );
+    expect(home.featuresCommunicateFacts).toEqual([
+      'Encrypted group chat',
+      'Sender-hidden DMs',
+      'Swappable message relays',
+    ]);
+    expect(home.featuresFilesKicker).toBe('03 · Share files');
+    expect(home.featuresFilesH3).toBe('Encrypted files, never readable by the host.');
+    expect(home.featuresFilesBody).toBe(
+      'Drop briefs, flyers, and photos straight into channels or direct messages. Each file is encrypted with a fresh key on your machine before it ever touches a media host, so the server stores only files it cannot read.',
+    );
+    expect(home.featuresFilesFacts).toEqual([
+      'Separate key for each file',
+      'Works in channels & DMs',
+      'Independent file hosts',
+    ]);
+    expect(home.featuresGovernKicker).toBe('04 · Govern');
+    expect(home.featuresGovernH3).toBe('Proposals, votes, and recalls on the record.');
+    expect(home.featuresGovernBody).toBe(
+      'Keep deliberation in encrypted chat and turn decisions into formal proposals with quorums and deadlines. Every vote tally settles on a public distributed ledger so any member — including those who lost — can recount it.',
+    );
+    expect(home.featuresGovernFacts).toEqual([
+      'Quorums & deadlines',
+      'Majority or council rules',
+      'Recountable tallies',
+    ]);
+    expect(home.featuresFinanceKicker).toBe('05 · Finance');
+    expect(home.featuresFinanceH3).toBe('Shared treasury with multi-member approval.');
+    expect(home.featuresFinanceBody).toBe(
+      'Hold group funds in a multi-signature account that only moves when the required members approve. No bank can freeze it alone, no single treasurer can drain it, and members can check balances in the app.',
+    );
+    expect(home.featuresFinanceFacts).toEqual([
+      'Multi-approval account',
+      'No single custodian',
+      'Sponsored member fees',
+    ]);
+    expect(home.featuresCommonsKicker).toBe('06 · Commons');
+    expect(home.featuresCommonsH3).toBe(
+      'Coordinate in the open without exposing your private rooms.',
+    );
+    expect(home.featuresCommonsBody).toBe(
+      'Commons is a public, unencrypted square where allied organizations post time-limited broadcasts and find each other by topic. Turning Commons on for a squad publishes a discovery card while keeping your private channels closed and encrypted.',
+    );
+    expect(home.featuresCommonsFacts).toEqual([
+      'Public & unencrypted by design',
+      'Opt-in squad broadcasts',
+      'Private rooms stay sealed',
+    ]);
+  });
+
+  it('locks Spanish feature copy', () => {
+    const { home } = getMessages('es');
+    expect(home.featuresKicker).toBe('Funciones');
+    expect(home.featuresH2).toBe(
+      'Todo lo que necesita una organización en una sola aplicación de escritorio.',
+    );
+    expect(home.featuresLede).toBe(
+      'Pensada para capítulos, comités y coaliciones aliadas, sin entregar el control al dueño de un espacio de trabajo.',
+    );
+    expect(home.featuresOrganizeKicker).toBe('01 · Organizar');
+    expect(home.featuresOrganizeH3).toBe('Escuadras, canales y roles reemplazables.');
+    expect(home.featuresOrganizeBody).toBe(
+      'Organiza capítulos, comités y alianzas entre organizaciones con canales dedicados y anuncios. Los roles nacen de la gobernanza del grupo, no de quien creó la sala.',
+    );
+    expect(home.featuresOrganizeFacts).toEqual([
+      'Escuadras y pares aliados',
+      'Anuncios y canales',
+      'Roles revocables',
+    ]);
+    expect(home.featuresCommunicateKicker).toBe('02 · Comunicar');
+    expect(home.featuresCommunicateH3).toBe('Chat grupal y mensajes directos cifrados.');
+    expect(home.featuresCommunicateBody).toBe(
+      'Los canales de escuadra usan cifrado de extremo a extremo con llaves guardadas en el dispositivo de cada miembro, y los mensajes directos ocultan al remitente frente a los repetidores. Los mensajes viajan por repetidores independientes que el grupo puede cambiar en cualquier momento.',
+    );
+    expect(home.featuresCommunicateFacts).toEqual([
+      'Chat grupal cifrado',
+      'Mensajes directos con remitente oculto',
+      'Repetidores intercambiables',
+    ]);
+    expect(home.featuresFilesKicker).toBe('03 · Compartir archivos');
+    expect(home.featuresFilesH3).toBe('Archivos cifrados que el servidor nunca puede leer.');
+    expect(home.featuresFilesBody).toBe(
+      'Comparte informes, volantes y fotos en canales o mensajes directos. Cada archivo se cifra con una llave nueva en tu computador antes de subirlo, así el servidor solo guarda archivos que no puede leer.',
+    );
+    expect(home.featuresFilesFacts).toEqual([
+      'Una llave distinta por archivo',
+      'En canales y mensajes directos',
+      'Servidores de archivos independientes',
+    ]);
+    expect(home.featuresGovernKicker).toBe('04 · Gobernar');
+    expect(home.featuresGovernH3).toBe('Propuestas, votaciones y revocatorias verificables.');
+    expect(home.featuresGovernBody).toBe(
+      'Mantén el debate en el chat cifrado y convierte las decisiones en propuestas formales con cuórum y plazos. Cada conteo queda en un registro distribuido público para que cualquier miembro —incluso quien perdió— pueda volver a contarlo.',
+    );
+    expect(home.featuresGovernFacts).toEqual([
+      'Cuórum y plazos',
+      'Reglas de mayoría o consejo',
+      'Conteos verificables',
+    ]);
+    expect(home.featuresFinanceKicker).toBe('05 · Finanzas');
+    expect(home.featuresFinanceH3).toBe('Tesorería compartida con aprobación múltiple.');
+    expect(home.featuresFinanceBody).toBe(
+      'Guarda los fondos del grupo en una cuenta multifirma que solo se mueve cuando aprueban los miembros acordados. Ningún banco puede congelarla por su cuenta, ningún tesorero puede vaciarla solo y todos pueden consultar el saldo en la aplicación.',
+    );
+    expect(home.featuresFinanceFacts).toEqual([
+      'Cuenta de aprobación múltiple',
+      'Sin un único custodio',
+      'Comisiones patrocinadas para miembros',
+    ]);
+    expect(home.featuresCommonsKicker).toBe('06 · Plaza pública (Commons)');
+    expect(home.featuresCommonsH3).toBe('Coordina en abierto sin exponer tus salas privadas.');
+    expect(home.featuresCommonsBody).toBe(
+      'Commons es una plaza pública y sin cifrar donde organizaciones aliadas publican avisos temporales y se encuentran por temas. Activar Commons en una escuadra publica una tarjeta de descubrimiento mientras tus canales privados siguen cerrados y cifrados.',
+    );
+    expect(home.featuresCommonsFacts).toEqual([
+      'Público y sin cifrar por diseño',
+      'Avisos opcionales por escuadra',
+      'Salas privadas selladas',
+    ]);
+  });
+
+  it('renders six tour blocks and six feature mocks', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const features = readFileSync(join(here, '../components/Features.astro'), 'utf8');
+    expect(features).toMatch(/id="features"/);
+    expect(features).toMatch(/id="features-title"/);
+    expect(features).toMatch(/id="feature-commons"/);
+    expect(features.match(/class="tour-item(?: is-flip)?"/g)?.length).toBe(6);
+    expect(features.match(/class="tour-item is-flip"/g)?.length).toBe(3);
+    expect(features.match(/class="tour-facts"/g)?.length).toBe(6);
+    for (const mock of FEATURE_MOCKS) {
+      expect(features).toContain(mock.replace('.astro', ''));
+      const source = readFileSync(join(here, '../components/mocks', mock), 'utf8');
+      expect(source).toMatch(/class="mock-window"/);
+      expect(source).toMatch(/role="img"/);
+      expect(source).toMatch(/aria-label=\{m\.aria\}/);
+    }
+  });
+
+  it('marks Commons as public and unencrypted', () => {
+    expect(getMessages('en').mocks.commons.pill).toBe('PUBLIC · UNENCRYPTED');
+    expect(getMessages('es').mocks.commons.pill).toBe('PÚBLICO · SIN CIFRAR');
+    expect(getMessages('en').home.featuresCommonsBody).toMatch(/public, unencrypted/);
+    expect(getMessages('es').home.featuresCommonsBody).toMatch(/pública y sin cifrar/);
+    expect(getMessages('en').home.featuresCommonsFacts[0]).toBe('Public & unencrypted by design');
+  });
+
+  it('keeps protocol jargon and coming-soon labels out of the feature tour', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const sources = [
+      join(here, '../components/Features.astro'),
+      ...FEATURE_MOCKS.map((mock) => join(here, '../components/mocks', mock)),
+    ];
+    for (const file of sources) {
+      expect(readFileSync(file, 'utf8'), file).not.toMatch(FEATURE_JARGON);
+    }
+    for (const locale of LOCALES) {
+      expect(JSON.stringify(featureCatalog(locale)), locale).not.toMatch(FEATURE_JARGON);
+    }
   });
 });
 

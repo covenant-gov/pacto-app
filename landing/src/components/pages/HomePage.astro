@@ -1,5 +1,6 @@
 ---
 import Hero from '../Hero.astro';
+import Features from '../Features.astro';
 import ProblemPlaceholder from '../ProblemPlaceholder.astro';
 import SiteFooter from '../SiteFooter.astro';
 import { getMessages, type Locale } from '../../i18n';
@@ -18,12 +19,7 @@ const sourceHref = 'https://github.com/covenant-gov/pacto-app';
 <main id="main">
   <Hero locale={locale} home={home} />
   <ProblemPlaceholder home={home} />
-  <section id="features" aria-labelledby="features-title">
-    <div class="wrap">
-      <p class="kicker">{home.featuresKicker}</p>
-      <h2 id="features-title">{home.featuresH2}</h2>
-    </div>
-  </section>
+  <Features locale={locale} home={home} />
   <section class="band--sig" id="governance" aria-labelledby="governance-title">
     <div class="wrap">
       <p class="kicker">{home.govKicker}</p>

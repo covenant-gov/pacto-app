@@ -1,0 +1,44 @@
+---
+import { getMessages, type Locale } from '../../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const m = getMessages(locale).mocks.commons;
+---
+
+<div class="mock-window" role="img" aria-label={m.aria}>
+  <div class="mock-bar">
+    <div class="mock-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <span>{m.windowTitle}</span>
+    <span class="mock-pill mock-pill--muted">{m.pill}</span>
+  </div>
+  <div class="mk-pad">
+    <div class="mk-signers mk-signers--flush">
+      <span class="mk-chip is-signed">{m.tagHousing}</span>
+      <span class="mk-chip">{m.tagLabor}</span>
+      <span class="mk-chip">{m.tagLegal}</span>
+      <span class="mk-chip">{m.tagMutual}</span>
+    </div>
+    <div class="mk-role-row">
+      <div>
+        <div class="mk-role-name">{m.post1Name}</div>
+        <div class="mk-role-sub">{m.post1Body}</div>
+      </div>
+      <span class="mock-pill mock-pill--muted">{m.post1Ttl}</span>
+    </div>
+    <div class="mk-role-row mk-role-row--last">
+      <div>
+        <div class="mk-role-name">{m.post2Name}</div>
+        <div class="mk-role-sub">{m.post2Body}</div>
+      </div>
+      <span class="mock-pill mock-pill--muted">{m.post2Ttl}</span>
+    </div>
+    <div class="mock-input">
+      <span>{m.footer}</span>
+      <span class="mk-ok">{m.sealed}</span>
+    </div>
+  </div>
+</div>

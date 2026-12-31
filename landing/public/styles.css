@@ -515,6 +515,11 @@ h3 { font-size: 1.06rem; line-height: 1.3; letter-spacing: -0.02em; }
  margin-bottom: 14px;
 }
 .tour-copy p { margin: 0; color: var(--text-2); font-size: 0.98rem; max-width: 48ch; }
+.tour-copy .kicker {
+ margin: 0 0 14px;
+ font-size: 0.72rem;
+ color: var(--accent-text);
+}
 .tour-facts {
  list-style: none;
  margin: 18px 0 0;
@@ -597,6 +602,17 @@ h3 { font-size: 1.06rem; line-height: 1.3; letter-spacing: -0.02em; }
  color: #c4cddb;
 }
 .mk-chip.is-signed { border-color: rgba(61, 214, 140, 0.4); color: #3dd68c; background: rgba(61, 214, 140, 0.1); }
+.mk-grid-2 .mock-side { display: flex; }
+.mk-ok { color: #3dd68c; }
+.mk-for { color: #f2c230; }
+.mk-against { color: #f06d71; }
+.mk-prop-kicker { font-size: 0.68rem; color: #8590a1; }
+.mk-lbl { margin-bottom: 10px; }
+.mk-lbl--tight { margin-bottom: 4px; }
+.mk-lbl--row { margin-bottom: 6px; }
+.mk-role-row--last { margin-bottom: 0; }
+.mk-signers--flush { margin-top: 0; margin-bottom: 12px; }
+.mk-pad > .mock-input { margin-top: 14px; }
 
 /* ── Section 4: Signature (4a & 4b options) ───────────────────────────────── */
 .sig-head { max-width: 68ch; margin-bottom: 36px; }
@@ -916,6 +932,7 @@ h3 { font-size: 1.06rem; line-height: 1.3; letter-spacing: -0.02em; }
  .nav.is-open { display: flex; }
  .mock-app { grid-template-columns: 36px minmax(0, 1fr); }
  .mock-side { display: none; }
+ .mk-grid-2 .mock-side { display: flex; }
  .mk-grid-2, .live-app-body { grid-template-columns: 1fr; }
  .ledger li { grid-template-columns: 1fr; }
  .status { justify-self: start; }

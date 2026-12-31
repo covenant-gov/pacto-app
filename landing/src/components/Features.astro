@@ -1,39 +1,95 @@
 ---
+import type { Locale } from '../i18n';
 import type { LandingMessages } from '../i18n/types';
+import OrganizeMock from './mocks/OrganizeMock.astro';
+import CommunicateMock from './mocks/CommunicateMock.astro';
+import FilesMock from './mocks/FilesMock.astro';
+import GovernMock from './mocks/GovernMock.astro';
+import FinanceMock from './mocks/FinanceMock.astro';
+import CommonsMock from './mocks/CommonsMock.astro';
 
 interface Props {
+  locale: Locale;
   home: LandingMessages['home'];
 }
 
-const { home } = Astro.props;
+const { locale, home } = Astro.props;
 ---
 
-<section class="section" id="features" aria-labelledby="features-title">
-  <div class="container">
-    <div class="section-lead reveal">
-      <p class="eyebrow">{home.featuresEyebrow}</p>
-      <h2 class="display section-title" id="features-title">{home.featuresTitle}</h2>
+<section id="features" aria-labelledby="features-title">
+  <div class="wrap">
+    <div class="tour-head">
+      <p class="kicker">{home.featuresKicker}</p>
+      <h2 id="features-title">{home.featuresH2}</h2>
+      <p class="lede">{home.featuresLede}</p>
     </div>
-    <div class="features-media reveal">
-      <div class="video-placeholder" role="img" aria-label={home.featuresVideoAria}>
-        <span class="video-placeholder-play" aria-hidden="true">
-          <svg viewBox="0 0 72 72">
-            <circle cx="36" cy="36" r="34" fill="none" stroke="currentColor" stroke-width="2"></circle>
-            <path d="M30 24v24l20-12z" fill="currentColor"></path>
-          </svg>
-        </span>
-      </div>
-    </div>
-    <div class="feature-grid">
-      {
-        home.featureCards.map((f) => (
-          <article class="feature reveal">
-            <span class="feature-swatch" aria-hidden="true"></span>
-            <h3>{f.title}</h3>
-            <p>{f.body}</p>
-          </article>
-        ))
-      }
+    <div class="tour-list">
+      <article class="tour-item">
+        <OrganizeMock locale={locale} />
+        <div class="tour-copy">
+          <p class="kicker">{home.featuresOrganizeKicker}</p>
+          <h3>{home.featuresOrganizeH3}</h3>
+          <p>{home.featuresOrganizeBody}</p>
+          <ul class="tour-facts">
+            {home.featuresOrganizeFacts.map((fact) => <li>{fact}</li>)}
+          </ul>
+        </div>
+      </article>
+      <article class="tour-item is-flip">
+        <CommunicateMock locale={locale} />
+        <div class="tour-copy">
+          <p class="kicker">{home.featuresCommunicateKicker}</p>
+          <h3>{home.featuresCommunicateH3}</h3>
+          <p>{home.featuresCommunicateBody}</p>
+          <ul class="tour-facts">
+            {home.featuresCommunicateFacts.map((fact) => <li>{fact}</li>)}
+          </ul>
+        </div>
+      </article>
+      <article class="tour-item">
+        <FilesMock locale={locale} />
+        <div class="tour-copy">
+          <p class="kicker">{home.featuresFilesKicker}</p>
+          <h3>{home.featuresFilesH3}</h3>
+          <p>{home.featuresFilesBody}</p>
+          <ul class="tour-facts">
+            {home.featuresFilesFacts.map((fact) => <li>{fact}</li>)}
+          </ul>
+        </div>
+      </article>
+      <article class="tour-item is-flip">
+        <GovernMock locale={locale} />
+        <div class="tour-copy">
+          <p class="kicker">{home.featuresGovernKicker}</p>
+          <h3>{home.featuresGovernH3}</h3>
+          <p>{home.featuresGovernBody}</p>
+          <ul class="tour-facts">
+            {home.featuresGovernFacts.map((fact) => <li>{fact}</li>)}
+          </ul>
+        </div>
+      </article>
+      <article class="tour-item">
+        <FinanceMock locale={locale} />
+        <div class="tour-copy">
+          <p class="kicker">{home.featuresFinanceKicker}</p>
+          <h3>{home.featuresFinanceH3}</h3>
+          <p>{home.featuresFinanceBody}</p>
+          <ul class="tour-facts">
+            {home.featuresFinanceFacts.map((fact) => <li>{fact}</li>)}
+          </ul>
+        </div>
+      </article>
+      <article class="tour-item is-flip" id="feature-commons">
+        <CommonsMock locale={locale} />
+        <div class="tour-copy">
+          <p class="kicker">{home.featuresCommonsKicker}</p>
+          <h3>{home.featuresCommonsH3}</h3>
+          <p>{home.featuresCommonsBody}</p>
+          <ul class="tour-facts">
+            {home.featuresCommonsFacts.map((fact) => <li>{fact}</li>)}
+          </ul>
+        </div>
+      </article>
     </div>
   </div>
 </section>

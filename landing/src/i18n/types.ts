@@ -2,17 +2,6 @@ export type Locale = 'en' | 'es';
 
 export type LandingPageId = 'home';
 
-export interface MockShared {
-  live: string;
-  wargame: string;
-  tabStatus: string;
-  tabGovernance: string;
-  tabTreasury: string;
-  tabCrew: string;
-  e2e: string;
-  captionNightWatch: string;
-}
-
 export interface MockHero {
   aria: string;
   windowTitle: string;
@@ -50,48 +39,104 @@ export interface MockHero {
   keysOnDevice: string;
 }
 
-export interface MockGovernance {
+export interface MockOrganize {
   aria: string;
-  title: string;
-  meta: string;
-  topHatName: string;
-  topHatWearer: string;
-  of1: string;
-  taName: string;
-  taWearer: string;
-  submitProposal: string;
-  voteMode: string;
-  qmName: string;
-  qmWearer: string;
-  proposeOffboard: string;
-  mutinyName: string;
-  mutinyWearer: string;
-  startMutiny: string;
-  crewName: string;
-  crewWearer: string;
-  crewCount: string;
-  captainName: string;
-  captainWearer: string;
-  caption2: string;
+  windowTitle: string;
+  pill: string;
+  squadsLabel: string;
+  squadMetro: string;
+  squadLegal: string;
+  squadCoalition: string;
+  channelsLabel: string;
+  chanAnnouncements: string;
+  chanOrganizing: string;
+  chanTreasury: string;
+  rolesLabel: string;
+  stewardName: string;
+  stewardSub: string;
+  treasurerName: string;
+  treasurerSub: string;
+  memberName: string;
+  memberSub: string;
+  voted: string;
+  active: string;
 }
 
-export interface MockDm {
+export interface MockCommunicate {
   aria: string;
-  crumbSection: string;
-  crumbName: string;
-  bellCount: string;
-  friends: string;
-  friendAna: string;
-  friendMateo: string;
-  friendSofia: string;
-  threadTitle: string;
+  windowTitle: string;
+  pill: string;
+  msg1Initial: string;
   msg1Name: string;
-  msg1Time: string;
+  msg1Meta: string;
   msg1Body: string;
+  msg2Initial: string;
   msg2Name: string;
-  msg2Time: string;
+  msg2Meta: string;
   msg2Body: string;
-  composer: string;
+  relays: string;
+  rotatedKeys: string;
+}
+
+export interface MockFiles {
+  aria: string;
+  windowTitle: string;
+  pill: string;
+  file1Kind: string;
+  file1Name: string;
+  file1Meta: string;
+  file1Status: string;
+  file2Kind: string;
+  file2Name: string;
+  file2Meta: string;
+  file2Status: string;
+}
+
+export interface MockGovern {
+  aria: string;
+  windowTitle: string;
+  pill: string;
+  rule: string;
+  recountable: string;
+  title: string;
+  body: string;
+  votesFor: string;
+  votesAgainst: string;
+  votesAbstain: string;
+}
+
+export interface MockFinance {
+  aria: string;
+  windowTitle: string;
+  pill: string;
+  balanceLabel: string;
+  balance: string;
+  multiSig: string;
+  pendingLabel: string;
+  pendingName: string;
+  pendingMeta: string;
+  ready: string;
+  signer1: string;
+  signer2: string;
+  signer3: string;
+}
+
+export interface MockCommons {
+  aria: string;
+  windowTitle: string;
+  pill: string;
+  tagHousing: string;
+  tagLabor: string;
+  tagLegal: string;
+  tagMutual: string;
+  post1Name: string;
+  post1Body: string;
+  post1Ttl: string;
+  post2Name: string;
+  post2Body: string;
+  post2Ttl: string;
+  footer: string;
+  sealed: string;
 }
 
 export interface LandingMessages {
@@ -168,6 +213,31 @@ export interface LandingMessages {
     problemContrastNewNote: string;
     featuresKicker: string;
     featuresH2: string;
+    featuresLede: string;
+    featuresOrganizeKicker: string;
+    featuresOrganizeH3: string;
+    featuresOrganizeBody: string;
+    featuresOrganizeFacts: [string, string, string];
+    featuresCommunicateKicker: string;
+    featuresCommunicateH3: string;
+    featuresCommunicateBody: string;
+    featuresCommunicateFacts: [string, string, string];
+    featuresFilesKicker: string;
+    featuresFilesH3: string;
+    featuresFilesBody: string;
+    featuresFilesFacts: [string, string, string];
+    featuresGovernKicker: string;
+    featuresGovernH3: string;
+    featuresGovernBody: string;
+    featuresGovernFacts: [string, string, string];
+    featuresFinanceKicker: string;
+    featuresFinanceH3: string;
+    featuresFinanceBody: string;
+    featuresFinanceFacts: [string, string, string];
+    featuresCommonsKicker: string;
+    featuresCommonsH3: string;
+    featuresCommonsBody: string;
+    featuresCommonsFacts: [string, string, string];
     govKicker: string;
     govH2: string;
     layersKicker: string;
@@ -200,10 +270,6 @@ export interface LandingMessages {
     movesSub: string;
     movesLink: string;
     movesSteps: Array<{ title: string; body: string }>;
-    featuresEyebrow: string;
-    featuresTitle: string;
-    featuresVideoAria: string;
-    featureCards: Array<{ title: string; body: string }>;
     downloadEyebrow: string;
     downloadTitle: string;
     downloadBody: string;
@@ -222,9 +288,12 @@ export interface LandingMessages {
     faqItems: Array<{ question: string; answer: string; gasLink?: string }>;
   };
   mocks: {
-    shared: MockShared;
     hero: MockHero;
-    governance: MockGovernance;
-    dm: MockDm;
+    organize: MockOrganize;
+    communicate: MockCommunicate;
+    files: MockFiles;
+    govern: MockGovern;
+    finance: MockFinance;
+    commons: MockCommons;
   };
 }

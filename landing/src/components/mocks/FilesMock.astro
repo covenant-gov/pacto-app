@@ -1,0 +1,36 @@
+---
+import { getMessages, type Locale } from '../../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const m = getMessages(locale).mocks.files;
+---
+
+<div class="mock-window" role="img" aria-label={m.aria}>
+  <div class="mock-bar">
+    <div class="mock-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <span>{m.windowTitle}</span>
+    <span class="mock-pill mock-pill--ok">{m.pill}</span>
+  </div>
+  <div class="mk-pad">
+    <div class="mk-file-card">
+      <div class="mk-file-ic">{m.file1Kind}</div>
+      <div class="mk-file-meta">
+        <b>{m.file1Name}</b>
+        <span>{m.file1Meta}</span>
+      </div>
+      <span class="mock-pill mock-pill--ok">{m.file1Status}</span>
+    </div>
+    <div class="mk-file-card">
+      <div class="mk-file-ic">{m.file2Kind}</div>
+      <div class="mk-file-meta">
+        <b>{m.file2Name}</b>
+        <span>{m.file2Meta}</span>
+      </div>
+      <span class="mock-pill mock-pill--muted">{m.file2Status}</span>
+    </div>
+  </div>
+</div>

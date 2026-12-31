@@ -1,6 +1,5 @@
 ---
 import { getMessages, type Locale } from '../i18n';
-import DmAppMock from './mocks/DmAppMock.astro';
 
 interface Props {
   locale: Locale;
@@ -55,7 +54,6 @@ const repoHref = 'https://github.com/covenant-gov/pacto-app';
           <p class="copy-status" data-copy-status role="status" aria-live="polite"></p>
         </div>
       </div>
-      <DmAppMock locale={locale} />
     </div>
   </div>
 </section>
