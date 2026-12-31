@@ -141,6 +141,7 @@ describe('v2 home copy', () => {
       join(here, '../components/Features.astro'),
       join(here, '../components/GovernanceAccess.astro'),
       join(here, '../components/FourLayers.astro'),
+      join(here, '../components/Comparison.astro'),
     ];
     for (const file of files) {
       const source = readFileSync(file, 'utf8');
@@ -163,6 +164,7 @@ describe('v2 home copy', () => {
     expect(home).toMatch(/<Features /);
     expect(home).toMatch(/<GovernanceAccess /);
     expect(home).toMatch(/<FourLayers /);
+    expect(home).toMatch(/<Comparison /);
   });
 });
 
@@ -689,6 +691,141 @@ describe('v2 four-layer copy', () => {
     expect(getMessages('en').home.layerSlabs[3].cells[3].does).toMatch(/EIP-7702/);
     expect(getMessages('en').home.layerSlabs[3].cells[3].does).toMatch(/ERC-4337/);
     expect(getMessages('en').home.layerSlabs[3].cells[0].does).toMatch(/Ethereum/);
+  });
+});
+
+const COMPARE_JARGON =
+  /\bMLS\b|NIP-17|\bE2E\b|\bAztec\b|\bblockchain\b|\bcrypto\b|on-chain|coming soon/i;
+
+function compareCatalog(locale: Locale) {
+  const { home } = getMessages(locale);
+  return {
+    compareKicker: home.compareKicker,
+    compareH2: home.compareH2,
+    compareLede: home.compareLede,
+    compareTableAria: home.compareTableAria,
+    compareCols: home.compareCols,
+    compareYes: home.compareYes,
+    compareNo: home.compareNo,
+    comparePartial: home.comparePartial,
+    compareRow1: home.compareRow1,
+    compareRow2: home.compareRow2,
+    compareRow3: home.compareRow3,
+    compareRow4: home.compareRow4,
+    compareRow5: home.compareRow5,
+    compareRow6: home.compareRow6,
+    compareCells: home.compareCells,
+    compareSignal: home.compareSignal,
+    compareDiscord: home.compareDiscord,
+    compareSelfhosted: home.compareSelfhosted,
+    compareMastodon: home.compareMastodon,
+    comparePacto: home.comparePacto,
+    compareNotes: home.compareNotes,
+  };
+}
+
+describe('v2 comparison copy', () => {
+  it('locks English comparison copy', () => {
+    const { home } = getMessages('en');
+    expect(home.compareKicker).toBe('Comparison');
+    expect(home.compareH2).toBe('Others do pieces. Pacto does the whole.');
+    expect(home.compareLede).toBe(
+      "Most tools handle one piece of organizing — private chat, team channels, or self-hosting — and leave governance, roles, and funds on someone else's terms.",
+    );
+    expect(home.compareRow1).toBe('Private messaging');
+    expect(home.compareRow2).toBe('No owner or admin to pressure');
+    expect(home.compareRow3).toBe('Member governance');
+    expect(home.compareRow4).toBe('Governance controls access');
+    expect(home.compareRow5).toBe('Shared treasury');
+    expect(home.compareRow6).toBe('Open source');
+    expect(home.compareSignal).toBe(
+      'Strong end-to-end encrypted messaging and open source, but run as a central service with no group governance, officer roles, or shared treasury.',
+    );
+    expect(home.compareDiscord).toBe(
+      'Rich everyday workspace features, but a company owns the servers, accounts, and history — and can ban a group, delete rooms, or hand data over.',
+    );
+    expect(home.compareSelfhosted).toBe(
+      'Self-hosted or federated. Better than a corporate cloud, but every server still has an admin who controls accounts and can be pressured, coerced, or raided. Self-hosting is not decentralization.',
+    );
+    expect(home.compareMastodon).toBe(
+      'Federated social publishing with the same instance-admin point of pressure, and not built for private organizing or member governance.',
+    );
+    expect(home.comparePacto).toBe(
+      "Identities and keys live on members' devices, encrypted messages move across many swappable relays, governance on a public distributed ledger drives app access directly, and funds sit in a shared multi-approval treasury.",
+    );
+    expect(home.compareCells[0][5].sub).toBe('End-to-end encrypted, groups and DMs');
+    expect(home.compareCells[1][5].sub).toBe('Keys on your device, swappable relays');
+    expect(home.compareCells[1][3].sub).toBe('Server admin');
+  });
+
+  it('locks Spanish comparison copy', () => {
+    const { home } = getMessages('es');
+    expect(home.compareKicker).toBe('Comparación');
+    expect(home.compareH2).toBe('Otros resuelven partes. Pacto resuelve el conjunto.');
+    expect(home.compareLede).toBe(
+      'La mayoría de las herramientas cubren una parte de la organización —chat privado, canales de equipo o autoalojamiento— y dejan la gobernanza, los roles y los fondos bajo las reglas de un tercero.',
+    );
+    expect(home.compareRow1).toBe('Mensajería privada');
+    expect(home.compareRow2).toBe('Sin dueño ni administrador al que presionar');
+    expect(home.compareRow3).toBe('Gobernanza de miembros');
+    expect(home.compareRow4).toBe('La gobernanza controla el acceso');
+    expect(home.compareRow5).toBe('Tesorería compartida');
+    expect(home.compareRow6).toBe('Código abierto');
+    expect(home.compareSignal).toBe(
+      'Mensajería sólida cifrada de extremo a extremo y de código abierto, pero opera como un servicio central sin gobernanza grupal, roles ni tesorería compartida.',
+    );
+    expect(home.compareDiscord).toBe(
+      'Funciones completas para el día a día, pero una empresa controla los servidores, las cuentas y el historial, y puede expulsar a un grupo, borrar salas o entregar datos.',
+    );
+    expect(home.compareSelfhosted).toBe(
+      'Autoalojados o federados. Mejor que una nube corporativa, pero cada servidor sigue teniendo un administrador que controla las cuentas y puede sufrir presiones, coerción o allanamientos. Autoalojar no es descentralizar.',
+    );
+    expect(home.compareMastodon).toBe(
+      'Publicación social federada con el mismo punto de presión sobre quien administra el servidor, y no está diseñada para organización privada ni gobernanza de miembros.',
+    );
+    expect(home.comparePacto).toBe(
+      'Las identidades y llaves viven en el dispositivo de cada miembro, los mensajes cifrados viajan por múltiples repetidores intercambiables, la gobernanza en un registro distribuido público controla el acceso a la aplicación y los fondos descansan en una tesorería compartida de aprobación múltiple.',
+    );
+  });
+
+  it('renders six capability rows, seven columns, and five summary cards', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const source = readFileSync(join(here, '../components/Comparison.astro'), 'utf8');
+    expect(source).toMatch(/id="compare"/);
+    expect(source).toMatch(/id="compare-title"/);
+    expect(source).toMatch(/class="band--compare"/);
+    expect(source).toMatch(/class="wrap"/);
+    expect(source).toMatch(/class="cmp-wrap"/);
+    expect(source).toMatch(/class="cmp-table"/);
+    expect(source).toMatch(/aria-label=\{home\.compareTableAria\}/);
+    expect(source).toMatch(/<thead>/);
+    expect(source).toMatch(/<th /);
+    expect(source).toMatch(/is-pacto/);
+    expect(source).toMatch(/cmp-note--pacto/);
+    expect(source).not.toMatch(/<img|logo/i);
+    const home = readFileSync(join(here, '../components/pages/HomePage.astro'), 'utf8');
+    expect(home).toMatch(/<Comparison /);
+    for (const locale of LOCALES) {
+      const catalog = compareCatalog(locale);
+      expect(catalog.compareCols).toHaveLength(7);
+      expect(catalog.compareCells).toHaveLength(6);
+      expect(catalog.compareCells.every((row) => row.length === 6)).toBe(true);
+      expect(catalog.compareNotes).toHaveLength(5);
+      expect(catalog.compareNotes[4].pacto).toBe(true);
+      expect(catalog.compareNotes[0].body).toBe(catalog.compareSignal);
+      expect(catalog.compareNotes[1].body).toBe(catalog.compareDiscord);
+      expect(catalog.compareNotes[2].body).toBe(catalog.compareSelfhosted);
+      expect(catalog.compareNotes[3].body).toBe(catalog.compareMastodon);
+      expect(catalog.compareNotes[4].body).toBe(catalog.comparePacto);
+    }
+  });
+
+  it('keeps protocol jargon and logos out of the comparison section', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    expect(readFileSync(join(here, '../components/Comparison.astro'), 'utf8')).not.toMatch(COMPARE_JARGON);
+    for (const locale of LOCALES) {
+      expect(JSON.stringify(compareCatalog(locale)), locale).not.toMatch(COMPARE_JARGON);
+    }
   });
 });
 

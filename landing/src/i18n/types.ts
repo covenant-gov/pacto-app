@@ -157,6 +157,19 @@ export interface LayerSlabCopy {
   cells: LayerCellCopy[];
 }
 
+export type CompareTone = 'yes' | 'no' | 'part';
+
+export interface CompareCellCopy {
+  tone: CompareTone;
+  sub?: string;
+}
+
+export interface CompareNoteCopy {
+  title: string;
+  body: string;
+  pacto?: boolean;
+}
+
 export interface LandingMessages {
   locale: Locale;
   langSwitch: {
@@ -309,6 +322,32 @@ export interface LandingMessages {
     layerSlabs: LayerSlabCopy[];
     compareKicker: string;
     compareH2: string;
+    compareLede: string;
+    compareTableAria: string;
+    compareCols: [string, string, string, string, string, string, string];
+    compareYes: string;
+    compareNo: string;
+    comparePartial: string;
+    compareRow1: string;
+    compareRow2: string;
+    compareRow3: string;
+    compareRow4: string;
+    compareRow5: string;
+    compareRow6: string;
+    compareCells: [
+      [CompareCellCopy, CompareCellCopy, CompareCellCopy, CompareCellCopy, CompareCellCopy, CompareCellCopy],
+      [CompareCellCopy, CompareCellCopy, CompareCellCopy, CompareCellCopy, CompareCellCopy, CompareCellCopy],
+      [CompareCellCopy, CompareCellCopy, CompareCellCopy, CompareCellCopy, CompareCellCopy, CompareCellCopy],
+      [CompareCellCopy, CompareCellCopy, CompareCellCopy, CompareCellCopy, CompareCellCopy, CompareCellCopy],
+      [CompareCellCopy, CompareCellCopy, CompareCellCopy, CompareCellCopy, CompareCellCopy, CompareCellCopy],
+      [CompareCellCopy, CompareCellCopy, CompareCellCopy, CompareCellCopy, CompareCellCopy, CompareCellCopy],
+    ];
+    compareSignal: string;
+    compareDiscord: string;
+    compareSelfhosted: string;
+    compareMastodon: string;
+    comparePacto: string;
+    compareNotes: [CompareNoteCopy, CompareNoteCopy, CompareNoteCopy, CompareNoteCopy, CompareNoteCopy];
     useCasesKicker: string;
     useCasesH2: string;
     partnersTitle: string;

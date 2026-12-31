@@ -362,6 +362,102 @@ export const es = {
     ],
     compareKicker: 'Comparación',
     compareH2: 'Otros resuelven partes. Pacto resuelve el conjunto.',
+    compareLede:
+      'La mayoría de las herramientas cubren una parte de la organización —chat privado, canales de equipo o autoalojamiento— y dejan la gobernanza, los roles y los fondos bajo las reglas de un tercero.',
+    compareTableAria: 'Comparación de capacidades entre Pacto y otras herramientas de comunicación',
+    compareCols: ['Capacidad', 'Signal', 'Discord / Slack', 'Mattermost', 'Element / Matrix', 'Mastodon', 'Pacto'],
+    compareYes: 'Sí',
+    compareNo: 'No',
+    comparePartial: 'Parcial',
+    compareRow1: 'Mensajería privada',
+    compareRow2: 'Sin dueño ni administrador al que presionar',
+    compareRow3: 'Gobernanza de miembros',
+    compareRow4: 'La gobernanza controla el acceso',
+    compareRow5: 'Tesorería compartida',
+    compareRow6: 'Código abierto',
+    compareCells: [
+      [
+        { tone: 'yes', sub: 'Cifrado de extremo a extremo' },
+        { tone: 'no', sub: 'Legible en el servidor' },
+        { tone: 'no', sub: 'En el servidor' },
+        { tone: 'yes', sub: 'Salas cifradas de extremo a extremo' },
+        { tone: 'no', sub: 'Público / mensajes directos en el servidor' },
+        { tone: 'yes', sub: 'Cifrado de extremo a extremo, grupos y mensajes directos' },
+      ],
+      [
+        { tone: 'no', sub: 'Servicio central' },
+        { tone: 'no', sub: 'De una empresa' },
+        { tone: 'no', sub: 'Admin de autoalojamiento' },
+        { tone: 'no', sub: 'Admin del servidor' },
+        { tone: 'no', sub: 'Admin del servidor' },
+        { tone: 'yes', sub: 'Llaves en tu dispositivo, repetidores intercambiables' },
+      ],
+      [
+        { tone: 'no' },
+        { tone: 'no' },
+        { tone: 'no' },
+        { tone: 'no' },
+        { tone: 'no' },
+        { tone: 'yes', sub: 'Propuestas y votos' },
+      ],
+      [
+        { tone: 'no' },
+        { tone: 'no' },
+        { tone: 'no' },
+        { tone: 'no' },
+        { tone: 'no' },
+        { tone: 'yes', sub: 'Roles, canales y firmantes' },
+      ],
+      [
+        { tone: 'no' },
+        { tone: 'no' },
+        { tone: 'no' },
+        { tone: 'no' },
+        { tone: 'no' },
+        { tone: 'yes', sub: 'Aprobación múltiple' },
+      ],
+      [
+        { tone: 'yes' },
+        { tone: 'no' },
+        { tone: 'part', sub: 'Núcleo abierto' },
+        { tone: 'yes' },
+        { tone: 'yes' },
+        { tone: 'yes' },
+      ],
+    ],
+    compareSignal:
+      'Mensajería sólida cifrada de extremo a extremo y de código abierto, pero opera como un servicio central sin gobernanza grupal, roles ni tesorería compartida.',
+    compareDiscord:
+      'Funciones completas para el día a día, pero una empresa controla los servidores, las cuentas y el historial, y puede expulsar a un grupo, borrar salas o entregar datos.',
+    compareSelfhosted:
+      'Autoalojados o federados. Mejor que una nube corporativa, pero cada servidor sigue teniendo un administrador que controla las cuentas y puede sufrir presiones, coerción o allanamientos. Autoalojar no es descentralizar.',
+    compareMastodon:
+      'Publicación social federada con el mismo punto de presión sobre quien administra el servidor, y no está diseñada para organización privada ni gobernanza de miembros.',
+    comparePacto:
+      'Las identidades y llaves viven en el dispositivo de cada miembro, los mensajes cifrados viajan por múltiples repetidores intercambiables, la gobernanza en un registro distribuido público controla el acceso a la aplicación y los fondos descansan en una tesorería compartida de aprobación múltiple.',
+    compareNotes: [
+      {
+        title: 'Signal',
+        body: 'Mensajería sólida cifrada de extremo a extremo y de código abierto, pero opera como un servicio central sin gobernanza grupal, roles ni tesorería compartida.',
+      },
+      {
+        title: 'Discord y Slack',
+        body: 'Funciones completas para el día a día, pero una empresa controla los servidores, las cuentas y el historial, y puede expulsar a un grupo, borrar salas o entregar datos.',
+      },
+      {
+        title: 'Mattermost y Element / Matrix',
+        body: 'Autoalojados o federados. Mejor que una nube corporativa, pero cada servidor sigue teniendo un administrador que controla las cuentas y puede sufrir presiones, coerción o allanamientos. Autoalojar no es descentralizar.',
+      },
+      {
+        title: 'Mastodon',
+        body: 'Publicación social federada con el mismo punto de presión sobre quien administra el servidor, y no está diseñada para organización privada ni gobernanza de miembros.',
+      },
+      {
+        title: 'Pacto — el conjunto',
+        body: 'Las identidades y llaves viven en el dispositivo de cada miembro, los mensajes cifrados viajan por múltiples repetidores intercambiables, la gobernanza en un registro distribuido público controla el acceso a la aplicación y los fondos descansan en una tesorería compartida de aprobación múltiple.',
+        pacto: true,
+      },
+    ],
     useCasesKicker: 'Casos de uso',
     useCasesH2: 'Pensada para organizaciones que no pueden permitirse un punto único de falla.',
     partnersTitle: 'Aliados',

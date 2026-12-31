@@ -3,6 +3,7 @@ import Hero from '../Hero.astro';
 import Features from '../Features.astro';
 import GovernanceAccess from '../GovernanceAccess.astro';
 import FourLayers from '../FourLayers.astro';
+import Comparison from '../Comparison.astro';
 import ProblemPlaceholder from '../ProblemPlaceholder.astro';
 import SiteFooter from '../SiteFooter.astro';
 import { getMessages, type Locale } from '../../i18n';
@@ -24,12 +25,7 @@ const sourceHref = 'https://github.com/covenant-gov/pacto-app';
   <Features locale={locale} home={home} />
   <GovernanceAccess home={home} />
   <FourLayers home={home} />
-  <section class="band--compare" id="compare" aria-labelledby="compare-title">
-    <div class="wrap">
-      <p class="kicker">{home.compareKicker}</p>
-      <h2 id="compare-title">{home.compareH2}</h2>
-    </div>
-  </section>
+  <Comparison home={home} />
   <section class="band--usecases" id="use-cases" aria-labelledby="use-cases-title">
     <div class="wrap">
       <p class="kicker">{home.useCasesKicker}</p>

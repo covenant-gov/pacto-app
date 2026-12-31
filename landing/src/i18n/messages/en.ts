@@ -349,6 +349,102 @@ export const en = {
     ],
     compareKicker: 'Comparison',
     compareH2: 'Others do pieces. Pacto does the whole.',
+    compareLede:
+      "Most tools handle one piece of organizing — private chat, team channels, or self-hosting — and leave governance, roles, and funds on someone else's terms.",
+    compareTableAria: 'Capability comparison between Pacto and other communication tools',
+    compareCols: ['Capability', 'Signal', 'Discord / Slack', 'Mattermost', 'Element / Matrix', 'Mastodon', 'Pacto'],
+    compareYes: 'Yes',
+    compareNo: 'No',
+    comparePartial: 'Partial',
+    compareRow1: 'Private messaging',
+    compareRow2: 'No owner or admin to pressure',
+    compareRow3: 'Member governance',
+    compareRow4: 'Governance controls access',
+    compareRow5: 'Shared treasury',
+    compareRow6: 'Open source',
+    compareCells: [
+      [
+        { tone: 'yes', sub: 'End-to-end encrypted' },
+        { tone: 'no', sub: 'Server-readable' },
+        { tone: 'no', sub: 'Server-side' },
+        { tone: 'yes', sub: 'End-to-end encrypted rooms' },
+        { tone: 'no', sub: 'Public / DMs on server' },
+        { tone: 'yes', sub: 'End-to-end encrypted, groups and DMs' },
+      ],
+      [
+        { tone: 'no', sub: 'Central service' },
+        { tone: 'no', sub: 'Company-owned' },
+        { tone: 'no', sub: 'Self-hosted admin' },
+        { tone: 'no', sub: 'Server admin' },
+        { tone: 'no', sub: 'Server admin' },
+        { tone: 'yes', sub: 'Keys on your device, swappable relays' },
+      ],
+      [
+        { tone: 'no' },
+        { tone: 'no' },
+        { tone: 'no' },
+        { tone: 'no' },
+        { tone: 'no' },
+        { tone: 'yes', sub: 'Proposals & votes' },
+      ],
+      [
+        { tone: 'no' },
+        { tone: 'no' },
+        { tone: 'no' },
+        { tone: 'no' },
+        { tone: 'no' },
+        { tone: 'yes', sub: 'Roles, channels & signers' },
+      ],
+      [
+        { tone: 'no' },
+        { tone: 'no' },
+        { tone: 'no' },
+        { tone: 'no' },
+        { tone: 'no' },
+        { tone: 'yes', sub: 'Multi-approval' },
+      ],
+      [
+        { tone: 'yes' },
+        { tone: 'no' },
+        { tone: 'part', sub: 'Open core' },
+        { tone: 'yes' },
+        { tone: 'yes' },
+        { tone: 'yes' },
+      ],
+    ],
+    compareSignal:
+      'Strong end-to-end encrypted messaging and open source, but run as a central service with no group governance, officer roles, or shared treasury.',
+    compareDiscord:
+      'Rich everyday workspace features, but a company owns the servers, accounts, and history — and can ban a group, delete rooms, or hand data over.',
+    compareSelfhosted:
+      'Self-hosted or federated. Better than a corporate cloud, but every server still has an admin who controls accounts and can be pressured, coerced, or raided. Self-hosting is not decentralization.',
+    compareMastodon:
+      'Federated social publishing with the same instance-admin point of pressure, and not built for private organizing or member governance.',
+    comparePacto:
+      "Identities and keys live on members' devices, encrypted messages move across many swappable relays, governance on a public distributed ledger drives app access directly, and funds sit in a shared multi-approval treasury.",
+    compareNotes: [
+      {
+        title: 'Signal',
+        body: 'Strong end-to-end encrypted messaging and open source, but run as a central service with no group governance, officer roles, or shared treasury.',
+      },
+      {
+        title: 'Discord & Slack',
+        body: 'Rich everyday workspace features, but a company owns the servers, accounts, and history — and can ban a group, delete rooms, or hand data over.',
+      },
+      {
+        title: 'Mattermost & Element / Matrix',
+        body: 'Self-hosted or federated. Better than a corporate cloud, but every server still has an admin who controls accounts and can be pressured, coerced, or raided. Self-hosting is not decentralization.',
+      },
+      {
+        title: 'Mastodon',
+        body: 'Federated social publishing with the same instance-admin point of pressure, and not built for private organizing or member governance.',
+      },
+      {
+        title: 'Pacto — the whole stack',
+        body: "Identities and keys live on members' devices, encrypted messages move across many swappable relays, governance on a public distributed ledger drives app access directly, and funds sit in a shared multi-approval treasury.",
+        pacto: true,
+      },
+    ],
     useCasesKicker: 'Use cases',
     useCasesH2: 'Built for organizations that cannot afford a single point of failure.',
     partnersTitle: 'Partners',
