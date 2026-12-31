@@ -1,4 +1,4 @@
-.PHONY: help install relay-free-harness-seed check-cargo-cap cap-cargo dev dev-isolated dev-sandbox dev-sandbox-fresh dev-sandbox-pair dev-sandbox-seeded dev-account dev-buddy dev-world dev-world-reclaim build preview test validate check lint format rust-test rust-check rust-fmt rust-clippy new-migration e2e e2e-install e2e-tauri release-symbol-check clean clean-cargo sweep-cargo distclean tauri-info signer-key
+.PHONY: help install relay-free-harness-seed check-cargo-cap ensure-cargo-cap cap-cargo dev dev-isolated dev-sandbox dev-sandbox-fresh dev-sandbox-pair dev-sandbox-seeded dev-account dev-buddy dev-world dev-world-reclaim build preview test validate check lint format rust-test rust-check rust-fmt rust-clippy new-migration e2e e2e-install e2e-tauri release-symbol-check clean clean-cargo sweep-cargo distclean tauri-info signer-key
 
 # Default target shows available commands.
 help:
@@ -14,7 +14,7 @@ help:
 	@echo "  dev-buddy    run the desktop app against the persistent, reusable secondary test account"
 	@echo "  dev-world          populate this worktree's sandbox with a joined squad via the sibling pacto-dev-env orchestrator"
 	@echo "  dev-world-reclaim  remove this worktree's sandbox via the sibling pacto-dev-env orchestrator"
-	@echo "  (dev / dev-isolated / sandbox / account / buddy / world auto-refuse when src-tauri/target exceeds CARGO_TARGET_CAP_GB)"
+	@echo "  (main make dev / sandbox / account / buddy / world auto-refuse when src-tauri/target exceeds CARGO_TARGET_CAP_GB; dev-isolated and non-main make dev reclaim then re-check)"
 	@echo ""
 	@echo "  build        build production frontend + Tauri app"
 	@echo "  preview      serve the built static frontend (no Tauri shell)"
@@ -41,6 +41,7 @@ help:
 	@echo "  clean-cargo  remove only the Rust target dir (keeps sandboxes and node_modules)"
 	@echo "  sweep-cargo  drop Rust artifacts unused for CARGO_SWEEP_DAYS days (default 7; needs cargo-sweep)"
 	@echo "  check-cargo-cap  refuse if cargo target exceeds CARGO_TARGET_CAP_GB (default 25)"
+	@echo "  ensure-cargo-cap  reclaim LRU artifacts when over cap, then refuse if still over (used by dev-isolated)"
 	@echo "  cap-cargo    drop LRU cargo artifacts until under CARGO_TARGET_CAP_GB (needs cargo-sweep)"
 	@echo "  distclean    deep clean, including node_modules and Cargo targets"
 	@echo "  tauri-info   print Tauri environment diagnostics"
@@ -64,19 +65,23 @@ install:
 # locally-issued `wss://` relay with `UnknownIssuer`, whatever the OS trust
 # store says. Deliberately not a default feature: see src-tauri/Cargo.toml.
 #
-# Desktop-dev entrypoints refuse when the cargo target exceeds
-# CARGO_TARGET_CAP_GB (see docs/build/CARGO_TARGETS.md).
+# Desktop-dev entrypoints gate on CARGO_TARGET_CAP_GB
+# (see docs/build/CARGO_TARGETS.md). Isolated launches reclaim first.
 CARGO_TARGET_CAP_GB ?= 25
 
 check-cargo-cap:
 	CARGO_TARGET_CAP_GB=$(CARGO_TARGET_CAP_GB) ./scripts/cargo-target-clean.sh check
 
+ensure-cargo-cap:
+	CARGO_TARGET_CAP_GB=$(CARGO_TARGET_CAP_GB) ./scripts/cargo-target-clean.sh ensure
+
 cap-cargo:
 	CARGO_TARGET_CAP_GB=$(CARGO_TARGET_CAP_GB) ./scripts/cargo-target-clean.sh cap
 
-dev: check-cargo-cap
+dev:
 	@branch=$$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo detached); \
 	if [ "$$branch" = "main" ]; then \
+		$(MAKE) check-cargo-cap || exit 1; \
 		pnpm tauri dev -f local-relay-tls; \
 	else \
 		$(MAKE) dev-isolated; \
@@ -84,7 +89,7 @@ dev: check-cargo-cap
 
 # Always-isolated desktop dev (every branch including main). Used by pnpm tauri:dev:iso.
 # Same per-branch test_fixtures root and port hashing as non-main make dev.
-dev-isolated: check-cargo-cap
+dev-isolated: ensure-cargo-cap
 	@branch=$$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo detached); \
 	slug=$$(node -e "import('./scripts/dev-ports.mjs').then(m => process.stdout.write(m.slugForBranch(process.argv[1])))" "$$branch"); \
 	eval "$$(node scripts/dev-ports.mjs --export --branch "$$branch")"; \
