@@ -484,8 +484,77 @@ export const en = {
       'Pacto draws on a decade of running DAOs and learning where online self-governance falls short. We build it, and we organize on it.',
     verifyKicker: 'Verification',
     verifyH2: 'Every claim has a way to check it.',
+    verifyLede: "Don't take our word for it. Each claim points to something you can inspect.",
+    verifyLedger: [
+      {
+        h3: 'Messages are encrypted end to end.',
+        before: 'Read the ',
+        linkLabel: 'encryption notes',
+        after: ' and the source.',
+        status: 'By design',
+      },
+      {
+        h3: 'Relays cannot read your messages.',
+        before: "Use the app's relay diagnostics to see what leaves your device.",
+        linkLabel: '',
+        after: '',
+        status: 'By design',
+      },
+      {
+        h3: 'Votes and payments can be recounted.',
+        before: 'Inspect the public ',
+        linkLabel: 'governance contracts',
+        after: '.',
+        status: 'Check now',
+      },
+      {
+        h3: 'Updates are signed.',
+        before: 'Check the release signature against the published key.',
+        linkLabel: '',
+        after: '',
+        status: 'Check now',
+      },
+      {
+        h3: 'Independently audited.',
+        before: 'No third-party audit has been done yet. See the ',
+        linkLabel: 'audit policy',
+        after: '.',
+        status: 'Not yet',
+        open: true,
+      },
+    ],
+    limitsKicker: 'Honest limits',
+    limitsH2: 'What Pacto cannot protect you from.',
+    limitsItems: [
+      {
+        h3: 'No independent audit yet',
+        body: 'The code has not been reviewed by an outside auditor. It is pre-1.0 software.',
+      },
+      {
+        h3: 'Network metadata',
+        body: 'Relays see your IP address and connection timing. Optional Tor hides your IP only. Squad relays see group IDs; DM relays see recipients.',
+      },
+      {
+        h3: 'Public ledger records',
+        body: 'Votes, roles, and treasury balances are public on the distributed ledger. Commons broadcasts and public channels are also public.',
+      },
+      {
+        h3: 'An unlocked device',
+        body: 'If a device is taken while Pacto is unlocked, its keys and local history can be read.',
+      },
+      {
+        h3: 'Lost recovery phrase',
+        body: 'There is no account recovery. Lose your recovery phrase and device and the account is gone.',
+      },
+      {
+        h3: 'Unsigned installers & no calls',
+        body: 'macOS and Windows installers are not yet platform-signed. Text and encrypted files only; no voice or video calls.',
+      },
+    ],
     downloadKicker: 'Get started',
     downloadH2: 'Start with one squad.',
+    downloadLede:
+      "Practice self-governance every day, so you're ready when it counts. Install Pacto, make one squad with people you trust, and run it alongside what you use now.",
     downloadCtaPrimary: 'Download from GitHub ↗',
     downloadCtaSecondary: 'Read the source',
     problemEyebrow: 'Problem',

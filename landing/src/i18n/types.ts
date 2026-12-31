@@ -177,6 +177,20 @@ export interface UseCaseCardCopy {
   meta: string;
 }
 
+export interface VerifyLedgerRowCopy {
+  h3: string;
+  before: string;
+  linkLabel: string;
+  after: string;
+  status: string;
+  open?: boolean;
+}
+
+export interface LimitsItemCopy {
+  h3: string;
+  body: string;
+}
+
 export interface LandingMessages {
   locale: Locale;
   langSwitch: {
@@ -367,8 +381,27 @@ export interface LandingMessages {
     partnersBody: string;
     verifyKicker: string;
     verifyH2: string;
+    verifyLede: string;
+    verifyLedger: [
+      VerifyLedgerRowCopy,
+      VerifyLedgerRowCopy,
+      VerifyLedgerRowCopy,
+      VerifyLedgerRowCopy,
+      VerifyLedgerRowCopy,
+    ];
+    limitsKicker: string;
+    limitsH2: string;
+    limitsItems: [
+      LimitsItemCopy,
+      LimitsItemCopy,
+      LimitsItemCopy,
+      LimitsItemCopy,
+      LimitsItemCopy,
+      LimitsItemCopy,
+    ];
     downloadKicker: string;
     downloadH2: string;
+    downloadLede: string;
     downloadCtaPrimary: string;
     downloadCtaSecondary: string;
     problemEyebrow: string;

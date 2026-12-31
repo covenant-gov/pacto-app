@@ -497,8 +497,77 @@ export const es = {
       'Pacto nace de una década operando DAO y aprendiendo dónde falla la autogobernanza en línea. Lo construimos y nos organizamos en él.',
     verifyKicker: 'Verificación',
     verifyH2: 'Cada afirmación tiene una forma de comprobarse.',
+    verifyLede: 'No nos creas por fe. Cada afirmación apunta a algo que puedes inspeccionar.',
+    verifyLedger: [
+      {
+        h3: 'Los mensajes están cifrados de extremo a extremo.',
+        before: 'Lee las ',
+        linkLabel: 'notas de cifrado',
+        after: ' y el código fuente.',
+        status: 'Por diseño',
+      },
+      {
+        h3: 'Los repetidores no pueden leer tus mensajes.',
+        before: 'Usa el diagnóstico de repetidores de la aplicación para ver qué sale de tu dispositivo.',
+        linkLabel: '',
+        after: '',
+        status: 'Por diseño',
+      },
+      {
+        h3: 'Las votaciones y los pagos se pueden volver a contar.',
+        before: 'Inspecciona los ',
+        linkLabel: 'contratos de gobernanza',
+        after: ' públicos.',
+        status: 'Compruébalo ahora',
+      },
+      {
+        h3: 'Las actualizaciones están firmadas.',
+        before: 'Compara la firma del lanzamiento con la llave publicada.',
+        linkLabel: '',
+        after: '',
+        status: 'Compruébalo ahora',
+      },
+      {
+        h3: 'Auditoría independiente.',
+        before: 'Todavía no hay una auditoría de terceros. Consulta la ',
+        linkLabel: 'política de auditoría',
+        after: '.',
+        status: 'Aún no',
+        open: true,
+      },
+    ],
+    limitsKicker: 'Límites claros',
+    limitsH2: 'De qué no te puede proteger Pacto.',
+    limitsItems: [
+      {
+        h3: 'Sin auditoría independiente todavía',
+        body: 'El código no ha sido revisado por un auditor externo. Es software anterior a 1.0.',
+      },
+      {
+        h3: 'Metadatos de red',
+        body: 'Los repetidores ven tu dirección IP y el momento de conexión. Tor opcional oculta solo tu IP. Los repetidores de escuadra ven los IDs de grupo; los de mensajes directos ven a los destinatarios.',
+      },
+      {
+        h3: 'Registros públicos',
+        body: 'Las votaciones, los roles y los saldos de tesorería son públicos en el registro distribuido. Los avisos de Commons y los canales públicos también son públicos.',
+      },
+      {
+        h3: 'Un dispositivo desbloqueado',
+        body: 'Si alguien toma un dispositivo con Pacto desbloqueado, puede leer sus llaves y el historial local.',
+      },
+      {
+        h3: 'Pérdida de la frase de recuperación',
+        body: 'No hay recuperación de cuenta. Si pierdes la frase de recuperación y el dispositivo, la cuenta desaparece.',
+      },
+      {
+        h3: 'Instaladores sin firma y sin llamadas',
+        body: 'Los instaladores de macOS y Windows aún no tienen firma de plataforma. Solo texto y archivos cifrados; sin llamadas de voz o video.',
+      },
+    ],
     downloadKicker: 'Empieza hoy',
     downloadH2: 'Empieza con una escuadra.',
+    downloadLede:
+      'Practica la autogobernanza todos los días para estar listo cuando importe. Instala Pacto, crea una escuadra con personas de confianza y úsalo en paralelo con las herramientas que ya tienes.',
     downloadCtaPrimary: 'Descargar desde GitHub ↗',
     downloadCtaSecondary: 'Leer el código fuente',
     problemEyebrow: 'Problema',

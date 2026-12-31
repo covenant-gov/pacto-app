@@ -142,29 +142,39 @@ describe('v2 home copy', () => {
       join(here, '../components/GovernanceAccess.astro'),
       join(here, '../components/FourLayers.astro'),
       join(here, '../components/Comparison.astro'),
+      join(here, '../components/UseCases.astro'),
+      join(here, '../components/Partners.astro'),
+      join(here, '../components/VerifyLimits.astro'),
+      join(here, '../components/DownloadCta.astro'),
     ];
     for (const file of files) {
       const source = readFileSync(file, 'utf8');
       expect(source, file).not.toMatch(/l-en|l-es|data-type-switch/);
-      expect(source, file).toMatch(/class="wrap/);
+      if (!file.endsWith('HomePage.astro')) {
+        expect(source, file).toMatch(/class="wrap/);
+      }
     }
   });
 
-  it('keeps platform download buttons on hero and final CTA stubs', () => {
+  it('keeps platform download buttons on hero and final CTA', () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const hero = readFileSync(join(here, '../components/Hero.astro'), 'utf8');
     const home = readFileSync(join(here, '../components/pages/HomePage.astro'), 'utf8');
+    const download = readFileSync(join(here, '../components/DownloadCta.astro'), 'utf8');
     expect(hero).toMatch(/id="heroGetPacto"/);
     expect(hero).toMatch(/js-download-btn/);
     expect(hero).toMatch(/href="#features"/);
     expect(hero).toMatch(/class="wrap hero-grid"/);
-    expect(home).toMatch(/id="downloadPrimaryBtn"/);
-    expect(home).toMatch(/js-download-btn/);
+    expect(download).toMatch(/id="downloadPrimaryBtn"/);
+    expect(download).toMatch(/js-download-btn/);
+    expect(download).toMatch(/data-label-style="get"/);
     expect(home).toMatch(/<Hero /);
     expect(home).toMatch(/<Features /);
     expect(home).toMatch(/<GovernanceAccess /);
     expect(home).toMatch(/<FourLayers /);
     expect(home).toMatch(/<Comparison /);
+    expect(home).toMatch(/<VerifyLimits /);
+    expect(home).toMatch(/<DownloadCta /);
   });
 });
 
@@ -939,6 +949,127 @@ describe('v2 use cases and partners', () => {
     expect(readFileSync(join(here, '../components/Partners.astro'), 'utf8')).not.toMatch(USE_CASES_JARGON);
     for (const locale of LOCALES) {
       expect(JSON.stringify(useCasesCatalog(locale)), locale).not.toMatch(USE_CASES_JARGON);
+    }
+  });
+});
+
+const VERIFY_JARGON =
+  /\bMLS\b|NIP-17|\bE2E\b|\bAztec\b|\bblockchain\b|\bcrypto\b|on-chain|coming soon/i;
+
+function verifyCatalog(locale: Locale) {
+  const { home } = getMessages(locale);
+  return {
+    verifyKicker: home.verifyKicker,
+    verifyH2: home.verifyH2,
+    verifyLede: home.verifyLede,
+    verifyLedger: home.verifyLedger,
+    limitsKicker: home.limitsKicker,
+    limitsH2: home.limitsH2,
+    limitsItems: home.limitsItems,
+    downloadKicker: home.downloadKicker,
+    downloadH2: home.downloadH2,
+    downloadLede: home.downloadLede,
+    downloadCtaPrimary: home.downloadCtaPrimary,
+    downloadCtaSecondary: home.downloadCtaSecondary,
+  };
+}
+
+describe('v2 verify, limits, and download', () => {
+  it('locks English verify, limits, and download copy', () => {
+    const catalog = verifyCatalog('en');
+    expect(catalog.verifyKicker).toBe('Verification');
+    expect(catalog.verifyH2).toBe('Every claim has a way to check it.');
+    expect(catalog.verifyLede).toBe("Don't take our word for it. Each claim points to something you can inspect.");
+    expect(catalog.verifyLedger).toHaveLength(5);
+    expect(catalog.verifyLedger[0]).toEqual({
+      h3: 'Messages are encrypted end to end.',
+      before: 'Read the ',
+      linkLabel: 'encryption notes',
+      after: ' and the source.',
+      status: 'By design',
+    });
+    expect(catalog.verifyLedger[4].status).toBe('Not yet');
+    expect(catalog.verifyLedger[4].open).toBe(true);
+    expect(catalog.limitsKicker).toBe('Honest limits');
+    expect(catalog.limitsH2).toBe('What Pacto cannot protect you from.');
+    expect(catalog.limitsItems).toHaveLength(6);
+    expect(catalog.limitsItems[0].h3).toBe('No independent audit yet');
+    expect(catalog.limitsItems[5].h3).toBe('Unsigned installers & no calls');
+    expect(catalog.downloadKicker).toBe('Get started');
+    expect(catalog.downloadH2).toBe('Start with one squad.');
+    expect(catalog.downloadLede).toBe(
+      "Practice self-governance every day, so you're ready when it counts. Install Pacto, make one squad with people you trust, and run it alongside what you use now.",
+    );
+    expect(catalog.downloadCtaPrimary).toBe('Download from GitHub ↗');
+    expect(catalog.downloadCtaSecondary).toBe('Read the source');
+  });
+
+  it('locks Spanish verify, limits, and download copy', () => {
+    const catalog = verifyCatalog('es');
+    expect(catalog.verifyKicker).toBe('Verificación');
+    expect(catalog.verifyH2).toBe('Cada afirmación tiene una forma de comprobarse.');
+    expect(catalog.verifyLede).toBe('No nos creas por fe. Cada afirmación apunta a algo que puedes inspeccionar.');
+    expect(catalog.verifyLedger).toHaveLength(5);
+    expect(catalog.verifyLedger[0].h3).toBe('Los mensajes están cifrados de extremo a extremo.');
+    expect(catalog.verifyLedger[1].h3).toBe('Los repetidores no pueden leer tus mensajes.');
+    expect(catalog.verifyLedger[4].status).toBe('Aún no');
+    expect(catalog.verifyLedger[4].open).toBe(true);
+    expect(catalog.limitsKicker).toBe('Límites claros');
+    expect(catalog.limitsH2).toBe('De qué no te puede proteger Pacto.');
+    expect(catalog.limitsItems).toHaveLength(6);
+    expect(catalog.limitsItems[2].h3).toBe('Registros públicos');
+    expect(catalog.limitsItems[2].body).toContain('registro distribuido');
+    expect(catalog.downloadKicker).toBe('Empieza hoy');
+    expect(catalog.downloadH2).toBe('Empieza con una escuadra.');
+    expect(catalog.downloadLede).toBe(
+      'Practica la autogobernanza todos los días para estar listo cuando importe. Instala Pacto, crea una escuadra con personas de confianza y úsalo en paralelo con las herramientas que ya tienes.',
+    );
+    expect(catalog.downloadCtaPrimary).toBe('Descargar desde GitHub ↗');
+    expect(catalog.downloadCtaSecondary).toBe('Leer el código fuente');
+  });
+
+  it('renders the verification ledger, honest limits, and platform download CTA', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const verify = readFileSync(join(here, '../components/VerifyLimits.astro'), 'utf8');
+    const download = readFileSync(join(here, '../components/DownloadCta.astro'), 'utf8');
+    const home = readFileSync(join(here, '../components/pages/HomePage.astro'), 'utf8');
+    expect(verify).toMatch(/id="verify"/);
+    expect(verify).toMatch(/id="verify-title"/);
+    expect(verify).toMatch(/class="band--verify"/);
+    expect(verify).toMatch(/class="wrap"/);
+    expect(verify).toMatch(/class="split"/);
+    expect(verify).toMatch(/class="ledger"/);
+    expect(verify).toMatch(/class="limits-block"/);
+    expect(verify).toMatch(/id="limits"/);
+    expect(verify).toMatch(/class="limits-list"/);
+    expect(verify).toMatch(/status--open/);
+    expect(verify).toMatch(/https:\/\/github\.com\/covenant-gov\/pacto-app\/blob\/main\/docs\/security\/CRYPTOGRAPHY\.md/);
+    expect(verify).toMatch(/https:\/\/github\.com\/covenant-gov\/pacto-gov/);
+    expect(verify).toMatch(/https:\/\/github\.com\/covenant-gov\/pacto-app\/blob\/main\/docs\/audits\/README\.md/);
+    expect(verify).toMatch(/rel="noopener"/);
+    expect(verify).toMatch(/target="_blank"/);
+    expect(download).toMatch(/id="download"/);
+    expect(download).toMatch(/id="download-title"/);
+    expect(download).toMatch(/class="download"/);
+    expect(download).toMatch(/class="wrap dl-grid"/);
+    expect(download).toMatch(/id="downloadPrimaryBtn"/);
+    expect(download).toMatch(/js-download-btn/);
+    expect(download).toMatch(/https:\/\/github\.com\/covenant-gov\/pacto-app\/releases/);
+    expect(download).not.toMatch(/toggleDownloads|data-theme="night"|downloadsList/);
+    expect(home).toMatch(/<VerifyLimits /);
+    expect(home).toMatch(/<DownloadCta /);
+    for (const locale of LOCALES) {
+      expect(verifyCatalog(locale).verifyLedger, locale).toHaveLength(5);
+      expect(verifyCatalog(locale).limitsItems, locale).toHaveLength(6);
+    }
+  });
+
+  it('keeps protocol jargon out of verify, limits, and download copy', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    expect(readFileSync(join(here, '../components/VerifyLimits.astro'), 'utf8')).not.toMatch(VERIFY_JARGON);
+    expect(readFileSync(join(here, '../components/DownloadCta.astro'), 'utf8')).not.toMatch(VERIFY_JARGON);
+    for (const locale of LOCALES) {
+      expect(JSON.stringify(verifyCatalog(locale)), locale).not.toMatch(VERIFY_JARGON);
     }
   });
 });

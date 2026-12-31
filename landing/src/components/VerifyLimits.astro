@@ -1,0 +1,55 @@
+---
+import type { LandingMessages } from '../i18n/types';
+
+interface Props {
+  home: LandingMessages['home'];
+}
+
+const { home } = Astro.props;
+const ledgerHrefs = [
+  'https://github.com/covenant-gov/pacto-app/blob/main/docs/security/CRYPTOGRAPHY.md',
+  '',
+  'https://github.com/covenant-gov/pacto-gov',
+  '',
+  'https://github.com/covenant-gov/pacto-app/blob/main/docs/audits/README.md',
+];
+---
+
+<section class="band--verify" id="verify" aria-labelledby="verify-title">
+  <div class="wrap">
+    <div class="split">
+      <div>
+        <p class="kicker">{home.verifyKicker}</p>
+        <h2 id="verify-title">{home.verifyH2}</h2>
+        <p class="lede">{home.verifyLede}</p>
+      </div>
+      <ul class="ledger">
+        {home.verifyLedger.map((row, index) => (
+          <li>
+            <h3>{row.h3}</h3>
+            <p>
+              {row.before}
+              {row.linkLabel ? (
+                <a href={ledgerHrefs[index]} target="_blank" rel="noopener">{row.linkLabel}</a>
+              ) : null}
+              {row.after}
+            </p>
+            <span class:list={['status', row.open && 'status--open']}>{row.status}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+    <div class="limits-block" id="limits">
+      <p class="kicker">{home.limitsKicker}</p>
+      <h2>{home.limitsH2}</h2>
+      <ul class="limits-list">
+        {home.limitsItems.map((item) => (
+          <li>
+            <h3>{item.h3}</h3>
+            <p>{item.body}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  </div>
+</section>
