@@ -139,6 +139,7 @@ describe('v2 home copy', () => {
       join(here, '../components/Hero.astro'),
       join(here, '../components/ProblemPlaceholder.astro'),
       join(here, '../components/Features.astro'),
+      join(here, '../components/GovernanceAccess.astro'),
     ];
     for (const file of files) {
       const source = readFileSync(file, 'utf8');
@@ -159,6 +160,7 @@ describe('v2 home copy', () => {
     expect(home).toMatch(/js-download-btn/);
     expect(home).toMatch(/<Hero /);
     expect(home).toMatch(/<Features /);
+    expect(home).toMatch(/<GovernanceAccess /);
   });
 });
 
@@ -407,6 +409,158 @@ describe('v2 feature tour copy', () => {
     }
     for (const locale of LOCALES) {
       expect(JSON.stringify(featureCatalog(locale)), locale).not.toMatch(FEATURE_JARGON);
+    }
+  });
+});
+
+function govCatalog(locale: Locale) {
+  const { home } = getMessages(locale);
+  return {
+    govKicker: home.govKicker,
+    govH2: home.govH2,
+    govLede: home.govLede,
+    govStep0: home.govStep0,
+    govStep1: home.govStep1,
+    govStep2: home.govStep2,
+    govPlay: home.govPlay,
+    govPause: home.govPause,
+    govStepsAria: home.govStepsAria,
+    govBylawsHead: home.govBylawsHead,
+    govClauseTitle: home.govClauseTitle,
+    govClauseBody: home.govClauseBody,
+    govMotionTitle: home.govMotionTitle,
+    govWireLabel: home.govWireLabel,
+    govPermHead: home.govPermHead,
+    govPermSub: home.govPermSub,
+    govColPerm: home.govColPerm,
+    govColBefore: home.govColBefore,
+    govColAfter: home.govColAfter,
+    govRowRole: home.govRowRole,
+    govRowChannel: home.govRowChannel,
+    govRowSigner: home.govRowSigner,
+    govRowPriv: home.govRowPriv,
+    govFoot0: home.govFoot0,
+    govFoot1: home.govFoot1,
+    govFoot2: home.govFoot2,
+    govStamp0: home.govStamp0,
+    govStamp1: home.govStamp1,
+    govStamp2: home.govStamp2,
+    govTally0: home.govTally0,
+    govTally1: home.govTally1,
+    govTally2: home.govTally2,
+    govNameAlex: home.govNameAlex,
+    govChannelMembers: home.govChannelMembers,
+    govAlexUnchanged: home.govAlexUnchanged,
+    govNoChangeYet: home.govNoChangeYet,
+    govWaitingOnVote: home.govWaitingOnVote,
+    govQueuedMarta: home.govQueuedMarta,
+    govGrantedMarta: home.govGrantedMarta,
+  };
+}
+
+describe('v2 governance copy', () => {
+  it('locks English governance copy', () => {
+    const { home } = getMessages('en');
+    expect(home.govKicker).toBe('Signature architecture');
+    expect(home.govH2).toBe('Your bylaws are the permissions.');
+    expect(home.govLede).toBe(
+      "In Pacto, governance is wired directly into the app's access control. When a vote changes leadership, roles, private channel access, and treasury signers update immediately — with no admin and no manual step.",
+    );
+    expect(home.govStep0).toBe('1. Proposed');
+    expect(home.govStep1).toBe('2. Passed');
+    expect(home.govStep2).toBe('3. Enforced');
+    expect(home.govPlay).toBe('Play walkthrough');
+    expect(home.govPause).toBe('Pause');
+    expect(home.govBylawsHead).toBe('Bylaws & Vote Record');
+    expect(home.govClauseTitle).toBe('Article IV · Treasury Officers');
+    expect(home.govClauseBody).toBe(
+      'The Treasurer role is granted and recalled by majority vote with 60% quorum. Holding the role confers private #treasury-ops access and one of three treasury signing keys.',
+    );
+    expect(home.govMotionTitle).toBe('Motion #14 · Replace Treasurer (Alex → Marta)');
+    expect(home.govWireLabel).toBe('Direct');
+    expect(home.govPermHead).toBe('Live App Permissions Table');
+    expect(home.govPermSub).toBe('Checked before signing');
+    expect(home.govColPerm).toBe('Permission');
+    expect(home.govColBefore).toBe('Before');
+    expect(home.govColAfter).toBe('After vote');
+    expect(home.govRowRole).toBe('Officer Role · Treasurer');
+    expect(home.govRowChannel).toBe('Private Channel · #treasury-ops');
+    expect(home.govRowSigner).toBe('Treasury Signer (2 of 3)');
+    expect(home.govRowPriv).toBe('Officer Privileges');
+    expect(home.govFoot0).toBe(
+      'State: Pre-vote · Current permissions stay enforced until quorum passes.',
+    );
+    expect(home.govFoot1).toBe(
+      'State: Vote passed · Governance rules trigger the role swap directly.',
+    );
+    expect(home.govFoot2).toBe(
+      'State: Live · Alex is removed from #treasury-ops and signing; Marta gains both automatically.',
+    );
+  });
+
+  it('locks Spanish governance copy', () => {
+    const { home } = getMessages('es');
+    expect(home.govKicker).toBe('Arquitectura central');
+    expect(home.govH2).toBe('Tus estatutos son los permisos.');
+    expect(home.govLede).toBe(
+      'En Pacto, la gobernanza está conectada directamente al control de acceso de la aplicación. Cuando una votación cambia el liderazgo, los roles, el acceso a canales privados y las firmas de tesorería se actualizan de inmediato, sin administradores y sin pasos manuales.',
+    );
+    expect(home.govStep0).toBe('1. Propuesta');
+    expect(home.govStep1).toBe('2. Aprobada');
+    expect(home.govStep2).toBe('3. Aplicada');
+    expect(home.govPlay).toBe('Reproducir recorrido');
+    expect(home.govPause).toBe('Pausar');
+    expect(home.govBylawsHead).toBe('Estatutos y registro de votación');
+    expect(home.govClauseTitle).toBe('Artículo IV · Tesorería');
+    expect(home.govClauseBody).toBe(
+      'El rol de Tesorería se otorga y revoca por mayoría con 60 % de cuórum. Ocupar el cargo concede acceso al canal privado #treasury-ops y una de las tres llaves de firma de la tesorería.',
+    );
+    expect(home.govMotionTitle).toBe('Moción #14 · Reemplazar Tesorería (Alex → Marta)');
+    expect(home.govWireLabel).toBe('Directo');
+    expect(home.govPermHead).toBe('Tabla de permisos en vivo');
+    expect(home.govPermSub).toBe('Verificada antes de firmar');
+    expect(home.govColPerm).toBe('Permiso');
+    expect(home.govColBefore).toBe('Antes');
+    expect(home.govColAfter).toBe('Después del voto');
+    expect(home.govRowRole).toBe('Rol directivo · Tesorería');
+    expect(home.govRowChannel).toBe('Canal privado · #treasury-ops');
+    expect(home.govRowSigner).toBe('Firmante de tesorería (2 de 3)');
+    expect(home.govRowPriv).toBe('Privilegios del cargo');
+    expect(home.govFoot0).toBe(
+      'Estado: Previo al voto · Los permisos actuales siguen vigentes hasta alcanzar el cuórum.',
+    );
+    expect(home.govFoot1).toBe(
+      'Estado: Votación aprobada · Las reglas de gobernanza activan el cambio de rol directamente.',
+    );
+    expect(home.govFoot2).toBe(
+      'Estado: En vigor · Alex sale de #treasury-ops y de las firmas; Marta recibe ambos de forma automática.',
+    );
+  });
+
+  it('renders the enforced permissions table by default', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const source = readFileSync(join(here, '../components/GovernanceAccess.astro'), 'utf8');
+    expect(source).toMatch(/id="governance"/);
+    expect(source).toMatch(/id="governance-title"/);
+    expect(source).toMatch(/class="band--sig"/);
+    expect(source).toMatch(/aria-live="polite"/);
+    expect(source).toMatch(/data-step4b="2"/);
+    expect(source).toMatch(/class="step-btn is-active" data-step4b="2" aria-pressed="true"/);
+    expect(source).toMatch(/id="s4b-play"/);
+    expect(source).toMatch(/<thead>/);
+    expect(source).toMatch(/<th>\{home\.govColPerm\}<\/th>/);
+    expect(source).toMatch(/id="s4b-tbody"/);
+    expect(source).toMatch(/home\.govGrantedMarta/);
+    expect(source).toMatch(/struck: true/);
+    expect(source).toMatch(/governance-diff\.ts/);
+  });
+
+  it('keeps protocol jargon and coming-soon labels out of the governance section', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const source = readFileSync(join(here, '../components/GovernanceAccess.astro'), 'utf8');
+    expect(source).not.toMatch(FEATURE_JARGON);
+    for (const locale of LOCALES) {
+      expect(JSON.stringify(govCatalog(locale)), locale).not.toMatch(FEATURE_JARGON);
     }
   });
 });
