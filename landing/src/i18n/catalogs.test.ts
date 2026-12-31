@@ -60,6 +60,53 @@ describe('v2 layout copy', () => {
     expect(theme.toDark).toBe('Oscuro');
     expect(home.title).toBe('Pacto — Salas soberanas para organizaciones imparables.');
   });
+
+  it('locks English SEO title, description, keywords, and og alt', () => {
+    const { layout, home } = getMessages('en');
+    expect(home.title).toBe('Pacto — Sovereign rooms for unstoppable organizations.');
+    expect(home.description).toBe(
+      'Encrypted rooms and member-run governance for organizers facing censorship and authoritarian pressure. No server to seize. No owner to pressure.',
+    );
+    expect(layout.ogImageAlt).toBe('Pacto — Sovereign rooms for unstoppable organizations.');
+    expect(layout.keywords).toBe(
+      'Pacto, private messenger, encrypted messaging, end-to-end encryption, decentralized, privacy, secure messaging, open source, no metadata, no KYC, no ads, free messaging, governance, nostr',
+    );
+  });
+
+  it('locks Spanish SEO title, description, keywords, and og alt', () => {
+    const { layout, home } = getMessages('es');
+    expect(home.title).toBe('Pacto — Salas soberanas para organizaciones imparables.');
+    expect(home.description).toBe(
+      'Salas cifradas y gobernanza en manos de sus miembros para organizaciones que enfrentan censura y presión autoritaria. Sin servidor que incautar. Sin dueño al que presionar.',
+    );
+    expect(layout.ogImageAlt).toBe('Pacto — Salas soberanas para organizaciones imparables.');
+    expect(layout.keywords).toBe(
+      'Pacto, mensajería privada, cifrado de extremo a extremo, descentralizado, privacidad, mensajería segura, código abierto, sin metadatos, sin KYC, sin anuncios, gobernanza, nostr',
+    );
+  });
+
+  it('keeps banned jargon out of SEO title, description, keywords, and og alt', () => {
+    const banned = /\bblockchain\b|\bcrypto\b|on-chain|\bAztec\b/i;
+    for (const locale of LOCALES) {
+      const { layout, home } = getMessages(locale);
+      expect(home.title, locale).not.toMatch(banned);
+      expect(home.description, locale).not.toMatch(banned);
+      expect(layout.keywords, locale).not.toMatch(banned);
+      expect(layout.ogImageAlt, locale).not.toMatch(banned);
+    }
+  });
+
+  it('emits Open Graph and Twitter tags from BaseLayout', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const layout = readFileSync(join(here, '../layouts/BaseLayout.astro'), 'utf8');
+    expect(layout).toMatch(/property="og:title"/);
+    expect(layout).toMatch(/property="og:description"/);
+    expect(layout).toMatch(/property="og:image"/);
+    expect(layout).toMatch(/property="og:image:alt"/);
+    expect(layout).toMatch(/name="twitter:title"/);
+    expect(layout).toMatch(/name="twitter:description"/);
+    expect(layout).toMatch(/name="twitter:image"/);
+  });
 });
 
 describe('v2 font loading', () => {

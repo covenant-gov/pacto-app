@@ -30,19 +30,19 @@ describe('siteAssetUrl', () => {
 
 describe('ogImageAssetPath', () => {
   it('picks the English card with a cache-bust query', () => {
-    expect(ogImageAssetPath('en')).toBe('assets/og-image.jpg?v=2');
+    expect(ogImageAssetPath('en')).toBe('assets/og-image.jpg?v=3');
   });
 
   it('picks the Spanish card with a cache-bust query', () => {
-    expect(ogImageAssetPath('es')).toBe('assets/og-image-es.jpg?v=2');
+    expect(ogImageAssetPath('es')).toBe('assets/og-image-es.jpg?v=3');
   });
 
   it('resolves absolute OG URLs under the site assets root', () => {
     expect(absoluteOgImageUrl('en')).toBe(
-      'https://covenant-gov.github.io/pacto-app/assets/og-image.jpg?v=2',
+      'https://covenant-gov.github.io/pacto-app/assets/og-image.jpg?v=3',
     );
     expect(absoluteOgImageUrl('es')).toBe(
-      'https://covenant-gov.github.io/pacto-app/assets/og-image-es.jpg?v=2',
+      'https://covenant-gov.github.io/pacto-app/assets/og-image-es.jpg?v=3',
     );
     expect(absoluteOgImageUrl('es')).not.toContain('/es/assets/');
   });
