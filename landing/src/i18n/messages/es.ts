@@ -32,7 +32,6 @@ export const es = {
     toDark: 'Oscuro',
   },
   platform: {
-    comingSoon: 'Próximamente',
     getPactoFor: 'Descargar Pacto para {os}',
     downloadFor: 'Descargar para {os}',
     downloadForYourOs: 'Descargar para tu sistema',
@@ -522,9 +521,9 @@ export const es = {
       },
       {
         h3: 'Las actualizaciones están firmadas.',
-        before: 'Compara la firma del lanzamiento con la llave publicada.',
-        linkLabel: '',
-        after: '',
+        before: 'Compara las ',
+        linkLabel: 'firmas del lanzamiento',
+        after: ' con la llave publicada.',
         status: 'Compruébalo ahora',
       },
       {
@@ -570,126 +569,6 @@ export const es = {
       'Practica la autogobernanza todos los días para estar listo cuando importe. Instala Pacto, crea una escuadra con personas de confianza y úsalo en paralelo con las herramientas que ya tienes.',
     downloadCtaPrimary: 'Descargar desde GitHub ↗',
     downloadCtaSecondary: 'Leer el código fuente',
-    problemEyebrow: 'Problema',
-    problemTitle: 'No regales tus datos',
-    problemBody:
-      'La mayoría de herramientas para comunidades cambian comodidad por control. Tus chats, listas de integrantes y decisiones del grupo viven en servidores de otra persona, legibles, vendibles y a un cambio de política de desaparecer. Ese trato no sirve para grupos que necesitan organizarse en privado.',
-    problemCloseLead: 'Pacto parte de otra idea:',
-    problemCloseRest: 'el grupo es la institución, no un inquilino.',
-    problemBoardYourGroup: 'Tu grupo',
-    problemBoardTheirPlatform: 'Su plataforma',
-    problemBoardRows: [
-      { left: 'Chats', right: 'Legibles' },
-      { left: 'Listas de integrantes', right: 'Vendibles' },
-      { left: 'Decisiones del grupo', right: 'Revocables' },
-    ],
-    problemBoardStamp: 'A un cambio de política de desaparecer.',
-    whatEyebrow: 'Qué es Pacto',
-    whatTitle: 'Una herramienta de comunicación para tu comunidad',
-    whatBody:
-      'Pacto es infraestructura para comunidades que quieren mensajería cifrada, votaciones en la cadena de bloques y un tesoro compartido, sin intermediarios que tengan las llaves. Tú diriges el grupo; el protocolo lleva los mensajes y registra las decisiones.',
-    whatAnatomy: [
-      {
-        label: 'Chat',
-        title: 'Habla sin intermediarios.',
-        body: 'Cifrado por defecto. Lo que dices se queda entre quienes están en la sala.',
-      },
-      {
-        label: 'Propuestas',
-        title: 'Lleva la pregunta al grupo.',
-        body: 'Sin hilos enterrados, sin un admin que decida por todos.',
-      },
-      {
-        label: 'Voto',
-        title: 'Haz visible la decisión.',
-        body: 'Cada decisión grande queda en cadena y es del grupo.',
-      },
-      {
-        label: 'Tesoro',
-        title: 'Manejen la plata juntos.',
-        body: 'Recojan, gasten y auditen juntos, con las cuentas abiertas.',
-      },
-    ],
-    movesTitle: 'Tres pasos y ya están organizados.',
-    movesSub: 'Empiecen en pequeño. Mantengan su propia forma.',
-    movesLink: 'Lee Cómo funciona →',
-    movesSteps: [
-      {
-        title: 'Crea un escuad.',
-        body: 'Ponle nombre, define las reglas e invita a las primeras personas.',
-      },
-      {
-        title: 'Conversen y decidan.',
-        body: 'Chateen en privado, escriban propuestas y voten cuando importa.',
-      },
-      {
-        title: 'Mantengan los fondos a la vista.',
-        body: 'Cada movimiento del tesoro queda a la vista del grupo.',
-      },
-    ],
-    downloadEyebrow: 'Descargar Pacto',
-    downloadTitle: 'Empieza a usar Pacto hoy',
-    downloadBody:
-      'Ya disponible en macOS (Apple Silicon), Linux y Windows. También puedes tomar el código fuente y compilarlo tú mismo.',
-    downloadNote: 'Por ahora solo para escritorio. Todavía no hay app móvil.',
-    downloadBuildFromSource: 'Compilar desde el código',
-    downloadPhoneEyebrow: '¿Estás en el celular?',
-    downloadPhoneTitle: 'Envíate el enlace de escritorio.',
-    downloadMacArch: 'Apple Silicon',
-    downloadWinArch: 'Escritorio · x64',
-    downloadLinuxArch: 'AppImage · .deb',
-    readDocs: 'Leer la documentación',
-    trustTitle: 'La confianza es estructura, no eslogan.',
-    trustSub: 'No tienes que creernos a ciegas.',
-    trustCards: [
-      {
-        title: 'Código abierto',
-        body: 'Lee el código y los commits. Mira lo que la app hace de verdad.',
-        linkLabel: 'covenant-gov/pacto-app',
-      },
-      {
-        title: 'Compilaciones firmadas',
-        body: 'Descarga desde la página oficial y verifica la firma antes de instalar.',
-        linkLabel: 'Verificar una versión',
-      },
-      {
-        title: 'Ningún servidor central que confiscar',
-        body: 'Los chats viajan por relés independientes de Nostr; las reglas y los fondos viven en Ethereum. Tu grupo no depende de que un servidor siga siendo amable.',
-      },
-    ],
-    faqTitle: 'Preguntas antes de mudar a tu grupo.',
-    faqItems: [
-      {
-        question: '¿Pacto es gratis?',
-        answer:
-          'Sí. Pacto es software libre y de código abierto. Gratis para usar, para leer y para modificar. Sin letra pequeña.',
-      },
-      {
-        question: '¿Dónde viven los mensajes?',
-        answer:
-          'En Nostr, una red abierta de relés independientes. Los mensajes van cifrados de extremo a extremo: las llaves las tienen quienes conversan, no una empresa.',
-      },
-      {
-        question: '¿Necesito cripto para empezar?',
-        answer:
-          'No. Pones un PIN, reclamas tu nombre de usuario y las acciones elegibles tienen gas patrocinado.',
-        gasLink: 'Así funciona el gas gratis',
-      },
-      {
-        question: '¿Y en el celular?',
-        answer:
-          'Todavía no. Por ahora Pacto es solo para escritorio: macOS (Apple Silicon), Windows y Linux.',
-      },
-      {
-        question: '¿Mi grupo lo puede usar en español?',
-        answer: 'Sí. Aquí el español es un idioma principal, no una traducción de último momento.',
-      },
-      {
-        question: '¿Es un proyecto de tokens?',
-        answer:
-          'No. Pacto es para mensajería privada, gobernanza real y fondos compartidos. No es un juego de especulación.',
-      },
-    ],
   },
   mocks: {
     hero: {

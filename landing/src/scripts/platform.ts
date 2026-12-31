@@ -27,7 +27,6 @@ const RELEASES_URL = 'https://github.com/covenant-gov/pacto-app/releases';
 const MAC_OS_LABEL = 'macOS (Apple Silicon)';
 
 type PlatformCopy = {
-  comingSoon?: string;
   getPactoFor?: string;
   downloadFor?: string;
   yourOs?: string;
@@ -149,10 +148,8 @@ function noDesktopBuild(platform: Platform): boolean {
 
 function fullDownloadLabel(
   osLabel: string,
-  platform: Platform,
   copy: PlatformCopy | null = readPlatformCopy()
 ): string {
-  if (noDesktopBuild(platform)) return copy?.comingSoon ?? 'Coming Soon';
   const t = copy?.getPactoFor ?? 'Get Pacto for {os}';
   return t.replace('{os}', osLabel);
 }
@@ -164,13 +161,12 @@ export function labelFor(
   opts?: { navLabel?: string; copy?: PlatformCopy | null }
 ): string {
   const copy = opts?.copy ?? readPlatformCopy();
-  if (noDesktopBuild(platform)) return copy?.comingSoon ?? 'Coming Soon';
   if (style === 'nav') return opts?.navLabel ?? readLayoutGetPacto();
   if (style === 'download') {
     const t = copy?.downloadFor ?? 'Download for {os}';
     return t.replace('{os}', osLabel);
   }
-  return fullDownloadLabel(osLabel, platform, copy);
+  return fullDownloadLabel(osLabel, copy);
 }
 
 async function loadManifest(): Promise<ReleaseManifest> {
@@ -247,12 +243,12 @@ function wireDownloadButtons(
   filePattern: RegExp | null
 ) {
   const buttons = document.querySelectorAll<HTMLAnchorElement>('.js-download-btn');
-  const href =
-    noDesktopBuild(platform)
-      ? '#'
-      : getBestAsset(manifest.assets, filePattern, arch)?.url ||
-        manifest.releaseUrl ||
-        getReleasesPageUrl();
+  const phone = noDesktopBuild(platform);
+  const href = phone
+    ? getReleasesPageUrl()
+    : getBestAsset(manifest.assets, filePattern, arch)?.url ||
+      manifest.releaseUrl ||
+      getReleasesPageUrl();
 
   const iconKey = platform === 'macos' ? 'macOS' : platform === 'windows' ? 'Windows' : 'Linux';
   const svgHtml = osIcons[iconKey] || osIcons.Linux;
@@ -262,9 +258,11 @@ function wireDownloadButtons(
     const isNavCta = style === 'nav' || btn.classList.contains('header-cta');
     const sectionLink = preservesSectionLink(btn);
     const labelEl = btn.querySelector('.js-download-label') || btn;
-    labelEl.textContent = labelFor(style, osLabel, platform);
+    if (!phone) {
+      labelEl.textContent = labelFor(style, osLabel, platform);
+    }
 
-    const longLabel = fullDownloadLabel(osLabel, platform);
+    const longLabel = fullDownloadLabel(osLabel);
     if (isNavCta) {
       btn.setAttribute('aria-label', longLabel);
       btn.setAttribute('title', longLabel);
@@ -279,16 +277,7 @@ function wireDownloadButtons(
       continue;
     }
 
-    if (noDesktopBuild(platform)) {
-      btn.href = '#';
-      btn.style.cursor = 'default';
-      btn.addEventListener('click', (e) => {
-        e.preventDefault();
-      });
-      continue;
-    }
-
-    if (platform !== 'other') {
+    if (!phone && platform !== 'other') {
       const icon = document.createElement('div');
       icon.className = 'os-icon';
       icon.innerHTML = svgHtml;

@@ -32,7 +32,6 @@ export const en = {
     toDark: 'Dark',
   },
   platform: {
-    comingSoon: 'Coming Soon',
     getPactoFor: 'Get Pacto for {os}',
     downloadFor: 'Download for {os}',
     downloadForYourOs: 'Download for your OS',
@@ -509,9 +508,9 @@ export const en = {
       },
       {
         h3: 'Updates are signed.',
-        before: 'Check the release signature against the published key.',
-        linkLabel: '',
-        after: '',
+        before: 'Check the ',
+        linkLabel: 'release signatures',
+        after: ' against the published key.',
         status: 'Check now',
       },
       {
@@ -557,126 +556,6 @@ export const en = {
       "Practice self-governance every day, so you're ready when it counts. Install Pacto, make one squad with people you trust, and run it alongside what you use now.",
     downloadCtaPrimary: 'Download from GitHub ↗',
     downloadCtaSecondary: 'Read the source',
-    problemEyebrow: 'Problem',
-    problemTitle: "Don't give your data away",
-    problemBody:
-      "Most community tools trade convenience for control. Your chats, member lists, and group decisions live on someone else's servers — readable, sellable, and one policy change away from disappearing. That is the wrong bargain for groups that need to organize privately.",
-    problemCloseLead: 'Pacto starts from a different assumption:',
-    problemCloseRest: 'the group is the institution, not a tenant.',
-    problemBoardYourGroup: 'Your group',
-    problemBoardTheirPlatform: 'Their platform',
-    problemBoardRows: [
-      { left: 'Chats', right: 'Readable' },
-      { left: 'Member lists', right: 'Sellable' },
-      { left: 'Group decisions', right: 'Revocable' },
-    ],
-    problemBoardStamp: 'One policy change from gone.',
-    whatEyebrow: 'What is Pacto',
-    whatTitle: 'A communication tool for your community',
-    whatBody:
-      'Pacto is infrastructure for communities that want encrypted messaging, on-chain voting, and a shared treasury — without middlemen holding the keys. You run the group; the protocol carries the messages and records the decisions.',
-    whatAnatomy: [
-      {
-        label: 'Chat',
-        title: 'Talk without a middleman.',
-        body: 'Encrypted by default. Your words stay between the people in the room.',
-      },
-      {
-        label: 'Proposals',
-        title: 'Put the question to the group.',
-        body: 'No buried threads, no admin deciding for everyone.',
-      },
-      {
-        label: 'Vote',
-        title: 'Make the decision visible.',
-        body: 'Every big call is recorded on chain and owned by the group.',
-      },
-      {
-        label: 'Treasury',
-        title: 'Hold the money together.',
-        body: 'Collect, spend, and audit together, with the books open.',
-      },
-    ],
-    movesTitle: "Three moves. Then you're organizing.",
-    movesSub: 'Start small. Keep your own shape.',
-    movesLink: 'Read How it Works →',
-    movesSteps: [
-      {
-        title: 'Start a squad.',
-        body: 'Name it, set the rules, invite the first people.',
-      },
-      {
-        title: 'Talk and decide.',
-        body: 'Chat privately, write proposals, vote when it matters.',
-      },
-      {
-        title: 'Keep shared funds in view.',
-        body: 'Every treasury move stays visible to the group.',
-      },
-    ],
-    downloadEyebrow: 'Download Pacto',
-    downloadTitle: 'Start using Pacto today',
-    downloadBody:
-      'Live now on macOS (Apple Silicon), Linux, and Windows. You can also grab the source and build it yourself.',
-    downloadNote: 'Desktop only for now. No mobile app yet.',
-    downloadBuildFromSource: 'Build from source',
-    downloadPhoneEyebrow: 'On your phone?',
-    downloadPhoneTitle: 'Send the desktop link to yourself.',
-    downloadMacArch: 'Apple Silicon',
-    downloadWinArch: 'Desktop · x64',
-    downloadLinuxArch: 'AppImage · .deb',
-    readDocs: 'Read the Docs',
-    trustTitle: 'Trust is a structure, not a slogan.',
-    trustSub: "You don't have to take our word for it.",
-    trustCards: [
-      {
-        title: 'Open source',
-        body: 'Read the code and the commits. See what the app actually does.',
-        linkLabel: 'covenant-gov/pacto-app',
-      },
-      {
-        title: 'Signed builds',
-        body: 'Download from the official release page and check the signature before you install.',
-        linkLabel: 'Verify a release',
-      },
-      {
-        title: 'No central server to seize',
-        body: "Chats ride on independent Nostr relays; rules and funds live on Ethereum. Your group doesn't depend on one server staying friendly.",
-      },
-    ],
-    faqTitle: 'Questions before you move your group.',
-    faqItems: [
-      {
-        question: 'Is Pacto free?',
-        answer:
-          'Yes. Pacto is FOSS: free and open-source software. Free to use, free to read, free to fork. No catch.',
-      },
-      {
-        question: 'Where do messages live?',
-        answer:
-          'On Nostr, an open network of independent relays. Messages are end-to-end encrypted, so the people in the conversation hold the keys, not a company.',
-      },
-      {
-        question: 'Do I need crypto to start?',
-        answer:
-          'No. Set a PIN and claim a username, and eligible actions get sponsored gas.',
-        gasLink: 'How free gas works',
-      },
-      {
-        question: 'What about mobile?',
-        answer:
-          'Not yet. Pacto is desktop-only for now, on macOS (Apple Silicon), Windows, and Linux.',
-      },
-      {
-        question: 'Can my group use it in Spanish?',
-        answer: 'Yes. Spanish is a first language here, not an afterthought.',
-      },
-      {
-        question: 'Is this a token project?',
-        answer:
-          'No. Pacto is for private messaging, real governance, and shared funds. It is not a speculation game.',
-      },
-    ],
   },
   mocks: {
     hero: {

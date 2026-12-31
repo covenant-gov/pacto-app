@@ -47,7 +47,6 @@ const mixedAssets = [
 ];
 
 const platformCopy = {
-  comingSoon: 'Coming Soon',
   getPactoFor: 'Get Pacto for {os}',
   downloadFor: 'Download for {os}',
 };
@@ -109,6 +108,15 @@ describe('labelFor', () => {
     ).toBe('Get Pacto for macOS (Apple Silicon)');
     expect(labelFor('download', 'Windows', 'windows', { copy: platformCopy })).toBe(
       'Download for Windows',
+    );
+  });
+
+  it('does not use coming-soon copy for phone platforms', () => {
+    expect(labelFor('get', 'iOS', 'ios', { copy: platformCopy })).not.toMatch(/coming soon/i);
+    expect(labelFor('get', 'Android', 'android', { copy: platformCopy })).not.toMatch(/coming soon/i);
+    expect(labelFor('get', 'iOS', 'ios', { copy: platformCopy })).toBe('Get Pacto for iOS');
+    expect(labelFor('get', 'Android', 'android', { copy: platformCopy })).toBe(
+      'Get Pacto for Android',
     );
   });
 });
@@ -268,5 +276,13 @@ describe('source', () => {
     const src = readFileSync(join(here, 'platform.ts'), 'utf8');
     expect(src).not.toMatch(/Mac Intel/);
     expect(src).not.toMatch(/\(Intel\)/);
+  });
+
+  it('keeps phone download buttons on GitHub Releases with static labels', () => {
+    const src = readFileSync(join(here, 'platform.ts'), 'utf8');
+    expect(src).not.toMatch(/comingSoon|coming soon|href\s*=\s*['"]#['"]|preventDefault/i);
+    expect(src).toMatch(/const phone = noDesktopBuild\(platform\)/);
+    expect(src).toMatch(/phone\s*\?\s*getReleasesPageUrl\(\)/);
+    expect(src).toMatch(/if \(!phone\) \{\s*labelEl\.textContent = labelFor/);
   });
 });

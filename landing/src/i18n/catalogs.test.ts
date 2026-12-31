@@ -127,6 +127,20 @@ describe('v2 home copy', () => {
     expect(catalogKeys(getMessages('es').home)).toEqual(catalogKeys(getMessages('en').home));
   });
 
+  it('drops unused v5 home keys', () => {
+    for (const locale of LOCALES) {
+      const { home } = getMessages(locale);
+      expect(home, locale).not.toHaveProperty('faqTitle');
+      expect(home, locale).not.toHaveProperty('whatTitle');
+      expect(home, locale).not.toHaveProperty('trustTitle');
+      expect(home, locale).toHaveProperty('problemKicker');
+      expect(home, locale).toHaveProperty('downloadCtaSecondary');
+      expect(home, locale).toHaveProperty('compareSignal');
+      expect(home, locale).toHaveProperty('layersL1');
+      expect(home, locale).toHaveProperty('heroMockAria');
+    }
+  });
+
   it('locks English problem placeholder copy', () => {
     const { home } = getMessages('en');
     expect(home.problemKicker).toBe('The problem');
@@ -1035,6 +1049,13 @@ describe('v2 verify, limits, and download', () => {
       after: ' and the source.',
       status: 'By design',
     });
+    expect(catalog.verifyLedger[3]).toEqual({
+      h3: 'Updates are signed.',
+      before: 'Check the ',
+      linkLabel: 'release signatures',
+      after: ' against the published key.',
+      status: 'Check now',
+    });
     expect(catalog.verifyLedger[4].status).toBe('Not yet');
     expect(catalog.verifyLedger[4].open).toBe(true);
     expect(catalog.limitsKicker).toBe('Honest limits');
@@ -1059,6 +1080,13 @@ describe('v2 verify, limits, and download', () => {
     expect(catalog.verifyLedger).toHaveLength(5);
     expect(catalog.verifyLedger[0].h3).toBe('Los mensajes están cifrados de extremo a extremo.');
     expect(catalog.verifyLedger[1].h3).toBe('Los repetidores no pueden leer tus mensajes.');
+    expect(catalog.verifyLedger[3]).toEqual({
+      h3: 'Las actualizaciones están firmadas.',
+      before: 'Compara las ',
+      linkLabel: 'firmas del lanzamiento',
+      after: ' con la llave publicada.',
+      status: 'Compruébalo ahora',
+    });
     expect(catalog.verifyLedger[4].status).toBe('Aún no');
     expect(catalog.verifyLedger[4].open).toBe(true);
     expect(catalog.limitsKicker).toBe('Límites claros');
@@ -1092,6 +1120,7 @@ describe('v2 verify, limits, and download', () => {
     expect(verify).toMatch(/status--open/);
     expect(verify).toMatch(/https:\/\/github\.com\/covenant-gov\/pacto-app\/blob\/main\/docs\/security\/CRYPTOGRAPHY\.md/);
     expect(verify).toMatch(/https:\/\/github\.com\/covenant-gov\/pacto-gov/);
+    expect(verify).toMatch(/https:\/\/github\.com\/covenant-gov\/pacto-app\/releases\/latest/);
     expect(verify).toMatch(/https:\/\/github\.com\/covenant-gov\/pacto-app\/blob\/main\/docs\/audits\/README\.md/);
     expect(verify).toMatch(/rel="noopener"/);
     expect(verify).toMatch(/target="_blank"/);
@@ -1138,6 +1167,15 @@ describe('v2 platform and mocks', () => {
 
   it('keeps platform catalogs in English/Spanish parity', () => {
     expect(catalogKeys(getMessages('es').platform)).toEqual(catalogKeys(getMessages('en').platform));
+  });
+
+  it('keeps coming-soon copy out of remaining platform strings', () => {
+    for (const locale of LOCALES) {
+      const copy = JSON.stringify(getMessages(locale).platform);
+      expect(copy, locale).not.toMatch(/coming soon/i);
+      expect(copy, locale).not.toMatch(/próximamente/i);
+      expect(getMessages(locale).platform, locale).not.toHaveProperty('comingSoon');
+    }
   });
 
   it('keeps English and Spanish mocks keys in parity', () => {

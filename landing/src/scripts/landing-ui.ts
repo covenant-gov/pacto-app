@@ -1,5 +1,4 @@
 export interface LandingPlatformCopy {
-  comingSoon: string;
   getPactoFor: string;
   downloadFor: string;
   downloadForYourOs: string;

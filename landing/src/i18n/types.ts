@@ -222,7 +222,6 @@ export interface LandingMessages {
     toDark: string;
   };
   platform: {
-    comingSoon: string;
     getPactoFor: string;
     downloadFor: string;
     downloadForYourOs: string;
@@ -404,39 +403,6 @@ export interface LandingMessages {
     downloadLede: string;
     downloadCtaPrimary: string;
     downloadCtaSecondary: string;
-    problemEyebrow: string;
-    problemTitle: string;
-    problemBody: string;
-    problemCloseLead: string;
-    problemCloseRest: string;
-    problemBoardYourGroup: string;
-    problemBoardTheirPlatform: string;
-    problemBoardRows: Array<{ left: string; right: string }>;
-    problemBoardStamp: string;
-    whatEyebrow: string;
-    whatTitle: string;
-    whatBody: string;
-    whatAnatomy: Array<{ label: string; title: string; body: string }>;
-    movesTitle: string;
-    movesSub: string;
-    movesLink: string;
-    movesSteps: Array<{ title: string; body: string }>;
-    downloadEyebrow: string;
-    downloadTitle: string;
-    downloadBody: string;
-    downloadNote: string;
-    downloadBuildFromSource: string;
-    downloadPhoneEyebrow: string;
-    downloadPhoneTitle: string;
-    downloadMacArch: string;
-    downloadWinArch: string;
-    downloadLinuxArch: string;
-    readDocs: string;
-    trustTitle: string;
-    trustSub: string;
-    trustCards: Array<{ title: string; body: string; linkLabel?: string }>;
-    faqTitle: string;
-    faqItems: Array<{ question: string; answer: string; gasLink?: string }>;
   };
   mocks: {
     hero: MockHero;
