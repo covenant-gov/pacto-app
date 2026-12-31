@@ -19,7 +19,7 @@ export function siteAssetUrl(
   return `${siteBase(baseUrl)}${relativePath.replace(/^\//, '')}`;
 }
 
-/** Path segment after site base, e.g. `how-it-works/` or `` for home. */
+/** Path segment after site base, e.g. `` for home. */
 export function localePath(
   locale: Locale,
   logicalPath = '',

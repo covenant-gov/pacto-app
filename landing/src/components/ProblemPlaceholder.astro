@@ -1,0 +1,56 @@
+---
+import type { LandingMessages } from '../i18n/types';
+
+interface Props {
+  home: LandingMessages['home'];
+}
+
+const { home } = Astro.props;
+const citeHref = 'https://nathanschneider.info/books/governable-spaces/';
+---
+
+{/* Temporary placeholder while @daopunk finalizes Problem copy. */}
+<section class="band--alt" id="problem" aria-labelledby="problem-title">
+  <div class="wrap problem-grid">
+    <div>
+      <p class="kicker">{home.problemKicker}</p>
+      <h2 id="problem-title">{home.problemH2}</h2>
+      <p class="problem-thesis">{home.problemThesis}</p>
+      <div class="cite-card">
+        <div class="cite-head">
+          <span class="cite-term">{home.problemCiteTerm}</span>
+          <a class="cite-src" href={citeHref} target="_blank" rel="noopener noreferrer">
+            {home.problemCiteSource}
+          </a>
+        </div>
+        <p set:html={home.problemCiteBody} />
+      </div>
+    </div>
+    <div class="contrast-diagram" aria-label={home.problemContrastAria}>
+      <div class="contrast-box">
+        <p class="contrast-tag">{home.problemContrastOldTag}</p>
+        <h3>{home.problemContrastOldH3}</h3>
+        <div class="contrast-chain">
+          <span class="contrast-node">{home.problemContrastOldChain[0]}</span>
+          <span>→</span>
+          <span class="contrast-node">{home.problemContrastOldChain[1]}</span>
+          <span>→</span>
+          <span class="contrast-node">{home.problemContrastOldChain[2]}</span>
+        </div>
+        <p class="contrast-note">{home.problemContrastOldNote}</p>
+      </div>
+      <div class="contrast-box contrast-box--pacto">
+        <p class="contrast-tag">{home.problemContrastNewTag}</p>
+        <h3>{home.problemContrastNewH3}</h3>
+        <div class="contrast-chain">
+          <span class="contrast-node">{home.problemContrastNewChain[0]}</span>
+          <span>→</span>
+          <span class="contrast-node">{home.problemContrastNewChain[1]}</span>
+          <span>→</span>
+          <span class="contrast-node">{home.problemContrastNewChain[2]}</span>
+        </div>
+        <p class="contrast-note">{home.problemContrastNewNote}</p>
+      </div>
+    </div>
+  </div>
+</section>

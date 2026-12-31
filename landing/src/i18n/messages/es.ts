@@ -11,29 +11,25 @@ export const es = {
     menu: 'Menú',
     skipToContent: 'Saltar al contenido',
     navProblem: 'Problema',
-    navWhat: 'Qué es Pacto',
     navFeatures: 'Funciones',
-    navDownload: 'Descargar',
-    navHowItWorks: 'Cómo funciona',
+    navGovernance: 'Gobernanza',
+    navLayers: 'Capas',
+    navCompare: 'Comparación',
+    navUseCases: 'Casos de uso',
+    navVerify: 'Verificación',
+    navGithub: 'GitHub ↗',
     getPacto: 'Descargar Pacto',
     keywords:
-      'Pacto, mensajería privada, cifrado de extremo a extremo, descentralizado, privacidad, mensajería segura, código abierto, sin metadatos, sin KYC, sin anuncios, gobernanza, nostr, ethereum',
-    ogImageAlt:
-      'Pacto: mensajería privada y gobernanza comunitaria. Tu comunidad. Tus reglas. Tus datos.',
-    footerRights: '2026 Pacto. Todos los derechos reservados.',
-    footerTagline: 'Tu comunidad. Tus reglas. Tus datos.',
-    footerOwners: 'Ningún dueño, solo nosotros.',
-    footerColPacto: 'Pacto',
-    footerColElsewhere: 'Más',
-    footerBlog: 'Blog',
-    footerGithub: 'GitHub',
-    footerYoutube: 'YouTube',
-    footerFoss: 'Software libre · escritorio',
-    readTheDocs: 'Leer la documentación',
+      'Pacto, mensajería privada, cifrado de extremo a extremo, descentralizado, privacidad, mensajería segura, código abierto, sin metadatos, sin KYC, sin anuncios, gobernanza, nostr',
+    ogImageAlt: 'Pacto — Salas soberanas para organizaciones imparables.',
+    footerLine: 'Pacto · Covenant Gov · Sin analíticas, sin cookies.',
+    footerSource: 'Código fuente',
   },
   theme: {
     switchToDark: 'Cambiar a modo oscuro',
     switchToLight: 'Cambiar a modo claro',
+    toLight: 'Claro',
+    toDark: 'Oscuro',
   },
   platform: {
     comingSoon: 'Próximamente',
@@ -53,17 +49,59 @@ export const es = {
     copyFailure: 'No se pudo copiar. El enlace es github.com/covenant-gov/pacto-app/releases',
   },
   home: {
-    title: 'Pacto',
+    title: 'Pacto — Salas soberanas para organizaciones imparables.',
     description:
-      'Pacto es mensajería privada con gobernanza real: chats cifrados, propuestas en la cadena de bloques y tesoro compartido. Tu comunidad, tus reglas, tus datos.',
+      'Salas cifradas y gobernanza en manos de sus miembros para organizaciones que enfrentan censura y presión autoritaria. Sin servidor que incautar. Sin dueño al que presionar.',
+    heroH1Line1: 'Salas soberanas para',
+    heroH1Line2: 'organizaciones imparables.',
+    heroSub:
+      'Salas cifradas y gobernanza en manos de sus miembros para quienes organizan frente a la censura y la presión autoritaria.',
+    heroSub2: 'Sin servidor que incautar. Sin dueño al que presionar.',
+    heroCtaPrimary: 'Descargar Pacto',
+    heroCtaSecondary: 'Ver cómo funciona',
+    heroMeta: 'macOS · Windows · Linux',
+    problemKicker: 'El problema',
+    problemH2: 'Tu organización vive en terreno ajeno.',
+    problemThesis:
+      'Los movimientos no fracasan por falta de pasión. Fracasan por falta de práctica. Las redes sociales podían llenar las calles, pero no ayudaban a que un movimiento se gobernara después, así que el poder quedaba en manos de quien ya estaba organizado.',
+    problemCiteTerm: '«Feudalismo implícito»',
+    problemCiteSource: 'Nathan Schneider, Governable Spaces (UC Press, 2024) ↗',
+    problemCiteBody:
+      'Como sostiene Nathan Schneider en <em>Governable Spaces</em>, la mayoría de los grupos en línea funcionan como feudos: quien tiene las llaves de administración manda. Las plataformas alojadas pueden cerrar una sala, borrar el historial o entregar datos; incluso en servidores autoalojados o federados, una persona administra las cuentas y puede sufrir presiones o coerción.',
+    problemContrastAria: 'Comparación entre plataformas administradas y Pacto',
+    problemContrastOldTag: 'Herramientas alojadas, autoalojadas y federadas',
+    problemContrastOldH3: 'Un administrador de servidor es un punto único de falla.',
+    problemContrastOldChain: ['Plataforma / administrador', 'Controla cuentas y roles', 'Puede cerrar, tomar el control o ser coaccionado'],
+    problemContrastOldNote:
+      'Ya sea una empresa o un voluntario quien opere el servidor, una sola persona sigue por encima del grupo.',
+    problemContrastNewTag: 'Pacto',
+    problemContrastNewH3: 'Los miembros tienen las llaves. La gobernanza decide quién dirige.',
+    problemContrastNewChain: ['Llaves en los dispositivos', 'Repetidores intercambiables', 'Roles votados por los miembros'],
+    problemContrastNewNote:
+      'Las identidades viven en el dispositivo de cada miembro, los mensajes pasan por repetidores independientes y el liderazgo nace de las votaciones del propio grupo.',
+    featuresKicker: 'Funciones',
+    featuresH2: 'Todo lo que necesita una organización en una sola aplicación de escritorio.',
+    govKicker: 'Arquitectura central',
+    govH2: 'Tus estatutos son los permisos.',
+    layersKicker: 'La base',
+    layersH2: 'La privacidad y la resistencia a la censura son la base, no el discurso.',
+    compareKicker: 'Comparación',
+    compareH2: 'Otros resuelven partes. Pacto resuelve el conjunto.',
+    useCasesKicker: 'Casos de uso',
+    useCasesH2: 'Pensada para organizaciones que no pueden permitirse un punto único de falla.',
+    partnersTitle: 'Aliados',
+    verifyKicker: 'Verificación',
+    verifyH2: 'Cada afirmación tiene una forma de comprobarse.',
+    downloadKicker: 'Empieza hoy',
+    downloadH2: 'Empieza con una escuadra.',
+    downloadCtaPrimary: 'Descargar desde GitHub ↗',
+    downloadCtaSecondary: 'Leer el código fuente',
     heroKicker: 'Mensajería privada + gobernanza',
     heroPoster: 'Ningún dueño, solo nosotros.',
     heroPosterAccent: 'solo nosotros.',
     heroTranslation: '',
     heroTitle: 'Tu comunidad. Tus reglas. Tus datos.',
     heroTitleEm: 'Tus datos.',
-    heroSub:
-      'Pacto es mensajería privada con gobernanza real: pensado para que nadie lea tus mensajes, congele tus fondos ni cierre tu grupo.',
     howItWorks: 'Cómo funciona',
     problemEyebrow: 'Problema',
     problemTitle: 'No regales tus datos',
@@ -206,179 +244,6 @@ export const es = {
           'No. Pacto es para mensajería privada, gobernanza real y fondos compartidos. No es un juego de especulación.',
       },
     ],
-  },
-  howItWorks: {
-    title: 'Cómo funciona · Pacto',
-    description:
-      'Cómo Pacto une Nostr y Ethereum, cómo un grupo puede cambiar a su capitán con un motín y cómo Pacto paga tu gas.',
-    heading: 'Cómo funciona',
-    heroKicker: 'Pacto',
-    lede:
-      'Pacto usa dos redes. Tus chats van por Nostr y se mantienen privados. Las reglas de tu grupo y su dinero compartido viven en Ethereum, donde cualquiera puede revisarlos. Con una sola frase de recuperación obtienes una llave para cada red, y las dos llaves se respaldan entre sí. Si tu grupo se queda pequeño para su primer líder, la tripulación puede votar para sacarlo. Después de reclamar un nombre de usuario, Pacto paga tus costos de transacción, así que no necesitas comprar criptomonedas para empezar.',
-    tocLabel: 'En esta página',
-    toc: ['Nostr + Ethereum', 'Liderazgo que evoluciona', 'Fondos de gas'],
-    bindingEyebrow: 'Una identidad en dos redes',
-    bindingHeading: 'Cómo Pacto une Nostr y Ethereum',
-    twoNetworksTitle: 'Dos redes, dos trabajos',
-    nostrP1:
-      '<strong>Nostr</strong> es una red abierta para enviar mensajes. Servidores independientes, llamados relés (<em>relays</em>), pasan los mensajes de uno a otro, y ninguna empresa los controla. Pacto usa Nostr para los chats y los grupos. Es difícil censurarlos y difícil leerlos en secreto.',
-    ethP1:
-      '<strong>Ethereum</strong> es una cadena de bloques (<em>blockchain</em>) pública. Piénsala como un registro compartido que cualquiera puede leer y que nadie puede modificar a escondidas. Allí quedan anotados votos, permisos y saldos. Pacto usa Ethereum para tres cosas: la <strong>gobernanza</strong> (cómo decide el grupo), el <strong>control de acceso</strong> (quién puede hacer qué) y las <strong>finanzas</strong> (el dinero compartido del grupo). Cualquiera puede revisar esas reglas y esos saldos.',
-    governTitle: '¿Qué puede gobernar un grupo?',
-    governP1:
-      'En la mayoría de las herramientas de DAO, gana la votación quien tiene más tokens, y lo único que se vota es el tesoro. (Una DAO es un grupo en línea que toma decisiones mediante votaciones en la cadena de bloques.) Eso sirve, pero es una idea muy limitada de gobernanza. Con Pacto también puedes gobernar quién hace parte del grupo, qué roles tiene cada persona y qué puede hacer en la app.',
-    governIntro: 'Un grupo de Pacto puede gobernar tres cosas:',
-    governPeople:
-      '<strong>Personas.</strong> Quién pertenece al grupo, quién tiene cada rol y cómo cambian esos roles.',
-    governApp:
-      '<strong>La app.</strong> Lo que cada integrante puede hacer en la app depende de reglas de acceso en Ethereum. Si el grupo cambia las reglas, la app cambia con ellas.',
-    governAssets:
-      '<strong>Activos.</strong> El tesoro del grupo y otros recursos compartidos siguen las mismas reglas que las personas que los usan.',
-    governP2:
-      'La mayoría de los grupos en línea se reúnen en servidores que son de una empresa, y esa empresa pone las reglas. En Pacto, el grupo pone las reglas de la app que usa para organizarse.',
-    twoKeysTitle: 'Dos llaves, una persona',
-    twoKeysP1:
-      'En Nostr actúas con una <strong>llave de Nostr</strong>. En Ethereum actúas con una <strong>llave de Ethereum</strong>. Una llave es un secreto que te permite firmar acciones como tú. La app de Pacto crea las dos llaves a partir de una sola <strong>frase de recuperación</strong>, la lista de palabras que respalda tu cuenta. Solo tienes que guardar una cosa.',
-    twoKeysP2:
-      'Eso sí, las dos redes no se conocen. Por sí solas, no pueden saber que una identidad de chat y una cuenta de Ethereum son de la misma persona. Pacto resuelve esto uniendo las dos llaves.',
-    signTitle: 'Cada llave firma a la otra',
-    signP1:
-      '<strong>Firmar</strong> es usar una llave privada para crear una prueba de que la controlas. La prueba no revela la llave.',
-    signP2:
-      'En la app, tu llave de Nostr firma un mensaje que dice que controlas una llave de Ethereum específica. Tu llave de Ethereum firma otro mensaje que dice que controlas esa llave de Nostr. Cuando cada llave respalda a la otra, cualquiera puede comprobar que la identidad de chat y la cuenta de Ethereum son de la misma persona. A esto lo llamamos <strong>identidad entre redes</strong>: chateas en privado por Nostr y participas en la gobernanza en Ethereum, como una sola persona.',
-    govEyebrow: 'Construido sobre Hats Protocol',
-    govHeading: 'Un liderazgo que puede cambiar',
-    govP1:
-      '<strong>Pacto Gov</strong> es el sistema de gobernanza de Pacto. Funciona como un barco pirata, con un <strong>capitán</strong> (<em>Captain</em>) y una <strong>tripulación</strong> (<em>Crew</em>). También puedes verlo como una startup, con un fundador y quienes contribuyen. Un líder claro ayuda a que un grupo nuevo avance rápido, y por eso Pacto empieza así a propósito.',
-    govP2:
-      'Los grupos cambian a medida que crecen. Lo que funciona con cinco personas muchas veces deja de funcionar con cincuenta. La mayoría de las organizaciones no tiene una forma en la cadena de bloques de cambiar quién manda.',
-    govP3:
-      'Pacto tiene el <strong>motín</strong>. Un motín se aprueba cuando los votos a favor llegan al 51 % de la instantánea. Quien lidera siempre puede ser reemplazado.',
-    twoPartyTitle: 'El sistema de dos partes',
-    twoPartyIntro: 'El capitán y la tripulación tienen, cada uno, poderes sobre el otro:',
-    twoPartyList: [
-      'El capitán elige a la tripulación.',
-      'El capitán y la tripulación pueden hacer propuestas.',
-      'La tripulación vota las propuestas y los gastos del tesoro. Para que una votación valga se necesita un <strong>quórum</strong>, que es el mínimo de la tripulación que tiene que participar.',
-      'El capitán puede aprobar o vetar lo que apruebe la tripulación.',
-      'La tripulación puede amotinarse contra el capitán.',
-    ],
-    twoPartyClose: 'Todo esto ocurre dentro de un mismo árbol de Hats.',
-    treeTitle: 'Un solo árbol para personas y contratos',
-    treeP1:
-      'Hats Protocol organiza los roles en un árbol. En Pacto puedes ver en una misma pantalla toda la estructura de gobernanza y a las personas que hacen parte de ella. El árbol muestra el top hat (el sombrero raíz), el tesoro, el <em>quartermaster</em> (que administra la lista de la tripulación), el motín, el capitán y la tripulación.',
-    treeP2:
-      'En Hats, un rol se llama sombrero (<em>hat</em>), y quien lo tiene puesto es su portador (<em>wearer</em>). Un portador puede ser una persona, con su identidad de Ethereum vinculada. También puede ser un contrato inteligente, como el Treasury Safe, el módulo de Mutiny o el Quartermaster. Personas y contratos usan el mismo árbol y las mismas reglas.',
-    hatsAlt:
-      'Explorador del árbol de Hats que muestra el Top hat con el Safe de tesorería, la Autoridad del tesoro, el Contramaestre con los portadores de la tripulación, y el módulo de Motín encima del Capitán y el administrador del escuad (Squad Admin)',
-    hatsCaption:
-      'El árbol de Hats lista cada rol, quién lo lleva y qué contratos intervienen. Personas y contratos inteligentes aparecen en el mismo organigrama, en Ethereum.',
-    treeClose:
-      'El sombrero de capitán no tiene que quedarse con una sola persona. Cuando el capitán es una persona, el sombrero está en una <strong>EOA</strong> (cuenta de propiedad externa, es decir, una billetera normal que controla una persona). La tripulación puede reemplazar esa cuenta por otra persona, por una <strong>multifirma</strong> (una billetera que necesita la aprobación de varias personas para cada acción) o por cualquier otro contrato inteligente. El sombrero de capitán puede pasar a la cuenta en la cadena de bloques que la tripulación elija.',
-    gasEyebrow: 'EIP-7702 · billetera integrada',
-    gasHeading: 'Gas gratis para los integrantes',
-    gasP1:
-      'El <strong>gas</strong> es la tarifa que cobra Ethereum por procesar una transacción. Se paga en ETH. En Pacto, tú no lo pagas después de reclamar un nombre de usuario.',
-    gasPin:
-      'Abre Pacto, define un <strong>PIN</strong> y listo. La app crea tu llave de <strong>Nostr</strong> y tu llave de <strong>Ethereum</strong> en tu dispositivo y las cifra ahí mismo. Esta billetera integrada funciona en las dos redes. No necesitas una extensión del navegador ni nada de ETH para empezar.',
-    gasUsername:
-      'Después reclamas un <strong>nombre de usuario</strong> único. Al reclamarlo se crea (<em>mint</em>) un NFT, un token único, en tu cuenta. Ese NFT es tu <strong>pase de gas</strong>: tenerlo te hace elegible para el <strong>patrocinio de gas</strong>. Con él, muchas acciones de Pacto se ejecutan sin que tengas ETH, incluidas las acciones en los contratos del árbol de Hats de tu grupo.',
-    gasPoolsIntro: 'Dos fondos pagan las acciones patrocinadas:',
-    gasPoolApp:
-      'El <strong>fondo de toda la app</strong> cubre el registro inicial y las acciones del protocolo.',
-    gasPoolSquad:
-      'Cada <em>escuad</em> (un grupo de Pacto) puede crear su propio <strong>patrocinador de escuad</strong>, para que el grupo pague el gas de sus integrantes.',
-    gasEip:
-      'Los dos fondos usan la cuenta personalizada de Pacto con <strong>EIP-7702</strong>. EIP-7702 es una función de Ethereum que permite que una cuenta normal ejecute código de contrato inteligente. Gracias a eso, la misma llave que ya tienes puede enviar <strong>UserOps</strong> patrocinadas, que son solicitudes de transacción que paga un patrocinador.',
-    gasNostr:
-      'Pacto puede costear un fondo de gas porque los chats corren en <strong>Nostr</strong>, una red de relés independientes, y no en la nube de una empresa. Pacto no paga una flota de servidores del tamaño de Discord o Slack para mantener tus chats. Eso deja margen en el presupuesto para pagar el gas en la cadena de bloques, y así quienes organizan un grupo pueden empezar a gobernar de inmediato.',
-    gasSponsor:
-      'Si algún día el equipo principal de Pacto deja de recargar el fondo de toda la app, los escuads igual pueden crear su propio patrocinador desde la app y mantener activos a sus integrantes. El patrocinio es una función normal de la app, y cualquier escuad puede manejarlo.',
-    gasClose:
-      'Una app con gobernanza también puede ser fácil de usar si nunca has tocado criptomonedas. Defines un PIN, tus llaves se quedan en tu dispositivo, eliges un nombre de usuario y Pacto paga el gas.',
-    closingTitle: 'Próximos pasos',
-    closingBody:
-      'Esas son las ideas principales. Para la configuración y los detalles para desarrolladores, consulta la documentación en GitHub. Para probar la app, descarga Pacto.',
-    readBlog: 'Leer el blog',
-    backHome: '← Volver a Pacto',
-    diagrams: {
-      twoNetworks: {
-        ariaLabel:
-          'Nostr se encarga del chat privado. Ethereum se encarga de la gobernanza, el control de acceso y las finanzas.',
-        nostrLabel: 'Nostr',
-        nostrRole: 'Red abierta de mensajes',
-        nostrOutcome: 'Chat privado',
-        ethLabel: 'Ethereum',
-        ethRole: 'Registro público que no se puede editar',
-        stack: ['Gobernanza', 'Control de acceso', 'Finanzas'],
-        caption:
-          'Nostr lleva tus chats. Ethereum registra cómo decide el grupo, quién puede hacer qué y de quién son los fondos compartidos.',
-      },
-      mutualBind: {
-        ariaLabel:
-          'Tu llave de Nostr y tu llave de Ethereum firman, cada una, un mensaje que dice que controlas la otra. Juntas forman una identidad entre redes.',
-        nostrKey: 'Llave de Nostr',
-        nostrHint: 'Tu identidad de chat',
-        ethKey: 'Llave de Ethereum',
-        ethHint: 'Tu identidad de gobernanza',
-        arrowTop: 'firma: controlo esta llave de Ethereum',
-        arrowBottom: 'firma: controlo esta llave de Nostr',
-        stepNostr: 'La llave de Nostr firma: «Controlo esta llave de Ethereum»',
-        stepEth: 'La llave de Ethereum firma: «Controlo esta llave de Nostr»',
-        resultLabel: 'Identidad entre redes',
-        resultBody: 'Chat privado en Nostr · gobernanza en Ethereum',
-        caption:
-          'Firmar demuestra que controlas una llave sin revelarla. Cuando cada llave respalda a la otra, las dos redes apuntan a la misma persona.',
-      },
-      twoParty: {
-        ariaLabel:
-          'El capitán elige a la tripulación. El capitán y la tripulación pueden hacer propuestas. La tripulación vota y se necesita quórum. El capitán puede aprobar o vetar. La tripulación puede amotinarse contra el capitán.',
-        captainName: 'Capitán',
-        captainHint: 'Fundador o líder',
-        crewName: 'Tripulación',
-        crewHint: 'Quienes contribuyen',
-        edges: [
-          'El <span class="edge-from">capitán</span> elige a la <span class="edge-to">tripulación</span>',
-          'El <span class="edge-from">capitán</span> y la <span class="edge-from">tripulación</span> pueden hacer <span class="edge-to">propuestas</span>',
-          'La <span class="edge-from">tripulación</span> vota las <span class="edge-to">propuestas y el tesoro</span> (se necesita quórum)',
-          'El <span class="edge-from">capitán</span> puede <span class="edge-to">aprobar o vetar</span>',
-        ],
-        mutinyLineHtml:
-          'La <span class="edge-from">tripulación</span> puede hacer un <strong class="edge-mutiny">motín</strong> contra el <span class="edge-to">capitán</span>',
-        resultLabel: 'Al capitán siempre se le puede reemplazar',
-        resultBody:
-          'Un grupo nuevo necesita un capitán al principio. Cuando la comunidad ya no cabe en ese esquema, la tripulación puede usar el motín para elegir a otro.',
-        caption:
-          'Dentro de un mismo árbol de Hats, el capitán y la tripulación se vigilan entre sí. Si el liderazgo deja de servirle al grupo, la tripulación puede reemplazarlo con un motín.',
-      },
-      gas: {
-        ariaLabel:
-          'Definir un PIN crea tus llaves en tu dispositivo. Reclamar un nombre de usuario crea un NFT, tu pase de gas, que te hace elegible para el patrocinio de gas. Las acciones patrocinadas se pagan con el fondo de toda la app o con el fondo de un escuad, usando EIP-7702.',
-        step1Title: 'Define un PIN',
-        step1Body: 'Tus llaves de Nostr y de Ethereum se crean en tu dispositivo y se cifran',
-        step2Title: 'Reclama un nombre de usuario',
-        step2Body: 'Se crea un NFT, tu pase de gas, que te hace elegible para gas gratis',
-        step3Title: 'Actúa',
-        step3Body: 'EIP-7702 patrocina el gas de las acciones elegibles de Pacto',
-        tierGlobalLabel: 'Fondo de toda la app',
-        tierGlobalBody: 'Paga por los integrantes elegibles y las acciones del protocolo',
-        tierSquadLabel: 'Fondo del escuad',
-        tierSquadBody: 'Cada escuad puede crear su propio patrocinador desde la app',
-        caption:
-          'Obtienes una billetera que funciona en las dos redes, y las acciones patrocinadas se pagan del fondo de toda la app o del fondo del escuad. Nunca tienes que comprar ETH para empezar.',
-      },
-    },
-  },
-  blog: {
-    title: 'Blog · Pacto',
-    description:
-      'Noticias e ideas de Pacto: comunicación privada, gobernanza comunitaria y las personas que moldean el proyecto.',
-    heading: 'El blog de Pacto',
-    introduction: 'Actualizaciones, ideas e invitaciones para ayudar a dar forma a Pacto.',
-    elsewhereHeading: 'Más de Pacto',
-    externalDescription:
-      'Ensayos y novedades del proyecto en Substack. Publicaremos nuevos textos cuando estén listos.',
-    externalAction: 'Ver en Substack',
   },
   mocks: {
     shared: {

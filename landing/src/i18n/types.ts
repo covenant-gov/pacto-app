@@ -1,60 +1,6 @@
 export type Locale = 'en' | 'es';
 
-export type LandingPageId = 'home' | 'how-it-works' | 'blog';
-
-export interface DiagramTwoNetworks {
-  ariaLabel: string;
-  nostrLabel: string;
-  nostrRole: string;
-  nostrOutcome: string;
-  ethLabel: string;
-  ethRole: string;
-  stack: [string, string, string];
-  caption: string;
-}
-
-export interface DiagramMutualBind {
-  ariaLabel: string;
-  nostrKey: string;
-  nostrHint: string;
-  ethKey: string;
-  ethHint: string;
-  arrowTop: string;
-  arrowBottom: string;
-  stepNostr: string;
-  stepEth: string;
-  resultLabel: string;
-  resultBody: string;
-  caption: string;
-}
-
-export interface DiagramTwoParty {
-  ariaLabel: string;
-  captainName: string;
-  captainHint: string;
-  crewName: string;
-  crewHint: string;
-  edges: [string, string, string, string];
-  mutinyLineHtml: string;
-  resultLabel: string;
-  resultBody: string;
-  caption: string;
-}
-
-export interface DiagramGas {
-  ariaLabel: string;
-  step1Title: string;
-  step1Body: string;
-  step2Title: string;
-  step2Body: string;
-  step3Title: string;
-  step3Body: string;
-  tierGlobalLabel: string;
-  tierGlobalBody: string;
-  tierSquadLabel: string;
-  tierSquadBody: string;
-  caption: string;
-}
+export type LandingPageId = 'home';
 
 export interface MockShared {
   live: string;
@@ -160,27 +106,24 @@ export interface LandingMessages {
     menu: string;
     skipToContent: string;
     navProblem: string;
-    navWhat: string;
     navFeatures: string;
-    navDownload: string;
-    navHowItWorks: string;
+    navGovernance: string;
+    navLayers: string;
+    navCompare: string;
+    navUseCases: string;
+    navVerify: string;
+    navGithub: string;
     getPacto: string;
     keywords: string;
     ogImageAlt: string;
-    footerRights: string;
-    footerTagline: string;
-    footerOwners: string;
-    footerColPacto: string;
-    footerColElsewhere: string;
-    footerBlog: string;
-    footerGithub: string;
-    footerYoutube: string;
-    footerFoss: string;
-    readTheDocs: string;
+    footerLine: string;
+    footerSource: string;
   };
   theme: {
     switchToDark: string;
     switchToLight: string;
+    toLight: string;
+    toDark: string;
   };
   platform: {
     comingSoon: string;
@@ -201,13 +144,51 @@ export interface LandingMessages {
   home: {
     title: string;
     description: string;
+    heroH1Line1: string;
+    heroH1Line2: string;
+    heroSub: string;
+    heroSub2: string;
+    heroCtaPrimary: string;
+    heroCtaSecondary: string;
+    heroMeta: string;
+    problemKicker: string;
+    problemH2: string;
+    problemThesis: string;
+    problemCiteTerm: string;
+    problemCiteSource: string;
+    problemCiteBody: string;
+    problemContrastAria: string;
+    problemContrastOldTag: string;
+    problemContrastOldH3: string;
+    problemContrastOldChain: [string, string, string];
+    problemContrastOldNote: string;
+    problemContrastNewTag: string;
+    problemContrastNewH3: string;
+    problemContrastNewChain: [string, string, string];
+    problemContrastNewNote: string;
+    featuresKicker: string;
+    featuresH2: string;
+    govKicker: string;
+    govH2: string;
+    layersKicker: string;
+    layersH2: string;
+    compareKicker: string;
+    compareH2: string;
+    useCasesKicker: string;
+    useCasesH2: string;
+    partnersTitle: string;
+    verifyKicker: string;
+    verifyH2: string;
+    downloadKicker: string;
+    downloadH2: string;
+    downloadCtaPrimary: string;
+    downloadCtaSecondary: string;
     heroKicker: string;
     heroPoster: string;
     heroPosterAccent: string;
     heroTranslation: string;
     heroTitle: string;
     heroTitleEm: string;
-    heroSub: string;
     howItWorks: string;
     problemEyebrow: string;
     problemTitle: string;
@@ -246,79 +227,6 @@ export interface LandingMessages {
     trustCards: Array<{ title: string; body: string; linkLabel?: string }>;
     faqTitle: string;
     faqItems: Array<{ question: string; answer: string; gasLink?: string }>;
-  };
-  howItWorks: {
-    title: string;
-    description: string;
-    heading: string;
-    lede: string;
-    heroKicker: string;
-    tocLabel: string;
-    toc: [string, string, string];
-    bindingEyebrow: string;
-    bindingHeading: string;
-    twoNetworksTitle: string;
-    nostrP1: string;
-    ethP1: string;
-    governTitle: string;
-    governP1: string;
-    governIntro: string;
-    governPeople: string;
-    governApp: string;
-    governAssets: string;
-    governP2: string;
-    twoKeysTitle: string;
-    twoKeysP1: string;
-    twoKeysP2: string;
-    signTitle: string;
-    signP1: string;
-    signP2: string;
-    govEyebrow: string;
-    govHeading: string;
-    govP1: string;
-    govP2: string;
-    govP3: string;
-    twoPartyTitle: string;
-    twoPartyIntro: string;
-    twoPartyList: [string, string, string, string, string];
-    twoPartyClose: string;
-    treeTitle: string;
-    treeP1: string;
-    treeP2: string;
-    hatsAlt: string;
-    hatsCaption: string;
-    treeClose: string;
-    gasEyebrow: string;
-    gasHeading: string;
-    gasP1: string;
-    gasPin: string;
-    gasUsername: string;
-    gasPoolsIntro: string;
-    gasPoolApp: string;
-    gasPoolSquad: string;
-    gasEip: string;
-    gasNostr: string;
-    gasSponsor: string;
-    gasClose: string;
-    closingTitle: string;
-    closingBody: string;
-    readBlog: string;
-    backHome: string;
-    diagrams: {
-      twoNetworks: DiagramTwoNetworks;
-      mutualBind: DiagramMutualBind;
-      twoParty: DiagramTwoParty;
-      gas: DiagramGas;
-    };
-  };
-  blog: {
-    title: string;
-    description: string;
-    heading: string;
-    introduction: string;
-    elsewhereHeading: string;
-    externalDescription: string;
-    externalAction: string;
   };
   mocks: {
     shared: MockShared;

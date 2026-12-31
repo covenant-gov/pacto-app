@@ -15,7 +15,9 @@ describe('siteAssetUrl', () => {
       '/pacto-app/assets/logo-hands.jpg',
     );
     expect(siteAssetUrl('assets/logo-hands.jpg', BASE)).not.toContain('/es/assets/');
+    expect(siteAssetUrl('fonts/inter-400.woff2', BASE)).toBe('/pacto-app/fonts/inter-400.woff2');
     expect(localePath('es', '', BASE)).toBe('/pacto-app/es/');
+    expect(localePath('en', '', BASE)).toBe('/pacto-app/');
   });
 
   it('normalizes a base without a trailing slash', () => {
