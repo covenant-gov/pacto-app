@@ -139,6 +139,24 @@ export interface MockCommons {
   sealed: string;
 }
 
+export interface LayerCellCopy {
+  id: string;
+  icon: string;
+  label: string;
+  title: string;
+  does: string;
+  protects: string;
+  hidesNot: string;
+}
+
+export interface LayerSlabCopy {
+  id: 'app' | 'device' | 'nostr' | 'chain';
+  num: string;
+  label: string;
+  bevel: string;
+  cells: LayerCellCopy[];
+}
+
 export interface LandingMessages {
   locale: Locale;
   langSwitch: {
@@ -279,6 +297,16 @@ export interface LandingMessages {
     govGrantedMarta: string;
     layersKicker: string;
     layersH2: string;
+    layersSub: string;
+    layersDtDoes: string;
+    layersDtProtects: string;
+    layersDtHidesNot: string;
+    layersL1: string;
+    layersL2: string;
+    layersL3: string;
+    layersL4: string;
+    layersStackAria: string;
+    layerSlabs: LayerSlabCopy[];
     compareKicker: string;
     compareH2: string;
     useCasesKicker: string;

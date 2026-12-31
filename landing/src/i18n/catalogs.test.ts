@@ -140,6 +140,7 @@ describe('v2 home copy', () => {
       join(here, '../components/ProblemPlaceholder.astro'),
       join(here, '../components/Features.astro'),
       join(here, '../components/GovernanceAccess.astro'),
+      join(here, '../components/FourLayers.astro'),
     ];
     for (const file of files) {
       const source = readFileSync(file, 'utf8');
@@ -161,6 +162,7 @@ describe('v2 home copy', () => {
     expect(home).toMatch(/<Hero /);
     expect(home).toMatch(/<Features /);
     expect(home).toMatch(/<GovernanceAccess /);
+    expect(home).toMatch(/<FourLayers /);
   });
 });
 
@@ -562,6 +564,131 @@ describe('v2 governance copy', () => {
     for (const locale of LOCALES) {
       expect(JSON.stringify(govCatalog(locale)), locale).not.toMatch(FEATURE_JARGON);
     }
+  });
+});
+
+const LAYER_DETAIL_JARGON = /\bEthereum\b|\bMLS\b|NIP-17|EIP-712|EIP-7702|ERC-4337/;
+const LAYER_TOP_LEVEL_BAN =
+  /\bEthereum\b|\bMLS\b|NIP-17|EIP-712|EIP-7702|ERC-4337|\bAztec\b|\bblockchain\b|\bcrypto\b|on-chain|coming soon/i;
+const CELL_IDS = [
+  'squads',
+  'governance',
+  'treasury',
+  'roles',
+  'local-enc',
+  'mls-keys',
+  'seed-local',
+  'relays',
+  'transit',
+  'tor',
+  'commons',
+  'chain-gov',
+  'safe',
+  'identity',
+  'sponsored',
+] as const;
+
+function layerTopLevel(locale: Locale) {
+  const { home } = getMessages(locale);
+  return {
+    layersKicker: home.layersKicker,
+    layersH2: home.layersH2,
+    layersSub: home.layersSub,
+    layersDtDoes: home.layersDtDoes,
+    layersDtProtects: home.layersDtProtects,
+    layersDtHidesNot: home.layersDtHidesNot,
+    layersL1: home.layersL1,
+    layersL2: home.layersL2,
+    layersL3: home.layersL3,
+    layersL4: home.layersL4,
+    layersStackAria: home.layersStackAria,
+    slabs: home.layerSlabs.map((slab) => ({
+      id: slab.id,
+      num: slab.num,
+      label: slab.label,
+      bevel: slab.bevel,
+      cells: slab.cells.map((cell) => ({
+        label: cell.label,
+        title: cell.title,
+      })),
+    })),
+  };
+}
+
+describe('v2 four-layer copy', () => {
+  it('locks English layer chrome and fifteen cells', () => {
+    const { home } = getMessages('en');
+    expect(home.layersKicker).toBe('The foundation');
+    expect(home.layersH2).toBe('Privacy and censorship resistance are the baseline, not the pitch.');
+    expect(home.layersSub).toBe(
+      'Governance only works if no one can pull the plug on the room. Four independent layers keep your organization running — select a cell to inspect what it does and what it does not hide.',
+    );
+    expect(home.layersDtDoes).toBe('What it does');
+    expect(home.layersDtProtects).toBe('Why it protects you');
+    expect(home.layersDtHidesNot).toBe('What it does not hide');
+    expect(home.layersL1).toBe('01 APP');
+    expect(home.layersL2).toBe('02 YOUR DEVICE');
+    expect(home.layersL3).toBe('03 NOSTR');
+    expect(home.layersL4).toBe('04 DISTRIBUTED LEDGER');
+    expect(home.layerSlabs.flatMap((slab) => slab.cells.map((cell) => cell.id))).toEqual([...CELL_IDS]);
+    expect(home.layerSlabs[3].cells.find((cell) => cell.id === 'safe')?.label).toBe('FINANCE');
+    expect(home.layerSlabs[3].label).toBe('DISTRIBUTED LEDGER');
+  });
+
+  it('locks Spanish layer chrome and fifteen cells', () => {
+    const { home } = getMessages('es');
+    expect(home.layersKicker).toBe('La base');
+    expect(home.layersH2).toBe('La privacidad y la resistencia a la censura son la base, no el discurso.');
+    expect(home.layersSub).toBe(
+      'La gobernanza solo funciona si nadie puede desconectar la sala. Cuatro capas independientes mantienen en marcha a tu organización: selecciona una celda para ver qué hace y qué no oculta.',
+    );
+    expect(home.layersDtDoes).toBe('Qué hace');
+    expect(home.layersDtProtects).toBe('Por qué te protege');
+    expect(home.layersDtHidesNot).toBe('Qué no oculta');
+    expect(home.layersL1).toBe('01 APLICACIÓN');
+    expect(home.layersL2).toBe('02 TU DISPOSITIVO');
+    expect(home.layersL3).toBe('03 NOSTR');
+    expect(home.layersL4).toBe('04 REGISTRO DISTRIBUIDO');
+    expect(home.layerSlabs.flatMap((slab) => slab.cells.map((cell) => cell.id))).toEqual([...CELL_IDS]);
+    expect(home.layerSlabs[0].cells[0].label).toBe('ESCUADS Y CHAT');
+    expect(home.layerSlabs[3].cells.find((cell) => cell.id === 'safe')?.label).toBe('FINANZAS');
+    expect(home.layerSlabs[3].label).toBe('REGISTRO DISTRIBUIDO');
+  });
+
+  it('server-renders the Finance panel and both stack shells', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const source = readFileSync(join(here, '../components/FourLayers.astro'), 'utf8');
+    expect(source).toMatch(/id="layers"/);
+    expect(source).toMatch(/id="layers-title"/);
+    expect(source).toMatch(/class="wrap layers-grid"/);
+    expect(source).toMatch(/id="layer-panel"/);
+    expect(source).toMatch(/aria-live="polite"/);
+    expect(source).toMatch(/id="iso-stack"/);
+    expect(source).toMatch(/id="flat-stack"/);
+    expect(source).toMatch(/DEFAULT_CELL/);
+    expect(source).toMatch(/four-layers\.ts/);
+    const home = readFileSync(join(here, '../components/pages/HomePage.astro'), 'utf8');
+    expect(home).toMatch(/<FourLayers /);
+  });
+
+  it('keeps protocol names in detail panels and Aztec out of the section', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    expect(readFileSync(join(here, '../components/FourLayers.astro'), 'utf8')).not.toMatch(/Aztec/i);
+    for (const locale of LOCALES) {
+      const { home } = getMessages(locale);
+      expect(JSON.stringify(layerTopLevel(locale)), locale).not.toMatch(LAYER_TOP_LEVEL_BAN);
+      expect(JSON.stringify(home.layerSlabs), locale).not.toMatch(/Aztec/i);
+      const details = home.layerSlabs.flatMap((slab) =>
+        slab.cells.flatMap((cell) => [cell.does, cell.protects, cell.hidesNot]),
+      );
+      expect(details.some((text) => LAYER_DETAIL_JARGON.test(text)), locale).toBe(true);
+    }
+    expect(getMessages('en').home.layerSlabs[1].cells[1].does).toMatch(/\bMLS\b/);
+    expect(getMessages('en').home.layerSlabs[2].cells[1].does).toMatch(/NIP-17/);
+    expect(getMessages('en').home.layerSlabs[3].cells[2].does).toMatch(/EIP-712/);
+    expect(getMessages('en').home.layerSlabs[3].cells[3].does).toMatch(/EIP-7702/);
+    expect(getMessages('en').home.layerSlabs[3].cells[3].does).toMatch(/ERC-4337/);
+    expect(getMessages('en').home.layerSlabs[3].cells[0].does).toMatch(/Ethereum/);
   });
 });
 

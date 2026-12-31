@@ -2,6 +2,7 @@
 import Hero from '../Hero.astro';
 import Features from '../Features.astro';
 import GovernanceAccess from '../GovernanceAccess.astro';
+import FourLayers from '../FourLayers.astro';
 import ProblemPlaceholder from '../ProblemPlaceholder.astro';
 import SiteFooter from '../SiteFooter.astro';
 import { getMessages, type Locale } from '../../i18n';
@@ -22,12 +23,7 @@ const sourceHref = 'https://github.com/covenant-gov/pacto-app';
   <ProblemPlaceholder home={home} />
   <Features locale={locale} home={home} />
   <GovernanceAccess home={home} />
-  <section class="layers" id="layers" aria-labelledby="layers-title">
-    <div class="wrap">
-      <p class="kicker">{home.layersKicker}</p>
-      <h2 id="layers-title">{home.layersH2}</h2>
-    </div>
-  </section>
+  <FourLayers home={home} />
   <section class="band--compare" id="compare" aria-labelledby="compare-title">
     <div class="wrap">
       <p class="kicker">{home.compareKicker}</p>
