@@ -88,6 +88,25 @@ describe('v2 home copy', () => {
     expect(home.downloadH2).toBe('Start with one squad.');
   });
 
+  it('locks English hero copy', () => {
+    const { home, mocks } = getMessages('en');
+    expect(home.heroH1Line1).toBe('Sovereign rooms for');
+    expect(home.heroH1Line2).toBe('unstoppable organizations.');
+    expect(home.heroSub).toBe(
+      'Encrypted rooms and member-run governance for organizers facing censorship and authoritarian pressure.',
+    );
+    expect(home.heroSub2).toBe('No server to seize. No owner to pressure.');
+    expect(home.heroCtaPrimary).toBe('Download Pacto');
+    expect(home.heroCtaSecondary).toBe('See how it works');
+    expect(home.heroMeta).toBe('macOS · Windows · Linux');
+    expect(home.heroMockAria).toBe(
+      'Illustrated Pacto desktop client showing encrypted squad chat, governance, and treasury channels',
+    );
+    expect(mocks.hero.aria).toBe(home.heroMockAria);
+    expect(home).not.toHaveProperty('heroKicker');
+    expect(home).not.toHaveProperty('howItWorks');
+  });
+
   it('locks Spanish problem placeholder copy', () => {
     const { home } = getMessages('es');
     expect(home.problemKicker).toBe('El problema');
@@ -96,10 +115,28 @@ describe('v2 home copy', () => {
     expect(home.downloadH2).toBe('Empieza con una escuadra.');
   });
 
+  it('locks Spanish hero copy', () => {
+    const { home, mocks } = getMessages('es');
+    expect(home.heroH1Line1).toBe('Salas soberanas para');
+    expect(home.heroH1Line2).toBe('organizaciones imparables.');
+    expect(home.heroSub).toBe(
+      'Salas cifradas y gobernanza en manos de sus miembros para quienes organizan frente a la censura y la presión autoritaria.',
+    );
+    expect(home.heroSub2).toBe('Sin servidor que incautar. Sin dueño al que presionar.');
+    expect(home.heroCtaPrimary).toBe('Descargar Pacto');
+    expect(home.heroCtaSecondary).toBe('Ver cómo funciona');
+    expect(home.heroMeta).toBe('macOS · Windows · Linux');
+    expect(home.heroMockAria).toBe(
+      'Ilustración de la aplicación de escritorio de Pacto con chat cifrado de escuadra, gobernanza y tesorería',
+    );
+    expect(mocks.hero.aria).toBe(home.heroMockAria);
+  });
+
   it('keeps homepage markup monolingual and wrap-safe', () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const files = [
       join(here, '../components/pages/HomePage.astro'),
+      join(here, '../components/Hero.astro'),
       join(here, '../components/ProblemPlaceholder.astro'),
     ];
     for (const file of files) {
@@ -111,18 +148,31 @@ describe('v2 home copy', () => {
 
   it('keeps platform download buttons on hero and final CTA stubs', () => {
     const here = dirname(fileURLToPath(import.meta.url));
-    const source = readFileSync(join(here, '../components/pages/HomePage.astro'), 'utf8');
-    expect(source).toMatch(/id="heroGetPacto"/);
-    expect(source).toMatch(/id="downloadPrimaryBtn"/);
-    expect(source).toMatch(/js-download-btn/);
-    expect(source).toMatch(/href="#features"/);
+    const hero = readFileSync(join(here, '../components/Hero.astro'), 'utf8');
+    const home = readFileSync(join(here, '../components/pages/HomePage.astro'), 'utf8');
+    expect(hero).toMatch(/id="heroGetPacto"/);
+    expect(hero).toMatch(/js-download-btn/);
+    expect(hero).toMatch(/href="#features"/);
+    expect(hero).toMatch(/class="wrap hero-grid"/);
+    expect(home).toMatch(/id="downloadPrimaryBtn"/);
+    expect(home).toMatch(/js-download-btn/);
+    expect(home).toMatch(/<Hero /);
   });
 });
 
 describe('v2 platform and mocks', () => {
   it.each(LOCALES)('%s keeps platform and mocks catalogs', (locale) => {
     expect(getMessages(locale).platform.getPactoFor).toBeTruthy();
-    expect(getMessages(locale).mocks.hero.proposalTitle).toBeTruthy();
+    expect(getMessages(locale).mocks.hero.windowTitle).toBeTruthy();
+    expect(getMessages(locale).mocks.hero.encryptedPill).toBeTruthy();
+  });
+
+  it('keeps protocol jargon out of the hero mock', () => {
+    const here = dirname(fileURLToPath(import.meta.url));
+    const source = readFileSync(join(here, '../components/mocks/HeroAppMock.astro'), 'utf8');
+    expect(source).not.toMatch(/\bMLS\b|\bE2E\b/);
+    expect(getMessages('en').mocks.hero.encryptedPill).toBe('ENCRYPTED · 3 RELAYS');
+    expect(getMessages('en').mocks.hero.windowTitle).toBe('PACTO · METRO TENANTS SQUAD');
   });
 
   it('keeps platform catalogs in English/Spanish parity', () => {

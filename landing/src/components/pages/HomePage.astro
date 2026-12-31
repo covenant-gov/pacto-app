@@ -1,4 +1,5 @@
 ---
+import Hero from '../Hero.astro';
 import ProblemPlaceholder from '../ProblemPlaceholder.astro';
 import SiteFooter from '../SiteFooter.astro';
 import { getMessages, type Locale } from '../../i18n';
@@ -15,27 +16,7 @@ const sourceHref = 'https://github.com/covenant-gov/pacto-app';
 ---
 
 <main id="main">
-  <section class="hero" id="top" aria-labelledby="hero-title">
-    <div class="wrap">
-      <h1 id="hero-title">{home.heroH1Line1} <span>{home.heroH1Line2}</span></h1>
-      <p class="hero-sub">{home.heroSub}</p>
-      <p class="lede">{home.heroSub2}</p>
-      <div class="hero-actions">
-        <a
-          class="btn btn--primary js-download-btn"
-          href={releasesHref}
-          data-label-style="get"
-          id="heroGetPacto"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <span class="js-download-label">{home.heroCtaPrimary}</span>
-        </a>
-        <a class="btn btn--ghost" href="#features">{home.heroCtaSecondary}</a>
-      </div>
-      <p class="hero-meta">{home.heroMeta}</p>
-    </div>
-  </section>
+  <Hero locale={locale} home={home} />
   <ProblemPlaceholder home={home} />
   <section id="features" aria-labelledby="features-title">
     <div class="wrap">

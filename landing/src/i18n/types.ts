@@ -15,40 +15,39 @@ export interface MockShared {
 
 export interface MockHero {
   aria: string;
-  crumbSquad: string;
-  crumbChannel: string;
-  searchHint: string;
-  bellCount: string;
-  railLabel: string;
+  windowTitle: string;
+  encryptedPill: string;
+  railMt: string;
+  railLa: string;
+  railCo: string;
   squadName: string;
+  channelsLabel: string;
   chanAnnouncements: string;
-  chanAnnouncementsBadge: string;
-  chanGovernance: string;
   chanGeneral: string;
-  chanSeeds: string;
-  createChannel: string;
-  partnerSquads: string;
-  pairWithSquad: string;
-  title: string;
-  meta1: string;
-  meta2: string;
-  proposalTag: string;
-  proposalTitle: string;
-  votesFor: string;
-  votesAgainst: string;
-  timeLeft: string;
-  voteAgainst: string;
-  voteFor: string;
+  chanOps: string;
+  chanTreasury: string;
+  govLabel: string;
+  proposals: string;
+  proposalsCount: string;
+  treasury: string;
+  roles: string;
+  msg1Initial: string;
   msg1Name: string;
-  msg1Time: string;
+  msg1Meta: string;
   msg1Body: string;
+  msg2Initial: string;
   msg2Name: string;
-  msg2Time: string;
+  msg2Meta: string;
   msg2Body: string;
+  attachKind: string;
+  attachName: string;
+  attachEncrypted: string;
+  msg3Initial: string;
+  msg3Name: string;
+  msg3Meta: string;
+  msg3Body: string;
   composer: string;
-  enterToSend: string;
-  caption1: string;
-  caption2: string;
+  keysOnDevice: string;
 }
 
 export interface MockGovernance {
@@ -151,6 +150,7 @@ export interface LandingMessages {
     heroCtaPrimary: string;
     heroCtaSecondary: string;
     heroMeta: string;
+    heroMockAria: string;
     problemKicker: string;
     problemH2: string;
     problemThesis: string;
@@ -183,13 +183,6 @@ export interface LandingMessages {
     downloadH2: string;
     downloadCtaPrimary: string;
     downloadCtaSecondary: string;
-    heroKicker: string;
-    heroPoster: string;
-    heroPosterAccent: string;
-    heroTranslation: string;
-    heroTitle: string;
-    heroTitleEm: string;
-    howItWorks: string;
     problemEyebrow: string;
     problemTitle: string;
     problemBody: string;

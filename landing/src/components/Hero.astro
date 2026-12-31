@@ -5,30 +5,35 @@ import HeroAppMock from './mocks/HeroAppMock.astro';
 
 interface Props {
   locale: Locale;
-  howItWorksHref: string;
   home: LandingMessages['home'];
-  getPacto: string;
 }
 
-const { locale, howItWorksHref, home, getPacto } = Astro.props;
-const posterLead = home.heroPoster.slice(0, home.heroPoster.lastIndexOf(home.heroPosterAccent));
-const taglineLead = home.heroTitle.slice(0, home.heroTitle.lastIndexOf(home.heroTitleEm));
+const { locale, home } = Astro.props;
+const releasesHref = 'https://github.com/covenant-gov/pacto-app/releases';
 ---
 
 <section class="hero" id="top" aria-labelledby="hero-title">
-  <div class="hero-grid">
-    <div class="hero-copy">
-      <p class="hero-kicker">{home.heroKicker}</p>
-      <h1 class="display" id="hero-title">{posterLead}<span>{home.heroPosterAccent}</span></h1>
-      {locale === 'en' && <p class="hero-translation">{home.heroTranslation}</p>}
-      <p class="hero-tagline">{taglineLead}<em>{home.heroTitleEm}</em></p>
-      <p class="hero-sub">{home.heroSub}</p>
+  <div class="wrap hero-grid">
+    <div>
+      <h1 id="hero-title">{home.heroH1Line1} <span>{home.heroH1Line2}</span></h1>
+      <p class="lede hero-sub">{home.heroSub}</p>
+      <p class="lede">{home.heroSub2}</p>
       <div class="hero-actions">
-        <a class="btn btn--primary" href="#download" id="heroGetPacto">{getPacto}</a>
-        <a class="btn btn--ghost" href={howItWorksHref}>{home.howItWorks}</a>
+        <a
+          class="btn btn--primary js-download-btn"
+          href={releasesHref}
+          data-label-style="get"
+          id="heroGetPacto"
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <span class="js-download-label">{home.heroCtaPrimary}</span>
+        </a>
+        <a class="btn btn--ghost" href="#features">{home.heroCtaSecondary}</a>
       </div>
+      <p class="hero-meta">{home.heroMeta}</p>
     </div>
-    <div class="hero-visual">
+    <div class="hero-mock">
       <HeroAppMock locale={locale} />
     </div>
   </div>
