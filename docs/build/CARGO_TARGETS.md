@@ -50,13 +50,15 @@ data under `test_fixtures/` is not wiped.
 On a non-`main` branch, `make dev` delegates to `dev-isolated`, so it gets
 the same auto-reclaim.
 
-Default cap is **25 GiB** (`CARGO_TARGET_CAP_GB`). Over the cap, refuse
+Default cap is **25 GiB** (`CARGO_TARGET_CAP_GB`). The value must be a
+whole number `>= 1` with no leading zeros. Over the cap, refuse
 paths print the path, size, and reclaim hints, then exit non-zero.
 
 | Override | Effect |
 |----------|--------|
 | `CARGO_TARGET_CAP_GB=30 make dev` | Raise (or lower) the refuse threshold |
 | `PACTO_ALLOW_LARGE_CARGO_TARGET=1 make dev` | Warn and continue once |
+| `PACTO_ALLOW_LARGE_CARGO_TARGET=1 make dev-isolated` | Warn and continue once; skip reclaim |
 
 Bare `pnpm tauri:dev` and IDE/rust-analyzer Cargo builds do **not** run this
 gate.

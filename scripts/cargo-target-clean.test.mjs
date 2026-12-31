@@ -79,7 +79,7 @@ describe('cargo-target-clean.sh', () => {
 
   it('rejects invalid CARGO_TARGET_CAP_GB on check', () => {
     const targetDir = makeTargetDir();
-    for (const cap of ['0', 'abc']) {
+    for (const cap of ['0', 'abc', '08', '010', '00']) {
       const result = runCheck(targetDir, { CARGO_TARGET_CAP_GB: cap });
       assert.equal(result.status, 2, `cap=${cap}`);
       assert.match(result.stderr, /CARGO_TARGET_CAP_GB/);
@@ -167,6 +167,7 @@ describe('cargo-target-clean.sh over cap', { skip: !!process.env.CI }, () => {
     });
     assert.equal(result.status, 0);
     assert.match(result.stderr, /continuing/);
+    assert.doesNotMatch(result.stderr, /reclaiming/);
   });
 
   it('ensure refuses when reclaim cannot get under the cap', () => {

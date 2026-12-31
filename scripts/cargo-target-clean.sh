@@ -35,16 +35,18 @@ size_kib() {
 }
 
 require_cap_gb() {
-	case "$cap_gb" in '' | *[!0-9]*) echo "CARGO_TARGET_CAP_GB must be a whole number, got '$cap_gb'" >&2; exit 2 ;; esac
-	if [ "$cap_gb" -eq 0 ]; then
-		echo "CARGO_TARGET_CAP_GB must be >= 1, got '$cap_gb'" >&2
-		exit 2
-	fi
+	case "$cap_gb" in
+		'' | *[!0-9]*) echo "CARGO_TARGET_CAP_GB must be a whole number, got '$cap_gb'" >&2; exit 2 ;;
+		0) echo "CARGO_TARGET_CAP_GB must be >= 1, got '$cap_gb'" >&2; exit 2 ;;
+		0*) echo "CARGO_TARGET_CAP_GB must not have leading zeros, got '$cap_gb'" >&2; exit 2 ;;
+	esac
+	# Decimal parse so a missed validator cannot fail open in bash arithmetic.
+	cap_gb=$((10#$cap_gb))
 }
 
 # Cap in KiB: GiB * 1024^2
 cap_kib() {
-	echo $((cap_gb * 1024 * 1024))
+	echo $((10#$cap_gb * 1024 * 1024))
 }
 
 over_cap() {
