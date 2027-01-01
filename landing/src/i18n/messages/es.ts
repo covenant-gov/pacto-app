@@ -50,11 +50,11 @@ export const es = {
   home: {
     title: 'Pacto — Salas soberanas para organizaciones imparables.',
     description:
-      'Salas cifradas y gobernanza en manos de sus miembros para organizaciones que enfrentan censura y presión autoritaria. Sin servidor que incautar. Sin dueño al que presionar.',
+      'Salas cifradas y gobernanza en manos de sus miembros para equipos que necesitan canales de comunicación privados, resistentes a la censura y gobernables. Sin servidor que incautar. Sin dueño al que presionar.',
     heroH1Line1: 'Salas soberanas para',
     heroH1Line2: 'organizaciones imparables.',
     heroSub:
-      'Salas cifradas y gobernanza en manos de sus miembros para quienes organizan frente a la censura y la presión autoritaria.',
+      'Salas cifradas y gobernanza en manos de sus miembros para equipos que necesitan canales de comunicación privados, resistentes a la censura y gobernables',
     heroSub2: 'Sin servidor que incautar. Sin dueño al que presionar.',
     heroCtaPrimary: 'Descargar Pacto',
     heroCtaSecondary: 'Ver cómo funciona',
@@ -92,9 +92,9 @@ export const es = {
     featuresLede:
       'Pensada para capítulos, comités y coaliciones aliadas, sin entregar el control al dueño de un espacio de trabajo.',
     featuresOrganizeKicker: '01 · Organizar',
-    featuresOrganizeH3: 'Escuadras, canales y roles reemplazables.',
+    featuresOrganizeH3: 'Escuadras, canales y roles actualizables.',
     featuresOrganizeBody:
-      'Organiza capítulos, comités y alianzas entre organizaciones con canales dedicados y anuncios. Los roles nacen de la gobernanza del grupo, no de quien creó la sala.',
+      'Organiza capítulos, comités y organizaciones aliadas con canales dedicados y anuncios. Los roles nacen de la gobernanza del grupo, no de quien creó la sala.',
     featuresOrganizeFacts: ['Escuadras y pares aliados', 'Anuncios y canales', 'Roles revocables'],
     featuresCommunicateKicker: '02 · Comunicar',
     featuresCommunicateH3: 'Chat grupal y mensajes directos cifrados.',
@@ -235,7 +235,7 @@ export const es = {
             id: 'roles',
             icon: 'shield',
             label: 'ROLES',
-            title: 'Roles reemplazables',
+            title: 'Roles actualizables',
             does: 'Los roles de cargos y comités quedan en el registro distribuido y se comprueban antes de acciones sensibles.',
             protects: 'El grupo puede quitar un rol con el mismo proceso que lo otorgó.',
             hidesNot: 'Las asignaciones de roles son públicas en el registro.',
@@ -620,7 +620,7 @@ export const es = {
       keysOnDevice: 'LLAVES EN EL DISPOSITIVO',
     },
     organize: {
-      aria: 'Ilustración de escuads, canales y roles reemplazables',
+      aria: 'Ilustración de escuads, canales y roles actualizables',
       windowTitle: 'ORGANIZAR · ESCUADS Y ROLES',
       pill: 'ROLES EN EL REGISTRO',
       squadsLabel: 'Escuads',
@@ -631,7 +631,7 @@ export const es = {
       chanAnnouncements: '# anuncios',
       chanOrganizing: '# organizing',
       chanTreasury: '# treasury-ops',
-      rolesLabel: 'Roles reemplazables',
+      rolesLabel: 'Roles actualizables',
       stewardName: 'Representante',
       stewardSub: 'Devon · Puede admitir miembros y crear canales',
       treasurerName: 'Tesorera',

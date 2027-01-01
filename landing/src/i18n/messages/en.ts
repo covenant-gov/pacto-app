@@ -49,11 +49,11 @@ export const en = {
   home: {
     title: 'Pacto — Sovereign rooms for unstoppable organizations.',
     description:
-      'Encrypted rooms and member-run governance for organizers facing censorship and authoritarian pressure. No server to seize. No owner to pressure.',
+      'Encrypted rooms and member-run governance for teams that need private, censorship-resistant, and governable comms channels. No server to seize. No owner to pressure.',
     heroH1Line1: 'Sovereign rooms for',
     heroH1Line2: 'unstoppable organizations.',
     heroSub:
-      'Encrypted rooms and member-run governance for organizers facing censorship and authoritarian pressure.',
+      'Encrypted rooms and member-run governance for teams that need private, censorship-resistant, and governable comms channels',
     heroSub2: 'No server to seize. No owner to pressure.',
     heroCtaPrimary: 'Download Pacto',
     heroCtaSecondary: 'See how it works',
@@ -91,9 +91,9 @@ export const en = {
     featuresLede:
       'Built for chapters, committees, and partner coalitions — without handing control to a workspace owner.',
     featuresOrganizeKicker: '01 · Organize',
-    featuresOrganizeH3: 'Squads, channels, and replaceable roles.',
+    featuresOrganizeH3: 'Squads, channels, and upgradeable roles.',
     featuresOrganizeBody:
-      "Structure chapters, committees, and cross-organization pairs with dedicated channels and announcements. Roles come from the group's governance, not from whoever created the room.",
+      "Structure chapters, committees, and partner organizations with dedicated channels and announcements. Roles come from the group's governance, not from whoever created the room.",
     featuresOrganizeFacts: ['Squads & partner pairs', 'Announcements & channels', 'Recallable officer roles'],
     featuresCommunicateKicker: '02 · Communicate',
     featuresCommunicateH3: 'Encrypted group chat and direct messages.',
@@ -222,7 +222,7 @@ export const en = {
             id: 'roles',
             icon: 'shield',
             label: 'ROLES',
-            title: 'Replaceable roles',
+            title: 'Upgradeable roles',
             does: 'Officer and committee roles are recorded on the distributed ledger and checked before sensitive actions.',
             protects: 'The group can remove a role through the same process that granted it.',
             hidesNot: 'Role assignments are public on the ledger.',
@@ -607,7 +607,7 @@ export const en = {
       keysOnDevice: 'KEYS ON DEVICE',
     },
     organize: {
-      aria: 'Mockup of squads, channels, and replaceable roles',
+      aria: 'Mockup of squads, channels, and upgradeable roles',
       windowTitle: 'ORGANIZE · SQUADS & ROLES',
       pill: 'LEDGER-BACKED ROLES',
       squadsLabel: 'Squads',
@@ -618,7 +618,7 @@ export const en = {
       chanAnnouncements: '# announcements',
       chanOrganizing: '# organizing',
       chanTreasury: '# treasury-ops',
-      rolesLabel: 'Replaceable roles',
+      rolesLabel: 'Upgradeable roles',
       stewardName: 'Steward',
       stewardSub: 'Devon · Can admit members, create channels',
       treasurerName: 'Treasurer',

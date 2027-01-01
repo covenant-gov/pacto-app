@@ -65,7 +65,7 @@ describe('v2 layout copy', () => {
     const { layout, home } = getMessages('en');
     expect(home.title).toBe('Pacto — Sovereign rooms for unstoppable organizations.');
     expect(home.description).toBe(
-      'Encrypted rooms and member-run governance for organizers facing censorship and authoritarian pressure. No server to seize. No owner to pressure.',
+      'Encrypted rooms and member-run governance for teams that need private, censorship-resistant, and governable comms channels. No server to seize. No owner to pressure.',
     );
     expect(layout.ogImageAlt).toBe('Pacto — Sovereign rooms for unstoppable organizations.');
     expect(layout.keywords).toBe(
@@ -77,7 +77,7 @@ describe('v2 layout copy', () => {
     const { layout, home } = getMessages('es');
     expect(home.title).toBe('Pacto — Salas soberanas para organizaciones imparables.');
     expect(home.description).toBe(
-      'Salas cifradas y gobernanza en manos de sus miembros para organizaciones que enfrentan censura y presión autoritaria. Sin servidor que incautar. Sin dueño al que presionar.',
+      'Salas cifradas y gobernanza en manos de sus miembros para equipos que necesitan canales de comunicación privados, resistentes a la censura y gobernables. Sin servidor que incautar. Sin dueño al que presionar.',
     );
     expect(layout.ogImageAlt).toBe('Pacto — Salas soberanas para organizaciones imparables.');
     expect(layout.keywords).toBe(
@@ -165,7 +165,7 @@ describe('v2 home copy', () => {
     expect(home.heroH1Line1).toBe('Sovereign rooms for');
     expect(home.heroH1Line2).toBe('unstoppable organizations.');
     expect(home.heroSub).toBe(
-      'Encrypted rooms and member-run governance for organizers facing censorship and authoritarian pressure.',
+      'Encrypted rooms and member-run governance for teams that need private, censorship-resistant, and governable comms channels',
     );
     expect(home.heroSub2).toBe('No server to seize. No owner to pressure.');
     expect(home.heroCtaPrimary).toBe('Download Pacto');
@@ -205,7 +205,7 @@ describe('v2 home copy', () => {
     expect(home.heroH1Line1).toBe('Salas soberanas para');
     expect(home.heroH1Line2).toBe('organizaciones imparables.');
     expect(home.heroSub).toBe(
-      'Salas cifradas y gobernanza en manos de sus miembros para quienes organizan frente a la censura y la presión autoritaria.',
+      'Salas cifradas y gobernanza en manos de sus miembros para equipos que necesitan canales de comunicación privados, resistentes a la censura y gobernables',
     );
     expect(home.heroSub2).toBe('Sin servidor que incautar. Sin dueño al que presionar.');
     expect(home.heroCtaPrimary).toBe('Descargar Pacto');
@@ -337,9 +337,9 @@ describe('v2 feature tour copy', () => {
       'Built for chapters, committees, and partner coalitions — without handing control to a workspace owner.',
     );
     expect(home.featuresOrganizeKicker).toBe('01 · Organize');
-    expect(home.featuresOrganizeH3).toBe('Squads, channels, and replaceable roles.');
+    expect(home.featuresOrganizeH3).toBe('Squads, channels, and upgradeable roles.');
     expect(home.featuresOrganizeBody).toBe(
-      "Structure chapters, committees, and cross-organization pairs with dedicated channels and announcements. Roles come from the group's governance, not from whoever created the room.",
+      "Structure chapters, committees, and partner organizations with dedicated channels and announcements. Roles come from the group's governance, not from whoever created the room.",
     );
     expect(home.featuresOrganizeFacts).toEqual([
       'Squads & partner pairs',
@@ -410,9 +410,9 @@ describe('v2 feature tour copy', () => {
       'Pensada para capítulos, comités y coaliciones aliadas, sin entregar el control al dueño de un espacio de trabajo.',
     );
     expect(home.featuresOrganizeKicker).toBe('01 · Organizar');
-    expect(home.featuresOrganizeH3).toBe('Escuadras, canales y roles reemplazables.');
+    expect(home.featuresOrganizeH3).toBe('Escuadras, canales y roles actualizables.');
     expect(home.featuresOrganizeBody).toBe(
-      'Organiza capítulos, comités y alianzas entre organizaciones con canales dedicados y anuncios. Los roles nacen de la gobernanza del grupo, no de quien creó la sala.',
+      'Organiza capítulos, comités y organizaciones aliadas con canales dedicados y anuncios. Los roles nacen de la gobernanza del grupo, no de quien creó la sala.',
     );
     expect(home.featuresOrganizeFacts).toEqual([
       'Escuadras y pares aliados',
