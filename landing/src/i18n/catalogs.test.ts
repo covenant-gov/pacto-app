@@ -894,6 +894,11 @@ describe('v2 comparison copy', () => {
     expect(source).toMatch(/<th /);
     expect(source).toMatch(/is-pacto/);
     expect(source).toMatch(/cmp-note--pacto/);
+    expect(source).toMatch(/✓/);
+    expect(source).toMatch(/✕/);
+    expect(source).toMatch(/aria-label=\{toneLabel\(cell\)\}/);
+    expect(source).toMatch(/comparePartial/);
+    expect(source).not.toMatch(/>\{toneLabel\(cell\)\}</);
     expect(source).not.toMatch(/<img|logo/i);
     const home = readFileSync(join(here, '../components/pages/HomePage.astro'), 'utf8');
     expect(home).toMatch(/<Comparison /);

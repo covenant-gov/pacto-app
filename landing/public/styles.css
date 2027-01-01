@@ -1025,14 +1025,17 @@ section[id] { scroll-margin-top: 72px; }
 }
 .cmp-yes {
  font-family: "IBM Plex Mono", monospace;
- font-size: 0.72rem;
+ font-size: 0.95rem;
  font-weight: 600;
+ line-height: 1;
  color: var(--ok);
 }
 .cmp-no {
  font-family: "IBM Plex Mono", monospace;
- font-size: 0.72rem;
- color: var(--muted);
+ font-size: 0.95rem;
+ font-weight: 600;
+ line-height: 1;
+ color: var(--red);
 }
 .cmp-part {
  font-family: "IBM Plex Mono", monospace;
