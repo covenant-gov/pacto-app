@@ -483,7 +483,7 @@ export const es = {
         tag: 'Ilustrativo · Sindicato o unión de inquilinos',
         h3: 'Organización por capítulos y fondo común de defensa',
         body: 'Quienes organizan coordinan acciones laborales o de vivienda en canales cifrados de extremo a extremo, rotan representantes por mayoría y liberan fondos de huelga o defensa legal solo cuando aprueban varios cargos electos.',
-        meta: 'Escuadras cifradas · Representantes revocables · Tesorería de aprobación múltiple',
+        meta: 'Escuadras cifradas · Representantes electos · Tesorería de aprobación múltiple',
       },
       {
         tag: 'Ilustrativo · Cooperativa',

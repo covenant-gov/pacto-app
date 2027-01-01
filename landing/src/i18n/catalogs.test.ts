@@ -337,14 +337,14 @@ describe('v2 feature tour copy', () => {
       'Built for chapters, committees, and partner coalitions — without handing control to a workspace owner.',
     );
     expect(home.featuresOrganizeKicker).toBe('01 · Organize');
-    expect(home.featuresOrganizeH3).toBe('Squads, channels, and upgradeable roles.');
+    expect(home.featuresOrganizeH3).toBe('Squads, channels, and upgradable roles.');
     expect(home.featuresOrganizeBody).toBe(
       "Structure chapters, committees, and partner organizations with dedicated channels and announcements. Roles come from the group's governance, not from whoever created the room.",
     );
     expect(home.featuresOrganizeFacts).toEqual([
       'Squads & partner pairs',
       'Announcements & channels',
-      'Recallable officer roles',
+      'Revocable officer roles',
     ]);
     expect(home.featuresCommunicateKicker).toBe('02 · Communicate');
     expect(home.featuresCommunicateH3).toBe('Encrypted group chat and direct messages.');
@@ -1007,7 +1007,7 @@ describe('v2 use cases and partners', () => {
       tag: 'Illustrative · Labor or tenant union',
       h3: 'Chapter organizing and a shared defense fund',
       body: 'Organizers coordinate workplace or building actions in end-to-end encrypted channels, rotate stewards by majority vote, and release strike or legal-aid funds only when multiple elected officers approve.',
-      meta: 'Encrypted squads · Recallable stewards · Multi-approval treasury',
+      meta: 'Encrypted squads · Elected stewards · Multi-approval treasury',
     });
     expect(catalog.useCasesCards[1].tag).toBe('Illustrative · Cooperative');
     expect(catalog.useCasesCards[2].tag).toBe('Illustrative · Campaign with chapters');
@@ -1035,6 +1035,9 @@ describe('v2 use cases and partners', () => {
     );
     expect(catalog.useCasesCards).toHaveLength(4);
     expect(catalog.useCasesCards[0].tag).toBe('Ilustrativo · Sindicato o unión de inquilinos');
+    expect(catalog.useCasesCards[0].meta).toBe(
+      'Escuadras cifradas · Representantes electos · Tesorería de aprobación múltiple',
+    );
     expect(catalog.useCasesCards[1].tag).toBe('Ilustrativo · Cooperativa');
     expect(catalog.useCasesCards[2].tag).toBe('Ilustrativo · Campaña con capítulos');
     expect(catalog.useCasesCards[2].body).toBe(
