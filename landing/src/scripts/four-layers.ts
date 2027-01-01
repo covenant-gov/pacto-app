@@ -44,11 +44,15 @@ export type FourLayersPayload = {
   nextFloor: string;
   floorPosition: string;
   elevatorAria: string;
+  layersFloorHeading: string;
+  layersTapHint: string;
   slabs: LayerSlabCopy[];
 };
 
-export const EL_T = 12;
-export const EL_GAP = 118;
+export const EL_T = 40;
+export const EL_GAP = 112;
+export const MINI_LABEL_FONT = 34;
+export const MINI_VIEWBOX = '-6 -101.2 702 656';
 export const LAYOUT_DESKTOP = '(width >= 981px)';
 export const LAYOUT_TABLET = '(768px <= width < 981px)';
 export const LAYOUT_PHONE = '(width < 768px)';
@@ -87,6 +91,10 @@ export function formatFloorPosition(template: string, index: number): string {
 
 export function floorAriaLabel(template: string, slab: LayerSlabCopy, index: number): string {
   return `${formatFloorPosition(template, index)}, ${slab.num} ${slab.label}`;
+}
+
+export function formatFloorHeading(template: string, slab: LayerSlabCopy): string {
+  return template.replace('{num}', slab.num).replace('{name}', slab.headingName);
 }
 
 export function countLayerCells(slabs: LayerSlabCopy[]): number {
@@ -167,13 +175,17 @@ function appendSlabFaces(dy: number, thickness: number): string {
 }
 
 export function buildElevatorSvg(slabs: LayerSlabCopy[], activeIndex = 0): string {
-  let svg = `<svg class="elev-svg" viewBox="-6 -101.2 702 646" aria-hidden="true">`;
+  let svg = `<svg class="elev-svg mini-svg" viewBox="${MINI_VIEWBOX}" aria-hidden="true">`;
+  const ang = (Math.atan2(KY, KX) * 180) / Math.PI;
+  const labelZ = -(EL_T / 2) - MINI_LABEL_FONT * 0.35;
   for (let i = slabs.length - 1; i >= 0; i--) {
     const slab = slabs[i];
     const dy = i * EL_GAP;
     const current = i === activeIndex ? ' is-current' : '';
-    svg += `<g class="slab elev-slab slab--${slab.id}${current}" style="--i:${i}">`;
+    svg += `<g class="slab elev-slab slab--${slab.id}${current}" data-mini-floor="${i}" style="--i:${i}">`;
     svg += appendSlabFaces(dy, EL_T);
+    const lp = project(22, 0, labelZ, dy);
+    svg += `<text class="slab-label mini-label" transform="translate(${lp[0].toFixed(1)} ${lp[1].toFixed(1)}) rotate(${ang.toFixed(2)})">${escapeHtml(slab.bevel)}</text>`;
     svg += `</g>`;
   }
   svg += `</svg>`;
@@ -302,51 +314,53 @@ let currentCell = DEFAULT_CELL;
 let introConsumed = false;
 let introTimer = 0;
 let lastPhonePanelWidth = 0;
+let lastTabletPanelWidth = 0;
 
 function currentFloorIndex(payload: FourLayersPayload): number {
   return findLayerCell(payload.slabs, currentCell)?.index ?? 0;
 }
 
-function syncPhoneChrome(payload: FourLayersPayload) {
+function syncLayerChrome(payload: FourLayersPayload) {
   const floor = currentFloorIndex(payload);
   const slab = payload.slabs[floor];
-  document.querySelectorAll('.elev-slab').forEach((el, drawnFromBottom) => {
-    const index = payload.slabs.length - 1 - drawnFromBottom;
-    el.classList.toggle('is-current', index === floor);
+  document.querySelectorAll<HTMLElement>('[data-mini-floor]').forEach((el) => {
+    el.classList.toggle('is-current', Number(el.getAttribute('data-mini-floor')) === floor);
   });
-  document.querySelectorAll<HTMLButtonElement>('.elev-hit').forEach((btn) => {
+  document.querySelectorAll<HTMLButtonElement>('.elev-hit, .tp-hit').forEach((btn) => {
     const index = Number(btn.getAttribute('data-floor'));
     btn.setAttribute('aria-pressed', index === floor ? 'true' : 'false');
   });
-  const caption = document.getElementById('elev-caption');
-  if (caption && slab) {
-    caption.replaceChildren();
-    const num = document.createElement('span');
-    num.textContent = slab.num;
-    caption.append(num, document.createTextNode(slab.label));
-  }
   document.querySelectorAll<HTMLElement>('[data-phone-floor]').forEach((wrap) => {
     wrap.hidden = Number(wrap.getAttribute('data-phone-floor')) !== floor;
   });
+  document.querySelectorAll<HTMLElement>('[data-tablet-floor]').forEach((wrap) => {
+    wrap.hidden = Number(wrap.getAttribute('data-tablet-floor')) !== floor;
+  });
+  if (slab) {
+    const heading = formatFloorHeading(payload.layersFloorHeading, slab);
+    document.querySelectorAll('.floor-head-title').forEach((el) => {
+      el.textContent = heading;
+    });
+  }
   const prev = document.getElementById('floor-prev') as HTMLButtonElement | null;
   const next = document.getElementById('floor-next') as HTMLButtonElement | null;
   if (prev) prev.disabled = floor === 0;
   if (next) next.disabled = floor === payload.slabs.length - 1;
 }
 
-function clearPhonePanelHeight() {
-  const panel = document.getElementById('layer-panel-phone');
+function clearPanelHeight(panelId: string) {
+  const panel = document.getElementById(panelId);
   if (panel) panel.style.minHeight = '';
-  lastPhonePanelWidth = 0;
 }
 
-function lockPhonePanelHeight(payload: FourLayersPayload) {
-  const panel = document.getElementById('layer-panel-phone');
-  const slot = document.getElementById('phone-panel-slot');
-  if (!panel || !slot || !isPhoneLayout()) {
-    clearPhonePanelHeight();
-    return;
+function lockPanelHeight(payload: FourLayersPayload, panelId: string, slotId: string): number {
+  const panel = document.getElementById(panelId);
+  const slot = document.getElementById(slotId);
+  if (!panel || !slot) {
+    clearPanelHeight(panelId);
+    return 0;
   }
+  panel.style.minHeight = '';
   const clone = panel.cloneNode(true) as HTMLElement;
   clone.removeAttribute('id');
   clone.removeAttribute('aria-live');
@@ -370,7 +384,30 @@ function lockPhonePanelHeight(payload: FourLayersPayload) {
   }
   clone.remove();
   panel.style.minHeight = `${Math.ceil(max)}px`;
-  lastPhonePanelWidth = width;
+  return width;
+}
+
+function lockVisiblePanelHeights(payload: FourLayersPayload) {
+  if (isPhoneLayout()) {
+    lastPhonePanelWidth = lockPanelHeight(payload, 'layer-panel-phone', 'phone-panel-slot');
+  } else {
+    clearPanelHeight('layer-panel-phone');
+    lastPhonePanelWidth = 0;
+  }
+  if (isTabletLayout()) {
+    lastTabletPanelWidth = lockPanelHeight(payload, 'layer-panel-tablet', 'tablet-panel-slot');
+  } else {
+    clearPanelHeight('layer-panel-tablet');
+    lastTabletPanelWidth = 0;
+  }
+}
+
+function animateTabletPull() {
+  const floor = document.getElementById('tp-floor');
+  if (!floor || prefersReducedMotion()) return;
+  floor.classList.remove('pull');
+  void floor.offsetWidth;
+  floor.classList.add('pull');
 }
 
 function stopIntro() {
@@ -424,14 +461,15 @@ export function selectLayerCell(id: string, payload?: FourLayersPayload | null) 
     el.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
   renderPanel(data, id);
-  syncPhoneChrome(data);
+  syncLayerChrome(data);
 }
 
-function goFloor(index: number, payload: FourLayersPayload) {
+function goFloor(index: number, payload: FourLayersPayload, animateTablet = false) {
   const next = Math.max(0, Math.min(payload.slabs.length - 1, index));
   if (next === currentFloorIndex(payload)) return;
   const first = payload.slabs[next]?.cells[0]?.id;
   if (first) selectLayerCell(first, payload);
+  if (animateTablet) animateTabletPull();
 }
 
 export function initFourLayers() {
@@ -449,6 +487,10 @@ export function initFourLayers() {
   if (elevHost && !elevHost.querySelector('svg')) {
     elevHost.insertAdjacentHTML('afterbegin', buildElevatorSvg(payload.slabs, 0));
   }
+  const tpStack = document.getElementById('tp-stack');
+  if (tpStack && !tpStack.querySelector('svg')) {
+    tpStack.insertAdjacentHTML('afterbegin', buildElevatorSvg(payload.slabs, 0));
+  }
   if (stageEl && !stageEl.querySelector('svg')) {
     payload.slabs.forEach((slab, i) => {
       const wrap = document.createElement('div');
@@ -464,8 +506,24 @@ export function initFourLayers() {
       stageEl.append(wrap);
     });
   }
+  const tpFloorSvg = document.getElementById('tp-floor-svg');
+  if (tpFloorSvg && !tpFloorSvg.querySelector('svg')) {
+    payload.slabs.forEach((slab, i) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'tablet-floor';
+      wrap.setAttribute('data-tablet-floor', String(i));
+      wrap.hidden = i !== 0;
+      wrap.innerHTML = buildFloorSvg(
+        payload.slabs,
+        i,
+        floorAriaLabel(payload.floorPosition, slab, i),
+        i === 0 ? PHONE_DEFAULT_CELL : '',
+      );
+      tpFloorSvg.append(wrap);
+    });
+  }
 
-  currentCell = isPhoneLayout() ? PHONE_DEFAULT_CELL : DEFAULT_CELL;
+  currentCell = isDesktopLayout() ? DEFAULT_CELL : PHONE_DEFAULT_CELL;
 
   const onActivate = (ev: Event) => {
     const target = (ev.target as Element | null)?.closest('[data-cell]');
@@ -483,11 +541,19 @@ export function initFourLayers() {
   stackEl.addEventListener('keydown', onActivate);
   stageEl?.addEventListener('click', onActivate);
   stageEl?.addEventListener('keydown', onActivate);
+  tpFloorSvg?.addEventListener('click', onActivate);
+  tpFloorSvg?.addEventListener('keydown', onActivate);
 
   document.querySelectorAll<HTMLButtonElement>('.elev-hit').forEach((btn) => {
     btn.addEventListener('click', () => {
       const index = Number(btn.getAttribute('data-floor'));
       goFloor(index, payload);
+    });
+  });
+  document.querySelectorAll<HTMLButtonElement>('.tp-hit').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const index = Number(btn.getAttribute('data-floor'));
+      goFloor(index, payload, true);
     });
   });
 
@@ -509,30 +575,35 @@ export function initFourLayers() {
   });
 
   selectLayerCell(currentCell, payload);
-  if (isPhoneLayout()) lockPhonePanelHeight(payload);
-  else clearPhonePanelHeight();
+  lockVisiblePanelHeights(payload);
 
   void document.fonts?.ready.then(() => {
-    if (isPhoneLayout()) lockPhonePanelHeight(payload);
+    lockVisiblePanelHeights(payload);
   });
 
   window.addEventListener('resize', () => {
-    if (!isPhoneLayout()) return;
-    const panel = document.getElementById('layer-panel-phone');
-    const width = panel?.getBoundingClientRect().width ?? 0;
-    if (width !== lastPhonePanelWidth) lockPhonePanelHeight(payload);
+    if (isPhoneLayout()) {
+      const panel = document.getElementById('layer-panel-phone');
+      const width = panel?.getBoundingClientRect().width ?? 0;
+      if (width !== lastPhonePanelWidth) lockVisiblePanelHeights(payload);
+      return;
+    }
+    if (isTabletLayout()) {
+      const panel = document.getElementById('layer-panel-tablet');
+      const width = panel?.getBoundingClientRect().width ?? 0;
+      if (width !== lastTabletPanelWidth) lockVisiblePanelHeights(payload);
+    }
   });
 
   const phoneMq = window.matchMedia(LAYOUT_PHONE);
   const reduceMq = window.matchMedia(REDUCE_MOTION);
   const onLayoutChange = () => {
     if (isPhoneLayout()) {
-      syncPhoneChrome(payload);
-      lockPhonePanelHeight(payload);
-    } else if (isTabletLayout() || isDesktopLayout()) {
+      syncLayerChrome(payload);
+    } else {
       stopIntro();
-      clearPhonePanelHeight();
     }
+    lockVisiblePanelHeights(payload);
     selectLayerCell(currentCell, payload);
   };
   phoneMq.addEventListener('change', onLayoutChange);

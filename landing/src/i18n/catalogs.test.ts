@@ -734,6 +734,14 @@ describe('v2 four-layer copy', () => {
     expect(home.layersNextFloor).toBe('Next floor');
     expect(home.layersFloorPosition).toBe('Floor {n} of 4');
     expect(home.layersElevatorAria).toBe('Choose a floor');
+    expect(home.layersFloorHeading).toBe('Layer {num} · {name}');
+    expect(home.layersTapHint).toBe('Tap a part to read about it');
+    expect(home.layerSlabs.map((slab) => slab.headingName)).toEqual([
+      'App',
+      'Your device',
+      'Nostr',
+      'Distributed ledger',
+    ]);
   });
 
   it('locks Spanish layer chrome and fifteen cells', () => {
@@ -746,7 +754,7 @@ describe('v2 four-layer copy', () => {
     expect(home.layersDtDoes).toBe('Qué hace');
     expect(home.layersDtProtects).toBe('Por qué te protege');
     expect(home.layersDtHidesNot).toBe('Qué no oculta');
-    expect(home.layersL1).toBe('01 APLICACIÓN');
+    expect(home.layersL1).toBe('01 APP');
     expect(home.layersL2).toBe('02 TU DISPOSITIVO');
     expect(home.layersL3).toBe('03 NOSTR');
     expect(home.layersL4).toBe('04 REGISTRO DISTRIBUIDO');
@@ -758,6 +766,16 @@ describe('v2 four-layer copy', () => {
     expect(home.layersNextFloor).toBe('Piso siguiente');
     expect(home.layersFloorPosition).toBe('Piso {n} de 4');
     expect(home.layersElevatorAria).toBe('Elige un piso');
+    expect(home.layersFloorHeading).toBe('Capa {num} · {name}');
+    expect(home.layersTapHint).toBe('Toca una parte para leer sobre ella');
+    expect(home.layerSlabs[0].label).toBe('APP');
+    expect(home.layerSlabs[0].bevel).toBe('01 APP');
+    expect(home.layerSlabs.map((slab) => slab.headingName)).toEqual([
+      'App',
+      'Tu dispositivo',
+      'Nostr',
+      'Registro distribuido',
+    ]);
   });
 
   it('uses the bank icon for treasury and finance in both locales', () => {
@@ -779,6 +797,7 @@ describe('v2 four-layer copy', () => {
     expect(source).toMatch(/id="layer-panel-phone"/);
     expect(source).toMatch(/id="iso-stack"/);
     expect(source).toMatch(/id="floors-phone"/);
+    expect(source).toMatch(/id="tablet-pull"/);
     expect(source).toMatch(/DEFAULT_CELL/);
     expect(source).toMatch(/PHONE_DEFAULT_CELL/);
     expect(readFileSync(join(here, '../components/LayerPanel.astro'), 'utf8')).toMatch(

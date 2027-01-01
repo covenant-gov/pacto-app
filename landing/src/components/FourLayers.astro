@@ -8,6 +8,7 @@ import {
   buildFloorSvg,
   buildIsoSvg,
   floorAriaLabel,
+  formatFloorHeading,
 } from '../scripts/four-layers';
 
 interface Props {
@@ -19,6 +20,7 @@ const slabs = home.layerSlabs;
 const svg = buildIsoSvg(slabs, home.layersStackAria, DEFAULT_CELL);
 const elevator = buildElevatorSvg(slabs, 0);
 const firstSlab = slabs[0];
+const firstHeading = firstSlab ? formatFloorHeading(home.layersFloorHeading, firstSlab) : '';
 ---
 
 <section class="layers" id="layers" aria-labelledby="layers-title">
@@ -30,7 +32,47 @@ const firstSlab = slabs[0];
       <LayerPanel home={home} id="layer-panel" initialCell={DEFAULT_CELL} />
     </div>
     <div class="iso-stage"><div id="iso-stack" set:html={svg} /></div>
-    <LayerPanel home={home} id="layer-panel-tablet" initialCell={DEFAULT_CELL} />
+    <div class="tablet-pull" id="tablet-pull">
+      <div class="tp-row">
+        <div class="tp-stack" id="tp-stack" role="group" aria-label={home.layersElevatorAria}>
+          <Fragment set:html={elevator} />
+          {slabs.map((slab, i) => (
+            <button
+              type="button"
+              class="tp-hit"
+              data-floor={i}
+              aria-controls="tp-floor-svg"
+              aria-pressed={i === 0 ? 'true' : 'false'}
+              aria-label={floorAriaLabel(home.layersFloorPosition, slab, i)}
+              style={`top:${i * 25}%;height:25%`}
+            ></button>
+          ))}
+        </div>
+        <div class="tp-floor" id="tp-floor">
+          <div class="floor-head">
+            <p class="floor-head-title">{firstHeading}</p>
+            <p class="floor-head-hint">{home.layersTapHint}</p>
+          </div>
+          <div class="tp-floor-svg" id="tp-floor-svg">
+            {slabs.map((slab, i) => (
+              <div class="tablet-floor" data-tablet-floor={String(i)} hidden={i !== 0}>
+                <Fragment
+                  set:html={buildFloorSvg(
+                    slabs,
+                    i,
+                    floorAriaLabel(home.layersFloorPosition, slab, i),
+                    i === 0 ? PHONE_DEFAULT_CELL : '',
+                  )}
+                />
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+      <div id="tablet-panel-slot" style="position:relative">
+        <LayerPanel home={home} id="layer-panel-tablet" initialCell={PHONE_DEFAULT_CELL} />
+      </div>
+    </div>
     <div class="floors-phone" id="floors-phone">
       <div class="floors-nav" role="group" aria-label={home.layersElevatorAria}>
         <button
@@ -60,14 +102,6 @@ const firstSlab = slabs[0];
               ></button>
             ))}
           </div>
-          <p class="elev-caption" id="elev-caption">
-            {firstSlab && (
-              <>
-                <span>{firstSlab.num}</span>
-                {firstSlab.label}
-              </>
-            )}
-          </p>
         </div>
         <button
           type="button"
@@ -83,6 +117,10 @@ const firstSlab = slabs[0];
       </div>
       <div id="phone-panel-slot">
         <LayerPanel home={home} id="layer-panel-phone" initialCell={PHONE_DEFAULT_CELL} />
+      </div>
+      <div class="floor-head phone-head">
+        <p class="floor-head-title">{firstHeading}</p>
+        <p class="floor-head-hint">{home.layersTapHint}</p>
       </div>
       <div class="floor-stage" id="floor-stage">
         {slabs.map((slab, i) => (
@@ -113,6 +151,8 @@ const firstSlab = slabs[0];
     nextFloor: home.layersNextFloor,
     floorPosition: home.layersFloorPosition,
     elevatorAria: home.layersElevatorAria,
+    layersFloorHeading: home.layersFloorHeading,
+    layersTapHint: home.layersTapHint,
     slabs,
   })}
 />

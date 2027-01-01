@@ -154,6 +154,7 @@ export interface LayerSlabCopy {
   num: string;
   label: string;
   bevel: string;
+  headingName: string;
   cells: LayerCellCopy[];
 }
 
@@ -346,6 +347,8 @@ export interface LandingMessages {
     layersNextFloor: string;
     layersFloorPosition: string;
     layersElevatorAria: string;
+    layersFloorHeading: string;
+    layersTapHint: string;
     layerSlabs: LayerSlabCopy[];
     compareKicker: string;
     compareH2: string;

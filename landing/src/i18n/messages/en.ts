@@ -182,12 +182,15 @@ export const en = {
     layersNextFloor: 'Next floor',
     layersFloorPosition: 'Floor {n} of 4',
     layersElevatorAria: 'Choose a floor',
+    layersFloorHeading: 'Layer {num} · {name}',
+    layersTapHint: 'Tap a part to read about it',
     layerSlabs: [
       {
         id: 'app',
         num: '01',
         label: 'APP',
         bevel: '01 APP',
+        headingName: 'App',
         cells: [
           {
             id: 'squads',
@@ -234,6 +237,7 @@ export const en = {
         num: '02',
         label: 'YOUR DEVICE',
         bevel: '02 YOUR DEVICE',
+        headingName: 'Your device',
         cells: [
           {
             id: 'local-enc',
@@ -270,6 +274,7 @@ export const en = {
         num: '03',
         label: 'NOSTR',
         bevel: '03 NOSTR',
+        headingName: 'Nostr',
         cells: [
           {
             id: 'relays',
@@ -317,6 +322,7 @@ export const en = {
         num: '04',
         label: 'DISTRIBUTED LEDGER',
         bevel: '04 DISTRIBUTED LEDGER',
+        headingName: 'Distributed ledger',
         cells: [
           {
             id: 'chain-gov',

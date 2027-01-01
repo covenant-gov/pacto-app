@@ -3,6 +3,8 @@ import { getMessages } from '../i18n';
 import {
   BEVEL_LABEL_Z,
   DEFAULT_CELL,
+  EL_GAP,
+  EL_T,
   HIT_INSET_U,
   HIT_INSET_V_FAR,
   HIT_INSET_V_NEAR,
@@ -10,6 +12,7 @@ import {
   ISO_STEP,
   ISO_T,
   ISO_W,
+  MINI_VIEWBOX,
   PHONE_DEFAULT_CELL,
   buildElevatorSvg,
   buildFloorSvg,
@@ -74,11 +77,20 @@ describe('four layers helpers', () => {
     });
   });
 
-  it('builds an elevator with four slabs', () => {
-    const slabs = getMessages('en').home.layerSlabs;
-    const svg = buildElevatorSvg(slabs, 0);
-    expect(svg.match(/elev-slab/g)?.length).toBe(4);
-    expect(svg).toContain('is-current');
-    expect(svg).not.toContain('slab-label');
+  it('builds a labelled mini stack with four slabs', () => {
+    expect(EL_T).toBe(40);
+    expect(EL_GAP).toBe(112);
+    for (const locale of ['en', 'es'] as const) {
+      const slabs = getMessages(locale).home.layerSlabs;
+      const svg = buildElevatorSvg(slabs, 0);
+      expect(svg.match(/elev-slab/g)?.length).toBe(4);
+      expect(svg).toContain('is-current');
+      expect(svg).toContain(`viewBox="${MINI_VIEWBOX}"`);
+      expect(svg).toContain('mini-svg');
+      for (const slab of slabs) {
+        expect(svg).toContain(slab.bevel);
+      }
+      expect(svg.match(/data-mini-floor="/g)?.length).toBe(4);
+    }
   });
 });

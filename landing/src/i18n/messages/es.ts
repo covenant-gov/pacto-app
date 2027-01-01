@@ -186,7 +186,7 @@ export const es = {
     layersDtDoes: 'Qué hace',
     layersDtProtects: 'Por qué te protege',
     layersDtHidesNot: 'Qué no oculta',
-    layersL1: '01 APLICACIÓN',
+    layersL1: '01 APP',
     layersL2: '02 TU DISPOSITIVO',
     layersL3: '03 NOSTR',
     layersL4: '04 REGISTRO DISTRIBUIDO',
@@ -195,12 +195,15 @@ export const es = {
     layersNextFloor: 'Piso siguiente',
     layersFloorPosition: 'Piso {n} de 4',
     layersElevatorAria: 'Elige un piso',
+    layersFloorHeading: 'Capa {num} · {name}',
+    layersTapHint: 'Toca una parte para leer sobre ella',
     layerSlabs: [
       {
         id: 'app',
         num: '01',
-        label: 'APLICACIÓN',
-        bevel: '01 APLICACIÓN',
+        label: 'APP',
+        bevel: '01 APP',
+        headingName: 'App',
         cells: [
           {
             id: 'squads',
@@ -247,6 +250,7 @@ export const es = {
         num: '02',
         label: 'TU DISPOSITIVO',
         bevel: '02 TU DISPOSITIVO',
+        headingName: 'Tu dispositivo',
         cells: [
           {
             id: 'local-enc',
@@ -283,6 +287,7 @@ export const es = {
         num: '03',
         label: 'NOSTR',
         bevel: '03 NOSTR',
+        headingName: 'Nostr',
         cells: [
           {
             id: 'relays',
@@ -330,6 +335,7 @@ export const es = {
         num: '04',
         label: 'REGISTRO DISTRIBUIDO',
         bevel: '04 REGISTRO DISTRIBUIDO',
+        headingName: 'Registro distribuido',
         cells: [
           {
             id: 'chain-gov',
