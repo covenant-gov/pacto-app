@@ -57,8 +57,9 @@ function toneMark(cell: CompareCellCopy) {
                   {cell.tone === 'part' ? (
                     <span class={toneClass(cell)}>{toneMark(cell)}</span>
                   ) : (
-                    <span class={toneClass(cell)} aria-label={toneLabel(cell)}>
+                    <span class={toneClass(cell)}>
                       <span aria-hidden="true">{toneMark(cell)}</span>
+                      <span class="sr-only">{toneLabel(cell)}</span>
                     </span>
                   )}
                   {cell.sub && <span class="cmp-sub">{cell.sub}</span>}

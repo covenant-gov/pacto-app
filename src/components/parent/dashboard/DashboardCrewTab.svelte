@@ -322,8 +322,9 @@
                 {:else if !sponsorHatsMode && sponsorExtLoading && permittedByAddress[rosterKey] === undefined}
                   <span class="roles-col-value muted">{$t('governance.crew.loading')}</span>
                 {:else if isExtSponsored}
-                  <span class="roles-col-value roles-col-mark roles-col-mark--yes" aria-label={$t('governance.crew.sponsoredYes')}>
+                  <span class="roles-col-value roles-col-mark roles-col-mark--yes">
                     <span aria-hidden="true">✓</span>
+                    <span class="sr-only">{$t('governance.crew.sponsoredYes')}</span>
                   </span>
                 {:else if showSponsorBtn}
                   <span class="roles-col-value roles-col-sponsored">
@@ -342,8 +343,9 @@
                     </button>
                   </span>
                 {:else}
-                  <span class="roles-col-value roles-col-mark roles-col-mark--no" aria-label={$t('governance.crew.sponsoredNo')}>
+                  <span class="roles-col-value roles-col-mark roles-col-mark--no">
                     <span aria-hidden="true">✕</span>
+                    <span class="sr-only">{$t('governance.crew.sponsoredNo')}</span>
                   </span>
                 {/if}
               {/if}
@@ -514,6 +516,16 @@
   }
   .roles-col-mark--no {
     color: var(--danger);
+  }
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
   }
   .sponsor-btn {
     padding: 2px 8px;
