@@ -31,6 +31,10 @@ landing/public/pacto-release.json
 .beads/proxieddb/
 *.gate.lock*
 
+# Claude Code SessionStart hook is opt-in; copy .claude/settings.json.example locally
+.claude/settings.json
+.claude/settings.local.json
+
 # Build artifacts
 *.AppImage
 src-tauri/target/
