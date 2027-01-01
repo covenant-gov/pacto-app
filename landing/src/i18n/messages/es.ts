@@ -184,6 +184,10 @@ export const es = {
     layersL3: '03 NOSTR',
     layersL4: '04 REGISTRO DISTRIBUIDO',
     layersStackAria: 'Cuatro capas de Pacto',
+    layersPrevFloor: 'Piso anterior',
+    layersNextFloor: 'Piso siguiente',
+    layersFloorPosition: 'Piso {n} de 4',
+    layersElevatorAria: 'Elige un piso',
     layerSlabs: [
       {
         id: 'app',

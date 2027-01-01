@@ -339,6 +339,10 @@ export interface LandingMessages {
     layersL3: string;
     layersL4: string;
     layersStackAria: string;
+    layersPrevFloor: string;
+    layersNextFloor: string;
+    layersFloorPosition: string;
+    layersElevatorAria: string;
     layerSlabs: LayerSlabCopy[];
     compareKicker: string;
     compareH2: string;

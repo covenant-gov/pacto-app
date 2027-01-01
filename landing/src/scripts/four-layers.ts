@@ -1,6 +1,7 @@
 import type { LayerCellCopy, LayerSlabCopy } from '../i18n/types';
 
 export const DEFAULT_CELL = 'safe';
+export const PHONE_DEFAULT_CELL = 'squads';
 export const ISO_W = 640;
 export const ISO_D = 280;
 export const ISO_T = 30;
@@ -40,8 +41,21 @@ export type FourLayersPayload = {
   dtDoes: string;
   dtProtects: string;
   dtHidesNot: string;
+  prevFloor: string;
+  nextFloor: string;
+  floorPosition: string;
+  elevatorAria: string;
   slabs: LayerSlabCopy[];
 };
+
+export const EL_T = 12;
+export const EL_GAP = 118;
+export const LAYOUT_DESKTOP = '(width >= 981px)';
+export const LAYOUT_TABLET = '(768px <= width < 981px)';
+export const LAYOUT_PHONE = '(width < 768px)';
+export const REDUCE_MOTION = '(prefers-reduced-motion: reduce)';
+
+const PANEL_IDS = ['layer-panel', 'layer-panel-tablet', 'layer-panel-phone'] as const;
 
 function project(u: number, v: number, z: number, dy: number): [number, number] {
   return [u * KX + v * MX, u * KY - v * MY - z + dy];
@@ -60,11 +74,20 @@ export function cellAriaLabel(slab: LayerSlabCopy, cell: LayerCellCopy): string 
 }
 
 export function findLayerCell(slabs: LayerSlabCopy[], id: string) {
-  for (const slab of slabs) {
+  for (let index = 0; index < slabs.length; index++) {
+    const slab = slabs[index];
     const cell = slab.cells.find((item) => item.id === id);
-    if (cell) return { slab, cell };
+    if (cell) return { slab, cell, index };
   }
   return null;
+}
+
+export function formatFloorPosition(template: string, index: number): string {
+  return template.replace('{n}', String(index + 1));
+}
+
+export function floorAriaLabel(template: string, slab: LayerSlabCopy, index: number): string {
+  return `${formatFloorPosition(template, index)}, ${slab.num} ${slab.label}`;
 }
 
 export function countLayerCells(slabs: LayerSlabCopy[]): number {
@@ -131,6 +154,77 @@ export function buildIsoSvg(slabs: LayerSlabCopy[], aria: string, activeId = DEF
   return svg;
 }
 
+function appendSlabFaces(dy: number, thickness: number): string {
+  const tl = project(0, ISO_D, 0, dy);
+  const tr = project(ISO_W, ISO_D, 0, dy);
+  const br = project(ISO_W, 0, 0, dy);
+  const bl = project(0, 0, 0, dy);
+  const blb = project(0, 0, -thickness, dy);
+  const brb = project(ISO_W, 0, -thickness, dy);
+  let svg = `<polygon class="slab-left" points="${points([tl, bl, blb, project(0, ISO_D, -thickness, dy)])}"/>`;
+  svg += `<polygon class="slab-front" points="${points([bl, br, brb, blb])}"/>`;
+  svg += `<polygon class="slab-top" points="${points([tl, tr, br, bl])}"/>`;
+  return svg;
+}
+
+export function buildElevatorSvg(slabs: LayerSlabCopy[], activeIndex = 0): string {
+  let svg = `<svg class="elev-svg" viewBox="-6 -101.2 702 646" aria-hidden="true">`;
+  for (let i = slabs.length - 1; i >= 0; i--) {
+    const slab = slabs[i];
+    const dy = i * EL_GAP;
+    const current = i === activeIndex ? ' is-current' : '';
+    svg += `<g class="slab elev-slab slab--${slab.id}${current}" style="--i:${i}">`;
+    svg += appendSlabFaces(dy, EL_T);
+    svg += `</g>`;
+  }
+  svg += `</svg>`;
+  return svg;
+}
+
+export function buildFloorSvg(
+  slabs: LayerSlabCopy[],
+  floorIndex: number,
+  aria: string,
+  activeId: string,
+): string {
+  const slab = slabs[floorIndex];
+  if (!slab) return '';
+  const dy = 0;
+  let svg = `<svg class="iso-svg floor-svg" viewBox="-10 -103.2 710 314" role="group" aria-label="${escapeHtml(aria)}">`;
+  svg += `<g class="slab slab--${slab.id}" data-layer="${slab.id}" style="--i:0">`;
+  svg += appendSlabFaces(dy, ISO_T);
+  const n = slab.cells.length;
+  for (let k = 1; k < n; k++) {
+    const u = (ISO_W * k) / n;
+    const a = project(u, 0, 0, dy);
+    const b = project(u, ISO_D, 0, dy);
+    svg += `<line class="slab-div" x1="${a[0].toFixed(1)}" y1="${a[1].toFixed(1)}" x2="${b[0].toFixed(1)}" y2="${b[1].toFixed(1)}"/>`;
+  }
+  slab.cells.forEach((cell, k) => {
+    const u0 = (ISO_W * k) / n + HIT_INSET_U;
+    const u1 = (ISO_W * (k + 1)) / n - HIT_INSET_U;
+    const q = [
+      project(u0, ISO_D - HIT_INSET_V_FAR, 0, dy),
+      project(u1, ISO_D - HIT_INSET_V_FAR, 0, dy),
+      project(u1, HIT_INSET_V_NEAR, 0, dy),
+      project(u0, HIT_INSET_V_NEAR, 0, dy),
+    ];
+    const ctr = project((u0 + u1) / 2, ISO_D / 2, 0, dy);
+    const on = cell.id === activeId;
+    svg += `<g class="cell${on ? ' is-active' : ''}" data-cell="${cell.id}" role="button" tabindex="0" aria-pressed="${on ? 'true' : 'false'}" aria-label="${escapeHtml(cellAriaLabel(slab, cell))}">`;
+    svg += `<polygon class="cell-hit" points="${points(q)}"/>`;
+    svg += `<g class="cell-ic" transform="translate(${(ctr[0] - 14).toFixed(1)} ${(ctr[1] - 40).toFixed(1)}) scale(1.4)"><svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round">${LAYER_ICONS[cell.icon] ?? ''}</svg></g>`;
+    svg += `<text class="cell-lbl" text-anchor="middle" x="${ctr[0].toFixed(1)}" y="${(ctr[1] + 16).toFixed(1)}">${escapeHtml(cell.label)}</text>`;
+    svg += `</g>`;
+  });
+  const ang = (Math.atan2(KY, KX) * 180) / Math.PI;
+  const lp = project(18, 0, BEVEL_LABEL_Z, dy);
+  svg += `<text class="slab-label" transform="translate(${lp[0].toFixed(1)} ${lp[1].toFixed(1)}) rotate(${ang.toFixed(2)})">${escapeHtml(slab.bevel)}</text>`;
+  svg += `</g>`;
+  svg += `</svg>`;
+  return svg;
+}
+
 function readPayload(): FourLayersPayload | null {
   const el = document.getElementById('four-layers-data');
   if (!el?.textContent) return null;
@@ -141,10 +235,11 @@ function readPayload(): FourLayersPayload | null {
   }
 }
 
-function renderPanel(payload: FourLayersPayload, id: string) {
-  const found = findLayerCell(payload.slabs, id);
-  const panel = document.getElementById('layer-panel');
-  if (!found || !panel) return;
+function fillPanel(
+  panel: HTMLElement,
+  payload: FourLayersPayload,
+  found: NonNullable<ReturnType<typeof findLayerCell>>,
+) {
   const { slab, cell } = found;
   panel.replaceChildren();
 
@@ -179,27 +274,199 @@ function renderPanel(payload: FourLayersPayload, id: string) {
   panel.append(meta, title, dl);
 }
 
+function renderPanel(payload: FourLayersPayload, id: string) {
+  const found = findLayerCell(payload.slabs, id);
+  if (!found) return;
+  for (const panelId of PANEL_IDS) {
+    const panel = document.getElementById(panelId);
+    if (panel) fillPanel(panel, payload, found);
+  }
+}
+
+function isPhoneLayout(): boolean {
+  return window.matchMedia(LAYOUT_PHONE).matches;
+}
+
+function isTabletLayout(): boolean {
+  return window.matchMedia(LAYOUT_TABLET).matches;
+}
+
+function isDesktopLayout(): boolean {
+  return window.matchMedia(LAYOUT_DESKTOP).matches;
+}
+
+function prefersReducedMotion(): boolean {
+  return window.matchMedia(REDUCE_MOTION).matches;
+}
+
+let currentCell = DEFAULT_CELL;
+let introConsumed = false;
+let introTimer = 0;
+let lastPhonePanelWidth = 0;
+
+function currentFloorIndex(payload: FourLayersPayload): number {
+  return findLayerCell(payload.slabs, currentCell)?.index ?? 0;
+}
+
+function syncPhoneChrome(payload: FourLayersPayload) {
+  const floor = currentFloorIndex(payload);
+  const slab = payload.slabs[floor];
+  document.querySelectorAll('.elev-slab').forEach((el, drawnFromBottom) => {
+    const index = payload.slabs.length - 1 - drawnFromBottom;
+    el.classList.toggle('is-current', index === floor);
+  });
+  document.querySelectorAll<HTMLButtonElement>('.elev-hit').forEach((btn) => {
+    const index = Number(btn.getAttribute('data-floor'));
+    btn.setAttribute('aria-pressed', index === floor ? 'true' : 'false');
+  });
+  const caption = document.getElementById('elev-caption');
+  if (caption && slab) {
+    caption.replaceChildren();
+    const num = document.createElement('span');
+    num.textContent = slab.num;
+    caption.append(num, document.createTextNode(slab.label));
+  }
+  document.querySelectorAll<HTMLElement>('[data-phone-floor]').forEach((wrap) => {
+    wrap.hidden = Number(wrap.getAttribute('data-phone-floor')) !== floor;
+  });
+  const prev = document.getElementById('floor-prev') as HTMLButtonElement | null;
+  const next = document.getElementById('floor-next') as HTMLButtonElement | null;
+  if (prev) prev.disabled = floor === 0;
+  if (next) next.disabled = floor === payload.slabs.length - 1;
+}
+
+function clearPhonePanelHeight() {
+  const panel = document.getElementById('layer-panel-phone');
+  if (panel) panel.style.minHeight = '';
+  lastPhonePanelWidth = 0;
+}
+
+function lockPhonePanelHeight(payload: FourLayersPayload) {
+  const panel = document.getElementById('layer-panel-phone');
+  const slot = document.getElementById('phone-panel-slot');
+  if (!panel || !slot || !isPhoneLayout()) {
+    clearPhonePanelHeight();
+    return;
+  }
+  const clone = panel.cloneNode(true) as HTMLElement;
+  clone.removeAttribute('id');
+  clone.removeAttribute('aria-live');
+  clone.setAttribute('aria-hidden', 'true');
+  clone.setAttribute('inert', '');
+  const width = panel.getBoundingClientRect().width;
+  clone.style.position = 'absolute';
+  clone.style.top = '0';
+  clone.style.left = '0';
+  clone.style.visibility = 'hidden';
+  clone.style.pointerEvents = 'none';
+  clone.style.minHeight = '0';
+  clone.style.width = `${width}px`;
+  slot.appendChild(clone);
+  let max = 0;
+  for (const slab of payload.slabs) {
+    for (const cell of slab.cells) {
+      fillPanel(clone, payload, { slab, cell, index: 0 });
+      max = Math.max(max, clone.getBoundingClientRect().height);
+    }
+  }
+  clone.remove();
+  panel.style.minHeight = `${Math.ceil(max)}px`;
+  lastPhonePanelWidth = width;
+}
+
+function stopIntro() {
+  const phone = document.getElementById('floors-phone');
+  phone?.classList.remove('intro-play');
+  if (introTimer) {
+    window.clearTimeout(introTimer);
+    introTimer = 0;
+  }
+}
+
+function playIntro() {
+  const phone = document.getElementById('floors-phone');
+  if (!phone) return;
+  phone.classList.add('intro-play');
+  introTimer = window.setTimeout(() => {
+    phone.classList.remove('intro-play');
+    introTimer = 0;
+  }, 1030);
+}
+
+function setupIntro() {
+  const section = document.getElementById('layers');
+  if (!section || introConsumed) return;
+  if (typeof IntersectionObserver === 'undefined') {
+    introConsumed = true;
+    return;
+  }
+  const observer = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting || entry.intersectionRatio < 0.35) continue;
+        observer.disconnect();
+        introConsumed = true;
+        if (isPhoneLayout() && !prefersReducedMotion()) playIntro();
+        return;
+      }
+    },
+    { threshold: 0.35 },
+  );
+  observer.observe(section);
+}
+
 export function selectLayerCell(id: string, payload?: FourLayersPayload | null) {
   const data = payload ?? readPayload();
   if (!data || !findLayerCell(data.slabs, id)) return;
+  currentCell = id;
   document.querySelectorAll('[data-cell]').forEach((el) => {
     const on = el.getAttribute('data-cell') === id;
     el.classList.toggle('is-active', on);
     el.setAttribute('aria-pressed', on ? 'true' : 'false');
   });
   renderPanel(data, id);
+  syncPhoneChrome(data);
+}
+
+function goFloor(index: number, payload: FourLayersPayload) {
+  const next = Math.max(0, Math.min(payload.slabs.length - 1, index));
+  if (next === currentFloorIndex(payload)) return;
+  const first = payload.slabs[next]?.cells[0]?.id;
+  if (first) selectLayerCell(first, payload);
 }
 
 export function initFourLayers() {
   const payload = readPayload();
   const stackEl = document.getElementById('iso-stack');
-  const flatEl = document.getElementById('flat-stack');
+  const stageEl = document.getElementById('floor-stage');
   const panelEl = document.getElementById('layer-panel');
   if (!payload || !stackEl || !panelEl) return;
 
   if (!stackEl.querySelector('svg')) {
     stackEl.innerHTML = buildIsoSvg(payload.slabs, payload.aria, DEFAULT_CELL);
   }
+
+  const elevHost = document.getElementById('elev-host');
+  if (elevHost && !elevHost.querySelector('svg')) {
+    elevHost.insertAdjacentHTML('afterbegin', buildElevatorSvg(payload.slabs, 0));
+  }
+  if (stageEl && !stageEl.querySelector('svg')) {
+    payload.slabs.forEach((slab, i) => {
+      const wrap = document.createElement('div');
+      wrap.className = 'phone-floor';
+      wrap.setAttribute('data-phone-floor', String(i));
+      wrap.hidden = i !== 0;
+      wrap.innerHTML = buildFloorSvg(
+        payload.slabs,
+        i,
+        floorAriaLabel(payload.floorPosition, slab, i),
+        i === 0 ? PHONE_DEFAULT_CELL : '',
+      );
+      stageEl.append(wrap);
+    });
+  }
+
+  currentCell = isPhoneLayout() ? PHONE_DEFAULT_CELL : DEFAULT_CELL;
 
   const onActivate = (ev: Event) => {
     const target = (ev.target as Element | null)?.closest('[data-cell]');
@@ -215,8 +482,68 @@ export function initFourLayers() {
 
   stackEl.addEventListener('click', onActivate);
   stackEl.addEventListener('keydown', onActivate);
-  flatEl?.addEventListener('click', onActivate);
-  selectLayerCell(DEFAULT_CELL, payload);
+  stageEl?.addEventListener('click', onActivate);
+  stageEl?.addEventListener('keydown', onActivate);
+
+  document.querySelectorAll<HTMLButtonElement>('.elev-hit').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const index = Number(btn.getAttribute('data-floor'));
+      goFloor(index, payload);
+    });
+  });
+
+  const prev = document.getElementById('floor-prev') as HTMLButtonElement | null;
+  const next = document.getElementById('floor-next') as HTMLButtonElement | null;
+  prev?.addEventListener('click', () => {
+    goFloor(currentFloorIndex(payload) - 1, payload);
+    if (prev.disabled) {
+      document.querySelector<HTMLButtonElement>('.elev-hit[data-floor="0"]')?.focus();
+    }
+  });
+  next?.addEventListener('click', () => {
+    goFloor(currentFloorIndex(payload) + 1, payload);
+    if (next.disabled) {
+      document
+        .querySelector<HTMLButtonElement>(`.elev-hit[data-floor="${payload.slabs.length - 1}"]`)
+        ?.focus();
+    }
+  });
+
+  selectLayerCell(currentCell, payload);
+  if (isPhoneLayout()) lockPhonePanelHeight(payload);
+  else clearPhonePanelHeight();
+
+  void document.fonts?.ready.then(() => {
+    if (isPhoneLayout()) lockPhonePanelHeight(payload);
+  });
+
+  window.addEventListener('resize', () => {
+    if (!isPhoneLayout()) return;
+    const panel = document.getElementById('layer-panel-phone');
+    const width = panel?.getBoundingClientRect().width ?? 0;
+    if (width !== lastPhonePanelWidth) lockPhonePanelHeight(payload);
+  });
+
+  const phoneMq = window.matchMedia(LAYOUT_PHONE);
+  const reduceMq = window.matchMedia(REDUCE_MOTION);
+  const onLayoutChange = () => {
+    if (isPhoneLayout()) {
+      syncPhoneChrome(payload);
+      lockPhonePanelHeight(payload);
+    } else if (isTabletLayout() || isDesktopLayout()) {
+      stopIntro();
+      clearPhonePanelHeight();
+    }
+    selectLayerCell(currentCell, payload);
+  };
+  phoneMq.addEventListener('change', onLayoutChange);
+  window.matchMedia(LAYOUT_TABLET).addEventListener('change', onLayoutChange);
+  window.matchMedia(LAYOUT_DESKTOP).addEventListener('change', onLayoutChange);
+  reduceMq.addEventListener('change', () => {
+    if (prefersReducedMotion()) stopIntro();
+  });
+
+  setupIntro();
 }
 
 if (typeof document !== 'undefined') {

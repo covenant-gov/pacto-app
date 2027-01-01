@@ -706,6 +706,10 @@ describe('v2 four-layer copy', () => {
     expect(home.layerSlabs.flatMap((slab) => slab.cells.map((cell) => cell.id))).toEqual([...CELL_IDS]);
     expect(home.layerSlabs[3].cells.find((cell) => cell.id === 'safe')?.label).toBe('FINANCE');
     expect(home.layerSlabs[3].label).toBe('DISTRIBUTED LEDGER');
+    expect(home.layersPrevFloor).toBe('Previous floor');
+    expect(home.layersNextFloor).toBe('Next floor');
+    expect(home.layersFloorPosition).toBe('Floor {n} of 4');
+    expect(home.layersElevatorAria).toBe('Choose a floor');
   });
 
   it('locks Spanish layer chrome and fifteen cells', () => {
@@ -726,6 +730,10 @@ describe('v2 four-layer copy', () => {
     expect(home.layerSlabs[0].cells[0].label).toBe('ESCUADS Y CHAT');
     expect(home.layerSlabs[3].cells.find((cell) => cell.id === 'safe')?.label).toBe('FINANZAS');
     expect(home.layerSlabs[3].label).toBe('REGISTRO DISTRIBUIDO');
+    expect(home.layersPrevFloor).toBe('Piso anterior');
+    expect(home.layersNextFloor).toBe('Piso siguiente');
+    expect(home.layersFloorPosition).toBe('Piso {n} de 4');
+    expect(home.layersElevatorAria).toBe('Elige un piso');
   });
 
   it('server-renders the Finance panel and both stack shells', () => {
@@ -735,10 +743,15 @@ describe('v2 four-layer copy', () => {
     expect(source).toMatch(/id="layers-title"/);
     expect(source).toMatch(/class="wrap layers-grid"/);
     expect(source).toMatch(/id="layer-panel"/);
-    expect(source).toMatch(/aria-live="polite"/);
+    expect(source).toMatch(/id="layer-panel-tablet"/);
+    expect(source).toMatch(/id="layer-panel-phone"/);
     expect(source).toMatch(/id="iso-stack"/);
-    expect(source).toMatch(/id="flat-stack"/);
+    expect(source).toMatch(/id="floors-phone"/);
     expect(source).toMatch(/DEFAULT_CELL/);
+    expect(source).toMatch(/PHONE_DEFAULT_CELL/);
+    expect(readFileSync(join(here, '../components/LayerPanel.astro'), 'utf8')).toMatch(
+      /aria-live="polite"/,
+    );
     expect(source).toMatch(/four-layers\.ts/);
     const home = readFileSync(join(here, '../components/pages/HomePage.astro'), 'utf8');
     expect(home).toMatch(/<FourLayers /);

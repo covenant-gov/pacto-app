@@ -171,6 +171,10 @@ export const en = {
     layersL3: '03 NOSTR',
     layersL4: '04 DISTRIBUTED LEDGER',
     layersStackAria: 'Four layers of Pacto',
+    layersPrevFloor: 'Previous floor',
+    layersNextFloor: 'Next floor',
+    layersFloorPosition: 'Floor {n} of 4',
+    layersElevatorAria: 'Choose a floor',
     layerSlabs: [
       {
         id: 'app',

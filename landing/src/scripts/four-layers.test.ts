@@ -10,6 +10,9 @@ import {
   ISO_STEP,
   ISO_T,
   ISO_W,
+  PHONE_DEFAULT_CELL,
+  buildElevatorSvg,
+  buildFloorSvg,
   buildIsoSvg,
   countLayerCells,
 } from './four-layers';
@@ -46,5 +49,36 @@ describe('four layers helpers', () => {
       expect(lastCell).toBeGreaterThan(-1);
       expect(bevel).toBeGreaterThan(lastCell);
     }
+  });
+
+  it('defaults phone selection to squads', () => {
+    expect(PHONE_DEFAULT_CELL).toBe('squads');
+  });
+
+  it('builds each phone floor with cells, bevel after cells, and selection', () => {
+    const slabs = getMessages('en').home.layerSlabs;
+    slabs.forEach((slab, index) => {
+      const activeId = slab.cells[0].id;
+      const svg = buildFloorSvg(slabs, index, `Floor ${index + 1} of 4`, activeId);
+      expect(svg.match(/data-cell="/g)?.length).toBe(slab.cells.length);
+      for (const cell of slab.cells) {
+        expect(svg).toContain(`data-cell="${cell.id}"`);
+      }
+      expect(svg).toContain(`data-cell="${activeId}"`);
+      expect(svg).toContain('aria-pressed="true"');
+      expect(svg).toContain(slab.bevel);
+      const lastCell = svg.lastIndexOf('data-cell=');
+      const bevel = svg.indexOf('slab-label');
+      expect(lastCell).toBeGreaterThan(-1);
+      expect(bevel).toBeGreaterThan(lastCell);
+    });
+  });
+
+  it('builds an elevator with four slabs', () => {
+    const slabs = getMessages('en').home.layerSlabs;
+    const svg = buildElevatorSvg(slabs, 0);
+    expect(svg.match(/elev-slab/g)?.length).toBe(4);
+    expect(svg).toContain('is-current');
+    expect(svg).not.toContain('slab-label');
   });
 });
