@@ -249,7 +249,10 @@ export interface LandingMessages {
     heroMockAria: string;
     problemKicker: string;
     problemH2: string;
+    problemH2Highlight: string;
     problemThesis: string;
+    problemThesisNeeds: string;
+    problemThesisPoints: [string, string, string];
     problemCiteTerm: string;
     problemCiteSource: string;
     problemCiteBody: string;

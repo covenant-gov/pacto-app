@@ -7,15 +7,19 @@ interface Props {
 
 const { home } = Astro.props;
 const citeHref = 'https://nathanschneider.info/books/governable-spaces/';
+const [h2Before, h2After] = home.problemH2.split(home.problemH2Highlight);
 ---
 
-{/* Temporary placeholder while @daopunk finalizes Problem copy. */}
 <section class="band--alt" id="problem" aria-labelledby="problem-title">
   <div class="wrap problem-grid">
     <div>
       <p class="kicker">{home.problemKicker}</p>
-      <h2 id="problem-title">{home.problemH2}</h2>
+      <h2 id="problem-title">{h2Before}<span class="problem-h2-highlight">{home.problemH2Highlight}</span>{h2After}</h2>
       <p class="problem-thesis">{home.problemThesis}</p>
+      <p class="problem-thesis-needs">{home.problemThesisNeeds}</p>
+      <ul class="problem-thesis-points">
+        {home.problemThesisPoints.map((item) => <li>{item}</li>)}
+      </ul>
       <div class="cite-card">
         <div class="cite-head">
           <span class="cite-term">{home.problemCiteTerm}</span>

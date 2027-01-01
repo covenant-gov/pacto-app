@@ -61,9 +61,16 @@ export const en = {
     heroMockAria:
       'Illustrated Pacto desktop client showing encrypted squad chat, governance, and treasury channels',
     problemKicker: 'The problem',
-    problemH2: "Your organization lives on someone else's land.",
+    problemH2: 'Your organization is governed by your digital landlord.',
+    problemH2Highlight: 'digital landlord',
     problemThesis:
-      "Movements don't fail for lack of passion. They fail for lack of practice. Social media could fill the streets, but it couldn't help a movement govern itself afterward — so power went to whoever was already organized.",
+      'Organizations use online activism to bring people IRL into the streets. Current social and community applications are not built to govern what comes after a successful mobilization.',
+    problemThesisNeeds: 'Community governance needs robust infrastructure:',
+    problemThesisPoints: [
+      'Decentralization provides censorship resistance.',
+      'Privacy allows ideas, tactics, and strategy to develop.',
+      'Governance integrates the application with real-world power dynamics.',
+    ],
     problemCiteTerm: '“Implicit feudalism”',
     problemCiteSource: 'Nathan Schneider, Governable Spaces (UC Press, 2024) ↗',
     problemCiteBody:

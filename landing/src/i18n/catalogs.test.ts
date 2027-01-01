@@ -144,7 +144,18 @@ describe('v2 home copy', () => {
   it('locks English problem placeholder copy', () => {
     const { home } = getMessages('en');
     expect(home.problemKicker).toBe('The problem');
-    expect(home.problemH2).toBe("Your organization lives on someone else's land.");
+    expect(home.problemH2).toBe('Your organization is governed by your digital landlord.');
+    expect(home.problemH2Highlight).toBe('digital landlord');
+    expect(home.problemH2).toContain(home.problemH2Highlight);
+    expect(home.problemThesis).toBe(
+      'Organizations use online activism to bring people IRL into the streets. Current social and community applications are not built to govern what comes after a successful mobilization.',
+    );
+    expect(home.problemThesisNeeds).toBe('Community governance needs robust infrastructure:');
+    expect(home.problemThesisPoints).toEqual([
+      'Decentralization provides censorship resistance.',
+      'Privacy allows ideas, tactics, and strategy to develop.',
+      'Governance integrates the application with real-world power dynamics.',
+    ]);
     expect(home.heroCtaSecondary).toBe('See how it works');
     expect(home.downloadH2).toBe('Start with one squad.');
   });
@@ -171,7 +182,20 @@ describe('v2 home copy', () => {
   it('locks Spanish problem placeholder copy', () => {
     const { home } = getMessages('es');
     expect(home.problemKicker).toBe('El problema');
-    expect(home.problemH2).toBe('Tu organización vive en terreno ajeno.');
+    expect(home.problemH2).toBe('Tu organización está gobernada por tu arrendador digital.');
+    expect(home.problemH2Highlight).toBe('arrendador digital');
+    expect(home.problemH2).toContain(home.problemH2Highlight);
+    expect(home.problemThesis).toBe(
+      'Las organizaciones usan el activismo en línea para llevar a la gente IRL a las calles. Las aplicaciones sociales y comunitarias actuales no están hechas para gobernar lo que sigue a una movilización exitosa.',
+    );
+    expect(home.problemThesisNeeds).toBe(
+      'La gobernanza comunitaria necesita una infraestructura robusta:',
+    );
+    expect(home.problemThesisPoints).toEqual([
+      'La descentralización aporta resistencia a la censura.',
+      'La privacidad permite que las ideas, las tácticas y la estrategia se desarrollen.',
+      'La gobernanza integra la aplicación con las dinámicas de poder del mundo real.',
+    ]);
     expect(home.heroCtaSecondary).toBe('Ver cómo funciona');
     expect(home.downloadH2).toBe('Empieza con una escuadra.');
   });

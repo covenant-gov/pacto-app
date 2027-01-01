@@ -425,7 +425,19 @@ h3 { font-size: 1.06rem; line-height: 1.3; letter-spacing: -0.02em; }
 
 /* ── Section 2: Problem (Calm, factual, Schneider anchor) ─────────────────── */
 .problem-grid { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: clamp(32px, 5vw, 72px); align-items: start; }
-.problem-thesis { font-size: clamp(1.06rem, 1.45vw, 1.2rem); color: var(--text); max-width: 52ch; margin: 0 0 22px; }
+.problem-h2-highlight { color: var(--accent-text); }
+.problem-thesis { font-size: clamp(1.06rem, 1.45vw, 1.2rem); color: var(--text); max-width: 52ch; margin: 0 0 12px; }
+.problem-thesis-needs { font-size: clamp(1.06rem, 1.45vw, 1.2rem); color: var(--text); max-width: 52ch; margin: 0 0 8px; }
+.problem-thesis-points {
+ list-style: disc;
+ margin: 0 0 22px;
+ padding: 0 0 0 1.15em;
+ max-width: 52ch;
+ font-size: clamp(1.06rem, 1.45vw, 1.2rem);
+ color: var(--text);
+}
+.problem-thesis-points li { margin: 0 0 4px; }
+.problem-thesis-points li:last-child { margin-bottom: 0; }
 .cite-card {
  padding: 20px 22px;
  background: var(--card);
