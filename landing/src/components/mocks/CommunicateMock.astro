@@ -1,0 +1,40 @@
+---
+import { getMessages, type Locale } from '../../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const m = getMessages(locale).mocks.communicate;
+---
+
+<div class="mock-window" role="img" aria-label={m.aria}>
+  <div class="mock-bar">
+    <div class="mock-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <span>{m.windowTitle}</span>
+    <span class="mock-pill mock-pill--ok">{m.pill}</span>
+  </div>
+  <div class="mk-pad">
+    <div class="mock-msgs">
+      <div class="mock-msg">
+        <div class="mock-av">{m.msg1Initial}</div>
+        <div>
+          <div class="mock-msg-head"><b>{m.msg1Name}</b><span>{m.msg1Meta}</span></div>
+          <p>{m.msg1Body}</p>
+        </div>
+      </div>
+      <div class="mock-msg">
+        <div class="mock-av mock-av--y">{m.msg2Initial}</div>
+        <div>
+          <div class="mock-msg-head"><b>{m.msg2Name}</b><span>{m.msg2Meta}</span></div>
+          <p>{m.msg2Body}</p>
+        </div>
+      </div>
+    </div>
+    <div class="mock-input">
+      <span>{m.relays}</span>
+      <span class="mk-ok">{m.rotatedKeys}</span>
+    </div>
+  </div>
+</div>

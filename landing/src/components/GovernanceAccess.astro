@@ -1,0 +1,129 @@
+---
+import type { LandingMessages } from '../i18n/types';
+
+interface Props {
+  home: LandingMessages['home'];
+}
+
+const { home } = Astro.props;
+
+const hold = 'diff-hold' as const;
+const granted = 'diff-new' as const;
+
+const steps = [
+  {
+    stamp: home.govStamp0,
+    tally: home.govTally0,
+    foot: home.govFoot0,
+    rows: [
+      { cap: home.govRowRole, prev: home.govNameAlex, next: home.govAlexUnchanged, cls: hold },
+      { cap: home.govRowChannel, prev: home.govChannelMembers, next: home.govNoChangeYet, cls: hold },
+      { cap: home.govRowSigner, prev: home.govNameAlex, next: home.govAlexUnchanged, cls: hold },
+      { cap: home.govRowPriv, prev: home.govNameAlex, next: home.govWaitingOnVote, cls: hold },
+    ],
+  },
+  {
+    stamp: home.govStamp1,
+    tally: home.govTally1,
+    foot: home.govFoot1,
+    rows: [
+      { cap: home.govRowRole, prev: home.govNameAlex, next: home.govQueuedMarta, cls: hold },
+      { cap: home.govRowChannel, prev: home.govNameAlex, next: home.govQueuedMarta, cls: hold },
+      { cap: home.govRowSigner, prev: home.govNameAlex, next: home.govQueuedMarta, cls: hold },
+      { cap: home.govRowPriv, prev: home.govNameAlex, next: home.govQueuedMarta, cls: hold },
+    ],
+  },
+  {
+    stamp: home.govStamp2,
+    tally: home.govTally2,
+    foot: home.govFoot2,
+    rows: [
+      { cap: home.govRowRole, prev: home.govNameAlex, next: home.govGrantedMarta, cls: granted, struck: true },
+      { cap: home.govRowChannel, prev: home.govNameAlex, next: home.govGrantedMarta, cls: granted, struck: true },
+      { cap: home.govRowSigner, prev: home.govNameAlex, next: home.govGrantedMarta, cls: granted, struck: true },
+      { cap: home.govRowPriv, prev: home.govNameAlex, next: home.govGrantedMarta, cls: granted, struck: true },
+    ],
+  },
+];
+
+const enforced = steps[2];
+---
+
+<section class="band--sig" id="governance" aria-labelledby="governance-title">
+  <div class="wrap">
+    <div class="sig-head">
+      <p class="kicker">{home.govKicker}</p>
+      <h2 id="governance-title">{home.govH2}</h2>
+      <p class="lede">{home.govLede}</p>
+    </div>
+
+    <div class="sig-bar">
+      <div class="opt-controls" role="group" aria-label={home.govStepsAria}>
+        <button type="button" class="step-btn" data-step4b="0" aria-pressed="false">{home.govStep0}</button>
+        <button type="button" class="step-btn" data-step4b="1" aria-pressed="false">{home.govStep1}</button>
+        <button type="button" class="step-btn is-active" data-step4b="2" aria-pressed="true">{home.govStep2}</button>
+      </div>
+      <div class="sig-bar-right">
+        <button type="button" class="play-btn" id="s4b-play" aria-pressed="false">{home.govPlay}</button>
+      </div>
+    </div>
+
+    <div class="sig4b-grid" aria-live="polite">
+      <div class="doc-pane">
+        <div>
+          <div class="pane-head">
+            <span>{home.govBylawsHead}</span>
+            <span class="mock-pill" id="s4b-stamp">{enforced.stamp}</span>
+          </div>
+          <div class="doc-clause">
+            <b>{home.govClauseTitle}</b>
+            {home.govClauseBody}
+          </div>
+        </div>
+        <div class="doc-motion">
+          <p class="doc-motion-title">{home.govMotionTitle}</p>
+          <div class="doc-motion-meta">
+            <span id="s4b-tally">{enforced.tally}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="wire-mid" aria-hidden="true">
+        <div class="wire-arrow">→</div>
+        <span>{home.govWireLabel}</span>
+      </div>
+
+      <div class="perm-pane">
+        <div>
+          <div class="pane-head">
+            <span>{home.govPermHead}</span>
+            <span>{home.govPermSub}</span>
+          </div>
+          <table class="diff-table">
+            <thead>
+              <tr>
+                <th>{home.govColPerm}</th>
+                <th>{home.govColBefore}</th>
+                <th>{home.govColAfter}</th>
+              </tr>
+            </thead>
+            <tbody id="s4b-tbody">
+              {enforced.rows.map((row) => (
+                <tr>
+                  <td class="diff-cap">{row.cap}</td>
+                  <td class={row.struck ? 'diff-old' : 'diff-hold'}>{row.prev}</td>
+                  <td class={row.cls}>{row.next}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <div class="diff-foot">
+          <span id="s4b-foot">{enforced.foot}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<script type="application/json" id="gov-diff-data" set:html={JSON.stringify({ play: home.govPlay, pause: home.govPause, steps })} />
+<script src="../scripts/governance-diff.ts"></script>

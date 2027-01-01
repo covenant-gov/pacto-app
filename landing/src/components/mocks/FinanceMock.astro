@@ -1,0 +1,42 @@
+---
+import { getMessages, type Locale } from '../../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const m = getMessages(locale).mocks.finance;
+---
+
+<div class="mock-window" role="img" aria-label={m.aria}>
+  <div class="mock-bar">
+    <div class="mock-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <span>{m.windowTitle}</span>
+    <span class="mock-pill">{m.pill}</span>
+  </div>
+  <div class="mk-pad">
+    <div class="mk-bal-row">
+      <div>
+        <div class="mock-side-lbl mk-lbl--tight">{m.balanceLabel}</div>
+        <div class="mk-bal">{m.balance}</div>
+      </div>
+      <span class="mock-pill mock-pill--ok">{m.multiSig}</span>
+    </div>
+    <div>
+      <div class="mock-side-lbl mk-lbl--row">{m.pendingLabel}</div>
+      <div class="mk-role-row mk-role-row--last">
+        <div>
+          <div class="mk-role-name">{m.pendingName}</div>
+          <div class="mk-role-sub">{m.pendingMeta}</div>
+        </div>
+        <span class="mock-pill mock-pill--ok">{m.ready}</span>
+      </div>
+      <div class="mk-signers">
+        <span class="mk-chip is-signed">{m.signer1}</span>
+        <span class="mk-chip is-signed">{m.signer2}</span>
+        <span class="mk-chip">{m.signer3}</span>
+      </div>
+    </div>
+  </div>
+</div>

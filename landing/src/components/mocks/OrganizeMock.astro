@@ -1,0 +1,58 @@
+---
+import { getMessages, type Locale } from '../../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const m = getMessages(locale).mocks.organize;
+---
+
+<div class="mock-window" role="img" aria-label={m.aria}>
+  <div class="mock-bar">
+    <div class="mock-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <span>{m.windowTitle}</span>
+    <span class="mock-pill">{m.pill}</span>
+  </div>
+  <div class="mk-grid-2">
+    <div class="mock-side">
+      <div>
+        <div class="mock-side-lbl">{m.squadsLabel}</div>
+        <div class="mock-ch is-on">{m.squadMetro}</div>
+        <div class="mock-ch">{m.squadLegal}</div>
+        <div class="mock-ch">{m.squadCoalition}</div>
+      </div>
+      <div>
+        <div class="mock-side-lbl">{m.channelsLabel}</div>
+        <div class="mock-ch">{m.chanAnnouncements}</div>
+        <div class="mock-ch">{m.chanOrganizing}</div>
+        <div class="mock-ch">{m.chanTreasury}</div>
+      </div>
+    </div>
+    <div class="mk-pad">
+      <div class="mock-side-lbl mk-lbl">{m.rolesLabel}</div>
+      <div class="mk-role-row">
+        <div>
+          <div class="mk-role-name">{m.stewardName}</div>
+          <div class="mk-role-sub">{m.stewardSub}</div>
+        </div>
+        <span class="mock-pill mock-pill--ok">{m.voted}</span>
+      </div>
+      <div class="mk-role-row">
+        <div>
+          <div class="mk-role-name">{m.treasurerName}</div>
+          <div class="mk-role-sub">{m.treasurerSub}</div>
+        </div>
+        <span class="mock-pill mock-pill--ok">{m.voted}</span>
+      </div>
+      <div class="mk-role-row">
+        <div>
+          <div class="mk-role-name">{m.memberName}</div>
+          <div class="mk-role-sub">{m.memberSub}</div>
+        </div>
+        <span class="mock-pill mock-pill--muted">{m.active}</span>
+      </div>
+    </div>
+  </div>
+</div>

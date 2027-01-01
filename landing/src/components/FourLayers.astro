@@ -1,0 +1,96 @@
+---
+import type { LandingMessages } from '../i18n/types';
+import {
+  DEFAULT_CELL,
+  LAYER_ICONS,
+  buildIsoSvg,
+  findLayerCell,
+} from '../scripts/four-layers';
+
+interface Props {
+  home: LandingMessages['home'];
+}
+
+const { home } = Astro.props;
+const slabs = home.layerSlabs;
+const selected = findLayerCell(slabs, DEFAULT_CELL);
+const svg = buildIsoSvg(slabs, home.layersStackAria, DEFAULT_CELL);
+---
+
+<section class="layers" id="layers" aria-labelledby="layers-title">
+  <div class="wrap layers-grid">
+    <div class="layers-intro">
+      <p class="kicker">{home.layersKicker}</p>
+      <h2 id="layers-title">{home.layersH2}</h2>
+      <p class="layers-sub">{home.layersSub}</p>
+      <div class="layer-panel" id="layer-panel" aria-live="polite">
+        {selected && (
+          <>
+            <p class="lp-meta">
+              <span class={`lp-layer lp-layer--${selected.slab.id}`}>
+                {selected.slab.num} / {selected.slab.label}
+              </span>
+            </p>
+            <h3 class="lp-title">{selected.cell.title}</h3>
+            <dl class="lp-dl">
+              <div>
+                <dt>{home.layersDtDoes}</dt>
+                <dd>{selected.cell.does}</dd>
+              </div>
+              <div>
+                <dt>{home.layersDtProtects}</dt>
+                <dd>{selected.cell.protects}</dd>
+              </div>
+              <div class="lp-limit">
+                <dt>{home.layersDtHidesNot}</dt>
+                <dd>{selected.cell.hidesNot}</dd>
+              </div>
+            </dl>
+          </>
+        )}
+      </div>
+    </div>
+    <div class="iso-stage"><div id="iso-stack" set:html={svg} /></div>
+    <div class="flat-stack" id="flat-stack">
+      {slabs.map((slab) => (
+        <div class={`flat-layer flat-layer--${slab.id}`}>
+          <p class="flat-label"><span>{slab.num}</span> {slab.label}</p>
+          <div class={`flat-cells flat-cells--${slab.cells.length}`}>
+            {slab.cells.map((cell) => (
+              <button
+                type="button"
+                class:list={['flat-cell', { 'is-active': cell.id === DEFAULT_CELL }]}
+                data-cell={cell.id}
+                aria-pressed={cell.id === DEFAULT_CELL ? 'true' : 'false'}
+              >
+                <svg
+                  viewBox="0 0 20 20"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                  set:html={LAYER_ICONS[cell.icon] ?? ''}
+                />
+                <span>{cell.label}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>
+<script
+  type="application/json"
+  id="four-layers-data"
+  set:html={JSON.stringify({
+    aria: home.layersStackAria,
+    dtDoes: home.layersDtDoes,
+    dtProtects: home.layersDtProtects,
+    dtHidesNot: home.layersDtHidesNot,
+    slabs,
+  })}
+/>
+<script src="../scripts/four-layers.ts"></script>

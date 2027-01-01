@@ -19,7 +19,7 @@ export function siteAssetUrl(
   return `${siteBase(baseUrl)}${relativePath.replace(/^\//, '')}`;
 }
 
-/** Path segment after site base, e.g. `how-it-works/` or `` for home. */
+/** Path segment after site base, e.g. `` for home. */
 export function localePath(
   locale: Locale,
   logicalPath = '',
@@ -33,7 +33,7 @@ export function absolutePageUrl(locale: Locale, logicalPath = ''): string {
 }
 
 /** Cache-bust query so crawlers refetch the OG card after a replace. */
-export const OG_IMAGE_CACHE_VERSION = '2';
+export const OG_IMAGE_CACHE_VERSION = '3';
 
 /** Shared OG JPEG under `public/assets/` — never locale-prefixed. */
 export function ogImageAssetPath(locale: Locale): string {

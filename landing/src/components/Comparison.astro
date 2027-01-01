@@ -1,0 +1,69 @@
+---
+import type { CompareCellCopy, LandingMessages } from '../i18n/types';
+
+interface Props {
+  home: LandingMessages['home'];
+}
+
+const { home } = Astro.props;
+const rows = [
+  home.compareRow1,
+  home.compareRow2,
+  home.compareRow3,
+  home.compareRow4,
+  home.compareRow5,
+  home.compareRow6,
+];
+
+function toneLabel(cell: CompareCellCopy) {
+  if (cell.tone === 'yes') return home.compareYes;
+  if (cell.tone === 'part') return home.comparePartial;
+  return home.compareNo;
+}
+
+function toneClass(cell: CompareCellCopy) {
+  if (cell.tone === 'yes') return 'cmp-yes';
+  if (cell.tone === 'part') return 'cmp-part';
+  return 'cmp-no';
+}
+---
+
+<section class="band--compare" id="compare" aria-labelledby="compare-title">
+  <div class="wrap">
+    <p class="kicker">{home.compareKicker}</p>
+    <h2 id="compare-title">{home.compareH2}</h2>
+    <p class="lede">{home.compareLede}</p>
+    <div class="cmp-wrap">
+      <table class="cmp-table" aria-label={home.compareTableAria}>
+        <thead>
+          <tr>
+            {home.compareCols.map((col, index) => (
+              <th class={index === home.compareCols.length - 1 ? 'is-pacto' : undefined}>{col}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((cap, rowIndex) => (
+            <tr>
+              <td class="cmp-cap">{cap}</td>
+              {home.compareCells[rowIndex].map((cell, cellIndex) => (
+                <td class={cellIndex === home.compareCells[rowIndex].length - 1 ? 'is-pacto' : undefined}>
+                  <span class={toneClass(cell)}>{toneLabel(cell)}</span>
+                  {cell.sub && <span class="cmp-sub">{cell.sub}</span>}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+    <div class="cmp-notes">
+      {home.compareNotes.map((note) => (
+        <div class:list={['cmp-note', { 'cmp-note--pacto': note.pacto }]}>
+          <h3>{note.title}</h3>
+          <p>{note.body}</p>
+        </div>
+      ))}
+    </div>
+  </div>
+</section>

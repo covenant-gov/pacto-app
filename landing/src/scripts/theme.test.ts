@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { resolvePreference, themeChoiceFromHit } from './theme';
+import { resolvePreference } from './theme';
 
 describe('resolvePreference', () => {
   it('returns a stored light or dark value', () => {
@@ -21,33 +21,21 @@ describe('resolvePreference', () => {
   });
 });
 
-describe('themeChoiceFromHit', () => {
-  it('ignores a click on the icon for the active mode', () => {
-    expect(themeChoiceFromHit('light', 'light')).toBeNull();
-    expect(themeChoiceFromHit('dark', 'dark')).toBeNull();
-  });
-
-  it('selects the other icon and toggles button chrome', () => {
-    expect(themeChoiceFromHit('dark', 'light')).toBe('dark');
-    expect(themeChoiceFromHit('light', 'dark')).toBe('light');
-    expect(themeChoiceFromHit('chrome', 'light')).toBe('dark');
-    expect(themeChoiceFromHit('chrome', 'dark')).toBe('light');
-  });
-});
-
 describe('landing theme contract', () => {
   const here = dirname(fileURLToPath(import.meta.url));
   const themeSrc = readFileSync(join(here, 'theme.ts'), 'utf8');
   const layoutSrc = readFileSync(join(here, '../layouts/BaseLayout.astro'), 'utf8');
 
-  it('applies html data-mode, not html data-theme', () => {
-    expect(themeSrc).toContain('root.dataset.mode');
-    expect(themeSrc).toContain('delete root.dataset.theme');
-    expect(layoutSrc).toContain('document.documentElement.dataset.mode');
+  it('applies html data-theme, not html data-mode', () => {
+    expect(themeSrc).toContain('root.dataset.theme');
+    expect(themeSrc).toContain('delete root.dataset.mode');
+    expect(layoutSrc).toContain("document.documentElement.setAttribute('data-theme'");
   });
 
-  it('keeps theme-color on the night-watch rail', () => {
-    expect(themeSrc).toContain("#0A0E10");
-    expect(layoutSrc).toContain('content="#0A0E10"');
+  it('syncs theme-color to the v2 canvases', () => {
+    expect(themeSrc).toContain('#0B0F17');
+    expect(themeSrc).toContain('#F2F3F5');
+    expect(layoutSrc).toContain('#0B0F17');
+    expect(layoutSrc).toContain('#F2F3F5');
   });
 });

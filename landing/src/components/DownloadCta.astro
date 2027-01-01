@@ -1,61 +1,36 @@
 ---
-import { getMessages, type Locale } from '../i18n';
-import DmAppMock from './mocks/DmAppMock.astro';
+import type { LandingMessages } from '../i18n/types';
 
 interface Props {
-  locale: Locale;
+  home: LandingMessages['home'];
 }
 
-const { locale } = Astro.props;
-const m = getMessages(locale);
+const { home } = Astro.props;
 const releasesHref = 'https://github.com/covenant-gov/pacto-app/releases';
-const repoHref = 'https://github.com/covenant-gov/pacto-app';
+const sourceHref = 'https://github.com/covenant-gov/pacto-app';
 ---
 
-<section class="section" id="download" data-theme="night" aria-labelledby="download-title">
-  <div class="container">
-    <div class="download-head">
-      <div class="reveal">
-        <p class="eyebrow">{m.home.downloadEyebrow}</p>
-        <h2 class="display section-title" id="download-title">{m.home.downloadTitle}</h2>
-      </div>
-      <div class="reveal">
-        <p class="section-copy">{m.home.downloadBody}</p>
-        <p class="download-note">{m.home.downloadNote}</p>
-      </div>
+<section class="download" id="download" aria-labelledby="download-title">
+  <div class="wrap dl-grid">
+    <div>
+      <p class="kicker">{home.downloadKicker}</p>
+      <h2 id="download-title">{home.downloadH2}</h2>
+      <p class="lede">{home.downloadLede}</p>
     </div>
-    <div class="download-layout">
-      <div>
-        <a
-          class="btn btn--primary download-primary js-download-btn reveal"
-          href={releasesHref}
-          data-label-style="get"
-          id="downloadPrimaryBtn"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <span class="js-download-label">{m.layout.getPacto}</span>
-        </a>
-        <div class="download-extra">
-          <button type="button" id="toggleDownloads">{m.platform.showAllDownloads}</button>
-          <a href={repoHref} target="_blank" rel="noopener noreferrer">
-            {m.home.downloadBuildFromSource}
-          </a>
-        </div>
-        <div class="downloads-list" id="downloadsList"></div>
-        <p class="platform-note" id="platformNote">{m.platform.platformNote}</p>
-        <div class="phone-note reveal">
-          <div>
-            <p class="mono">{m.home.downloadPhoneEyebrow}</p>
-            <h3>{m.home.downloadPhoneTitle}</h3>
-          </div>
-          <button class="btn btn--primary" type="button" data-copy-link>
-            {m.platform.copyDesktopLink}
-          </button>
-          <p class="copy-status" data-copy-status role="status" aria-live="polite"></p>
-        </div>
-      </div>
-      <DmAppMock locale={locale} />
+    <div class="hero-actions">
+      <a
+        class="btn btn--primary js-download-btn"
+        href={releasesHref}
+        data-label-style="get"
+        id="downloadPrimaryBtn"
+        target="_blank"
+        rel="noopener"
+      >
+        <span class="js-download-label">{home.downloadCtaPrimary}</span>
+      </a>
+      <a class="btn btn--ghost" href={sourceHref} target="_blank" rel="noopener">
+        {home.downloadCtaSecondary}
+      </a>
     </div>
   </div>
 </section>

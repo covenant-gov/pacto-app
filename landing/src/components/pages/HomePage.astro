@@ -1,14 +1,16 @@
 ---
 import Hero from '../Hero.astro';
-import Problem from '../Problem.astro';
-import WhatIsPacto from '../WhatIsPacto.astro';
-import ThreeMoves from '../ThreeMoves.astro';
 import Features from '../Features.astro';
-import Trust from '../Trust.astro';
+import GovernanceAccess from '../GovernanceAccess.astro';
+import FourLayers from '../FourLayers.astro';
+import Comparison from '../Comparison.astro';
+import UseCases from '../UseCases.astro';
+import Partners from '../Partners.astro';
+import VerifyLimits from '../VerifyLimits.astro';
 import DownloadCta from '../DownloadCta.astro';
-import Faq from '../Faq.astro';
+import ProblemPlaceholder from '../ProblemPlaceholder.astro';
 import SiteFooter from '../SiteFooter.astro';
-import { getMessages, localePath, type Locale } from '../../i18n';
+import { getMessages, type Locale } from '../../i18n';
 
 interface Props {
   locale: Locale;
@@ -16,30 +18,20 @@ interface Props {
 
 const { locale } = Astro.props;
 const m = getMessages(locale);
-const howItWorksHref = localePath(locale, 'how-it-works/');
+const home = m.home;
 ---
 
 <main id="main">
-  <Hero
-    locale={locale}
-    howItWorksHref={howItWorksHref}
-    home={m.home}
-    getPacto={m.layout.getPacto}
-  />
-  <div class="ticker" aria-hidden="true">
-    <div class="ticker-track">
-      <span>Ningún dueño</span><span>No owners</span><span>Solo nosotros</span><span>Just us</span>
-      <span>Ningún dueño</span><span>No owners</span><span>Solo nosotros</span><span>Just us</span>
-    </div>
-  </div>
-  <Problem home={m.home} />
-  <WhatIsPacto locale={locale} home={m.home} />
-  <ThreeMoves howItWorksHref={howItWorksHref} home={m.home} />
-  <Features home={m.home} />
-  <Trust home={m.home} />
-  <DownloadCta locale={locale} />
-  <Faq locale={locale} home={m.home} />
+  <Hero locale={locale} home={home} />
+  <ProblemPlaceholder home={home} />
+  <Features locale={locale} home={home} />
+  <GovernanceAccess home={home} />
+  <FourLayers home={home} />
+  <Comparison home={home} />
+  <UseCases home={home} />
+  <Partners home={home} />
+  <VerifyLimits home={home} />
+  <DownloadCta home={home} />
 </main>
 <SiteFooter locale={locale} />
 <script src="../../scripts/platform.ts"></script>
-<script src="../../scripts/reveal.ts"></script>

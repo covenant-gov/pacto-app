@@ -1,0 +1,35 @@
+---
+import { getMessages, type Locale } from '../../i18n';
+
+interface Props {
+  locale: Locale;
+}
+
+const { locale } = Astro.props;
+const m = getMessages(locale).mocks.govern;
+---
+
+<div class="mock-window" role="img" aria-label={m.aria}>
+  <div class="mock-bar">
+    <div class="mock-dots" aria-hidden="true"><i></i><i></i><i></i></div>
+    <span>{m.windowTitle}</span>
+    <span class="mock-pill mock-pill--ok">{m.pill}</span>
+  </div>
+  <div class="mk-pad">
+    <div class="mk-prop-top">
+      <span class="mono mk-prop-kicker">{m.rule}</span>
+      <span class="mock-pill">{m.recountable}</span>
+    </div>
+    <p class="mk-prop-title">{m.title}</p>
+    <p class="mk-prop-desc">{m.body}</p>
+    <div class="mk-bar-track" aria-hidden="true">
+      <div class="mk-bar-for"></div>
+      <div class="mk-bar-against"></div>
+    </div>
+    <div class="mk-prop-nums">
+      <span class="mk-for">{m.votesFor}</span>
+      <span class="mk-against">{m.votesAgainst}</span>
+      <span>{m.votesAbstain}</span>
+    </div>
+  </div>
+</div>

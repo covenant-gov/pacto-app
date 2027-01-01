@@ -7,16 +7,13 @@ import {
   localePath,
   ogImageAssetPath,
   type Locale,
-  type LandingPageId,
 } from '../i18n';
 
 interface Props {
   title: string;
   description: string;
   locale?: Locale;
-  /** Path under locale, e.g. `` or `how-it-works/`. */
   logicalPath?: string;
-  page?: LandingPageId;
   ogImagePath?: string;
   ogImageAlt?: string;
 }
@@ -26,7 +23,6 @@ const {
   description,
   locale = 'en',
   logicalPath = '',
-  page = 'home',
   ogImagePath: ogImagePathProp,
   ogImageAlt: ogImageAltProp,
 } = Astro.props;
@@ -42,20 +38,13 @@ const base = import.meta.env.BASE_URL.endsWith('/')
   : `${import.meta.env.BASE_URL}/`;
 
 const homeHref = localePath(locale, '');
-const howItWorksHref = localePath(locale, 'how-it-works/');
 const langSwitchHref = localePath(otherLocale, logicalPath);
-
-const problemHref = page === 'home' ? '#problem' : `${homeHref}#problem`;
-const whatHref = page === 'home' ? '#what' : `${homeHref}#what`;
-const featuresHref = page === 'home' ? '#features' : `${homeHref}#features`;
-const downloadHref = page === 'home' ? '#download' : `${homeHref}#download`;
+const githubHref = 'https://github.com/covenant-gov/pacto-app';
 
 const canonical = absolutePageUrl(locale, logicalPath);
 const hreflangEn = absolutePageUrl('en', logicalPath);
 const hreflangEs = absolutePageUrl('es', logicalPath);
 const ogImage = new URL(ogImagePath, `${origin}${base}`).href;
-
-const bodyClass = page === 'home' ? undefined : `page-${page}`;
 
 const clientUi = JSON.stringify({
   locale,
@@ -65,7 +54,7 @@ const clientUi = JSON.stringify({
 });
 ---
 
-<html lang={locale} data-landing-locale={locale}>
+<html lang={locale} data-landing-locale={locale} data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -91,7 +80,7 @@ const clientUi = JSON.stringify({
     <meta name="twitter:description" content={description} />
     <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:image:alt" content={ogImageAlt} />
-    <meta name="theme-color" content="#0A0E10" />
+    <meta name="theme-color" content="#0B0F17" />
     <script is:inline define:vars={{ locale, logicalPath, langStorageKey: LANG_STORAGE_KEY, esBase: localePath('es', logicalPath) }}>
       (function () {
         document.documentElement.classList.add('js');
@@ -118,23 +107,19 @@ const clientUi = JSON.stringify({
               : prefersDark
                 ? 'dark'
                 : 'light';
-          document.documentElement.dataset.mode = theme;
-          delete document.documentElement.dataset.theme;
+          document.documentElement.setAttribute('data-theme', theme);
+          delete document.documentElement.dataset.mode;
           document.documentElement.style.colorScheme = theme;
           var meta = document.querySelector('meta[name="theme-color"]');
-          if (meta) meta.setAttribute('content', '#0A0E10');
+          if (meta) meta.setAttribute('content', theme === 'dark' ? '#0B0F17' : '#F2F3F5');
         } catch (e) {
           /* ignore */
         }
       })();
     </script>
     <title>{title}</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap"
-      rel="stylesheet"
-    />
+    <link rel="preload" href={`${base}fonts/space-mono-700.woff2`} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={`${base}fonts/inter-400.woff2`} as="font" type="font/woff2" crossorigin />
     <link rel="apple-touch-icon" sizes="180x180" href={`${base}assets/favicon/apple-icon-180x180.png?v=hands`} />
     <link rel="icon" type="image/png" sizes="32x32" href={`${base}assets/favicon/favicon-32x32.png?v=hands`} />
     <link rel="icon" type="image/png" sizes="16x16" href={`${base}assets/favicon/favicon-16x16.png?v=hands`} />
@@ -144,100 +129,62 @@ const clientUi = JSON.stringify({
     <link rel="stylesheet" href={`${base}styles.css`} />
     <script type="application/json" id="pacto-landing-ui" set:html={clientUi} />
   </head>
-  <body class={bodyClass}>
+  <body>
     <a class="skip-link" href="#main">{m.layout.skipToContent}</a>
-    <header class="site-header" id="siteHeader" data-theme="night">
-      <div class="header-inner">
+    <header class="site-head">
+      <div class="wrap head-in">
         <a class="brand" href={homeHref}>
           <span class="brand-mark" aria-hidden="true">P</span>
-          <span class="brand-name">PACTO</span>
+          <span>PACTO</span>
         </a>
-        <nav class="site-nav" id="siteNav" aria-label="Site">
-          <ul>
-            <li><a href={problemHref}>{m.layout.navProblem}</a></li>
-            <li><a href={whatHref}>{m.layout.navWhat}</a></li>
-            <li><a href={featuresHref}>{m.layout.navFeatures}</a></li>
-            <li>
-              <a href={howItWorksHref} aria-current={page === 'how-it-works' ? 'page' : undefined}>
-                {m.layout.navHowItWorks}
-              </a>
-            </li>
-            <li class="nav-mobile-only">
-              <a href={downloadHref}>{m.layout.navDownload}</a>
-            </li>
-          </ul>
-        </nav>
-        <div class="header-actions">
-          <div class="header-switches">
-            <button
-              type="button"
-              class="pill-switch theme-switch"
-              id="themeToggle"
-              aria-label={m.theme.switchToDark}
-              title={m.theme.switchToDark}
-            >
-              <span class="ts-light" aria-hidden="true">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <circle cx="12" cy="12" r="4"></circle>
-                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"></path>
-                </svg>
-              </span>
-              <span class="ts-dark" aria-hidden="true">
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                >
-                  <path d="M21 14.5A8.5 8.5 0 1 1 9.5 3a7 7 0 0 0 11.5 11.5z"></path>
-                </svg>
-              </span>
-            </button>
-            <a
-              class="pill-switch lang-switch lang-toggle"
-              href={langSwitchHref}
-              aria-label={m.langSwitch.ariaLabel}
-              data-lang-target={m.langSwitch.targetLocale}
-            >
-              <span class="ls-en">EN</span>
-              <span class="ls-es">ES</span>
-            </a>
-          </div>
-          <a
-            class="btn btn--primary header-cta js-download-btn"
-            href={downloadHref}
-            data-label-style="nav"
-            id="navGetPacto"
+        <div class="head-right">
+          <nav class="nav" id="nav" aria-label="Primary">
+            <a href="#problem">{m.layout.navProblem}</a>
+            <a href="#features">{m.layout.navFeatures}</a>
+            <a href="#governance">{m.layout.navGovernance}</a>
+            <a href="#layers">{m.layout.navLayers}</a>
+            <a href="#compare">{m.layout.navCompare}</a>
+            <a href="#use-cases">{m.layout.navUseCases}</a>
+            <a href="#verify">{m.layout.navVerify}</a>
+            <a href={githubHref} target="_blank" rel="noopener noreferrer">{m.layout.navGithub}</a>
+          </nav>
+          <button
+            type="button"
+            class="theme-toggle"
+            id="theme-toggle"
+            aria-pressed="false"
+            aria-label={m.theme.switchToLight}
+            title={m.theme.switchToLight}
           >
-            <span class="js-download-label">{m.layout.getPacto}</span>
+            {m.theme.toLight}
+          </button>
+          <a
+            class="lang-switch lang-toggle"
+            href={langSwitchHref}
+            aria-label={m.langSwitch.ariaLabel}
+            data-lang-target={m.langSwitch.targetLocale}
+          >
+            {m.langSwitch.label}
           </a>
           <button
             type="button"
             class="nav-toggle"
             id="navToggle"
             aria-expanded="false"
-            aria-controls="siteNav"
+            aria-controls="nav"
+            aria-label={m.layout.menu}
           >
-            {m.layout.menu}
+            ☰
           </button>
         </div>
       </div>
     </header>
     <slot />
     <script>
-      import { initOverscrollBackground, initThemeToggle } from '../scripts/theme';
+      import { initThemeToggle } from '../scripts/theme';
 
       const toggle = document.getElementById('navToggle');
-      const nav = document.getElementById('siteNav');
+      const nav = document.getElementById('nav');
       const closeNav = () => {
         if (!toggle || !nav) return;
         nav.classList.remove('is-open');
@@ -270,8 +217,7 @@ const clientUi = JSON.stringify({
         });
       });
 
-      initThemeToggle(document.getElementById('themeToggle'));
-      initOverscrollBackground();
+      initThemeToggle(document.getElementById('theme-toggle'));
     </script>
   </body>
 </html>

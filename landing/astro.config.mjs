@@ -12,7 +12,11 @@ export default defineConfig({
     },
   },
   redirects: {
-    '/logo-contest': '/pacto-app/blog/',
-    '/blog/introducing-the-logo-contest': '/pacto-app/blog/',
+    '/how-it-works': '/pacto-app/',
+    '/es/how-it-works': '/pacto-app/es/',
+    '/blog': '/pacto-app/',
+    '/es/blog': '/pacto-app/es/',
+    '/logo-contest': '/pacto-app/',
+    '/blog/introducing-the-logo-contest': '/pacto-app/',
   },
 });
