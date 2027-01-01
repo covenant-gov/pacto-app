@@ -19,7 +19,6 @@ const MY = 0.34;
 export const LAYER_ICONS: Record<string, string> = {
   chat: '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h9A1.5 1.5 0 0 1 16 5.5v6A1.5 1.5 0 0 1 14.5 13H9l-3.5 3v-3H5.5A1.5 1.5 0 0 1 4 11.5z"/>',
   vote: '<rect x="3.5" y="3.5" width="13" height="13" rx="1"/><path d="M6.5 10.2l2.4 2.4 4.8-5"/>',
-  vault: '<rect x="3.5" y="4.5" width="13" height="11" rx="1"/><circle cx="10" cy="10" r="2.4"/>',
   shield: '<path d="M10 3l6 2.5v4.8c0 3.4-2.5 5.8-6 6.7-3.5-.9-6-3.3-6-6.7V5.5z"/>',
   lock: '<rect x="4.5" y="9" width="11" height="7.5" rx="1"/><path d="M7 9V6.8a3 3 0 0 1 6 0V9"/>',
   key: '<circle cx="7" cy="10" r="3"/><path d="M10 10h6.5M14 10v2.5M16.5 10v2"/>',

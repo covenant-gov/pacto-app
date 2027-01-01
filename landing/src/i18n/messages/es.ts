@@ -217,7 +217,7 @@ export const es = {
           },
           {
             id: 'treasury',
-            icon: 'vault',
+            icon: 'bank',
             label: 'TESORERÍA',
             title: 'Tesorería',
             does: 'En esta vista de la aplicación los miembros consultan los fondos del grupo, proponen gastos y aprueban pagos.',

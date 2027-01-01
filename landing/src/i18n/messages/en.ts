@@ -204,7 +204,7 @@ export const en = {
           },
           {
             id: 'treasury',
-            icon: 'vault',
+            icon: 'bank',
             label: 'TREASURY',
             title: 'Treasury',
             does: "Members use this view in the app to check the group's funds, propose spending, and approve payments.",

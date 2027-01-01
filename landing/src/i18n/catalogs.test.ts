@@ -736,6 +736,14 @@ describe('v2 four-layer copy', () => {
     expect(home.layersElevatorAria).toBe('Elige un piso');
   });
 
+  it('uses the bank icon for treasury and finance in both locales', () => {
+    for (const locale of LOCALES) {
+      const cells = getMessages(locale).home.layerSlabs.flatMap((slab) => slab.cells);
+      expect(cells.find((cell) => cell.id === 'treasury')?.icon, locale).toBe('bank');
+      expect(cells.find((cell) => cell.id === 'safe')?.icon, locale).toBe('bank');
+    }
+  });
+
   it('server-renders the Finance panel and both stack shells', () => {
     const here = dirname(fileURLToPath(import.meta.url));
     const source = readFileSync(join(here, '../components/FourLayers.astro'), 'utf8');
