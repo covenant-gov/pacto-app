@@ -49,11 +49,11 @@ export const en = {
   home: {
     title: 'Pacto — Sovereign rooms for unstoppable organizations.',
     description:
-      'Encrypted rooms and member-run governance for organizers facing censorship and authoritarian pressure. No server to seize. No owner to pressure.',
+      'Encrypted rooms and member-run governance for teams that need private, censorship-resistant, and governable comms channels. No server to seize. No owner to pressure.',
     heroH1Line1: 'Sovereign rooms for',
     heroH1Line2: 'unstoppable organizations.',
     heroSub:
-      'Encrypted rooms and member-run governance for organizers facing censorship and authoritarian pressure.',
+      'Encrypted rooms and member-run governance for teams that need private, censorship-resistant, and governable comms channels',
     heroSub2: 'No server to seize. No owner to pressure.',
     heroCtaPrimary: 'Download Pacto',
     heroCtaSecondary: 'See how it works',
@@ -91,10 +91,10 @@ export const en = {
     featuresLede:
       'Built for chapters, committees, and partner coalitions — without handing control to a workspace owner.',
     featuresOrganizeKicker: '01 · Organize',
-    featuresOrganizeH3: 'Squads, channels, and replaceable roles.',
+    featuresOrganizeH3: 'Squads, channels, and upgradable roles.',
     featuresOrganizeBody:
-      "Structure chapters, committees, and cross-organization pairs with dedicated channels and announcements. Roles come from the group's governance, not from whoever created the room.",
-    featuresOrganizeFacts: ['Squads & partner pairs', 'Announcements & channels', 'Recallable officer roles'],
+      "Structure chapters, committees, and partner organizations with dedicated channels and announcements. Roles come from the group's governance, not from whoever created the room.",
+    featuresOrganizeFacts: ['Squads & partner pairs', 'Announcements & channels', 'Revocable officer roles'],
     featuresCommunicateKicker: '02 · Communicate',
     featuresCommunicateH3: 'Encrypted group chat and direct messages.',
     featuresCommunicateBody:
@@ -182,12 +182,15 @@ export const en = {
     layersNextFloor: 'Next floor',
     layersFloorPosition: 'Floor {n} of 4',
     layersElevatorAria: 'Choose a floor',
+    layersFloorHeading: 'Layer {num} · {name}',
+    layersTapHint: 'Tap a part to read about it',
     layerSlabs: [
       {
         id: 'app',
         num: '01',
         label: 'APP',
         bevel: '01 APP',
+        headingName: 'App',
         cells: [
           {
             id: 'squads',
@@ -222,7 +225,7 @@ export const en = {
             id: 'roles',
             icon: 'shield',
             label: 'ROLES',
-            title: 'Replaceable roles',
+            title: 'Upgradable roles',
             does: 'Officer and committee roles are recorded on the distributed ledger and checked before sensitive actions.',
             protects: 'The group can remove a role through the same process that granted it.',
             hidesNot: 'Role assignments are public on the ledger.',
@@ -234,6 +237,7 @@ export const en = {
         num: '02',
         label: 'YOUR DEVICE',
         bevel: '02 YOUR DEVICE',
+        headingName: 'Your device',
         cells: [
           {
             id: 'local-enc',
@@ -270,6 +274,7 @@ export const en = {
         num: '03',
         label: 'NOSTR',
         bevel: '03 NOSTR',
+        headingName: 'Nostr',
         cells: [
           {
             id: 'relays',
@@ -317,6 +322,7 @@ export const en = {
         num: '04',
         label: 'DISTRIBUTED LEDGER',
         bevel: '04 DISTRIBUTED LEDGER',
+        headingName: 'Distributed ledger',
         cells: [
           {
             id: 'chain-gov',
@@ -464,7 +470,7 @@ export const en = {
         tag: 'Illustrative · Labor or tenant union',
         h3: 'Chapter organizing and a shared defense fund',
         body: 'Organizers coordinate workplace or building actions in end-to-end encrypted channels, rotate stewards by majority vote, and release strike or legal-aid funds only when multiple elected officers approve.',
-        meta: 'Encrypted squads · Recallable stewards · Multi-approval treasury',
+        meta: 'Encrypted squads · Elected stewards · Multi-approval treasury',
       },
       {
         tag: 'Illustrative · Cooperative',
@@ -607,7 +613,7 @@ export const en = {
       keysOnDevice: 'KEYS ON DEVICE',
     },
     organize: {
-      aria: 'Mockup of squads, channels, and replaceable roles',
+      aria: 'Mockup of squads, channels, and upgradable roles',
       windowTitle: 'ORGANIZE · SQUADS & ROLES',
       pill: 'LEDGER-BACKED ROLES',
       squadsLabel: 'Squads',
@@ -618,7 +624,7 @@ export const en = {
       chanAnnouncements: '# announcements',
       chanOrganizing: '# organizing',
       chanTreasury: '# treasury-ops',
-      rolesLabel: 'Replaceable roles',
+      rolesLabel: 'Upgradable roles',
       stewardName: 'Steward',
       stewardSub: 'Devon · Can admit members, create channels',
       treasurerName: 'Treasurer',

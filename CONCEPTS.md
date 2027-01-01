@@ -1,6 +1,6 @@
 ---
 name: Pacto Concepts
-last_updated: 2026-08-10
+last_updated: 2026-12-31
 ---
 
 # Pacto Concepts
@@ -55,6 +55,9 @@ A shared vocabulary for humans and coding agents working on Pacto. Terms are ord
 | **Squad ACL** | App-layer preflight: roster address → Hats / Squad Admin → capabilities before Rust signs. UI gates are advisory. See `docs/governance/ACCESS_CONTROL.md`. |
 | **Gov capability** | Named action the ACL authorizes (e.g. `proposeTreasury`, `startMutiny`, `mutateTrackedTokens`). |
 | **Proposal** | A pacto-gov governance action (spend, role change, etc.) voted on by squad members. |
+| **Upgradable roles** | General role-management copy, with no power level in view. Roles can be granted, changed, or taken away. Spanish: **Roles actualizables**. |
+| **Revocable officer roles** | Mid-level positions of power. A leader or the group can take the role back if the holder does not serve well. Adjective is **revocable**, never **recallable**. Spanish: **Roles revocables**. |
+| **Elected stewards** | Top-level positions of power (captain, steward). Holders are chosen by vote. Spanish: **Representantes electos**. |
 | **WalletBar** | The in-thread wallet UI for sending tokens, requesting payments, and announcing transactions. |
 
 ## Architecture

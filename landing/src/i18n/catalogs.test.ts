@@ -65,7 +65,7 @@ describe('v2 layout copy', () => {
     const { layout, home } = getMessages('en');
     expect(home.title).toBe('Pacto — Sovereign rooms for unstoppable organizations.');
     expect(home.description).toBe(
-      'Encrypted rooms and member-run governance for organizers facing censorship and authoritarian pressure. No server to seize. No owner to pressure.',
+      'Encrypted rooms and member-run governance for teams that need private, censorship-resistant, and governable comms channels. No server to seize. No owner to pressure.',
     );
     expect(layout.ogImageAlt).toBe('Pacto — Sovereign rooms for unstoppable organizations.');
     expect(layout.keywords).toBe(
@@ -77,7 +77,7 @@ describe('v2 layout copy', () => {
     const { layout, home } = getMessages('es');
     expect(home.title).toBe('Pacto — Salas soberanas para organizaciones imparables.');
     expect(home.description).toBe(
-      'Salas cifradas y gobernanza en manos de sus miembros para organizaciones que enfrentan censura y presión autoritaria. Sin servidor que incautar. Sin dueño al que presionar.',
+      'Salas cifradas y gobernanza en manos de sus miembros para equipos que necesitan canales de comunicación privados, resistentes a la censura y gobernables. Sin servidor que incautar. Sin dueño al que presionar.',
     );
     expect(layout.ogImageAlt).toBe('Pacto — Salas soberanas para organizaciones imparables.');
     expect(layout.keywords).toBe(
@@ -165,7 +165,7 @@ describe('v2 home copy', () => {
     expect(home.heroH1Line1).toBe('Sovereign rooms for');
     expect(home.heroH1Line2).toBe('unstoppable organizations.');
     expect(home.heroSub).toBe(
-      'Encrypted rooms and member-run governance for organizers facing censorship and authoritarian pressure.',
+      'Encrypted rooms and member-run governance for teams that need private, censorship-resistant, and governable comms channels',
     );
     expect(home.heroSub2).toBe('No server to seize. No owner to pressure.');
     expect(home.heroCtaPrimary).toBe('Download Pacto');
@@ -205,7 +205,7 @@ describe('v2 home copy', () => {
     expect(home.heroH1Line1).toBe('Salas soberanas para');
     expect(home.heroH1Line2).toBe('organizaciones imparables.');
     expect(home.heroSub).toBe(
-      'Salas cifradas y gobernanza en manos de sus miembros para quienes organizan frente a la censura y la presión autoritaria.',
+      'Salas cifradas y gobernanza en manos de sus miembros para equipos que necesitan canales de comunicación privados, resistentes a la censura y gobernables',
     );
     expect(home.heroSub2).toBe('Sin servidor que incautar. Sin dueño al que presionar.');
     expect(home.heroCtaPrimary).toBe('Descargar Pacto');
@@ -337,14 +337,14 @@ describe('v2 feature tour copy', () => {
       'Built for chapters, committees, and partner coalitions — without handing control to a workspace owner.',
     );
     expect(home.featuresOrganizeKicker).toBe('01 · Organize');
-    expect(home.featuresOrganizeH3).toBe('Squads, channels, and replaceable roles.');
+    expect(home.featuresOrganizeH3).toBe('Squads, channels, and upgradable roles.');
     expect(home.featuresOrganizeBody).toBe(
-      "Structure chapters, committees, and cross-organization pairs with dedicated channels and announcements. Roles come from the group's governance, not from whoever created the room.",
+      "Structure chapters, committees, and partner organizations with dedicated channels and announcements. Roles come from the group's governance, not from whoever created the room.",
     );
     expect(home.featuresOrganizeFacts).toEqual([
       'Squads & partner pairs',
       'Announcements & channels',
-      'Recallable officer roles',
+      'Revocable officer roles',
     ]);
     expect(home.featuresCommunicateKicker).toBe('02 · Communicate');
     expect(home.featuresCommunicateH3).toBe('Encrypted group chat and direct messages.');
@@ -410,9 +410,9 @@ describe('v2 feature tour copy', () => {
       'Pensada para capítulos, comités y coaliciones aliadas, sin entregar el control al dueño de un espacio de trabajo.',
     );
     expect(home.featuresOrganizeKicker).toBe('01 · Organizar');
-    expect(home.featuresOrganizeH3).toBe('Escuadras, canales y roles reemplazables.');
+    expect(home.featuresOrganizeH3).toBe('Escuadras, canales y roles actualizables.');
     expect(home.featuresOrganizeBody).toBe(
-      'Organiza capítulos, comités y alianzas entre organizaciones con canales dedicados y anuncios. Los roles nacen de la gobernanza del grupo, no de quien creó la sala.',
+      'Organiza capítulos, comités y organizaciones aliadas con canales dedicados y anuncios. Los roles nacen de la gobernanza del grupo, no de quien creó la sala.',
     );
     expect(home.featuresOrganizeFacts).toEqual([
       'Escuadras y pares aliados',
@@ -734,6 +734,14 @@ describe('v2 four-layer copy', () => {
     expect(home.layersNextFloor).toBe('Next floor');
     expect(home.layersFloorPosition).toBe('Floor {n} of 4');
     expect(home.layersElevatorAria).toBe('Choose a floor');
+    expect(home.layersFloorHeading).toBe('Layer {num} · {name}');
+    expect(home.layersTapHint).toBe('Tap a part to read about it');
+    expect(home.layerSlabs.map((slab) => slab.headingName)).toEqual([
+      'App',
+      'Your device',
+      'Nostr',
+      'Distributed ledger',
+    ]);
   });
 
   it('locks Spanish layer chrome and fifteen cells', () => {
@@ -746,7 +754,7 @@ describe('v2 four-layer copy', () => {
     expect(home.layersDtDoes).toBe('Qué hace');
     expect(home.layersDtProtects).toBe('Por qué te protege');
     expect(home.layersDtHidesNot).toBe('Qué no oculta');
-    expect(home.layersL1).toBe('01 APLICACIÓN');
+    expect(home.layersL1).toBe('01 APP');
     expect(home.layersL2).toBe('02 TU DISPOSITIVO');
     expect(home.layersL3).toBe('03 NOSTR');
     expect(home.layersL4).toBe('04 REGISTRO DISTRIBUIDO');
@@ -758,6 +766,16 @@ describe('v2 four-layer copy', () => {
     expect(home.layersNextFloor).toBe('Piso siguiente');
     expect(home.layersFloorPosition).toBe('Piso {n} de 4');
     expect(home.layersElevatorAria).toBe('Elige un piso');
+    expect(home.layersFloorHeading).toBe('Capa {num} · {name}');
+    expect(home.layersTapHint).toBe('Toca una parte para leer sobre ella');
+    expect(home.layerSlabs[0].label).toBe('APP');
+    expect(home.layerSlabs[0].bevel).toBe('01 APP');
+    expect(home.layerSlabs.map((slab) => slab.headingName)).toEqual([
+      'App',
+      'Tu dispositivo',
+      'Nostr',
+      'Registro distribuido',
+    ]);
   });
 
   it('uses the bank icon for treasury and finance in both locales', () => {
@@ -779,6 +797,12 @@ describe('v2 four-layer copy', () => {
     expect(source).toMatch(/id="layer-panel-phone"/);
     expect(source).toMatch(/id="iso-stack"/);
     expect(source).toMatch(/id="floors-phone"/);
+    expect(source).toMatch(/id="tablet-pull"/);
+    expect(source).toMatch(/id="tablet-panel-slot"/);
+    expect(source).not.toMatch(/tablet-panel-slot" style=/);
+    expect(source).toMatch(/layersFloorHeading: home\.layersFloorHeading/);
+    expect(source.match(/class="floor-head-hint"/g)?.length).toBe(2);
+    expect(source).not.toMatch(/layersTapHint: home\.layersTapHint/);
     expect(source).toMatch(/DEFAULT_CELL/);
     expect(source).toMatch(/PHONE_DEFAULT_CELL/);
     expect(readFileSync(join(here, '../components/LayerPanel.astro'), 'utf8')).toMatch(
@@ -983,7 +1007,7 @@ describe('v2 use cases and partners', () => {
       tag: 'Illustrative · Labor or tenant union',
       h3: 'Chapter organizing and a shared defense fund',
       body: 'Organizers coordinate workplace or building actions in end-to-end encrypted channels, rotate stewards by majority vote, and release strike or legal-aid funds only when multiple elected officers approve.',
-      meta: 'Encrypted squads · Recallable stewards · Multi-approval treasury',
+      meta: 'Encrypted squads · Elected stewards · Multi-approval treasury',
     });
     expect(catalog.useCasesCards[1].tag).toBe('Illustrative · Cooperative');
     expect(catalog.useCasesCards[2].tag).toBe('Illustrative · Campaign with chapters');
@@ -1011,6 +1035,9 @@ describe('v2 use cases and partners', () => {
     );
     expect(catalog.useCasesCards).toHaveLength(4);
     expect(catalog.useCasesCards[0].tag).toBe('Ilustrativo · Sindicato o unión de inquilinos');
+    expect(catalog.useCasesCards[0].meta).toBe(
+      'Escuadras cifradas · Representantes electos · Tesorería de aprobación múltiple',
+    );
     expect(catalog.useCasesCards[1].tag).toBe('Ilustrativo · Cooperativa');
     expect(catalog.useCasesCards[2].tag).toBe('Ilustrativo · Campaña con capítulos');
     expect(catalog.useCasesCards[2].body).toBe(
