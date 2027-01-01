@@ -18,6 +18,7 @@ import {
   buildFloorSvg,
   buildIsoSvg,
   countLayerCells,
+  formatFloorHeading,
 } from './four-layers';
 
 describe('four layers helpers', () => {
@@ -91,6 +92,19 @@ describe('four layers helpers', () => {
         expect(svg).toContain(slab.bevel);
       }
       expect(svg.match(/data-mini-floor="/g)?.length).toBe(4);
+    }
+  });
+
+  it('formats localized floor headings from slab heading names', () => {
+    const expected = {
+      en: ['Layer 01 · App', 'Layer 02 · Your device', 'Layer 03 · Nostr', 'Layer 04 · Distributed ledger'],
+      es: ['Capa 01 · App', 'Capa 02 · Tu dispositivo', 'Capa 03 · Nostr', 'Capa 04 · Registro distribuido'],
+    } as const;
+    for (const locale of ['en', 'es'] as const) {
+      const home = getMessages(locale).home;
+      expect(home.layerSlabs.map((slab) => formatFloorHeading(home.layersFloorHeading, slab))).toEqual(
+        expected[locale],
+      );
     }
   });
 });

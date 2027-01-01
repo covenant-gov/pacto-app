@@ -69,7 +69,7 @@ const firstHeading = firstSlab ? formatFloorHeading(home.layersFloorHeading, fir
           </div>
         </div>
       </div>
-      <div id="tablet-panel-slot" style="position:relative">
+      <div id="tablet-panel-slot">
         <LayerPanel home={home} id="layer-panel-tablet" initialCell={PHONE_DEFAULT_CELL} />
       </div>
     </div>
@@ -152,7 +152,6 @@ const firstHeading = firstSlab ? formatFloorHeading(home.layersFloorHeading, fir
     floorPosition: home.layersFloorPosition,
     elevatorAria: home.layersElevatorAria,
     layersFloorHeading: home.layersFloorHeading,
-    layersTapHint: home.layersTapHint,
     slabs,
   })}
 />

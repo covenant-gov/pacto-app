@@ -45,7 +45,6 @@ export type FourLayersPayload = {
   floorPosition: string;
   elevatorAria: string;
   layersFloorHeading: string;
-  layersTapHint: string;
   slabs: LayerSlabCopy[];
 };
 

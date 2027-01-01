@@ -798,6 +798,11 @@ describe('v2 four-layer copy', () => {
     expect(source).toMatch(/id="iso-stack"/);
     expect(source).toMatch(/id="floors-phone"/);
     expect(source).toMatch(/id="tablet-pull"/);
+    expect(source).toMatch(/id="tablet-panel-slot"/);
+    expect(source).not.toMatch(/tablet-panel-slot" style=/);
+    expect(source).toMatch(/layersFloorHeading: home\.layersFloorHeading/);
+    expect(source.match(/class="floor-head-hint"/g)?.length).toBe(2);
+    expect(source).not.toMatch(/layersTapHint: home\.layersTapHint/);
     expect(source).toMatch(/DEFAULT_CELL/);
     expect(source).toMatch(/PHONE_DEFAULT_CELL/);
     expect(readFileSync(join(here, '../components/LayerPanel.astro'), 'utf8')).toMatch(
