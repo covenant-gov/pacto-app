@@ -1001,6 +1001,7 @@ section[id] { scroll-margin-top: 72px; }
 
 /* Section 6: Pieces vs Whole capability grid */
 .cmp-wrap {
+ position: relative;
  margin-top: 32px;
  border: 1px solid var(--line);
  background: var(--card);
