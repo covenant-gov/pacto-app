@@ -28,6 +28,11 @@ strictDepBuilds: true
 overrides:
   cookie: ">=0.7.0 <2.0.0"
   esbuild: ">=0.25.0"
+  # Keep Vite 6 on the 0.25 line; a full re-resolve otherwise pulls 0.28 and breaks build.
+  vite@6>esbuild: "0.25.12"
   ws: ">=8.20.1"
   nanoid: "^3.3.18"
   hono: "^4.12.34"
+  # Dev-server RCE patch lines; majors stay separate (npm has 8.2.6, not 8.2.5).
+  vite@6: "6.4.6"
+  vite@8: "8.2.6"
