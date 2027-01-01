@@ -62,6 +62,18 @@ git config beads.role contributor
 
 This repo is currently configured in maintainer routing mode, so core team members should use `maintainer`.
 
+### Claude Code SessionStart hook (optional)
+
+The Claude hook that runs `bd prime --hook-json` is **not** in git. Grok Build and other editors that load `.claude/settings.json` would otherwise prompt to run it on every new agent window.
+
+Claude Code users who want auto-prime can copy the tracked example locally:
+
+```bash
+cp .claude/settings.json.example .claude/settings.local.json
+```
+
+`.claude/settings.json` also works. Both live files are gitignored. Everyone else runs `bd prime` by hand when context is missing or stale. `bd init` can recreate `.claude/settings.json`; leave it untracked.
+
 ## Setting up a new project
 
 Only use this if you are creating a brand-new Beads workspace, not for cloning this repo.

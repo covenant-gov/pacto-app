@@ -44,6 +44,7 @@ as untrusted.
 |------|------|
 | `.mcp.json` | Starts the local Tauri MCP server from `node_modules/@hypothesi/tauri-mcp-server` (stdio). Requires a prior install. |
 | `.codex/hooks.json` | Codex session hooks that invoke `bd codex-hook …` (Beads context). |
+| `.claude/settings.json.example` | Tracked template for an opt-in Claude SessionStart hook (`bd prime --hook-json`). Live `.claude/settings.json` / `.claude/settings.local.json` are gitignored and local-only. See [`docs/BEADS.md`](../BEADS.md). |
 | `.beads/hooks/*` | Beads git-hook wrappers (`pre-commit`, `pre-push`, …). |
 | `.vscode/settings.json` / `extensions.json` | Editor settings and extension recommendations only — no task auto-run configured here. |
 | `.cursor/rules/*.mdc` | Policy text for agents; not executable workflows. |
