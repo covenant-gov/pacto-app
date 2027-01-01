@@ -1,0 +1,40 @@
+---
+import type { LandingMessages } from '../i18n/types';
+import { findLayerCell } from '../scripts/four-layers';
+
+interface Props {
+  home: LandingMessages['home'];
+  id: string;
+  initialCell: string;
+}
+
+const { home, id, initialCell } = Astro.props;
+const selected = findLayerCell(home.layerSlabs, initialCell);
+---
+
+<div class="layer-panel" id={id} aria-live="polite">
+  {selected && (
+    <>
+      <p class="lp-meta">
+        <span class={`lp-layer lp-layer--${selected.slab.id}`}>
+          {selected.slab.num} / {selected.slab.label}
+        </span>
+      </p>
+      <h3 class="lp-title">{selected.cell.title}</h3>
+      <dl class="lp-dl">
+        <div>
+          <dt>{home.layersDtDoes}</dt>
+          <dd>{selected.cell.does}</dd>
+        </div>
+        <div>
+          <dt>{home.layersDtProtects}</dt>
+          <dd>{selected.cell.protects}</dd>
+        </div>
+        <div class="lp-limit">
+          <dt>{home.layersDtHidesNot}</dt>
+          <dd>{selected.cell.hidesNot}</dd>
+        </div>
+      </dl>
+    </>
+  )}
+</div>

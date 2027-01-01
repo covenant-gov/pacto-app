@@ -26,6 +26,12 @@ function toneClass(cell: CompareCellCopy) {
   if (cell.tone === 'part') return 'cmp-part';
   return 'cmp-no';
 }
+
+function toneMark(cell: CompareCellCopy) {
+  if (cell.tone === 'yes') return '✓';
+  if (cell.tone === 'no') return '✕';
+  return home.comparePartial;
+}
 ---
 
 <section class="band--compare" id="compare" aria-labelledby="compare-title">
@@ -48,7 +54,14 @@ function toneClass(cell: CompareCellCopy) {
               <td class="cmp-cap">{cap}</td>
               {home.compareCells[rowIndex].map((cell, cellIndex) => (
                 <td class={cellIndex === home.compareCells[rowIndex].length - 1 ? 'is-pacto' : undefined}>
-                  <span class={toneClass(cell)}>{toneLabel(cell)}</span>
+                  {cell.tone === 'part' ? (
+                    <span class={toneClass(cell)}>{toneMark(cell)}</span>
+                  ) : (
+                    <span class={toneClass(cell)}>
+                      <span aria-hidden="true">{toneMark(cell)}</span>
+                      <span class="sr-only">{toneLabel(cell)}</span>
+                    </span>
+                  )}
                   {cell.sub && <span class="cmp-sub">{cell.sub}</span>}
                 </td>
               ))}

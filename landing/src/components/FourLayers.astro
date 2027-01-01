@@ -1,10 +1,13 @@
 ---
 import type { LandingMessages } from '../i18n/types';
+import LayerPanel from './LayerPanel.astro';
 import {
   DEFAULT_CELL,
-  LAYER_ICONS,
+  PHONE_DEFAULT_CELL,
+  buildElevatorSvg,
+  buildFloorSvg,
   buildIsoSvg,
-  findLayerCell,
+  floorAriaLabel,
 } from '../scripts/four-layers';
 
 interface Props {
@@ -13,8 +16,9 @@ interface Props {
 
 const { home } = Astro.props;
 const slabs = home.layerSlabs;
-const selected = findLayerCell(slabs, DEFAULT_CELL);
 const svg = buildIsoSvg(slabs, home.layersStackAria, DEFAULT_CELL);
+const elevator = buildElevatorSvg(slabs, 0);
+const firstSlab = slabs[0];
 ---
 
 <section class="layers" id="layers" aria-labelledby="layers-title">
@@ -23,62 +27,77 @@ const svg = buildIsoSvg(slabs, home.layersStackAria, DEFAULT_CELL);
       <p class="kicker">{home.layersKicker}</p>
       <h2 id="layers-title">{home.layersH2}</h2>
       <p class="layers-sub">{home.layersSub}</p>
-      <div class="layer-panel" id="layer-panel" aria-live="polite">
-        {selected && (
-          <>
-            <p class="lp-meta">
-              <span class={`lp-layer lp-layer--${selected.slab.id}`}>
-                {selected.slab.num} / {selected.slab.label}
-              </span>
-            </p>
-            <h3 class="lp-title">{selected.cell.title}</h3>
-            <dl class="lp-dl">
-              <div>
-                <dt>{home.layersDtDoes}</dt>
-                <dd>{selected.cell.does}</dd>
-              </div>
-              <div>
-                <dt>{home.layersDtProtects}</dt>
-                <dd>{selected.cell.protects}</dd>
-              </div>
-              <div class="lp-limit">
-                <dt>{home.layersDtHidesNot}</dt>
-                <dd>{selected.cell.hidesNot}</dd>
-              </div>
-            </dl>
-          </>
-        )}
-      </div>
+      <LayerPanel home={home} id="layer-panel" initialCell={DEFAULT_CELL} />
     </div>
     <div class="iso-stage"><div id="iso-stack" set:html={svg} /></div>
-    <div class="flat-stack" id="flat-stack">
-      {slabs.map((slab) => (
-        <div class={`flat-layer flat-layer--${slab.id}`}>
-          <p class="flat-label"><span>{slab.num}</span> {slab.label}</p>
-          <div class={`flat-cells flat-cells--${slab.cells.length}`}>
-            {slab.cells.map((cell) => (
+    <LayerPanel home={home} id="layer-panel-tablet" initialCell={DEFAULT_CELL} />
+    <div class="floors-phone" id="floors-phone">
+      <div class="floors-nav" role="group" aria-label={home.layersElevatorAria}>
+        <button
+          type="button"
+          class="floor-btn"
+          id="floor-prev"
+          aria-controls="floor-stage"
+          aria-label={home.layersPrevFloor}
+          disabled
+        >
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M12.5 4.5L7 10l5.5 5.5"></path>
+          </svg>
+        </button>
+        <div>
+          <div class="elev" id="elev-host">
+            <Fragment set:html={elevator} />
+            {slabs.map((slab, i) => (
               <button
                 type="button"
-                class:list={['flat-cell', { 'is-active': cell.id === DEFAULT_CELL }]}
-                data-cell={cell.id}
-                aria-pressed={cell.id === DEFAULT_CELL ? 'true' : 'false'}
-              >
-                <svg
-                  viewBox="0 0 20 20"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.5"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                  set:html={LAYER_ICONS[cell.icon] ?? ''}
-                />
-                <span>{cell.label}</span>
-              </button>
+                class="elev-hit"
+                data-floor={i}
+                aria-controls="floor-stage"
+                aria-pressed={i === 0 ? 'true' : 'false'}
+                aria-label={floorAriaLabel(home.layersFloorPosition, slab, i)}
+                style={`top:${i * 25}%;height:25%`}
+              ></button>
             ))}
           </div>
+          <p class="elev-caption" id="elev-caption">
+            {firstSlab && (
+              <>
+                <span>{firstSlab.num}</span>
+                {firstSlab.label}
+              </>
+            )}
+          </p>
         </div>
-      ))}
+        <button
+          type="button"
+          class="floor-btn"
+          id="floor-next"
+          aria-controls="floor-stage"
+          aria-label={home.layersNextFloor}
+        >
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+            <path d="M7.5 4.5L13 10l-5.5 5.5"></path>
+          </svg>
+        </button>
+      </div>
+      <div id="phone-panel-slot">
+        <LayerPanel home={home} id="layer-panel-phone" initialCell={PHONE_DEFAULT_CELL} />
+      </div>
+      <div class="floor-stage" id="floor-stage">
+        {slabs.map((slab, i) => (
+          <div class="phone-floor" data-phone-floor={i} hidden={i !== 0}>
+            <Fragment
+              set:html={buildFloorSvg(
+                slabs,
+                i,
+                floorAriaLabel(home.layersFloorPosition, slab, i),
+                i === 0 ? PHONE_DEFAULT_CELL : '',
+              )}
+            />
+          </div>
+        ))}
+      </div>
     </div>
   </div>
 </section>
@@ -90,6 +109,10 @@ const svg = buildIsoSvg(slabs, home.layersStackAria, DEFAULT_CELL);
     dtDoes: home.layersDtDoes,
     dtProtects: home.layersDtProtects,
     dtHidesNot: home.layersDtHidesNot,
+    prevFloor: home.layersPrevFloor,
+    nextFloor: home.layersNextFloor,
+    floorPosition: home.layersFloorPosition,
+    elevatorAria: home.layersElevatorAria,
     slabs,
   })}
 />

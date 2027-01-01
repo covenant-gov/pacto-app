@@ -62,9 +62,16 @@ export const es = {
     heroMockAria:
       'Ilustración de la aplicación de escritorio de Pacto con chat cifrado de escuadra, gobernanza y tesorería',
     problemKicker: 'El problema',
-    problemH2: 'Tu organización vive en terreno ajeno.',
+    problemH2: 'Tu organización está gobernada por tu arrendador digital.',
+    problemH2Highlight: 'arrendador digital',
     problemThesis:
-      'Los movimientos no fracasan por falta de pasión. Fracasan por falta de práctica. Las redes sociales podían llenar las calles, pero no ayudaban a que un movimiento se gobernara después, así que el poder quedaba en manos de quien ya estaba organizado.',
+      'Las organizaciones usan el activismo en línea para llevar a la gente IRL a las calles. Las aplicaciones sociales y comunitarias actuales no están hechas para gobernar lo que sigue a una movilización exitosa.',
+    problemThesisNeeds: 'La gobernanza comunitaria necesita una infraestructura robusta:',
+    problemThesisPoints: [
+      'La descentralización aporta resistencia a la censura.',
+      'La privacidad permite que las ideas, las tácticas y la estrategia se desarrollen.',
+      'La gobernanza integra la aplicación con las dinámicas de poder del mundo real.',
+    ],
     problemCiteTerm: '«Feudalismo implícito»',
     problemCiteSource: 'Nathan Schneider, Governable Spaces (UC Press, 2024) ↗',
     problemCiteBody:
@@ -184,6 +191,10 @@ export const es = {
     layersL3: '03 NOSTR',
     layersL4: '04 REGISTRO DISTRIBUIDO',
     layersStackAria: 'Cuatro capas de Pacto',
+    layersPrevFloor: 'Piso anterior',
+    layersNextFloor: 'Piso siguiente',
+    layersFloorPosition: 'Piso {n} de 4',
+    layersElevatorAria: 'Elige un piso',
     layerSlabs: [
       {
         id: 'app',
@@ -213,7 +224,7 @@ export const es = {
           },
           {
             id: 'treasury',
-            icon: 'vault',
+            icon: 'bank',
             label: 'TESORERÍA',
             title: 'Tesorería',
             does: 'En esta vista de la aplicación los miembros consultan los fondos del grupo, proponen gastos y aprueban pagos.',
