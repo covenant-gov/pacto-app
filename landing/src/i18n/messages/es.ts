@@ -60,7 +60,7 @@ export const es = {
     heroCtaSecondary: 'Ver cómo funciona',
     heroMeta: 'macOS · Windows · Linux',
     heroMockAria:
-      'Ilustración de la aplicación de escritorio de Pacto con chat cifrado de escuadra, gobernanza y tesorería',
+      'Ilustración de la aplicación de escritorio de Pacto con chat cifrado de escuad, gobernanza y tesorería',
     problemKicker: 'El problema',
     problemH2: 'Tu organización está gobernada por tu arrendador digital.',
     problemH2Highlight: 'arrendador digital',
@@ -92,14 +92,14 @@ export const es = {
     featuresLede:
       'Pensada para capítulos, comités y coaliciones aliadas, sin entregar el control al dueño de un espacio de trabajo.',
     featuresOrganizeKicker: '01 · Organizar',
-    featuresOrganizeH3: 'Escuadras, canales y roles actualizables.',
+    featuresOrganizeH3: 'Escuads, canales y roles actualizables.',
     featuresOrganizeBody:
       'Organiza capítulos, comités y organizaciones aliadas con canales dedicados y anuncios. Los roles nacen de la gobernanza del grupo, no de quien creó la sala.',
-    featuresOrganizeFacts: ['Escuadras y pares aliados', 'Anuncios y canales', 'Roles revocables'],
+    featuresOrganizeFacts: ['Escuads y pares aliados', 'Anuncios y canales', 'Roles revocables'],
     featuresCommunicateKicker: '02 · Comunicar',
     featuresCommunicateH3: 'Chat grupal y mensajes directos cifrados.',
     featuresCommunicateBody:
-      'Los canales de escuadra usan cifrado de extremo a extremo con llaves guardadas en el dispositivo de cada miembro, y los mensajes directos ocultan al remitente frente a los repetidores. Los mensajes viajan por repetidores independientes que el grupo puede cambiar en cualquier momento.',
+      'Los canales de escuad usan cifrado de extremo a extremo con llaves guardadas en el dispositivo de cada miembro, y los mensajes directos ocultan al remitente frente a los repetidores. Los mensajes viajan por repetidores independientes que el grupo puede cambiar en cualquier momento.',
     featuresCommunicateFacts: [
       'Chat grupal cifrado',
       'Mensajes directos con remitente oculto',
@@ -131,10 +131,10 @@ export const es = {
     featuresCommonsKicker: '06 · Plaza pública (Commons)',
     featuresCommonsH3: 'Coordina en abierto sin exponer tus salas privadas.',
     featuresCommonsBody:
-      'Commons es una plaza pública y sin cifrar donde organizaciones aliadas publican avisos temporales y se encuentran por temas. Activar Commons en una escuadra publica una tarjeta de descubrimiento mientras tus canales privados siguen cerrados y cifrados.',
+      'Commons es una plaza pública y sin cifrar donde organizaciones aliadas publican avisos temporales y se encuentran por temas. Activar Commons en un escuad publica una tarjeta de descubrimiento mientras tus canales privados siguen cerrados y cifrados.',
     featuresCommonsFacts: [
       'Público y sin cifrar por diseño',
-      'Avisos opcionales por escuadra',
+      'Avisos opcionales por escuad',
       'Salas privadas selladas',
     ],
     govKicker: 'Arquitectura central',
@@ -483,7 +483,7 @@ export const es = {
         tag: 'Ilustrativo · Sindicato o unión de inquilinos',
         h3: 'Organización por capítulos y fondo común de defensa',
         body: 'Quienes organizan coordinan acciones laborales o de vivienda en canales cifrados de extremo a extremo, rotan representantes por mayoría y liberan fondos de huelga o defensa legal solo cuando aprueban varios cargos electos.',
-        meta: 'Escuadras cifradas · Representantes electos · Tesorería de aprobación múltiple',
+        meta: 'Escuads cifrados · Representantes electos · Tesorería de aprobación múltiple',
       },
       {
         tag: 'Ilustrativo · Cooperativa',
@@ -494,8 +494,8 @@ export const es = {
       {
         tag: 'Ilustrativo · Campaña con capítulos',
         h3: 'Autonomía local sin una sede central que allanar',
-        body: 'Cada ciudad opera su propia escuadra mientras pares aliados conectan a los delegados de cada capítulo. Si un repetidor sufre bloqueos o presiones, cambian a otro sin perder cuentas ni historial.',
-        meta: 'Pares de escuadras · Repetidores intercambiables · Llaves en el dispositivo',
+        body: 'Cada ciudad opera su propio escuad mientras pares aliados conectan a los delegados de cada capítulo. Si un repetidor sufre bloqueos o presiones, cambian a otro sin perder cuentas ni historial.',
+        meta: 'Pares de escuads · Repetidores intercambiables · Llaves en el dispositivo',
       },
       {
         tag: 'Ilustrativo · Red de periodistas',
@@ -561,7 +561,7 @@ export const es = {
       },
       {
         h3: 'Metadatos de red',
-        body: 'Los repetidores ven tu dirección IP y el momento de conexión. Tor opcional oculta solo tu IP. Los repetidores de escuadra ven los IDs de grupo; los de mensajes directos ven a los destinatarios.',
+        body: 'Los repetidores ven tu dirección IP y el momento de conexión. Tor opcional oculta solo tu IP. Los repetidores de escuad ven los IDs de grupo; los de mensajes directos ven a los destinatarios.',
       },
       {
         h3: 'Registros públicos',
@@ -581,16 +581,16 @@ export const es = {
       },
     ],
     downloadKicker: 'Empieza hoy',
-    downloadH2: 'Empieza con una escuadra.',
+    downloadH2: 'Empieza con un escuad.',
     downloadLede:
-      'Practica la autogobernanza todos los días para estar listo cuando importe. Instala Pacto, crea una escuadra con personas de confianza y úsalo en paralelo con las herramientas que ya tienes.',
+      'Practica la autogobernanza todos los días para estar listo cuando importe. Instala Pacto, crea un escuad con personas de confianza y úsalo en paralelo con las herramientas que ya tienes.',
     downloadCtaPrimary: 'Descargar desde GitHub ↗',
     downloadCtaSecondary: 'Leer el código fuente',
   },
   mocks: {
     hero: {
       aria:
-        'Ilustración de la aplicación de escritorio de Pacto con chat cifrado de escuadra, gobernanza y tesorería',
+        'Ilustración de la aplicación de escritorio de Pacto con chat cifrado de escuad, gobernanza y tesorería',
       windowTitle: 'PACTO · ESCUAD METRO TENANTS',
       encryptedPill: 'CIFRADO · 3 REPETIDORES',
       railMt: 'MT',
